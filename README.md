@@ -204,3 +204,11 @@ All chapters are available in **both R and Python**! Choose the language that be
 **Practice philosophy:** Each chapter follows a 30% theory / 70% practice approach. You'll write code, visualize data, and interpret results - just like real research. Don't just read; run the code, change parameters, and see what happens.
 
 Remember: Statistics isn't about memorizing formulas. It's about asking clear questions and having principled ways to answer them. These tools let you turn your biological curiosity into reproducible knowledge.
+
+---
+
+## License
+
+This book is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it for non-commercial purposes if you give credit. Commercial use is not permitted. See [LICENSE](LICENSE) for details.
+
+Figures and other material from third parties keep their original licenses.
