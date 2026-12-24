@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extracting the outcomes that total six</title>
+</head>
+<body>
+<noscript><img src="ch12-diagonal-lift.png" alt="Extracting the outcomes that total six" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Each circle represents a pair of independent Poisson counts. Area represents probability."
+    ],
+    [
+      6,
+      "Only the highlighted pairs contain six events altogether."
+    ],
+    [
+      12,
+      "Arrange the selected pairs by their case count. They still carry their joint probabilities."
+    ],
+    [
+      18,
+      "Divide by the probability of six events in total. The seven probabilities now sum to one."
+    ],
+    [
+      24,
+      "Increase both means from three to five. The total becomes less likely, but the conditional split stays fixed."
+    ]
+  ],
+  "alt": "Increase both means from three to five. The total becomes less likely, but the conditional split stays fixed."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const lift=ease(11,17), scale=ease(17,22), mu=3+2*ease(23,28)
+const prob=[Math.exp(-mu)]
+for(let i=1;i<=8;i++)prob.push(prob[i-1]*mu/i)
+const total=prob.slice(0,7).reduce((s,v,i)=>s+v*prob[6-i],0)
+const step=narrow?31:23, base=H/2+4*step, start=W/2-4*step
+box(9,9,W-18,H-18,white,12)
+text(W/2,32,t<6?'Independent counts':t<17?'Six events in total':'Case count given six events',17,deep)
+opacity(1-ease(9,11),()=>{
+ text(W/2,base+27,'Cases',13)
+ p.save();p.translate(start-37,H/2);p.rotate(-Math.PI/2);text(0,0,'Controls',13);p.restore()
+ for(let i=0;i<=8;i++){
+   text(start+i*step,base+15,i,11)
+   text(start-19,base-i*step,i,11)
+ }
+})
+for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){
+ const hit=i+j===6, q=prob[i]*prob[j], v=mix(q,q/total,scale)
+ const x=mix(start+i*step,37+i*(W-74)/6,lift), y=mix(base-j*step,H*.47,lift)
+ opacity(hit?1:1-ease(6,11),()=>{
+   circle(x,y,Math.sqrt(v)*(narrow?37:44),hit&&t>=6?mark:jade,hit&&t>=6?ink:null,1)
+   if(hit)opacity(ease(16,17),()=>{text(x,y-42,i,14);text(x,y+42,v.toFixed(3),narrow?11:14,deep)})
+ })
+}
+opacity(ease(16,17),()=>text(W/2,H*.76,scale===1?'Conditional probabilities':scale===0?'Joint mass on the diagonal':'Rescaling the diagonal',14,quiet))
+text(W/2,H-28,'Mean '+mu.toFixed(1)+' each    •    P(total = 6) = '+total.toFixed(4),13,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>
