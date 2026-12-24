@@ -42,6 +42,14 @@ Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S 
 
 An influential study followed phosphorylation after epidermal growth factor stimulation in HeLa cells and detected 6,600 sites on 2,244 proteins ([Olsen et al. 2006, Cell](https://doi.org/10.1016/j.cell.2006.09.026)). Distinguishing sites made it possible to ask whether residues on one protein changed at different times. A protein-level summary could not preserve that sequence of events.
 
+<iframe src="../assets/animations/ch04-phosphate-position.html" title="Localizing a phosphate with a peptide fragment" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Localizing a phosphate with a peptide fragment](../assets/animations/ch04-phosphate-position.png)
+
+</iframe>
+
+A cut between G and T separates the two candidate sites. If the A–S–G fragment retains a phosphate, its extra mass supports modification at S. The intact precursor has the same mass under both assignments.
+
 ---
 
 ## What the Mass Spectrometer Measures
@@ -67,6 +75,14 @@ Let r be the treated-to-control phosphopeptide ratio and g the corresponding pro
 
 In principle the modified and unmodified forms contain complementary information. If their response factors are q₁ and q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
 
+<iframe src="../assets/animations/ch04-site-occupancy.html" title="Separating protein abundance from phosphorylation occupancy" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Separating protein abundance from phosphorylation occupancy](../assets/animations/ch04-site-occupancy.png)
+
+</iframe>
+
+Imagine that both sites start at 60% occupancy. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
+
 ### Estimating the Contrast
 
 In a paired experiment, calculate a treated-minus-control log intensity difference within each biological replicate. A mean difference of −1 on the log₂ scale corresponds to a twofold decrease. The standard error of that mean depends on variation between independent pairs. Technical injections help characterize instrument variation but cannot supply extra biological pairs.
@@ -78,6 +94,8 @@ Write L for a measured log phosphopeptide change and G for the log change of its
 Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
 
 The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share.
+
+Subtraction also makes a choice about the size of the adjustment. Suppose a plot across specimens puts log protein abundance on the horizontal axis and log phosphopeptide intensity on the vertical axis. Subtracting the first measurement from the second assumes a slope of one. Fitting a line instead lets the data determine the slope. With a fitted slope of 0.6, a one-unit increase in protein predicts a 0.6-unit increase in site intensity. A residual measures the departure from that prediction. It need not equal a change in log occupancy. A comparison of these approaches must also use the same sites, since a missing protein measurement can remove a site from the adjusted analysis ([Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y)).
 
 ### Two Enzymes Determine One Occupancy
 
@@ -92,6 +110,8 @@ A substrate set often depends on evidence from other cell types. Proteins absent
 ## A Substrate Set as a Readout of Activity
 
 **Kinase-substrate enrichment analysis** (KSEA) asks whether measured substrates of a kinase shift together relative to the measured background. In acute myeloid leukemia cells, substrate patterns implicated activation of DNA-dependent protein kinase after inhibition of PI3K–mTOR signaling. A response in a second pathway could therefore coexist with suppression of the intended pathway ([Casado et al. 2013, Science Signaling](https://doi.org/10.1126/scisignal.2003573)).
+
+What would count as a correct answer? In a perturbation experiment we can ask whether the score identifies a kinase that investigators deliberately inhibited. In an untreated tumor, an independent activity measurement is often unavailable. [Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y) also compared tumors with high and low levels of a kinase protein or of a site associated with its activation. The distinction matters for a kinase whose amount stays constant while its activating site changes. A score can track that change and still perform poorly against a reference defined by protein amount.
 
 ### Where the Square Root Comes From
 
@@ -113,11 +133,23 @@ The **null hypothesis** in the eight-site calculation says that, conditional on 
 
 The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m. When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
 
+In Figure 4-1 each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
+
+![Measured changes at eight sites and the exact distribution of four-site means](../assets/figures/ch04_fig01_substrate_null.png)
+
+**Figure 4-1. Two of 70 substrate sets reach the extremes.** (a) The four selected sites have the smallest measured changes. The horizontal reference marks the mean of all eight sites. (b) Each point represents one four-site set. The highlighted sets have means of −0.8 and 0.2, both 0.5 from the background mean of −0.3.
+
 ### Shared Proteins and Independent Replicates
 
 Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
 
 To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the sharp null of no treatment effect, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two experiments answer different questions.
+
+The two curves in Figure 4-2 describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the effective number of independent measurements falls.
+
+![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch04_fig02_shared_precision.png)
+
+**Figure 4-2. Correlated sites supply less information about the mean.** (a) With four sites, a correlation of 0.5 raises the variance of the mean from 0.25 to 0.625 times the variance of one site. (b) The precision then equals that of 1.6 independent measurements. With perfect positive correlation, all four sites together supply the precision of just one.
 
 ### Testing Many Kinases
 

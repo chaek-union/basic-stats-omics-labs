@@ -60,11 +60,15 @@ The original collection grouped TF–target evidence into confidence levels A th
 
 Restricting a network to the strongest evidence can leave only a handful of measured targets for a poorly studied regulator. Expanding the network adds information when the new targets respond coherently. It can dilute the signal when an interaction is inactive in the tissue being studied. Reporting both the evidence levels and the number of observed targets makes these cases distinguishable.
 
+Consider a hypothetical factor with eight A targets and four B targets. The original study sought the most stringent evidence cutoff that still supplied at least ten targets. A alone supplies eight. Including B brings the count to twelve, and B becomes the confidence level of the assembled regulon. The eight individual A edges retain their original ratings. The minimum of ten was a choice in the construction of that resource ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)).
+
 ---
 
 ## What a Signed Expression Pattern Measures
 
 Imagine a factor that activates one gene and represses another. If the first rises by one unit and the second falls by one, their mean change is zero. Their directions together suggest a coherent response.
+
+If both edges are entered as activating, the two observed changes cancel in a signed score as well. [Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118) found that factors capable of both activation and repression were harder to recover than factors with a single mode of action in several collections of targets, including those based on binding data. A binding experiment can correctly identify both targets while leaving their opposite responses unresolved.
 
 ### Defining a Contrast
 
@@ -98,6 +102,12 @@ In a **linear regression**, a response y is approximated by an intercept a plus 
 Least squares minimizes the sum of squared residuals. For a fixed slope, the residuals average to zero at the best intercept, so a equals the mean of y minus b times the mean of x. Subtracting the means from both variables reduces the problem to a line through the origin. The best slope equals the sum of the products of centered x and y divided by the sum of squared centered x values. The numerator measures whether the variables move together. The denominator accounts for the scale and spread of x.
 
 Both means in Table 5-1 are zero. The numerator is 6 and the denominator is 4. The fitted slope is 1.5, the intercept is zero and the expected changes are 1.5, 1.5, −1.5, −1.5, 0 and 0. This agreement with the signed target average depends on the balanced weights. When activated targets greatly outnumber repressed targets, centering and the choice of background matter.
+
+Figure 5-1 follows each gene from its network weight to its fitted response. The two background genes contribute to the residual variation even though their weights are zero.
+
+![Signed target weights, fitted changes and gene-specific residuals](../assets/figures/ch05_fig01_signed_fit.png)
+
+**Figure 5-1. A signed slope retains changes that cancel in the mean.** (a) The fitted line predicts a change of 1.5 for an activated target and −1.5 for a repressed target. The vertical segments connect each observation to its prediction. (b) The six residuals sum to zero. The two genes with zero weight have the largest absolute residuals.
 
 ### Deriving the Least-Squares Slope
 
@@ -166,6 +176,14 @@ With nearly identical weights, a small number of unique targets can determine wh
 Suppose one regulator's weights can be predicted from the weights of a second. Regress the first weight vector on the second with an intercept. The residual vector contains the part unique to the first predictor in this linear comparison. Remove the second predictor's contribution from the response in the same way. The slope between the two residual vectors is the first regulator's coefficient in the joint model.
 
 If the second predictor explains 90% of the first predictor's centered sum of squares, only 10% remains for estimating its separate effect. With the same residual noise, the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients.
+
+<iframe src="../assets/animations/ch05-shared-targets.html" title="How shared target weights inflate uncertainty" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![How shared target weights inflate uncertainty](../assets/animations/ch05-shared-targets.png)
+
+</iframe>
+
+The two arrows represent centered, unit-length vectors of regulatory weights across genes. Projecting A onto B removes their shared direction. The squared length of the perpendicular remainder measures how much variation is available to estimate a separate coefficient for A.
 
 ---
 

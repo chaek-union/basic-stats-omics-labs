@@ -50,6 +50,14 @@ Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple a
 
 The scale is instrument dependent. Peptide u may produce far more detectable ions per molecule than peptide v. A twofold difference between their areas within one specimen need not mean a twofold difference in their molecule counts.
 
+<iframe src="../assets/animations/ch03-chromatogram-area.html" title="Recovering peak area from five successive ion measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Recovering peak area from five successive ion measurements](../assets/animations/ch03-chromatogram-area.png)
+
+</iframe>
+
+Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the two intensities times the elapsed time. Adding the four areas gives 20 intensity-seconds even though the highest single measurement is 10 intensity units.
+
 ### Why a Second Spectrum Helps Identify the Sequence
 
 A survey scan, often called MS1, locates possible precursor ions. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone.
@@ -78,6 +86,12 @@ Suppose a peptide gives areas 100 and 200 in tumors A and B. A second peptide fr
 
 Different peptides from one tumor help estimate its protein abundance. They do not increase the number of patients. Treating those three ratios as three independent pairs of patients would underestimate the uncertainty of a population comparison.
 
+The peptide with the largest peak area need not show the largest fold change. Read across Figure 3-1 to see what cancels when the same peptide supplies both measurements in a ratio.
+
+![Peptide areas in two tumors and ratios within each peptide](../assets/figures/ch03_fig01_peptide_ratios.png)
+
+**Figure 3-1. Two peptides with different signals can report the same fold change.** (a) The areas of the first two peptides differ fivefold in either tumor. (b) Both B-to-A ratios equal two. The third peptide has a ratio of one. The median ratio of two corresponds to a log₂ change of one.
+
 ### Comparing Samples in a Multiplexed Experiment
 
 In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable reporter ions upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
@@ -85,6 +99,8 @@ In a label-free experiment separate runs can be compared by matching peptide sig
 If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
 
 Suppose another peptide contributes an equal intensity of 80 to each of the first two reporter channels. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. This movement toward one is called ratio compression. Repeating the arithmetic with more decimal places cannot correct contamination by a coisolated precursor.
+
+A common reference also determines which peptide ratios can be calculated. In a lung adenocarcinoma study, each set of ten labels included a channel for the same physical mixture, prepared from nearly all the specimens ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Suppose a peptide produces a signal in a tumor but no usable signal in that reference channel. The tumor signal can be real while its ratio to the reference is undefined. A reference pool that omits an entire tumor class could make peptides specific to that class especially hard to compare across runs.
 
 ### What a Heat Map Contains
 
@@ -164,6 +180,14 @@ For the first group the squared distances are 20/9, 8/9 and 20/9. Their sum is 1
 
 With centers fixed, assigning each tumor to its closest center cannot increase the objective. With assignments fixed, replacing each center with its mean cannot increase it either. These two facts explain why alternating the operations produces a sequence of nonincreasing losses. Different initial centers can lead to different final partitions. Repeated starts address this dependence on initialization.
 
+<iframe src="../assets/animations/ch03-moving-centroids.html" title="Two iterations of k-means on six tumor specimens" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Two iterations of k-means on six tumor specimens](../assets/animations/ch03-moving-centroids.png)
+
+</iframe>
+
+The six tumor measurements stay fixed. During reassignment the connecting lines change partners. During the update the centers move to the means of their assigned tumors. Either step can lower the within-cluster sum of squares.
+
 ### Estimating a Missing Value From a Cluster
 
 Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases.
@@ -189,6 +213,12 @@ sᵢ = (bᵢ − aᵢ) / max(aᵢ, bᵢ).
 B lies two units from both A and C, so a = 2. Its distances to D, E and F are 10, √136 and √164. Their mean is about 11.49. The silhouette is (11.49 − 2)/11.49 ≈ 0.83. This calculation uses distances between observations, even though k-means was fitted by minimizing squared distances to centers.
 
 When a is small relative to b, the coefficient approaches 1. When a and b are alike, it approaches zero. A negative value indicates that a competing group is closer on average. A singleton has no other member, so the conventional score is zero. If both distances are zero the score is also defined as zero. A mean across tumors can conceal a small poorly separated group. Viewing scores by group preserves that information ([Rousseeuw 1987, Journal of Computational and Applied Mathematics](https://doi.org/10.1016/0377-0427%2887%2990125-7)).
+
+Follow the distances from B in Figure 3-2. Averaging across individual tumors preserves the spread of each group that would be lost by comparing only the two centers.
+
+![Distances from tumor B to its own and the other cluster](../assets/figures/ch03_fig02_silhouette.png)
+
+**Figure 3-2. The silhouette of tumor B depends on five distances.** (a) The two short segments connect B to the other members of its group. Three longer segments lead to members of the other group. (b) The means of the two sets of distances are 2 and approximately 11.49. Their difference divided by the larger mean gives B a silhouette of about 0.83.
 
 ### A Probability Model for Clusters
 
@@ -223,6 +253,8 @@ A molecular subtype claim involves at least two decisions. One determines which 
 In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma study, investigators limited missingness for integrated clustering and estimated the remaining missing values using five nearest neighbors before matrix factorization ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Five referred to the neighbors in the imputation procedure. It did not specify a number of tumor subtypes.
 
 A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. The breast cancer analysis discussed in Chapter 7 took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
+
+The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first coverage requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step.
 
 ### Testing Whether the Groups Depend on Imputation
 

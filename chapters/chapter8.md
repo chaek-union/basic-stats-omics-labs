@@ -38,6 +38,8 @@ A coordinate alone can identify several records, for instance when two different
 
 A sample identifier tells us which biological specimen provided the sequence. A column can carry annotations such as population label, family relationship or sequencing batch. In a cohort with one germline sample per person, a column often corresponds to one individual. Paired tumor and normal specimens illustrate why this correspondence must be established before counting people.
 
+The choice of columns can change before anyone looks at a particular locus. In the study describing an early release of the Genome Aggregation Database (gnomAD), researchers assembled exome data from 199,558 people. Their released exome set represented 125,748 people after checks that included sequence quality, close relationships and eligibility for data release ([Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7)). Even if every retained sample yielded a genotype at a diploid autosomal site, the largest possible denominator in that exome set would be 2 × 125,748 = 251,496. Each missing diploid call would reduce it by two.
+
 ### The Entry Connects the Two
 
 A **genotype** describes the alleles assigned to one sample at one locus. Hail's [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html) can store several fields in the entry at that intersection. The genotype field GT, read depth DP allelic depths AD, Phred-scaled genotype likelihoods PL and genotype quality GQ all refer to this particular sample and variant. Table 8-1 places each measurement at its natural level.
@@ -90,6 +92,14 @@ The **allele count** (AC) for C is 0 + 1 + 1 + 2 = 4. The **allele number** (AN)
 Three of the four people with genotypes carry at least one C, giving a carrier proportion of 75% when both heterozygotes and alternate homozygotes are counted. Among reads in the four called samples, 28 of 78 support C, about 36%. The high depth of sample A gives it more influence on this pooled read fraction. Pooling reads has effectively changed how people are weighted.
 
 A second cohort makes the difference more apparent. Among 20 people, 16 have T/T, three have T/C and one has C/C. Four people carry C. They contribute five copies among 40, so the carrier proportion is 20% and the allele frequency is 12.5%. Either quantity can be scientifically useful, provided its denominator is explicit.
+
+<iframe src="../assets/animations/ch08-three-denominators.html" title="Counting reads, chromosome copies and carriers" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Counting reads, chromosome copies and carriers](../assets/animations/ch08-three-denominators.png)
+
+</iframe>
+
+The same four called samples yield three fractions. Counting reads gives sample A more weight because it has greater depth. Counting chromosomes gives D two alternate copies, whereas counting carriers gives D one person.
 
 ### Ploidy and the Denominator
 
@@ -153,6 +163,8 @@ For small p, log(1 − p) is close to −p. Replacing the logarithm with this ap
 
 A confidence limit describes the performance of a repeated sampling procedure. The calculation assumes the allele would have been detected in a called chromosome. If detection is poor, nonobservation is less informative than this model implies.
 
+To see the effect of imperfect detection, suppose each true alternate copy is recognized with probability 0.8, independently, and there are no false positives. Missed copies are counted as reference in this example. A random chromosome now yields a detected alternate with probability 0.8p. The same zero-count calculation limits 0.8p to about 0.0295, so the upper limit for p is about 0.0295/0.8 = 0.0369. The limit is wider because some copies could escape detection. This calculation requires a known sensitivity. The zero count alone cannot estimate both p and sensitivity.
+
 ### Expected Genotype Frequencies
 
 Under random pairing of two independently sampled alleles with frequencies p and 1 − p, a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
@@ -182,6 +194,12 @@ Suppose two sites each have one alternate copy among four people. Both copies co
 Label the reference alleles at two positions A and B and the alternate alleles a and b. A double heterozygote can carry AB with ab or Ab with aB. Suppose the four haplotype frequencies in a simulated reference population are 0.70, 0.10, 0.10 and 0.10 for AB, ab, Ab and aB respectively. Random pairing gives probability 2 × 0.70 × 0.10 = 0.14 for the first configuration and 2 × 0.10 × 0.10 = 0.02 for the second.
 
 After conditioning on a double heterozygote, only those two possibilities remain. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. Both alternate alleles would then travel on the same chromosome. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
+
+The conditional probabilities in Figure 8-1 depend on the population used for pairing. The allele counts at each site are identical under the two arrangements.
+
+![Two possible haplotype pairs and their conditional probabilities](../assets/figures/ch08_fig01_phase_pairs.png)
+
+**Figure 8-1. Two unphased heterozygous calls permit two chromosome arrangements.** (a) The alternate alleles a and b occur on the same copy in cis and on different copies in trans. Each arrangement gives one alternate copy at each site. (b) Under random pairing in the example population, conditioning on both heterozygous calls gives probabilities of 0.875 for cis and 0.125 for trans.
 
 ### Recovering Phase From a Reference Population
 

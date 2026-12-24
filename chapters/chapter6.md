@@ -50,6 +50,12 @@ Pooled across eight cells, both genes have mean 6. The means of the two cell typ
 
 The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question.
 
+The same eight cells appear twice in Figure 6-1. Centering each type separately reveals which part of the association depends on the distance between the two group means.
+
+![Pooled and cell-type centered gene expression for eight cells](../assets/figures/ch06_fig01_pooled_cells.png)
+
+**Figure 6-1. Cell identity can account for a pooled correlation.** (a) The eight cells form two groups around (2, 2) and (10, 10). The pooled correlation is approximately 0.94. The dashed line is the least-squares fit of gene Y on gene X across all eight cells. Its slope equals the correlation here because both genes have the same variance. (b) Subtracting the mean of each gene within its cell type places both sets of four cells at the same four positions. The correlation within each type is zero.
+
 ### Dependence Beyond a Straight Line
 
 A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance. **Mutual information** instead compares the probability of each pair of values with the product of their individual probabilities. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
@@ -133,6 +139,8 @@ RcisTarget compares the early areas obtained for different motifs. A normalized 
 
 The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
 
+In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether a sequence pattern is unusually common near the genes. The annotation asks which protein could recognize it.
+
 ### What Recovery Would Look Like by Chance
 
 For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution**.
@@ -155,11 +163,21 @@ Suppose a regulon contains three detected genes. In cell A they occupy ranks 1, 
 
 Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
 
+<iframe src="../assets/animations/ch06-regulon-recovery.html" title="Counting the area under two regulon recovery curves" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Counting the area under two regulon recovery curves](../assets/animations/ch06-regulon-recovery.png)
+
+</iframe>
+
+Each shaded square spans one rank interval for one recovered target. Both cells recover two targets before rank five. The earlier hit in cell A contributes four squares by itself, so the order of recovery separates the cells even when their hit counts agree.
+
 ### Sparse Counts and Tied Ranks
 
 A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
 
 A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
+
+In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity.
 
 ---
 

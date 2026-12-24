@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping local allele indices into a shared allele list</title>
+</head>
+<body>
+<noscript><img src="ch10-local-alleles.png" alt="Mapping local allele indices into a shared allele list" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "이 표본의 대립유전자 목록에는 T와 G가 있다. 국소 유전자형 0/1은 T와 G를 가리킨다.",
+      "This sample lists T and G. Its local genotype 0/1 names those two alleles."
+    ],
+    [
+      5,
+      "다른 연구 자료를 합치면 공유 목록은 T, C, G가 된다. G의 인덱스는 2로 옮겨간다.",
+      "After the merge the shared list reads T, C, G. The index of G shifts to two."
+    ],
+    [
+      12,
+      "정수 1을 그대로 복사하면 G를 C로 잘못 읽게 된다.",
+      "Copying the integer one unchanged would turn a G into a C."
+    ],
+    [
+      17,
+      "국소 인덱스마다 같은 염기의 공유 인덱스를 찾는다. T는 0에서 0으로, G는 1에서 2로 대응한다.",
+      "Look up each local allele by its base. T maps zero to zero and G maps one to two."
+    ],
+    [
+      24,
+      "인덱스가 달라져도 표본의 염기는 T와 G로 같다.",
+      "The genotype now reads 0/2. Both records still describe T and G."
+    ]
+  ],
+  "alt": [
+    "표본의 국소 목록 T, G에 대응하는 공유 목록은 T, C, G다. 국소 0/1이 공유 0/2로 바뀌며 T와 G를 그대로 가리킨다.",
+    "A person carrying T and G is recorded as 0/1 in the local list and 0/2 in the shared list. C occupies the shared index one."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const local=['T','G'], shared=['T','C','G'], colors={T:coral,G:'#d69614',C:blue}
+    const map=local.map(b=>shared.indexOf(b)), X=i=>93+i*89
+    function base(x,y,b){
+      box(x-18,y-17,36,34,colors[b],6)
+      text(x,y,b,18,white)
+    }
+    panel(0,L('대립유전자 목록','Allele lists'),()=>{
+      text(17,93,L('국소','Local'),13,quiet,'left')
+      text(17,200,L('공유','Shared'),13,quiet,'left')
+      local.forEach((b,i)=>{
+        text(X(i),61,i,12,quiet)
+        base(X(i),93,b)
+        const x=mix(X(i),X(map[i]),ease(5,10))
+        base(x,200,b)
+        text(x,231,t<10?i:map[i],12,quiet)
+        const f=ease(16+3*i,19+3*i)
+        if(f>0)line(X(i),114,mix(X(i),X(map[i]),f),mix(114,178,f),deep,2.5,[5,4])
+      })
+      opacity(ease(9,11),()=>{
+        base(X(1),200,'C');text(X(1),231,'1',12,quiet)
+      })
+      if(t>11&&t<=16)line(X(1),114,X(1),178,coral,2,[4,4])
+      footer(t<20?L('표본의 염기   T / G','Sample alleles   T / G'):'LA  =  ['+map.join(', ')+']')
+    })
+    panel(1,L('한 사람의 유전자형','One person’s genotype'),()=>{
+      const row=(y,label,code,a,b)=>{
+        text(21,y,label,14,quiet,'left');text(133,y,code,16)
+        base(218,y,a);base(272,y,b)
+      }
+      row(83,'LGT','0 / 1','T','G')
+      opacity(ease(11,13),()=>{
+        row(145,L('그대로 복사','Direct copy'),'0 / 1','T','C')
+        line(253,162,291,128,ink,2.2)
+      })
+      opacity(ease(20,23),()=>row(207,'GT',map.join(' / '),'T','G'))
+      footer(t<20?L('염기가 달라지면 오류다','Check the bases'):'0 / 1    →    0 / 2')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

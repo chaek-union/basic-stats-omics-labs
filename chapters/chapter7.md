@@ -60,6 +60,14 @@ The investigators split each standardized feature into two rows. The positive ro
 
 The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
 
+<iframe src="../assets/animations/ch07-split-features.html" title="Splitting a signed feature into two nonnegative rows" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Splitting a signed feature into two nonnegative rows](../assets/animations/ch07-split-features.png)
+
+</iframe>
+
+The positive row records abundance above the reference. The negative row records the magnitude of depletion. Subtraction recovers the original signed values, although the Euclidean distance between the endpoints changes from two to the square root of two.
+
 ### When Preprocessing Determines Which Tumors Look Alike
 
 The integrated breast cancer study restricted the matrix to features quantified in all tumors before removing low-variance rows. This avoids making predictions for missing values. It also removes features that can be measured only in a particular subtype. A marker absent from most tumors because it is strongly expressed in one small group may be particularly informative and particularly vulnerable to this rule.
@@ -96,6 +104,12 @@ Table 7-2 illustrates a possible late integration using three independently fitt
 
 A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes.
 
+The two examples in Figure 7-1 use different units. One sums discrepancies across features, while the other counts agreement across assays.
+
+![Blockwise squared errors and pairwise cluster agreement across assays](../assets/figures/ch07_fig01_assay_weight.png)
+
+**Figure 7-1. The stage of integration determines what receives weight.** (a) When the mean squared residual per feature is 0.2, the larger RNA block contributes twenty times the total squared error of the protein block. (b) In the separate late integration example, each of three assays contributes one vote per tumor pair. Agreement is the fraction of assays in which both tumors belong to the same cluster.
+
 ### Intermediate Integration
 
 An intermediate strategy learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
@@ -130,6 +144,14 @@ For P the multiplier is (4 × 1.5 + 0 × 0.5 + 2 × 1)/6 = 4/3. For I the multip
 
 The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed.
 
+<iframe src="../assets/animations/ch07-brunet-update.html" title="Updating two tumor loadings with the Brunet rule" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Updating two tumor loadings with the Brunet rule](../assets/animations/ch07-brunet-update.png)
+
+</iframe>
+
+The shared marker matches its observed value throughout both updates. Its ratio of one enters both weighted averages. Each update therefore corrects only part of the discrepancy in the other two markers.
+
 ### Learning the Profiles as Well as the Loadings
 
 The previous arithmetic adjusts one column of H. Applying it to all tumors completes the loading update. Next, hold those new loadings fixed and recompute the predicted matrix. For feature i and component j, let rᵢₛ be the ratio of observed to newly predicted abundance in sample s. The profile update is
@@ -154,7 +176,7 @@ A dispersion measure can average 4(c − 0.5)² over consensus values c. It assi
 
 ### Building a Consensus From Ten Runs
 
-Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement C. Define dissimilarity D = 1 − C. A large value now means that two samples rarely join the same group.
+Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement S. Define dissimilarity d = 1 − S. A large value now means that two samples rarely join the same group.
 
 Table 7-3 follows the six distinct pairs. Diagonal entries are omitted because a tumor must agree with itself. Each off-diagonal pair is counted once even though a full matrix contains its mirror image.
 
@@ -177,6 +199,12 @@ Now two groups remain. The four cross-group distances are 0.7, 0.9, 0.8 and 0.8.
 
 The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression.
 
+Compare the matrix with the tree in Figure 7-2. A and C join at the same height as A and D even though the two pairs differ in how often they clustered together.
+
+![Consensus dissimilarities and an average-linkage dendrogram](../assets/figures/ch07_fig02_consensus_tree.png)
+
+**Figure 7-2. A tree replaces four cross-group dissimilarities with one height.** (a) Pairs that cluster together frequently have low dissimilarity. The matrix records one minus the fraction of ten runs in which each pair clustered together. (b) A and B merge at 0.3, followed by C and D at 0.4. The mean of the four dissimilarities across these two groups determines their final joining height of 0.8.
+
 ### Calculating the Cophenetic Correlation Coefficient
 
 The **cophenetic correlation coefficient** compares two lists in the same pair order. The first holds the original dissimilarities and the second holds distances read from the tree. The [NMF package](https://search.r-project.org/CRAN/refmans/NMF/html/cophcor.html) uses this comparison to assess a hierarchy built from consensus dissimilarities. Using agreement instead of dissimilarity would reverse the sign.
@@ -187,7 +215,7 @@ Pearson correlation divides the sum of cross-products by the geometric mean of t
 
 ### Why a Faithful Tree Can Describe Unstable Groups
 
-The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(C − 0.5)² over the six distinct off-diagonal entries gives about 0.287. Including the four diagonal ones in a full 4 × 4 matrix gives 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention.
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. Including the four diagonal ones in a full 4 × 4 matrix gives 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention.
 
 Cophenetic correlation asks how well a tree represents the dissimilarities. Dispersion asks how decisive the pairwise assignments are. A useful tree can represent indecisive data very well. If every dissimilarity were identical, the input list would have zero variance and its correlation would be undefined. A rank selection rule must address this possibility before comparing products of scores.
 
@@ -196,6 +224,8 @@ Cophenetic correlation asks how well a tree represents the dissimilarities. Disp
 For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8 ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated data yielded four groups. The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.5 formed cluster cores.
 
 The product was a study-specific selection rule. It is possible to have competing ranks with similar products, one producing a slightly more faithful tree and another producing more decisive assignments. Reporting both curves makes that trade-off visible. Repeating the analysis across patient subsets addresses a further question that random starts on the same patients cannot settle.
+
+For example, fractional loadings of (0.45, 0.35, 0.15, 0.05) assign a tumor to the first group. The other three components together account for 0.55, so the tumor falls outside the core. A second tumor with (0.65, 0.20, 0.10, 0.05) receives the same label and enters the core. Comparing only the cores can make the groups look more distinct because the comparison has excluded ambiguous cases.
 
 ---
 
@@ -214,3 +244,5 @@ A bulk stromal signal may vary with tissue composition. A high phosphosite abund
 If a protein helped define the clusters, testing its abundance across those clusters on the same patients reuses information. A small probability under a test that assumes fixed, independently supplied labels can overstate evidence for a new biomarker. Even a correction for many tested proteins does not remove that selection effect.
 
 An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.
+
+A third design brings both cohorts into the same fit. [Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036) standardized protein measurements within each of two studies, aligned the rows by gene symbol and clustered 167 tumors together. They specified six clusters to match the earlier study. The four groups from the integrated analysis and the six groups in this comparison answer different questions. The combined protein analysis asked how tumors from two sources grouped at a chosen resolution. It could not show that a search over ranks independently favored six groups.

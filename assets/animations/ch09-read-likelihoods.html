@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a likelihood from three count distributions</title>
+</head>
+<body>
+<noscript><img src="ch09-read-likelihoods.png" alt="Reading a likelihood from three count distributions" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 표본에서 T를 지지하는 리드는 여섯 개, C를 지지하는 리드는 네 개다.",
+      "Simulated data. Six reads support T and four support C."
+    ],
+    [
+      5,
+      "염기 오류 확률은 1%다. 각 유전자형에 대해 C 리드가 0개부터 10개까지 나올 확률을 계산한다.",
+      "Assume a 1% error rate. For each proposed genotype, calculate the probabilities of zero through ten C reads."
+    ],
+    [
+      13,
+      "관측된 C 리드 수를 4로 고정하고 세 막대의 높이를 비교한다. 매우 작은 확률도 0은 아니다.",
+      "Fix the observed C count at four. Compare the three bar heights in this column, including the two almost invisible probabilities."
+    ],
+    [
+      19,
+      "가장 큰 우도를 기준으로 각 우도의 비를 계산한 뒤 상용로그를 취하고 −10을 곱한다.",
+      "Divide each likelihood by the largest, take its base-ten logarithm and multiply by −10."
+    ],
+    [
+      25,
+      "T/C의 PL이 0인 이유는 이 유전자형의 우도가 가장 크기 때문이다.",
+      "T/C has PL zero because its likelihood is the largest of the three."
+    ]
+  ],
+  "alt": [
+    "각 유전자형이 예측하는 리드 수의 분포에서 C가 4개인 열을 읽는다. T/T, T/C, C/C의 PL은 각각 50, 0, 90이다.",
+    "Three binomial distributions predict counts of C. At four C reads among ten, the relative Phred likelihoods for T/T, T/C and C/C are 50, 0 and 90."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const labels=['T/T','T/C','C/C'], ps=[.01,.50,.99], c=[coral,jade,blue]
+    const reads='TTTTTTCCCC', n=reads.length, k=[...reads].filter(a=>a==='C').length
+    function binom(r,q){
+      let ways=1
+      for(let j=0;j<r;j++)ways*=(n-j)/(j+1)
+      return ways*q**r*(1-q)**(n-r)
+    }
+    const like=ps.map(q=>binom(k,q)), max=Math.max(...like)
+    panel(0,L('C 리드 수의 확률 분포','Probability by C read count'),()=>{
+      const X=j=>61+23*j
+      opacity(ease(12,14),()=>box(X(k)-10,49,20,188,mark,3))
+      ps.forEach((q,i)=>{
+        const y=104+i*58
+        line(51,y,302,y,rule,1)
+        text(30,y-15,labels[i],13,c[i])
+        for(let j=0;j<=n;j++){
+          const prob=binom(j,q)
+          box(X(j)-7,y-48*prob*ease(3+i*3,6+i*3),14,48*prob*ease(3+i*3,6+i*3),c[i])
+          if(i===2)text(X(j),231,j,11)
+        }
+      })
+      for(let j=0;j<n;j++){
+        const x=28+30*j
+        opacity(ease(.2*j,.2*j+.7),()=>{
+          box(x,250,24,29,reads[j]==='C'?blue:coral,4)
+          text(x+12,265,reads[j],14,white)
+        })
+      }
+    })
+    panel(1,L('C 리드 4개를 관측했을 때','Four C reads observed'),()=>{
+      text(41,68,'GT');text(145,68,L('우도','Likelihood'));text(274,68,'PL')
+      like.forEach((v,i)=>{
+        const y=105+51*i
+        const e=Math.floor(Math.log10(v))
+        text(41,y,labels[i],15,c[i])
+        opacity(ease(13+i*1.4,14.3+i*1.4),()=>{
+          if(v===max)box(78,y-15,133,30,mark,5)
+          text(145,y,v===max?round(v,3):round(v/10**e,2)+' × 10'+'⁻'+[...String(-e)].map(s=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+s]).join(''),16)
+        })
+        opacity(ease(19+1.8*i,20.5+1.8*i),()=>text(274,y,Math.round(-10*Math.log10(v/max)),18,deep))
+      })
+      footer(t<18?L('독립 리드 10개','Ten independent reads'):'PL  ≈  −10 log₁₀ (L / Lmax)')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

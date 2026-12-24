@@ -69,6 +69,14 @@ Why can one boundary explain so much variation? Write the difference from the me
 
 To choose several boundaries, let C(i, j) be the best constant-mean squared error for windows i through j. Suppose we already know the minimum penalized cost F(i) for each shorter prefix ending at i. If the last segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Compare all such choices with the unbroken cost C(1, j). Saving the smallest value as F(j) avoids repeatedly fitting the same prefixes. This is the principle of **dynamic programming**. The example assumes a common noise scale. Real genomic windows can differ in reliability.
 
+One way to test the choice of penalty is to measure the same tumors twice. [Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6) compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples. They varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. The patients stayed the same within each comparison. A shift in the inferred signature could therefore arise from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
+
+Figure 2-1 shows why the location of a boundary matters even when the number of segments stays fixed.
+
+![Four genomic window measurements with alternative fitted means and split errors](../assets/figures/ch02_fig01_segment_loss.png)
+
+**Figure 2-1. The best split separates the two middle windows.** (a) The four observations share one fitted mean of 1.6 until a boundary after window 2 permits means of 1.1 and 2.1. (b) The squared error for each proposed split can be compared with the error of 1.04 for one segment. These costs exclude the boundary penalty.
+
 ---
 
 ## Inferring Absolute Copies From Relative Measurements
@@ -88,6 +96,14 @@ Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 
 One hundred cells at 60% purity contain 60 tumor cells and 40 normal cells. If the tumor state is (2, 0), the tumor contributes 120 copies of A and none of B. Normal cells contribute 40 copies of each. The B fraction is 40/(120 + 80) = 0.2. If the tumor state is (1, 0), the same 40 B copies sit among 140 total copies. That is why a deletion can yield a higher measured B fraction than copy-neutral loss of heterozygosity.
 
 A tempting shortcut is to average the two cell populations' allele fractions with weights 0.6 and 0.4. For the deletion this gives 0.6 × 0 + 0.4 × 0.5 = 0.2. It fails because a normal cell contributes twice as many copies of the interval as a tumor cell. Sequencing samples DNA molecules. To calculate their proportions we must first count the molecules supplied by each population.
+
+<iframe src="../assets/animations/ch02-purity-copies.html" title="Counting B copies in a mixture of tumor and normal cells" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Counting B copies in a mixture of tumor and normal cells](../assets/animations/ch02-purity-copies.png)
+
+</iframe>
+
+In both specimens the forty normal cells provide the same forty B copies. The tumor contribution to the denominator changes. Deleting one copy per tumor cell raises the measured B fraction even though no tumor cell carries B.
 
 ### Why Sequencing Depth Can Miss a Doubling
 
@@ -135,9 +151,19 @@ A single division error can change the baseline against which every later gain a
 
 A diploid region (1, 1) becomes (2, 2). A deletion that preceded doubling turns (1, 0) into (2, 0). A cell that subsequently loses one of four copies can end at (2, 1). Successive chromosome gains and losses produce **aneuploidy**, an imbalance in chromosome number. A descendant of a genome-doubled cell may have an average ploidy far below four.
 
+<iframe src="../assets/animations/ch02-copy-history.html" title="Allelic copies after loss and whole-genome doubling" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Allelic copies after loss and whole-genome doubling](../assets/animations/ch02-copy-history.png)
+
+</iframe>
+
+Both histories begin with one copy of each parental allele. Doubling a chromosome that has already lost its partner produces two copies of the surviving allele. A single loss after doubling leaves both parental alleles represented.
+
 ### A Genome-Wide Criterion
 
-In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They classified tumors at or above a fraction of one half as genome doubled and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
+In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They used a cutoff of one half and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
+
+A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
 
 For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 despite just one of five segments qualifying. Replacing length with the number of segments would reverse the classification.
 
@@ -180,6 +206,8 @@ The final reference contained 21 pan-cancer signatures. During curation the inve
 CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges.
 
 An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
+
+These comparisons address different questions. Doubling every allele count in a computer model holds the segment boundaries fixed. It asks how much of a change in the signature can follow from doubling alone. Separating cells from a sarcoma by DNA content gives a second test in cells that may also have acquired gains and losses. Agreement between the tests supports a proposed transition. A difference would prompt a search for changes beyond simple doubling ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)).
 
 ---
 

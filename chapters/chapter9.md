@@ -105,6 +105,14 @@ A **Phred score** Q represents a probability of error e on the scale Q = −10 l
 
 The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for Table 9-2 are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
 
+<iframe src="../assets/animations/ch09-read-likelihoods.html" title="Reading a likelihood from three count distributions" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Reading a likelihood from three count distributions](../assets/animations/ch09-read-likelihoods.png)
+
+</iframe>
+
+Read each distribution across the possible counts of C to see what a genotype predicts. Reading down the highlighted column instead fixes the observed count and compares genotypes. The highest likelihood sets the zero point on the PL scale.
+
 ### Reading the Likelihood Scale Backward
 
 For T/T in Table 9-2 the relative likelihood is about 1.98 × 10⁻⁶ divided by 0.205, or 9.65 × 10⁻⁶. Taking −10 log₁₀ gives about 50.2. For T/C the ratio is one, giving zero. An entry rounded to 50 therefore represents evidence roughly one hundred thousandth as large as that of the best genotype. Each increase of ten PL units divides the relative likelihood by ten.
@@ -155,6 +163,8 @@ Two sites can have the same depth and differ sharply in reliability. Evidence co
 
 AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
 
+A family can help evaluate where a filter begins to discard plausible calls. In 149 exome trios, [Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3) tracked two groups as they tightened filters. A heterozygous child with one heterozygous parent provided evidence of transmission. A heterozygous child with two parents called homozygous reference gave an apparent violation of ordinary inheritance. Some violations could be genuine new mutations. The useful part of the comparison was a range of settings where many apparent violations disappeared while most apparent transmissions survived.
+
 ### Strand Bias as a Contingency Table
 
 Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Under independence, and conditioning on the observed margins, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
@@ -162,6 +172,12 @@ Suppose twelve reference reads split evenly between forward and reverse alignmen
 Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
 
 A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
+
+Figure 9-1 separates the observed read counts from the distribution obtained by redistributing the allele labels. The two-sided test includes two possible outcomes on the other side of the distribution.
+
+![Read counts by strand and the exact conditional distribution of forward alternate reads](../assets/figures/ch09_fig01_strand_test.png)
+
+**Figure 9-1. The exact test sums the probabilities of three possible tables.** (a) Six reference reads align in each direction. All eight alternate reads align forward. (b) With fixed margins the number of forward alternate reads can range from two to eight. The bars at two, three and eight together have probability about 0.0419.
 
 ### Mapping and Read Position
 
@@ -192,6 +208,8 @@ The same ambiguous reads in a child can lead to different conclusions depending 
 A child has a high-quality heterozygous call. One parent has 30 reference reads and the other has one. A genotype table might list both parents as 0/0. Under equal sampling a true heterozygote produces only reference reads with probability 0.5 at depth one and approximately one in a billion at depth thirty. The two parental calls therefore supply very different evidence for an apparent *de novo* event.
 
 A family-based study evaluated depth, genotype quality, allele balance and population frequency against the number of candidate variants retained. Additional restrictions on rarity and predicted impact reduced the most common candidate count from three to one per exome trio in that analysis ([Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3)). The number of surviving candidates measures the burden of follow-up. It does not measure how many true events were lost.
+
+In the exome comparison, a genotype quality of at least 20 and a heterozygote allele balance between 0.2 and 0.8 retained 98.6% of the presumed transmissions. The investigators observed a similar trade-off in 36 additional exome trios. That 98.6% measures how often the filters preserved apparent transmissions, a proxy for inherited variants. A correctly called new mutation in a child of two homozygous reference parents would enter the other group. Estimating how many new mutations a filter misses would require a separate set of independently established events.
 
 ### A Missing Call Is an Unresolved Question
 

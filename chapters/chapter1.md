@@ -40,6 +40,14 @@ A **single-base substitution** (SBS) replaces one nucleotide with another. Four 
 
 A **mutation channel** groups events sharing specified features. For a G-to-A change in 5′-AGC-3′, reverse complement the entire triplet to obtain 5′-GCT-3′. Complement the alternate A to T as well. The [SBS](https://cancer.sanger.ac.uk/signatures/sbs/) channel is `G[C>T]T`. Changing the central letter alone would put the event in the wrong bin. Four possible left neighbors, six substitutions and four right neighbors yield 96 channels. The height of a bar in an SBS96 catalog counts events in one channel.
 
+<iframe src="../assets/animations/ch01-sbs-orientation.html" title="Reading a substitution on the opposite strand" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Reading a substitution on the opposite strand](../assets/animations/ch01-sbs-orientation.png)
+
+</iframe>
+
+The middle base is a G on the original strand. Reading the other strand in its own 5′ to 3′ direction changes both neighbors as well as the substituted base. Each strand records the same event once.
+
 ### Doublet Base Substitutions and DBS78
 
 A **doublet base substitution** (DBS) replaces both bases of an adjacent pair in a single event. The change CC>TT preserves length. Treating it as two independent SBS events loses evidence about adjacency and inflates the SBS count. Nearby calls on opposite chromosome copies cannot represent a single doublet on one molecule. When calls arrive separately, evidence that they occur on the same DNA molecules helps assess a proposed merger. Proximity alone cannot establish a shared cause.
@@ -71,6 +79,12 @@ A tumor–normal comparison distinguishes acquired variants from inherited diffe
 ### Opportunity and Propensity
 
 Suppose one context occurs at twice as many callable sites as another. Equal per-site mutation rates would give twice as many expected events in the first context. This is the **sequence opportunity** problem. To transfer a probability profile between territories under equal context-specific rates, multiply each original probability by the target-to-source opportunity ratio and renormalize the profile to sum to one. This calculation requires support in the source territory. Verify whether the reference has already been adjusted before making a correction.
+
+Figure 1-1 asks what would happen if only the number of available sites changed. An excess of events can disappear when we compare rates per callable site.
+
+![Relative event counts and per-site rates under unequal opportunities](../assets/figures/ch01_fig01_sequence_opportunity.png)
+
+**Figure 1-1. Unequal opportunities can change a spectrum even at equal per-site rates.** (a) The first context has twice as many callable sites as the second. Equal rates therefore imply a two-to-one ratio of expected counts. (b) Dividing each count by the corresponding number of sites makes the rates equal. Both panels use the second context as a reference.
 
 ---
 
@@ -117,6 +131,14 @@ S(x) = [46 − (10 + 0.60x)]² + [20 − 20]² + [34 − (70 − 0.60x)]².
 Collecting terms gives S(x) = 2(36 − 0.60x)² = 0.72(x − 60)². A square cannot fall below zero. At x = 60 it reaches zero, so our fitted exposure vector is (60, 40). The **fitted value** in channel I is 46. One number estimates how many mutations arose from a process. The other estimates how many appeared in a sequence category.
 
 Suppose a second tumor has counts (46, 24, 30). The model still predicts 20 for II regardless of x. Matching I alone gives x = 60. Matching III alone gives x ≈ 66.67. Neither satisfies both equations. Least squares places 48 in I and 32 in III, giving x ≈ 63.33 and residuals (−2, 4, −2). The minimum loss is 24. An estimate may be fractional because it represents an expected contribution across possible catalogs.
+
+<iframe src="../assets/animations/ch01-fitting-signatures.html" title="Changing two exposures and measuring the residuals" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Changing two exposures and measuring the residuals](../assets/animations/ch01-fitting-signatures.png)
+
+</iframe>
+
+The first tumor fixes the black marks at 46, 20 and 34. The colored lengths show expected counts from each signature. Moving ten expected mutations from B to A changes the outer channels by six each, so the squared errors vanish together at the bottom of the curve.
 
 ### Why an Exact Fit Can Still Be Uncertain
 
@@ -244,6 +266,8 @@ Allow a separate profile for every tumor and the model can reproduce every catal
 
 A more informative comparison learns profiles on one set of tumors and asks how well they describe other tumors. If the new tumors are used to fit exposures, some of their data have already entered the fit. A stricter prediction test estimates those exposures on a subset of events and evaluates the remaining events. A rare process confined to one tumor type can vanish from a small training set. Which patients enter each group matters as much as their number.
 
+How could one check a profile that recurs in many samples because all were sequenced in the same way? [Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477) sought tumors in which one candidate signature dominated or the contributing signatures favored different mutation types. That choice made it easier to identify individual calls to check by resequencing or inspecting the original reads. Some candidates failed validation. For others, suitable material or reads were unavailable. Failure to reproduce an observation and lack of an opportunity to test it are different outcomes.
+
 ### Resampling and Stability
 
 A **bootstrap** imitates repeated sampling by drawing with replacement from observed data. Drawing 100 events from the three-channel example using probabilities 0.46, 0.20 and 0.34 gives a new catalog. Repeating the fit on many such catalogs shows how much the estimated mixture varies at fixed burden. Sampling whole patients instead asks whether the cohort supports a profile without relying on a few influential tumors. Neither procedure repairs a biased variant caller.
@@ -283,6 +307,12 @@ Return to the second tumor, with counts (46, 24, 30). Every mixture gives channe
 Now imagine counts (4600, 2400, 3000). The observed proportions are identical. Channel II has an expected count of 2000 and a standard deviation of 40. Its excess of 400 is ten standard deviations. The cosine similarity between observed and fitted vectors is unchanged because both vectors grew by the same factor. The evidence against a shared probability of 0.20 has changed dramatically.
 
 Here the channel probability was fixed in advance. For a general check, simulate catalogs from the fitted model, refit each simulated catalog under the same constraints and compare the resulting losses with the original loss. Refitting gives the simulated catalogs the same opportunity to reduce their errors as the observed catalog. A large unexplained discrepancy can motivate a search for a missing process, a biased measurement or dependence among events.
+
+In Figure 1-2 the two catalogs have the same proportions. Which feature of the comparison changes when more mutations become available?
+
+![Channel II proportions and standardized deviations for two catalog sizes](../assets/figures/ch01_fig02_sampling_scale.png)
+
+**Figure 1-2. The same proportion can give very different evidence against a model.** (a) For both catalogs, compare the 24% observed in channel II with the 20% expected under either signature. The gap is four percentage points in both cases. (b) The excess rises from one to ten standard deviations as the catalog grows from 100 to 10,000 mutations.
 
 ### Attributing One Event
 
@@ -331,6 +361,8 @@ Table 1-3 gives examples of how a proposed mechanism draws support from several 
 In melanoma, the coincidence of CC>TT doublets and SBS7a or SBS7b provided a way to connect two independently tabulated classes of mutation. Analyses of tobacco-associated cancers likewise identified a doublet pattern, DBS2, associated with SBS4 ([Alexandrov et al. 2020, Nature](https://doi.org/10.1038/s41586-020-1943-3)). Among indels, ID1 and ID2 emphasize additions and losses, respectively, of a T in a long T run. Replication slippage explains why the run length matters. Mismatch repair usually corrects many such errors. A defect in the exonuclease activity of polymerase epsilon affects an earlier safeguard, the proofreading of newly incorporated bases during replication.
 
 Damage on the transcribed strand can stall RNA polymerase and recruit repair. An excess of mutations on the opposite strand after accounting for opportunities can therefore implicate a repair mechanism. The record also depends on which base was damaged. A C>A event written in pyrimidine orientation can reflect damage to the complementary G.
+
+The orientation convention explains a seemingly contradictory observation. In the 2013 analysis, signature 4 showed more C>A changes with the C on the transcribed strand. If damage occurred on the G opposite that C, the damaged G was on the untranscribed strand. Preferential repair of lesions on the transcribed strand would leave just such an excess. In the same study the authors split each of the 96 channels by transcriptional strand for mutations in transcribed regions, giving 192 categories ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)).
 
 ### Repair Deficiency and the Limits of a Genomic Record
 

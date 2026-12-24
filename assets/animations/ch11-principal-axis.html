@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotating a projection through six centered genotypes</title>
+</head>
+<body>
+<noscript><img src="ch11-principal-axis.png" alt="Rotating a projection through six centered genotypes" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 자료의 점 하나는 한 사람이다. 두 좌위의 대체 대립유전자 수에서 각각 평균 1을 뺐다.",
+      "Simulated data. Each point represents one person. Subtract one from each marker count to center the two columns."
+    ],
+    [
+      4,
+      "가로축에 내린 여섯 점수의 제곱합은 4다. 두 열을 합친 제곱합 8의 절반이다.",
+      "Horizontal projection gives a sum of four squared score units, half the total of eight across both columns."
+    ],
+    [
+      9,
+      "점을 고정한 채 축을 돌린다. 각 사람이 축에 투영된 위치를 기준으로 점수를 다시 계산한다.",
+      "Rotate the axis and leave the people in place. Each projected position gives that person’s new score."
+    ],
+    [
+      15,
+      "45도에서 제곱합은 6이 된다. 더 돌리면 제곱합이 다시 줄어든다.",
+      "The sum of squares reaches six at 45 degrees. Continuing past the diagonal reduces the spread."
+    ],
+    [
+      22,
+      "두 열에 같은 가중치를 주면 변동의 75%를 보존한다. 이것이 이 표본의 첫 주성분 방향이다.",
+      "Equal positive weights retain 75% of the variation. This direction gives the first principal component in these samples."
+    ]
+  ],
+  "alt": [
+    "중심화한 여섯 사람의 유전자형을 한 축에 투영한다. 축을 45도 기울이면 점수 제곱합이 6으로 가장 커져 전체 변동의 75%를 설명한다.",
+    "Projecting six centered genotypes onto the diagonal maximizes the sum of squared scores at six, or 75% of total variation."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const data=[[0,0],[0,1],[1,0],[1,2],[2,1],[2,2]].map(r=>r.map(x=>x-1))
+    const angle=45*(ease(8,14)+ease(16,21)-ease(22,27))
+    const a=Math.cos(angle*Math.PI/180), b=Math.sin(angle*Math.PI/180)
+    const scores=data.map(([x,y])=>a*x+b*y)
+    const ss=scores.reduce((s,x)=>s+x*x,0)
+    const all=data.reduce((s,[x,y])=>s+x*x+y*y,0)
+    const X=x=>164+70*x,Y=y=>145-70*y
+    panel(0,L('중심화한 두 좌위','Two centered markers'),()=>{
+      for(let j=-1;j<=1;j++){
+        line(X(j),Y(1.2),X(j),Y(-1.2),j?soft:rule,1)
+        line(X(-1.2),Y(j),X(1.2),Y(j),j?soft:rule,1)
+        text(X(j),241,j,11,quiet)
+        text(41,Y(j),j,11,quiet)
+      }
+      text(287,145,'x',13,quiet);text(175,54,'y',13,quiet)
+        const R=Math.min(1.51,1.25/(b||.001))
+      line(X(-R*a),Y(-R*b),X(R*a),Y(R*b),deep,2.4)
+      data.forEach(([x,y],j)=>{
+        const u=scores[j]*a,v=scores[j]*b
+        const k=ease(1+j*.4,2.5+j*.4)
+        line(X(x),Y(y),X(mix(x,u,k)),Y(mix(y,v,k)),blue,1.5,[3,3])
+        circle(X(x),Y(y),6.5,blue)
+        text(X(x)+[-16,-16,16,-16,16,16][j],Y(y)+[10,-10,10,-10,10,-10][j],'ABCDEF'[j],12)
+        opacity(k,()=>circle(X(u),Y(v),3.8,mark,deep,1))
+      })
+      footer(L('투영축의 각도    ','Projection angle    ')+round(angle)+'°')
+    })
+    panel(1,L('표본별 투영 점수','Projection scores'),()=>{
+      line(155,78,155,234,rule,1)
+      text(49,63,'−√2',12,quiet);text(155,63,'0',12,quiet);text(261,63,'√2',12,quiet)
+      scores.forEach((score,j)=>{
+        const y=91+j*26
+        text(24,y,'ABCDEF'[j],13)
+        const v=score*75*ease(1+j*.4,2.5+j*.4)
+        box(Math.min(155,155+v),y-6,Math.abs(v),12,score<0?blue:jade,1)
+        circle(155+v,y,3,deep)
+        text(310,y,round(score,2),13,ink,'right')
+      })
+      footer(L('변동 비율   ','Variation   ')+round(ss,2)+' / '+all+'  =  '+round(100*ss/all)+'%')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

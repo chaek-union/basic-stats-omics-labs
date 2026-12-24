@@ -1,14 +1,14 @@
 # Glossary
 
-**Allele**. One sequence alternative at a locus. An allele index refers to the ordered alleles of one record. (Chapters 8, 9)
+**Allele**. One sequence alternative at a locus. An allele index refers to the ordered alleles of one record. (Chapters 8, 9, 10, 11)
 
 **Allele balance**. The fraction of informative reads assigned to a specified allele within a sample, often evaluated for heterozygotes. (Chapter 9)
 
-**Allele count**. The number of called chromosome copies carrying a specified allele. (Chapter 8)
+**Allele count**. The number of called chromosome copies carrying a specified allele. (Chapters 8, 10)
 
-**Allele frequency**. The fraction of called chromosome copies carrying an allele, or its underlying population probability. (Chapter 8)
+**Allele frequency**. The fraction of called chromosome copies carrying an allele, or its underlying population probability. (Chapters 8, 10, 11)
 
-**Allele number**. The total number of called copies contributing to an allele-frequency denominator. (Chapter 8)
+**Allele number**. The total number of called copies contributing to an allele-frequency denominator. (Chapters 8, 10)
 
 **Aneuploidy**. An imbalance in the copy numbers of chromosomes relative to complete sets. (Chapter 2)
 
@@ -34,7 +34,7 @@
 
 **Brunet algorithm**. An approach to nonnegative matrix factorization that alternates multiplicative updates of the two factors to reduce generalized Kullback–Leibler divergence. (Chapter 7)
 
-**Call rate**. The proportion of eligible observations with a genotype call under stated filtering rules. (Chapter 8)
+**Call rate**. The proportion of eligible observations with a genotype call under stated filtering rules. (Chapters 8, 11)
 
 **Cell barcode**. A sequence tag used to group reads believed to originate from the same captured cell or partition. (Chapter 6)
 
@@ -60,11 +60,13 @@
 
 **Cosine similarity**. The dot product of two nonzero vectors divided by the product of their lengths. (Chapter 1)
 
-**Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 3, 4, 5)
+**Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 3, 4, 5, 11)
 
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 5)
 
 **Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapter 7)
+
+**Dense matrix**. A representation with an explicit position for each row and column combination. Values at those positions can be missing. (Chapter 10)
 
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 1)
 
@@ -73,6 +75,12 @@
 **Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapter 2)
 
 **Early integration**. Combining features across assays before fitting a joint model. (Chapter 7)
+
+**Effect size**. The magnitude and, where applicable, direction of a difference on a specified outcome scale. (Chapter 10)
+
+**Eigenvalue**. The scalar by which a transformation multiplies its corresponding eigenvector. (Chapter 11)
+
+**Eigenvector**. A nonzero vector that a linear transformation maps to a scalar multiple of itself. (Chapter 11)
 
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 1, 3)
 
@@ -88,11 +96,11 @@
 
 **Gene regulatory network**. A representation of proposed or supported regulatory relationships among factors and genes. (Chapter 6)
 
-**Genotype**. The alleles assigned to an individual or sample at one locus. (Chapters 8, 9)
+**Genotype**. The alleles assigned to an individual or sample at one locus. (Chapters 8, 9, 10, 11)
 
 **Genotype likelihood**. The probability of the observed sequencing data under a candidate genotype and an observation model. (Chapter 9)
 
-**Genotype quality**. A sample-level measure of confidence in a genotype call under the caller's assumptions. (Chapter 9)
+**Genotype quality**. A sample-level measure of confidence in a genotype call under the caller's assumptions. (Chapters 9, 11)
 
 **Global proteomics**. A broad survey of proteins in a specimen. Detection depends on the assay and the abundance of each protein. (Chapters 3, 4)
 
@@ -102,15 +110,23 @@
 
 **Haplotype**. A combination of alleles carried together on one chromosome copy. (Chapters 8, 9)
 
-**Hardy–Weinberg proportions**. Genotype proportions expected from random pairing of alleles at specified frequencies. (Chapter 8)
+**Hardy–Weinberg proportions**. Genotype proportions expected from random pairing of alleles at specified frequencies. (Chapters 8, 11)
+
+**Heterozygosity**. The proportion or probability of genotypes with different alleles, defined for a specified set of individuals or sites. (Chapter 11)
 
 **Hypergeometric distribution**. The distribution of the number of marked items in a fixed number of random draws without replacement from a finite population. (Chapter 6)
+
+**Identical by descent**. Inherited from the same ancestral allele copy relative to a specified reference population or pedigree. (Chapter 11)
+
+**Identical by state**. Matching in observed allele identity regardless of the route of inheritance. (Chapter 11)
 
 **Identifiability**. The property that distinct parameter values imply distinguishable distributions of the observations. (Chapter 1)
 
 **Imputation**. Estimating an unobserved value from available information. The estimate inherits the assumptions of the method. (Chapters 3, 7)
 
 **Indel**. An insertion or deletion of a sequence of nucleotides. (Chapter 1)
+
+**Inner join**. A combination of records retaining only keys present in both inputs. (Chapter 10)
 
 **k-means clustering**. A partition of observations into k groups chosen to reduce the sum of squared distances to their group means. (Chapter 3)
 
@@ -119,6 +135,8 @@
 **Kataegis**. A localized cluster of somatic mutations, often with characteristic strand and sequence preferences. (Chapter 1)
 
 **Kinase-substrate enrichment analysis**. Inference of relative kinase activity from coordinated changes among its measured substrates. (Chapter 4)
+
+**Kinship coefficient**. The probability that two allele copies, one drawn at random from each of two people at a locus, are identical by descent. (Chapter 11)
 
 **Kullback–Leibler divergence**. An asymmetric measure of discrepancy between distributions, with a generalized form for nonnegative intensities. (Chapters 1, 7)
 
@@ -134,7 +152,13 @@
 
 **Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapter 5)
 
+**Linkage disequilibrium**. An association between alleles at different loci within a population. (Chapters 8, 11)
+
 **Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 3)
+
+**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. (Chapters 7, 11)
+
+**Local allele map**. An array translating each allele index used by one sample into the corresponding index in a shared list. (Chapter 10)
 
 **Local minimum**. A point where no sufficiently small feasible change reduces the objective. A lower value may exist farther away. (Chapters 1, 3, 7)
 
@@ -148,9 +172,13 @@
 
 **Maximum likelihood estimate**. A parameter value that maximizes the likelihood of the observations. (Chapter 1)
 
+**Median absolute deviation**. The median of the absolute differences between observations and their median. (Chapter 11)
+
 **Membership score**. A measure of how strongly a specimen is associated with a component under a specified normalization. (Chapter 7)
 
 **Microhomology**. A short matching sequence at two DNA ends that can facilitate their joining. (Chapter 1)
+
+**Minor allele frequency**. The frequency of the less frequent allele at a biallelic site in a named population or set of calls. (Chapter 10)
 
 **Minor copy number**. The smaller of the two homolog-specific copy counts in a segment. (Chapter 2)
 
@@ -186,9 +214,13 @@
 
 **Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 1, 2, 3, 7)
 
+**Outer join**. A combination retaining keys from both inputs. An unmatched key leaves missing fields on the other side in a full outer join. (Chapter 10)
+
 **Overfitting**. Learning sample-specific variation that fails to generalize to new observations. (Chapter 1)
 
-**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 4, 9)
+**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 4, 9, 10)
+
+**Pedigree**. A record of proposed family relationships that gives predictions about inheritance. (Chapter 11)
 
 **Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 4, 7)
 
@@ -208,21 +240,35 @@
 
 **PL field**. An array of rounded, Phred-scaled genotype likelihoods normalized to the best-supported genotype. (Chapter 9)
 
-**Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 2, 8)
+**Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 2, 8, 10)
 
 **Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapter 1)
 
+**Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapter 11)
+
 **Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapter 9)
+
+**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapter 11)
+
+**Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapter 11)
 
 **Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 1, 9)
 
 **Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapter 4)
 
+**Private allele**. An allele observed only in a particular person, family or population in a defined comparison. (Chapter 10)
+
+**Projection**. The calculation of coordinates along previously specified directions, using the same reference and scaling. (Chapter 11)
+
 **Proteome**. The proteins present in a specified cell, tissue or specimen under particular conditions. (Chapter 3)
+
+**Purifying selection**. A process that tends to reduce the frequency of alleles that impair reproductive success. (Chapter 10)
 
 **Random forest**. An ensemble of trees built using randomization of observations or predictors to reduce dependence among trees. (Chapter 6)
 
 **Recovery curve**. The cumulative number of members of a specified set encountered along a ranking. (Chapter 6)
+
+**Reference block**. An interval over which a genome VCF summarizes reference confidence for a sample. (Chapter 10)
 
 **Reference fitting**. Estimation of sample contributions while the component profiles are held fixed. (Chapter 1)
 
@@ -236,17 +282,25 @@
 
 **Segment**. A contiguous genomic interval modeled as sharing a copy number state. (Chapter 2)
 
+**Selection coefficient**. A parameter describing the relative fitness difference between specified types in a population model. (Chapter 10)
+
 **Sequence opportunity**. The number of sites at which a specified change could have occurred and been detected. (Chapter 1)
 
 **Silhouette coefficient**. The difference between the mean distance to the nearest alternative group and the mean distance to other members of the assigned group, divided by the larger distance. Singletons receive zero. (Chapter 3)
 
 **Single-base substitution**. Replacement of one nucleotide by another at a genomic position. (Chapter 1)
 
+**Singleton**. An allele observed on one called chromosome in a specified sample set. (Chapters 10, 11)
+
+**Singular value decomposition**. A matrix factorization into two sets of orthonormal directions and a diagonal array of nonnegative singular values. (Chapter 11)
+
 **Site localization**. Assignment of a modification to a particular residue using evidence that distinguishes candidate positions. (Chapter 4)
 
 **Site occupancy**. The fraction of protein molecules carrying a specified modification among molecules that contain the site. (Chapter 4)
 
 **Somatic copy number alteration**. An acquired gain or loss of copies of a genomic region in a cell lineage. (Chapter 2)
+
+**Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 10)
 
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 5, 8)
 
@@ -266,7 +320,7 @@
 
 **Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapter 3)
 
-**Variant Call Format**. A text format for representing genomic variation, annotations and optional sample genotypes. (Chapters 8, 9)
+**Variant Call Format**. A text format for representing genomic variation, annotations and optional sample genotypes. (Chapters 8, 9, 10, 11)
 
 **Whole-genome doubling**. Duplication of the chromosome complement retained by a cell lineage. (Chapter 2)
 
