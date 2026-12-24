@@ -1,4 +1,8 @@
 {
     "title": "Principles and Applications of Bioinformatics and Biostatistics in Omics",
-    "root": "."
+    "root": ".",
+    "cover": {
+        "en": "assets/basic-stats-omics-labs-cover-en.png",
+        "ko": "assets/basic-stats-omics-labs-cover-ko.png"
+    }
 }
