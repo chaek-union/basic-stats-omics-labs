@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparing genotype support as the C count changes</title>
+</head>
+<body>
+<noscript><img src="ch09-pl-scan.png" alt="Comparing genotype support as the C count changes" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. At each count the best genotype lies at the top, with PL zero.",
+      "Simulated data. At each count the best genotype lies at the top, with PL zero."
+    ],
+    [
+      4,
+      "Increasing the number of C reads shifts support from T/T to T/C.",
+      "Increasing the number of C reads shifts support from T/T to T/C."
+    ],
+    [
+      14,
+      "With nearly all reads supporting C, the evidence shifts toward C/C.",
+      "With nearly all reads supporting C, the evidence shifts toward C/C."
+    ],
+    [
+      18,
+      "Return to four C reads. Compare the three values at this count.",
+      "Return to four C reads. Compare the three values at this count."
+    ],
+    [
+      25,
+      "T/C sets the zero point. The nearest competitor, T/T, is about 50 PL units away.",
+      "T/C sets the zero point. The nearest competitor, T/T, is about 50 PL units away."
+    ]
+  ],
+  "alt": [
+    "A moving count sets the PL minimum at zero. At four C reads, PL values are 50, 0 and 90.",
+    "A moving count sets the PL minimum at zero. At four C reads, PL values are 50, 0 and 90."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const probs=[.01,.5,.99], names=['T/T','T/C','C/C'], cols=[coral,deep,blue]
+    const X=k=>39+k*(W-78)/10, top=narrow?110:66, h=narrow?308:161
+    const weights=k=>probs.map(q=>k*Math.log10(q)+(10-k)*Math.log10(1-q))
+    const pl=k=>{const a=weights(k);return a.map(v=>10*(Math.max(...a)-v))}
+    const Y=v=>top+h*v/200
+    const scan=10*ease(2,17)-6*ease(18,25), k=Math.round(scan)
+    box(X(scan)-10,top-12,20,h+24,mark,8)
+    text(W/2,narrow?40:22,'C reads among ten',16,deep)
+    for(let j=0;j<=10;j++)text(X(j),top-23,j,13)
+    text(17,top-23,'PL',12,deep)
+    for(let r=0;r<=200;r+=50){
+      line(X(0),Y(r),X(10),Y(r),white,1.5)
+      text(17,Y(r),r,11)
+    }
+    for(let g=0;g<3;g++)for(let j=0;j<=10;j++){
+      const y=Y(pl(j)[g])
+      if(j)line(X(j-1),Y(pl(j-1)[g]),X(j),y,cols[g],2,[[],[6,3],[2,3]][g])
+      const r=j===k?6:3
+      if(g===0)circle(X(j),y,r,cols[g],white,1)
+      else {
+        p.save();p.translate(X(j),y)
+        if(g===1)p.rotate(Math.PI/4)
+        box(-r,-r,2*r,2*r,cols[g])
+        p.restore()
+      }
+    }
+    text(W/2,narrow?467:255,'PL at '+k+' C reads   •   best fit at zero',14)
+    names.forEach((s,i)=>{
+      const x=(i+.5)*W/3,y=narrow?525:294
+      text(x,y,['● ','◆ ','■ '][i]+s+'   '+Math.round(pl(k)[i]),15,cols[i])
+      if(!pl(k)[i])line(x-33,y+15,x+33,y+15,cols[i],3)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
