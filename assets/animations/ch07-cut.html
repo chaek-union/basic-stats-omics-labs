@@ -88,17 +88,19 @@
     p.lineCap='round';p.lineJoin='round'
     const joins=[.3,.4,.8],height=.14+.21*ease(3,8)+.25*ease(10,15)+.32*ease(17,21)-.32*ease(23,27)
 const cluster=[0,height<joins[0]?1:0,height<joins[2]?2:0,height<joins[2]?(height<joins[1]?3:2):0]
-const colors=[deep,coral,blue,violet],X=i=>60+69*i,Y=h=>242-180*h
+const colors=[deep,coral,blue,violet],X=i=>56+62*i,Y=h=>242-180*h
 panel(0,'One average-linkage tree',()=>{
   for(const h of [0,...joins,1]){
-    text(24,Y(h),h,12,quiet);line(42,Y(h),301,Y(h),rule,1,[3,4])
+    text(22,Y(h),h,12,quiet);line(38,Y(h),254,Y(h),rule,1,[3,4])
   }
   for(const [a,b,j] of [[0,1,0],[2,3,1],[.5,2.5,2]]){
     const top=Y(joins[j])
     for(const u of [a,b])line(X(u),Y(j<2?0:joins[u===a?0:1]),X(u),top,ink,2.5)
     line(X(a),top,X(b),top,ink,2.5)
   }
-  line(42,Y(height),301,Y(height),coral,3,[6,4]);circle(301,Y(height),5,coral)
+  line(38,Y(height),254,Y(height),coral,3,[6,4])
+  box(258,Y(height)-11,54,22,coral,4)
+  text(285,Y(height),'h='+height.toFixed(2),11,white)
   cluster.forEach((g,i)=>{circle(X(i),266,13,colors[g]);text(X(i),266,'ABCD'[i],13,white)})
 })
 panel(1,'Groups at height '+height.toFixed(2),()=>{

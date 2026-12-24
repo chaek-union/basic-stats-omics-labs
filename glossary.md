@@ -188,6 +188,8 @@
 
 **Inner join**. A combination of records retaining only keys present in both inputs. (Chapter 10)
 
+**Intermediate integration**. Learning separate representations for individual assays while coupling them through a shared latent structure or penalty. (Chapter 7)
+
 **k-means clustering**. A partition of observations into k groups chosen to reduce the sum of squared distances to their group means. (Chapter 3)
 
 **k-nearest neighbors**. A method that uses the k closest observations under a specified distance to predict an unknown value or label. (Chapter 3)

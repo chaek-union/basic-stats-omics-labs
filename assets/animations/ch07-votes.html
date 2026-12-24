@@ -18,38 +18,38 @@
   "steps": [
     [
       0,
-      "The two regions represent clusters. The letters identify the four tumors across runs.",
-      "The two regions represent clusters. The letters identify the four tumors across runs."
+      "The two shaded regions represent Cluster 1 and Cluster 2. The letters identify the four tumors across runs.",
+      "The two shaded regions represent Cluster 1 and Cluster 2. The letters identify the four tumors across runs."
     ],
     [
       6,
-      "When A joins C, mark AC and BD together. AB and CD now receive a separation.",
-      "When A joins C, mark AC and BD together. AB and CD now receive a separation."
+      "When A joins C, pairs AC and BD are recorded together while AB and CD are separated.",
+      "When A joins C, pairs AC and BD are recorded together while AB and CD are separated."
     ],
     [
       11,
-      "The share for AB falls whenever a run separates A from B. Every run includes all four tumors.",
-      "The share for AB falls whenever a run separates A from B. Every run includes all four tumors."
+      "The running share for AB decreases whenever a run separates A from B. Every run includes all four tumors.",
+      "The running share for AB decreases whenever a run separates A from B. Every run includes all four tumors."
     ],
     [
       18,
-      "Follow the same six pairs as the partition changes. Cluster names have no effect on the count.",
-      "Follow the same six pairs as the partition changes. Cluster names have no effect on the count."
+      "All six pairwise tallies update after each partition. Swapping Cluster 1 and Cluster 2 leaves every tally unchanged.",
+      "All six pairwise tallies update after each partition. Swapping Cluster 1 and Cluster 2 leaves every tally unchanged."
     ],
     [
       24,
-      "The last run places A, B and C together, adding three joint assignments. AB finishes at seven out of ten.",
-      "The last run places A, B and C together, adding three joint assignments. AB finishes at seven out of ten."
+      "Run 10 places A, B and C together against D, adding three co-clustering votes. AB finishes at 0.70 and CD at 0.60.",
+      "Run 10 places A, B and C together against D, adding three co-clustering votes. AB finishes at 0.70 and CD at 0.60."
     ],
     [
       27,
-      "In a resampling study a missing tumor casts no vote. For AB, only runs containing both A and B enter the denominator.",
-      "In a resampling study a missing tumor casts no vote. For AB, only runs containing both A and B enter the denominator."
+      "Across all ten complete runs, the consensus shares summarize pairwise stability without depending on arbitrary cluster numbers.",
+      "Across all ten complete runs, the consensus shares summarize pairwise stability without depending on arbitrary cluster numbers."
     ]
   ],
   "alt": [
-    "Each of the ten runs in the next example adds one column. A filled circle marks a pair assigned together and a dash marks a separation. The share uses only completed runs.",
-    "Each of the ten runs in the next example adds one column. A filled circle marks a pair assigned together and a dash marks a separation. The share uses only completed runs."
+    "Each of the ten complete clustering runs adds one column of pairwise votes between Cluster 1 and Cluster 2. A filled circle marks a pair assigned together and a dash marks a separation, producing shares independent of cluster labels (AB 0.70, CD 0.60, AC 0.30, BC 0.20, BD 0.20, AD 0.10).",
+    "Each of the ten complete clustering runs adds one column of pairwise votes between Cluster 1 and Cluster 2. A filled circle marks a pair assigned together and a dash marks a separation, producing shares independent of cluster labels (AB 0.70, CD 0.60, AC 0.30, BC 0.20, BD 0.20, AD 0.10)."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -99,16 +99,19 @@ const clock=clamp((t-1)/25)*10,i=Math.min(9,Math.floor(clock)),f=phase(clock-i,0
 const n=i+(f===1?1:0)
 function xy(k,j){
   // A fixed lane for each specimen prevents crossings during reassignment.
-  return [84+160*Number(runs[k][j]),80+46*j]
+  return [84+160*Number(runs[k][j]),96+38*j]
 }
 panel(0,'Run '+(i+1)+' of 10',()=>{
-  for(let k=0;k<2;k++)box(17+160*k,54,134,190,soft,24)
+  for(let k=0;k<2;k++){
+    box(17+160*k,52,134,188,soft,20)
+    text(84+160*k,68,'Cluster '+(k+1),12,quiet)
+  }
   for(let j=0;j<4;j++){
     const prev=xy(Math.max(i-1,0),j),pt=xy(i,j)
     const x=mix(prev[0],pt[0],f),y=mix(prev[1],pt[1],f)
-    circle(x,y,19,j<2?deep:blue,ink);text(x,y,'ABCD'[j],17,white)
+    circle(x,y,16.5,j<2?deep:blue,ink);text(x,y,'ABCD'[j],15,white)
   }
-  footer(t>=27?'Missing A or B?   Skip that run':n+' completed runs')
+  footer(n===10?'10 complete runs   AB share 0.70':n+' of 10 runs completed')
 })
 panel(1,'Runs together',()=>{
   pairs.forEach((pair,k)=>{

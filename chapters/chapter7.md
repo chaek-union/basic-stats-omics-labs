@@ -48,7 +48,7 @@ Multiplying the first column of W by four and dividing the first row of H by fou
 
 With equally scaled profiles, A's fractional weights are 0.75 and 0.25. A second tumor with weights 0.51 and 0.49 receives the same label despite much weaker separation. A **membership score** describes relative loading under the chosen representation. It is neither a probability of correct classification nor an estimate of tumor purity (Figure 7-3).
 
-![A change of scale can reverse a label](../assets/figures/ch07_fig03_scale_v2.png)
+![A change of scale can reverse a label](../assets/figures/ch07_fig03_scale_v3.png)
 
 **Figure 7-3. A change of scale can reverse a label.** (a) Before rescaling, P has the larger loading. After a fourfold rescaling, I does. (b) With both profiles on the original scale, the distance from the midpoint distinguishes a narrow lead from a wide one.
 
@@ -82,7 +82,7 @@ The arithmetic mean describes the center of a feature across tumors. The sample 
 
 For three measurements 2, 4 and 6, the mean is 4. The sample variance is (4 + 0 + 4)/2 = 4, so the standard deviation is 2. Their z scores are −1, 0 and 1. A feature measured at 200, 400 and 600 gives the same standardized values. Each now describes relative position among the tumors. A small, noisy difference in a nearly constant feature can also expand under this transformation. In the CPTAC study the lowest 5% of features by standard deviation were removed before row standardization (Figure 7-5).
 
-![Standardization removes a hundredfold difference in scale](../assets/figures/ch07_fig05_standardization_v2.png)
+![Standardization removes a hundredfold difference in scale](../assets/figures/ch07_fig05_standardization_v3.png)
 
 **Figure 7-5. Standardization removes a hundredfold difference in scale.** (a) Each point pairs readings from the two features in one tumor. (b) The open circles and filled centers coincide at all three standardized positions.
 
@@ -92,13 +92,13 @@ The investigators split each standardized feature into two rows. For a score z t
 
 The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
 
-<iframe src="../assets/animations/ch07-fold.html" title="Folding a signed axis into two nonnegative coordinates" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+<iframe src="../assets/animations/ch07-fold.html" title="Folding a signed axis into two nonnegative coordinates" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
 ![Folding a signed axis into two nonnegative coordinates](../assets/animations/ch07-fold.png)
 
 </iframe>
 
-Follow the blue endpoint as the negative half of the number line rotates. Its distance from zero stays fixed. The dashed segment measures the changing distance to the positive endpoint.
+Rotating the negative half of the signed z-score axis ninety degrees creates a perpendicular nonnegative coordinate while keeping each tumor's distance from zero unchanged. The dashed segment tracks the resulting Euclidean separation between the two tumors, which shrinks from 2.000 to √2 (about 1.414) in the split representation.
 
 ### When Preprocessing Determines Which Tumors Look Alike
 
@@ -106,9 +106,9 @@ The integrated breast cancer study restricted the matrix to features quantified 
 
 An acute myeloid leukemia study used a different solution for 159 patients with all three assay types. Its investigators imputed missing global protein and phosphorylation measurements with the nearest-neighbor option of DreamAI before standardization and joint factorization ([Pino et al. 2024, Cell Reports Medicine](https://doi.org/10.1016/j.xcrm.2023.101359)). Similarities that guided imputation can reappear in the learned components. Agreement of an imputed feature with the final labels is weaker evidence for that feature than agreement in separately measured tumors (Figure 7-6).
 
-![A coverage rule can remove a group-specific marker](../assets/figures/ch07_fig06_coverage_v2.png)
+![A coverage rule can remove a group-specific marker](../assets/figures/ch07_fig06_coverage_v3.png)
 
-**Figure 7-6. A coverage rule can remove a group-specific marker.** The same hypothetical measurements enter both procedures. Complete-case filtering excludes an entire row if any value is missing. Imputation retains the row but introduces predictions at the missing positions.
+**Figure 7-6. A coverage rule can remove a group-specific marker.** The same hypothetical measurements across four features and six tumors enter both procedures. (a) Observed measurements with missing entries in Features 2 and 3. (b) Complete-case filtering excludes an entire row (×) whenever any value is missing. (c) Nearest-neighbor imputation retains every row but introduces predicted entries (+) at the missing positions.
 
 ---
 
@@ -124,7 +124,13 @@ First check which specimen occupies each column. If the protein file lists C, A,
 
 </iframe>
 
-The colors follow tumor identities through three assays. A column moves as a unit, carrying all the measurements for one specimen. The short lines in the joint matrix represent features.
+Colors identify the three tumors (A, B, and C) across RNA, protein, and phosphosite assays. Each intact column moves as a unit to match RNA's specimen order (Protein C,A,B and Sites B,C,A reordered to A,B,C), so every vertical block in the aligned matrix pairs measurements from the same specimen.
+
+Once the columns refer to the same specimens across assays, multi-omics methods differ in the stage at which information crosses assay boundaries: stacking matrices into one joint factorization (early integration), coupling separate assay-specific factorizations through a shared latent representation (intermediate integration), or clustering each assay separately and combining their partitions afterward (late integration) (Figure 7-7).
+
+![Early, intermediate, and late multi-omics integration](../assets/figures/ch07_fig07_integration_strategies.png)
+
+**Figure 7-7. Early, intermediate, and late multi-omics integration.** All three routes begin with the same specimen-aligned RNA, protein, and phosphosite matrices (rows represent features and columns represent matched tumors). (a) Early integration stacks the assays into one joint matrix V and fits a single factorization V ≈ W × H with shared sample loadings H. (b) Intermediate integration fits assay-specific factors (W1–W3 and H1–H3) linked by a coupling penalty toward a shared latent representation H*. (c) Late integration clusters each assay separately into pairwise connectivity matrices M1, M2, and M3 and combines their pairwise votes into a consensus matrix S.
 
 ### Early Integration
 
@@ -132,11 +138,11 @@ In **early integration**, measurements from different assays are combined before
 
 Each feature contributes a term to the loss. Under squared error, 10,000 standardized RNA features with mean squared residual 0.2 contribute 2,000 units. A block of 500 standardized proteins with the same mean squared residual contributes 100. Equalizing the scale of individual features leaves the larger assay with twenty times the total cost. Dividing each block's squared loss by its feature count would give each assay equal weight per block average. Other losses require their own weighting rationale.
 
-To examine the effect of weighting, divide each total by its feature count raised to a power p. The RNA-to-protein loss ratio in this example is 20 raised to the power 1 − p. At p = 0 the ratio is 20. At p = 1 it is one. Intermediate choices let us test how strongly the result depends on block size (Figure 7-7).
+To examine the effect of weighting, divide each total by its feature count raised to a power p. The RNA-to-protein loss ratio in this example is 20 raised to the power 1 − p. At p = 0 the ratio is 20. At p = 1 it is one. Intermediate choices let us test how strongly the result depends on block size (Figure 7-8).
 
-![Block size can determine which assay dominates](../assets/figures/ch07_fig07_block_weight_v2.png)
+![Block size can determine which assay dominates](../assets/figures/ch07_fig08_block_weight_v3.png)
 
-**Figure 7-7. Block size can determine which assay dominates.** (a) At a fixed mean squared residual, the total grows with the number of features. (b) The ratio of RNA to protein loss falls from twenty to one as the divisor changes from one to the full feature count.
+**Figure 7-8. Block size can determine which assay dominates.** (a) At a fixed mean squared residual, the total grows with the number of features. (b) The ratio of RNA to protein loss falls from twenty to one as the divisor changes from one to the full feature count.
 
 ### Late Integration
 
@@ -152,21 +158,21 @@ Table 7-2 illustrates a possible late integration using three independently fitt
 | A and C | 0 | 0 | 0 | 0 |
 | B and C | 0 | 0 | 1 | 1/3 |
 
-A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes (Figure 7-8).
+A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes (Figure 7-9).
 
-![A tumor can have different partners across assays](../assets/figures/ch07_fig08_assay_edges_v2.png)
+![A tumor can have different partners across assays](../assets/figures/ch07_fig09_assay_edges_v3.png)
 
-**Figure 7-8. A tumor can have different partners across assays.** A line joins tumors placed together. The last network counts votes across all three assays. No assay groups A with C.
+**Figure 7-9. A tumor can have different partners across assays.** (a) Within each assay, a line joins tumors placed in the same cluster; tumor B (amber) switches partner in the phosphosite partition. (b) Combining votes across all three assays weights AB at 2/3 and BC at 1/3, while no assay groups A with C.
 
 ### Intermediate Integration
 
-An intermediate strategy learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
+In **intermediate integration**, a method learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
 
-Consider a simplified model with one RNA target at 0 and one phosphosite target at 1. Give their fitted weights u and v equal importance. Minimize u² + (v − 1)² + λ[(u − 0.5)² + (v − 0.5)²] for a nonnegative penalty λ. The midpoint is 0.5 by symmetry. Setting both derivatives to zero gives u = 0.5λ/(1 + λ) and v = 1 − u. At λ = 1, the gap has halved. Both weights now miss their own targets by 0.25 (Figure 7-9).
+Consider a simplified model with one RNA target at 0 and one phosphosite target at 1. Give their fitted weights u and v equal importance. Minimize u² + (v − 1)² + λ[(u − 0.5)² + (v − 0.5)²] for a nonnegative penalty λ. The midpoint is 0.5 by symmetry. Setting both derivatives to zero gives u = 0.5λ/(1 + λ) and v = 1 − u. At λ = 1, the gap has halved. Both weights now miss their own targets by 0.25 (Figure 7-10).
 
-![Stronger coupling has a cost within each assay](../assets/figures/ch07_fig09_coupling_v2.png)
+![Stronger coupling has a cost within each assay](../assets/figures/ch07_fig10_coupling_v3.png)
 
-**Figure 7-9. Stronger coupling has a cost within each assay.** (a) Fitted weights approach a shared midpoint as the penalty increases. (b) Both assays incur the same squared discrepancy from their separate targets. These curves describe a two-target model.
+**Figure 7-10. Stronger coupling has a cost within each assay.** (a) Fitted weights approach a shared midpoint as the penalty increases. (b) Both assays incur the same squared discrepancy from their separate targets. These curves describe a two-target model.
 
 ---
 
@@ -178,11 +184,11 @@ Suppose one fit puts A with B and another puts A with C. Did the algorithm merel
 
 ### The Criterion for a Good Reconstruction
 
-In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. For positive v the contribution is v ln(v/μ) − v + μ. It reaches zero at μ = v. When v is zero, the contribution reduces to μ. For positive v the derivative with respect to μ is 1 − v/μ. For the three observations 12, 4 and 8 in tumor A, a common prediction of 8 gives slopes of −0.5, 0.5 and 0. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost (Figure 7-10).
+In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. For positive v the contribution is v ln(v/μ) − v + μ. It reaches zero at μ = v. When v is zero, the contribution reduces to μ. For positive v the derivative with respect to μ is 1 − v/μ. For the three observations 12, 4 and 8 in tumor A, a common prediction of 8 gives slopes of −0.5, 0.5 and 0. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost (Figure 7-11).
 
-![A common prediction can call for opposite corrections](../assets/figures/ch07_fig10_loss_v2.png)
+![A common prediction can call for opposite corrections](../assets/figures/ch07_fig11_loss_v3.png)
 
-**Figure 7-10. A common prediction can call for opposite corrections.** (a) Each loss curve reaches zero at its observed value. (b) At the initial prediction of eight, the cycle marker favors an increase and the immune marker favors a decrease. The shared marker is already at its minimum.
+**Figure 7-11. A common prediction can call for opposite corrections.** (a) Each loss curve reaches zero at its observed value. (b) At the initial prediction of eight, the cycle marker favors an increase and the immune marker favors a decrease. The shared marker is already at its minimum.
 
 The algorithm alternates updates of W and H. With W fixed, a component's weight rises when the features it emphasizes are systematically underpredicted. Holding H fixed then lets the profiles adjust. The two matrices together form a problem with multiple possible local solutions. Random initializations explore some of these alternatives. For standardized, sign-split proteomic data, this loss measures reconstruction of transformed features. The values are not literal counts of independent molecular events.
 
@@ -202,11 +208,11 @@ Return to tumor A in Table 7-1. Its measurement vector is (12, 4, 8). Start with
 
 For P the multiplier is (4 × 1.5 + 0 × 0.5 + 2 × 1)/6 = 4/3. For I the multiplier is (0 × 1.5 + 4 × 0.5 + 2 × 1)/6 = 2/3. Both use the same old predictions. The updated loadings are therefore 8/3 and 4/3. The new reconstruction is (32/3, 16/3, 8). The observed difference between the two specific markers has begun to emerge. The shared marker still matches exactly.
 
-The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed (Figure 7-11).
+The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed (Figure 7-12).
 
-![The shared marker fits throughout the updates](../assets/figures/ch07_fig11_convergence_v2.png)
+![The shared marker fits throughout the updates](../assets/figures/ch07_fig12_convergence_v3.png)
 
-**Figure 7-11. The shared marker fits throughout the updates.** (a) The loadings approach three and one from a common start. Each absolute error falls from one to a third and then to a ninth. (b) The predicted cycle and immune measurements move apart. The shared measurement stays at eight. Dashed lines indicate the targets.
+**Figure 7-12. The shared marker fits throughout the updates.** (a) The loadings approach three and one from a common start. Each absolute error falls from one to a third and then to a ninth. (b) The predicted cycle and immune measurements move apart. The shared measurement stays at eight. Dashed lines indicate the targets.
 
 ### Learning the Profiles as Well as the Loadings
 
@@ -216,21 +222,29 @@ Wᵢⱼ(new) = Wᵢⱼ × [Σₛ Hⱼₛ rᵢₛ] / [Σₛ Hⱼₛ].
 
 The indices reveal the biological difference between the two operations. A loading is learned by comparing features within a tumor. A profile entry is learned by comparing tumors for one feature. Tumors that barely express a component exert little influence over its feature weights. One full iteration uses both updates.
 
-Start both tumors with loadings (2, 2). After the loading update the cycle marker predictions for A and B are 32/3 and 16/3. The ratios for the profile update are now 12/(32/3) = 9/8 and 4/(16/3) = 3/4. Using the old ratios of 1.5 and 0.5 would ignore the part of the discrepancy already corrected (Figure 7-12).
+Start both tumors with loadings (2, 2). After the loading update the cycle marker predictions for A and B are 32/3 and 16/3. The ratios for the profile update are now 12/(32/3) = 9/8 and 4/(16/3) = 3/4. Using the old ratios of 1.5 and 0.5 would ignore the part of the discrepancy already corrected (Figure 7-13).
 
-![The second update uses fresh predictions](../assets/figures/ch07_fig12_alternating_v2.png)
+![The second update uses fresh predictions](../assets/figures/ch07_fig13_alternating_v3.png)
 
-**Figure 7-12. The second update uses fresh predictions.** Circle area encodes the observed value divided by its prediction. (a) The highlighted column supplies ratios for the loadings of A. (b) After both tumors receive new loadings, the highlighted row supplies ratios for the cycle marker.
+**Figure 7-13. The second update uses fresh predictions.** Circle area encodes the observed-to-predicted ratio v/μ. (a) Before updating H, the highlighted Tumor A column supplies ratios for A's loadings. (b) After both tumors receive new loadings, the highlighted Cycle row supplies updated ratios for the cycle marker in W.
 
 Zeros require care. A positive observation with a zero prediction makes the ratio undefined. An entry initialized at zero cannot increase under pure multiplication. Positive random starts avoid that initial trap, and software may impose small numerical floors. The exact zeros in Table 7-1 specify profiles for an arithmetic example. They would restrict the solutions if fixed as structural zeros when learning W.
 
+<iframe src="../assets/animations/ch07-brunet.html" title="Alternating Brunet updates for both W and H from a positive start" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Alternating Brunet updates for both W and H from a positive start](../assets/animations/ch07-brunet.png)
+
+</iframe>
+
+Starting from strictly positive factors W and H on Table 7-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations.
+
 ### When to Stop One Run and Start Another
 
-For a fixed rank, assign each sample to the component with its largest loading under the chosen scaling convention. Record a one for each pair assigned together and a zero for each pair assigned apart. This symmetric array is a **connectivity matrix**. Its diagonal is one for every assigned sample. Reversing component labels leaves it unchanged (Figure 7-13).
+For a fixed rank, assign each sample to the component with its largest loading under the chosen scaling convention. Record a one for each pair assigned together and a zero for each pair assigned apart. This symmetric array is a **connectivity matrix**. Its diagonal is one for every assigned sample. Reversing component labels leaves it unchanged (Figure 7-14).
 
-![Renaming clusters preserves every pair](../assets/figures/ch07_fig13_connectivity_v2.png)
+![Renaming clusters preserves every pair](../assets/figures/ch07_fig14_connectivity_v3.png)
 
-**Figure 7-13. Renaming clusters preserves every pair.** Dark squares mark joint assignments. The first two fits differ only in the names of their groups. Moving B and C to different partners changes the off-diagonal pattern in the third fit.
+**Figure 7-14. Renaming clusters preserves every pair.** Dark squares mark joint assignments (1) and white squares mark separations (0). (a) Partition 1,1,2,2 places AB and CD together. (b) Relabeling the groups as 2,2,1,1 produces the identical connectivity matrix. (c) Repartitioning into 1,2,1,2 moves B and C to different partners and changes the off-diagonal blocks.
 
 The original clustering approach monitored whether pair assignments stopped changing ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)). A stopping rule based on unchanged connectivity can terminate while small numerical changes in the factors continue. A stopping rule based on the relative decrease in loss can instead declare two successive reconstructions similar even when a tumor near a boundary switches its label. A run means an entire sequence of alternating updates from one starting pair of matrices. Repeating the run from another start addresses sensitivity to that starting point.
 
@@ -246,15 +260,15 @@ A dispersion measure can average 4(c − 0.5)² over consensus values c. It assi
 
 </iframe>
 
-Each of the ten runs in the next example adds one column. A filled circle marks a pair assigned together and a dash marks a separation. The share uses only completed runs.
+Each of the ten complete clustering runs adds one column of pairwise votes between Cluster 1 and Cluster 2. A filled circle marks a pair assigned together and a dash marks a separation, producing shares independent of cluster labels (AB 0.70, CD 0.60, AC 0.30, BC 0.20, BD 0.20, AD 0.10).
 
 ### Building a Consensus From Ten Runs
 
-Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement S. Define dissimilarity d = 1 − S. A large value now means that two samples rarely join the same group (Figure 7-14).
+Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement S. Define dissimilarity d = 1 − S. A large value now means that two samples rarely join the same group (Figure 7-15).
 
-![Ten partitions give six histories of co-membership](../assets/figures/ch07_fig14_runs_v2.png)
+![Ten partitions give six histories of co-membership](../assets/figures/ch07_fig15_runs_v3.png)
 
-**Figure 7-14. Ten partitions give six histories of co-membership.** A filled tile records one joint assignment. The last run puts A, B and C together and leaves D alone. It contributes to three pairs, compared with two in each earlier run.
+**Figure 7-15. Ten partitions give six histories of co-membership.** A filled tile records one joint assignment. The last run puts A, B and C together and leaves D alone. It contributes to three pairs, compared with two in each earlier run.
 
 Table 7-3 follows the six distinct pairs. Diagonal entries are omitted because a tumor must agree with itself. Each off-diagonal pair is counted once even though a full matrix contains its mirror image.
 
@@ -275,11 +289,11 @@ A **dendrogram** is a tree that records the order and heights at which groups jo
 
 Now two groups remain. The four cross-group distances are 0.7, 0.9, 0.8 and 0.8. Their mean is 0.8, the final joining height. A horizontal cut between 0.4 and 0.8 gives two clusters. Moving the cut changes the number of groups in this tree. It does not refit the original factorization at another rank.
 
-The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression (Figure 7-15).
+The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression (Figure 7-16).
 
-![A tree replaces four distances with one height](../assets/figures/ch07_fig15_tree_v2.png)
+![A tree replaces four distances with one height](../assets/figures/ch07_fig16_tree_v3.png)
 
-**Figure 7-15. A tree replaces four distances with one height.** (a) Circle size and shading encode dissimilarity. (b) The first two joins occur at 0.3 and 0.4. Average linkage places the last join at 0.8.
+**Figure 7-16. A tree replaces four distances with one height.** (a) Circle size and shading encode dissimilarity. (b) The first two joins occur at 0.3 and 0.4. Average linkage places the last join at 0.8.
 
 <iframe src="../assets/animations/ch07-cut.html" title="Changing a tree cut without fitting another model" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -295,33 +309,33 @@ The **cophenetic correlation coefficient** compares two lists in the same pair o
 
 For the two columns in Table 7-3 the means both equal 0.65. Subtract 0.65 from every entry. For AB the product of centered values is (−0.35)(−0.35) = 0.1225. For AC it is 0.05 × 0.15 = 0.0075. Across all six pairs the sum of these products is 0.275. The sums of squared deviations are 0.295 for the input and 0.275 for the tree.
 
-Pearson correlation divides the sum of cross-products by the geometric mean of those two sums of squares. Here it is 0.275/√(0.295 × 0.275) ≈ 0.966. Subtracting the means removes an offset. Dividing by the lengths of the centered vectors removes the scale. A high value means the pairs that were far apart generally join high in the tree. It does not mean that 96.6% of the assignments agreed. The six pairs also share tumors, so a test treating them as six independent patients would be misleading (Figure 7-16).
+Pearson correlation divides the sum of cross-products by the geometric mean of those two sums of squares. Here it is 0.275/√(0.295 × 0.275) ≈ 0.966. Subtracting the means removes an offset. Dividing by the lengths of the centered vectors removes the scale. A high value means the pairs that were far apart generally join high in the tree. It does not mean that 96.6% of the assignments agreed. The six pairs also share tumors, so a test treating them as six independent patients would be misleading (Figure 7-17).
 
-![Only two pairs move away from the identity line](../assets/figures/ch07_fig16_fidelity_v2.png)
+![Only two pairs move away from the identity line](../assets/figures/ch07_fig17_fidelity_v3.png)
 
-**Figure 7-16. Only two pairs move away from the identity line.** The tree raises AC from 0.7 to 0.8 and lowers AD from 0.9 to 0.8. BC and BD occupy the same point. Each of the other symbols represents one pair.
+**Figure 7-17. Only two pairs move away from the identity line.** The tree raises AC from 0.7 to 0.8 and lowers AD from 0.9 to 0.8. BC and BD occupy the same point. Each of the other symbols represents one pair.
 
 ### Why a Faithful Tree Can Describe Unstable Groups
 
-The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention (Figure 7-17).
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention (Figure 7-18).
 
-![Self-pairs increase the reported dispersion](../assets/figures/ch07_fig17_dispersion_v2.png)
+![Self-pairs increase the reported dispersion](../assets/figures/ch07_fig18_dispersion_v3.png)
 
-**Figure 7-17. Self-pairs increase the reported dispersion.** (a) Pairs near a tie contribute little to dispersion. (b) The full matrix counts every distinct pair twice and adds four maximal contributions on the diagonal.
+**Figure 7-18. Self-pairs increase the reported dispersion.** (a) Pairs near a 0.50 tie contribute little to dispersion. (b) Circle area and blue shading encode each entry of the full 4 × 4 dispersion matrix, with exact values printed on the diagonal (1.00) and upper triangle (0.04 to 0.64), showing why counting both halves plus the four diagonal entries raises the mean from 0.287 to 0.465.
 
 Cophenetic correlation asks how well a tree represents the dissimilarities. Dispersion asks how decisive the pairwise assignments are. A useful tree can represent indecisive data very well. If every dissimilarity were identical, the input list would have zero variance and its correlation would be undefined. A rank selection rule must address this possibility before comparing products of scores.
 
 ### How the Breast Cancer Study Chose Four Groups
 
-For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8 ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated data yielded four groups. The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.5 formed cluster cores.
+For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts across 122 breast tumors and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8, excluding rank 2 so the search would not stop at a single broad split ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated multi-omics data yielded four groups (Basal-I, HER2-I, LumA-I, and LumB-I). The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.50 formed cluster cores.
 
-The product was a study-specific selection rule. It is possible to have competing ranks with similar products, one producing a slightly more faithful tree and another producing more decisive assignments. Reporting both curves makes that trade-off visible. Repeating the analysis across patient subsets addresses a further question that random starts on the same patients cannot settle.
+The product was a study-specific selection rule, and inspecting how patients move across ranks clarifies what each increase in k resolves. To illustrate this joint workflow without substituting for raw CPTAC measurements, consider an illustrative 120-tumor breast cancer cohort modeled on the same four biological subtypes. Within ranks 3 through 8, the product peaks at k = 4 (0.787). Tracking patients across k = 2 to 5 with an alluvial flow shows Basal separating first at k = 2, HER2 separating at k = 3, LumA-I and LumB-I resolving cleanly at k = 4, and k = 5 over-splitting the luminal tumors into a mixed intermediate group (Lum-mix) alongside smaller LumA-5 and LumB-5 clusters.
 
-For example, fractional loadings of (0.45, 0.35, 0.15, 0.05) assign a tumor to the first group. The other three components together account for 0.55, so the tumor falls outside the core. A second tumor with (0.65, 0.20, 0.10, 0.05) receives the same label and enters the core. Comparing only the cores can make the groups look more distinct because the comparison has excluded ambiguous cases (Figure 7-18).
+At the chosen rank k = 4, membership scores separate decisive assignments from borderline cases within each subtype. For example, fractional loadings of (0.45, 0.35, 0.15, 0.05) assign a tumor to LumA-I, yet the other three components together account for 0.55, so the tumor falls outside the core. A second tumor with (0.65, 0.20, 0.10, 0.05) receives the same label and enters the core. Comparing only the cores (102 of 120 tumors in the illustrative cohort) can make the groups look more distinct because the comparison has excluded ambiguous borderline tumors (Figure 7-19).
 
-![Only one of two tumors enters the core](../assets/figures/ch07_fig18_core_v2.png)
+![Rank selection, subtype flow, and core membership across breast cancer subtypes](../assets/figures/ch07_fig19_rank_alluvial_membership_v3.png)
 
-**Figure 7-18. Only one of two tumors enters the core.** Both tumors have their largest loading on component one. Only the second tumor exceeds the dashed threshold. The segments connect the two weights for each component.
+**Figure 7-19. Rank selection, subtype flow, and core membership across breast cancer subtypes.** Panels illustrate the CPTAC multi-omics NMF rank-selection and membership workflow on an illustrative 120-tumor breast cancer cohort modeled on the four integrated subtypes of Krug et al. (2020) rather than raw cohort measurements. (a) Cophenetic correlation (Coph), dispersion (Disp), and their product (Prod) across candidate ranks k = 2 to 8; k = 2 sits in the shaded exclusion region, and the product peaks at k = 4 (0.787) over k = 3 to 8. (b) Alluvial flow of the 120 tumors across k = 2, 3, 4, and 5: Basal separates at k = 2, HER2 separates at k = 3, LumA-I (n = 40) and LumB-I (n = 28) resolve at k = 4 (dashed box), and k = 5 splits the luminal tumors into LumA-5, LumB-5, and a mixed Lum-mix cluster (16 from LumA-I and 8 from LumB-I). (c) Ranked maximum fractional membership scores at k = 4 across all 120 tumors, separating 102 core tumors (> 0.50; Basal-I 28/30, HER2-I 19/22, LumA-I 33/40, LumB-I 22/28) from 18 borderline tumors (≤ 0.50), with diamond markers highlighting the worked LumA-I core (0.65) and borderline (0.45) examples.
 
 ---
 
@@ -343,10 +357,10 @@ If a protein helped define the clusters, testing its abundance across those clus
 
 An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.
 
-A third design brings both cohorts into the same fit. [Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036) standardized protein measurements within each of two studies, aligned the rows by gene symbol and clustered 167 tumors together. They specified six clusters to match the earlier study. The four groups from the integrated analysis and the six groups in this comparison answer different questions. The combined protein analysis asked how tumors from two sources grouped at a chosen resolution. It could not show that a search over ranks independently favored six groups (Figure 7-19).
+A third design brings both cohorts into the same fit. In their combined protein analysis, Krug and colleagues standardized protein measurements within each of two studies, aligned the rows by gene symbol and clustered 167 tumors together ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). They specified six clusters to match the earlier study. The four groups from the integrated analysis and the six groups in this comparison answer different questions. The combined protein analysis asked how tumors from two sources grouped at a chosen resolution. It could not show that a search over ranks independently favored six groups (Figure 7-20).
 
-![Three ways to use a second cohort](../assets/figures/ch07_fig19_validation_v2.png)
+![Three ways to use a second cohort](../assets/figures/ch07_fig20_validation_v3.png)
 
-**Figure 7-19. Three ways to use a second cohort.** The circles denote cohorts and the diamonds denote fitted profiles. Transfer carries the first fit into the second cohort. Rediscovery compares separate fits. A pooled analysis estimates one set of profiles from both cohorts.
+**Figure 7-20. Three ways to use a second cohort.** Rounded rectangles denote cohorts and amber diamonds denote fitted profiles W. (a) Fixed-profile transfer applies the profiles WA learned in Cohort A to assign labels in Cohort B. (b) Independent rediscovery fits WA and WB separately in each cohort and compares the resulting profiles. (c) A pooled analysis merges both cohorts (167 tumors in the combined CPTAC protein comparison) and fits a single model at a specified rank (k = 6).
 
 For the two luminal A tumors, the strongest test would keep the original classifier fixed and ask whether it predicts a difference in independently measured tissue composition in new patients.

@@ -101,14 +101,19 @@ panel(0,'Tumor A   /   raw loadings',()=>{
   opacity(ease(15,19),()=>text(243,104,'Tie at scale 3',13))
 })
 panel(1,'Marker prediction   /   area',()=>{
-  const w=60*s,d=48*h
-  box(40,215-d,w,d,jade)
-  for(let i=0;i<=4*s;i++)line(40+i*15,215-d,40+i*15,215,white,1)
-  for(let i=0;i<=h;i++)line(40,215-i*48,40+w,215-i*48,white,1)
-  text(40+w/2,201-d,(4*s).toFixed(1)+' units',13)
-  box(40+w/2-16,215-d/2-13,32,26,deep,4)
-  text(40+w/2,215-d/2,'12',18,white)
-  text(164,231,'Cycle marker weight in P',12,quiet)
+  const bx=68,w=56*s,d=48*h
+  box(bx,215-d,w,d,jade)
+  for(let i=0;i<=4*s;i++)line(bx+i*14,215-d,bx+i*14,215,white,1)
+  for(let i=0;i<=h;i++)line(bx,215-i*48,bx+w,215-i*48,white,1)
+  // Explicit width (W) and height (H) annotations so area = W x H = 12 is self-explanatory
+  text(bx+w/2,201-d,'w = '+(4*s).toFixed(1),12,ink)
+  line(bx-8,215-d,bx-8,215,deep,1.5)
+  line(bx-12,215-d,bx-4,215-d,deep,1.2)
+  line(bx-12,215,bx-4,215,deep,1.2)
+  text(bx-14,215-d/2,'h='+h.toFixed(2),11,deep,'right')
+  box(bx+w/2-22,215-d/2-12,44,24,deep,4)
+  text(bx+w/2,215-d/2,'12',16,white)
+  text(180,231,'Cycle weight (w) \u00d7 loading (h) = 12',11,quiet)
   footer(s<2.999?'Larger loading   P':s<=3.001?'Equal loadings':'Larger loading   I')
 })
 

@@ -18,33 +18,33 @@
   "steps": [
     [
       0,
-      "Each assay contains A, B and C. Only RNA starts in the intended order.",
-      "Each assay contains A, B and C. Only RNA starts in the intended order."
+      "Each assay contains tumors A, B, and C, but only RNA starts in the shared A, B, C order.",
+      "Each assay contains tumors A, B, and C, but only RNA starts in the shared A, B, C order."
     ],
     [
       4,
-      "The first protein column belongs to C. Move the whole column to the position that RNA assigns to C.",
-      "The first protein column belongs to C. Move the whole column to the position that RNA assigns to C."
+      "The first protein column belongs to tumor C and shifts intact to the position that RNA assigns to C.",
+      "The first protein column belongs to tumor C and shifts intact to the position that RNA assigns to C."
     ],
     [
       13,
-      "The protein and RNA columns now correspond. The phosphosite columns still have a different order.",
-      "The protein and RNA columns now correspond. The phosphosite columns still have a different order."
+      "Protein and RNA columns now match across specimens, while phosphosites still follow the order B, C, A.",
+      "Protein and RNA columns now match across specimens, while phosphosites still follow the order B, C, A."
     ],
     [
       17,
-      "Align the phosphosites by tumor identifier. Their original order would pair RNA from A with sites from B.",
-      "Align the phosphosites by tumor identifier. Their original order would pair RNA from A with sites from B."
+      "Phosphosite columns reorder by tumor identifier so RNA from tumor A is no longer paired with phosphosites from tumor B.",
+      "Phosphosite columns reorder by tumor identifier so RNA from tumor A is no longer paired with phosphosites from tumor B."
     ],
     [
       24,
-      "Every vertical stack now describes a single tumor. An apparent discrepancy can no longer be explained by this ordering error.",
-      "Every vertical stack now describes a single tumor. An apparent discrepancy can no longer be explained by this ordering error."
+      "Every vertical stack now represents one specimen across all three assays, removing column-order artifacts before integration.",
+      "Every vertical stack now represents one specimen across all three assays, removing column-order artifacts before integration."
     ]
   ],
   "alt": [
-    "The colors follow tumor identities through three assays. A column moves as a unit, carrying all the measurements for one specimen. The short lines in the joint matrix represent features.",
-    "The colors follow tumor identities through three assays. A column moves as a unit, carrying all the measurements for one specimen. The short lines in the joint matrix represent features."
+    "Colors identify the three tumors (A, B, and C) across RNA, protein, and phosphosite assays. Each intact column moves as a unit to match RNA's specimen order (Protein C,A,B and Sites B,C,A reordered to A,B,C), so every vertical block in the aligned matrix pairs measurements from the same specimen.",
+    "Colors identify the three tumors (A, B, and C) across RNA, protein, and phosphosite assays. Each intact column moves as a unit to match RNA's specimen order (Protein C,A,B and Sites B,C,A reordered to A,B,C), so every vertical block in the aligned matrix pairs measurements from the same specimen."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -87,34 +87,44 @@
     box(0,0,W,H,soft)
     p.lineCap='round';p.lineJoin='round'
     // Move intact columns through a free lane, then close the gaps.
-const X=i=>109+77*i
+const X=i=>130+70*i
 const input=[[0,1,2],[2,0,1],[1,2,0]]
 const tones=[blue,jade,violet]
+const beforeOrder=['order A,B,C','was C,A,B','was B,C,A']
+// Distinct per-tumor relative feature bars so each assay block visibly represents real measurements.
+const profiles=[[[.9,.35,.6],[.4,.85,.55],[.65,.5,.9]],[[.85,.4,.65],[.35,.9,.5],[.6,.45,.85]],[[.8,.3,.7],[.45,.8,.5],[.55,.55,.9]]]
 function assay(k,y){
   const f=k?ease(k===1?4:14,k===1?13:23):1
-  text(18,y,['RNA','Protein','Sites'][k],13,ink,'left')
+  text(14,y-8,['RNA','Protein','Sites'][k],13,ink,'left')
+  text(14,y+9,beforeOrder[k],11,quiet,'left')
   input[k].forEach((id,i)=>{
-    const x=mix(X(i),X(id),f),v=y+(Math.abs(id-i)>1?-33:25)*Math.sin(Math.PI*f)
-    box(x-25,v-20,50,40,tones[id],5)
-    text(x,v,'ABC'[id],17,white)
+    const x=mix(X(i),X(id),f),v=y+(Math.abs(id-i)>1?-28:20)*Math.sin(Math.PI*f)
+    box(x-22,v-17,44,34,tones[id],5)
+    text(x,v,'ABC'[id],16,white)
   })
 }
 panel(0,'Specimen IDs in each assay',()=>{
-  for(let k=0;k<3;k++)assay(k,83+75*k)
+  for(let k=0;k<3;k++)assay(k,80+66*k)
+  footer(t>=24?'Reordered: Prot C,A,B & Sites B,C,A':'Align every assay to RNA order')
 })
-panel(1,'Columns in the joint matrix',()=>{
+panel(1,'Aligned feature blocks',()=>{
   for(let i=0;i<3;i++){
     const x=X(i)
-    text(x,68,'ABC'[i],16,tones[i])
+    text(x,64,'Tumor '+'ABC'[i],12,tones[i])
     for(let k=0;k<3;k++){
-      const y=105+52*k
-      if(i===0)text(18,y,['RNA','Protein','Sites'][k],13,quiet,'left')
-      for(let j=0;j<3;j++)box(x-30,y-20+14*j,60,12,soft)
+      const y=102+52*k
+      if(i===0)text(14,y,['RNA','Protein','Sites'][k],12,quiet,'left')
+      box(x-28,y-20,56,40,soft,4)
       const q=k===0?1:k===1?ease(12,15):ease(22,25)
-      opacity(q,()=>{for(let j=0;j<3;j++)box(x-30,y-20+14*j,60,12,tones[i])})
+      opacity(q,()=>{
+        for(let j=0;j<3;j++){
+          const w=Math.round(48*profiles[k][i][j])
+          box(x-24,y-15+12*j,w,8,tones[i],2)
+        }
+      })
     }
   }
-  footer(t<13?'Match by ID':t<23?'Protein columns aligned':'All three assays aligned')
+  footer(t<13?'Match columns by ID':t<23?'Protein columns aligned':'All three assays aligned by ID')
 })
 
     p.restore()
