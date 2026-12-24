@@ -15,4 +15,5 @@
 * [Chapter 12. From De Novo Variant Burden to Autism Risk Genes](chapters/chapter12.md)
 * [Chapter 13. Communities and Statistical Evidence in Gene Networks](chapters/chapter13.md)
 * [Chapter 14. From GWAS Estimates to Polygenic Scores](chapters/chapter14.md)
+* [Chapter 15. Exploratory Data Analysis and Batch Effects in RNA Sequencing and Proteomics](chapters/chapter15.md)
 * [Glossary](glossary.md)

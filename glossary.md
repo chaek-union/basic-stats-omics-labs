@@ -2,6 +2,8 @@
 
 **Adjacency matrix**. A square array with one row and column per node. In a binary graph, an entry of one indicates an edge. (Chapter 13)
 
+**Adjustment**. A comparison of fitted outcomes at common values or a common distribution of other predictors. (Chapter 15)
+
 **Allele**. One sequence alternative at a locus. An allele index refers to the ordered alleles of one record. (Chapters 8, 9, 10, 11)
 
 **Allele balance**. The fraction of informative reads assigned to a specified allele within a sample, often evaluated for heterozygotes. (Chapter 9)
@@ -23,6 +25,8 @@
 **B-allele frequency**. The fraction of observed allele signal assigned to the designated B allele at a locus. (Chapter 2)
 
 **Background network**. The map of eligible nodes and relationships on which a set of candidates is evaluated. (Chapter 13)
+
+**Batch effect**. Systematic variation associated with processing or measurement in different groups of samples. (Chapter 15)
 
 **Bayes factor**. Ratio of marginal probabilities or densities of the observed data under two models, after averaging over each model's unknown parameters. (Chapter 12)
 
@@ -66,6 +70,8 @@
 
 **Community**. A group of nodes whose internal connections meet a specified criterion for grouping them together. (Chapter 13)
 
+**Complete confounding**. An allocation in which separate effects cannot be distinguished from the observed comparisons. (Chapter 15)
+
 **Conditional effect**. A coefficient describing an association at fixed values of other predictors in a specified model. (Chapter 14)
 
 **Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 7)
@@ -86,6 +92,8 @@
 
 **Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 3, 4, 5, 11)
 
+**Covariate**. A measured or recorded characteristic used as a predictor in a statistical model. (Chapter 15)
+
 **De novo variant**. A sequence change that arises anew in a lineage. Absence from parental blood samples by itself cannot determine the time or tissue of origin. (Chapter 12)
 
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 13)
@@ -96,7 +104,11 @@
 
 **Dense matrix**. A representation with an explicit position for each row and column combination. Values at those positions can be missing. (Chapter 10)
 
+**Design matrix**. An array with one row per observation and one column for each coefficient in a linear predictor. (Chapter 15)
+
 **Discordant**. Differing in the measured outcome within a matched pair, such as carrier status in a proband and a sibling. (Chapter 12)
+
+**Dispersion**. A parameter governing variation beyond Poisson sampling in a negative binomial count model. (Chapter 15)
 
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 1)
 
@@ -123,6 +135,8 @@
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 1, 3)
 
 **Exact binomial test**. A test based on binomial probabilities for the possible numbers of successes under a specified null probability. (Chapter 12)
+
+**Exploratory data analysis**. The study of patterns in observations and their context using graphical and numerical summaries. (Chapter 15)
 
 **Exposure**. The estimated contribution of a mutational signature to a sample, in events or as a fraction. (Chapter 1)
 
@@ -184,6 +198,8 @@
 
 **Kinship coefficient**. The probability that two allele copies, one drawn at random from each of two people at a locus, are identical by descent. (Chapter 11)
 
+**Kruskal–Wallis test**. A comparison of pooled ranks across independent groups under the null of a common distribution. (Chapter 15)
+
 **Kullback–Leibler divergence**. An asymmetric measure of discrepancy between distributions, with a generalized form for nonnegative intensities. (Chapters 1, 7)
 
 **Lasso**. Regression with a penalty proportional to the sum of absolute coefficients. Some fitted coefficients can be exactly zero. (Chapter 14)
@@ -198,13 +214,13 @@
 
 **Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 1)
 
-**Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapters 5, 14)
+**Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapters 5, 14, 15)
 
 **Linkage disequilibrium**. An association between alleles at different loci within a population. (Chapters 8, 11, 14)
 
 **Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 3)
 
-**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. (Chapters 7, 11)
+**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. (Chapters 7, 11, 15)
 
 **Local allele map**. An array translating each allele index used by one sample into the corresponding index in a shared list. (Chapter 10)
 
@@ -235,6 +251,8 @@
 **Minor allele frequency**. The frequency of the less frequent allele at a biallelic site in a named population or set of calls. (Chapter 10)
 
 **Minor copy number**. The smaller of the two homolog-specific copy counts in a segment. (Chapter 2)
+
+**Missed cleavage**. A site at which a protease could have cleaved a substrate but the peptide bond remains intact. (Chapter 15)
 
 **Mixture distribution**. A distribution formed by weighting component distributions by their probabilities of origin. (Chapter 1)
 
@@ -280,7 +298,7 @@
 
 **Odds ratio**. The odds of an outcome in one group divided by the odds in another group. At probability p the odds are p/(1 − p). (Chapter 12)
 
-**Offset**. A known term in a regression predictor with coefficient fixed at one. A log exposure offset lets a model for counts estimate rates. (Chapter 12)
+**Offset**. A known term in a regression predictor with coefficient fixed at one. A log exposure offset lets a model for counts estimate rates. (Chapters 12, 15)
 
 **Outer join**. A combination retaining keys from both inputs. An unmatched key leaves missing fields on the other side in a full outer join. (Chapter 10)
 
@@ -326,9 +344,9 @@
 
 **Preferential attachment**. A growth process in which new links favor nodes that already have many connections. (Chapter 13)
 
-**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapter 11)
+**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 11, 15)
 
-**Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapter 11)
+**Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapters 11, 15)
 
 **Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 1, 9, 12)
 
@@ -345,6 +363,8 @@
 **Purifying selection**. A process that tends to reduce the frequency of alleles that impair reproductive success. (Chapter 10)
 
 **Random forest**. An ensemble of trees built using randomization of observations or predictors to reduce dependence among trees. (Chapter 6)
+
+**Rank**. An observation’s position in an ordered set. Matrix rank counts independent columns. (Chapter 15)
 
 **Rate ratio**. The expected number of events per unit of exposure in one group divided by that in a reference group. (Chapter 12)
 
@@ -385,6 +405,8 @@
 **Site localization**. Assignment of a modification to a particular residue using evidence that distinguishes candidate positions. (Chapter 4)
 
 **Site occupancy**. The fraction of protein molecules carrying a specified modification among molecules that contain the site. (Chapter 4)
+
+**Size factor**. A sample-specific multiplier that scales a model’s reference expression level to an expected count. (Chapter 15)
 
 **Somatic copy number alteration**. An acquired gain or loss of copies of a genomic region in a cell lineage. (Chapter 2)
 
