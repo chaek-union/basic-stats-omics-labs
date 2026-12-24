@@ -66,7 +66,7 @@ P(X ≥ 3) = (4 + 1)/16 = 0.3125.
 
 ## 전체 mutation 집합을 고정한 enrichment 검정
 
-Turner와 동료들([2017, Cell](https://doi.org/10.1016/j.cell.2017.08.047))은 자폐가 있는 자녀 한 명과 unaffected sibling이 있는 516가족을 연구했습니다. 영향이 클 것으로 예측한 de novo missense 사건을 proband에서 28건, 형제자매에서 13건 발견했습니다. 이 부류를 고를 때 Combined Annotation Dependent Depletion(CADD) 점수 30 이상을 기준으로 삼았습니다. 이 점수는 예측한 영향에 따라 variant의 우선순위를 정합니다. 특정 변화가 그 자녀의 단백질을 실제로 바꿨다는 사실까지 입증하지는 않습니다.
+[Turner et al. 2017](https://doi.org/10.1016/j.cell.2017.08.047) 연구진은 자폐가 있는 자녀 한 명과 unaffected sibling이 있는 516가족을 연구했습니다. 영향이 클 것으로 예측한 de novo missense 사건을 proband에서 28건, 형제자매에서 13건 발견했습니다. 이 부류를 고를 때 Combined Annotation Dependent Depletion(CADD) 점수 30 이상을 기준으로 삼았습니다. 이 점수는 예측한 영향에 따라 variant의 우선순위를 정합니다. 특정 변화가 그 자녀의 단백질을 실제로 바꿨다는 사실까지 입증하지는 않습니다.
 
 연구진은 이 비교에서 사건 수를 센다고 명시했습니다. 부모가 나이가 많을 때 태어난 자녀는 새로 생긴 mutation이 더 많을 수 있습니다. 한 집단에 모든 종류의 mutation이 많으면 영향이 큰 부류로 분류되는 비율이 같아도 이 집단에서 그런 mutation이 더 많이 보일 수 있습니다.
 
@@ -144,7 +144,7 @@ H₀에서는 θ = 1입니다. 사건 s건을 고른 각 집합은 두 군에 �
 
 ### 두 군의 자녀 수가 다를 때
 
-Satterstrom과 동료들([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036))은 loss-of-function을 허용하지 않을 확률을 나타내는 pLI(probability of loss-of-function intolerance)가 0.995 이상인 유전자 1,447개에서 새로 생긴 protein-truncating variant(PTV)를 조사했습니다. **Protein-truncating variant**는 유전자가 암호화하는 단백질의 길이를 줄이거나 생성을 방해할 것으로 예측되는 variant입니다. 참조 집단에서 이 유전자들에는 loss-of-function으로 예측된 variant가 기대보다 현저히 적습니다. 연구진은 질환이 있는 자녀 6,430명에서 366건, unaffected sibling 2,179명에서 35건을 찾았습니다.
+[Satterstrom et al. 2020](https://doi.org/10.1016/j.cell.2019.12.036) 연구진은 loss-of-function을 허용하지 않을 확률을 나타내는 pLI(probability of loss-of-function intolerance)가 0.995 이상인 유전자 1,447개에서 새로 생긴 protein-truncating variant(PTV)를 조사했습니다. **Protein-truncating variant**는 유전자가 암호화하는 단백질의 길이를 줄이거나 생성을 방해할 것으로 예측되는 variant입니다. 참조 집단에서 이 유전자들에는 loss-of-function으로 예측된 variant가 기대보다 현저히 적습니다. 연구진은 질환이 있는 자녀 6,430명에서 366건, unaffected sibling 2,179명에서 35건을 찾았습니다.
 
 사건 수의 비는 366/35로 약 10.46입니다. 두 군의 크기는 거의 세 배 차이 납니다. 한 명당 발생률은 각각 366/6,430 = 0.0569건과 35/2,179 = 0.0161건입니다. **rate ratio**는 약 3.54입니다. 같은 관찰값이라도 자녀 한 명을 mutation이 일어날 기회 한 단위로 세면 다른 숫자가 나옵니다.
 
@@ -320,7 +320,7 @@ LR(γ) = exp[−λ(γ − 1)] × γ².
 
 enrichment 검정에서 p-value가 작다는 말은 주어진 null model에서 관찰 결과만큼 극단적이거나 더 극단적인 결과가 드물게 나온다는 뜻입니다. 자료를 관찰한 뒤 연관성이 있을 확률을 알려면 연관성이 있는 유전자에 대한 모형과 연관성의 prior probability도 필요합니다.
 
-He와 동료들([2013, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1003671))은 가족과 서로 혈연관계가 없는 표본에서 한 유전자의 연관성을 뒷받침하는 근거를 종합하는 **TADA**(Transmission And De novo Association)를 개발했습니다. H₀에서 그 유전자는 모형상 효과가 없습니다. H₁에서는 위험 유전자에 있는 variant마다 효과가 다를 수 있습니다. 여러 유전자의 자료로 특정 유형의 variant에서 어떤 크기의 효과를 기대할 수 있는지 가늠합니다. 관찰값이 두 개뿐인 유전자 하나에서 그 유전자의 효과를 정밀하게 추정할 필요가 없습니다.
+[He et al. 2013](https://doi.org/10.1371/journal.pgen.1003671) 연구진은 가족과 서로 혈연관계가 없는 표본에서 한 유전자의 연관성을 뒷받침하는 근거를 종합하는 **TADA**(Transmission And De novo Association)를 개발했습니다. H₀에서 그 유전자는 모형상 효과가 없습니다. H₁에서는 위험 유전자에 있는 variant마다 효과가 다를 수 있습니다. 여러 유전자의 자료로 특정 유형의 variant에서 어떤 크기의 효과를 기대할 수 있는지 가늠합니다. 관찰값이 두 개뿐인 유전자 하나에서 그 유전자의 효과를 정밀하게 추정할 필요가 없습니다.
 
 ### 가능한 효과에 대해 평균 구하기
 
@@ -494,7 +494,7 @@ N₁ = N₀ = 1,000, X₁ = 3, X₀ = 1로 놓습니다. γ = 2로 고정한 경
 
 ### Sanders와 동료들의 연구와 작은 de novo 결실
 
-Sanders와 동료들([2015, Neuron](https://doi.org/10.1016/j.neuron.2015.09.016))은 작은 de novo 결실이 생긴 유전자에서 기능을 손상하는 서열 variant도 기대보다 많은지 물었습니다. 연구진은 유전자 일곱 개를 경계로 작은 복제수 변화와 큰 복제수 변화를 구별했습니다. 결실이 작으면 효과를 일으켰을 후보를 비교적 적은 수의 유전자로 좁힐 수 있습니다. 큰 결실은 여러 유전자의 용량을 한꺼번에 바꿀 수 있습니다.
+[Sanders et al. 2015](https://doi.org/10.1016/j.neuron.2015.09.016) 연구진은 작은 de novo 결실이 생긴 유전자에서 기능을 손상하는 서열 variant도 기대보다 많은지 물었습니다. 연구진은 유전자 일곱 개를 경계로 작은 복제수 변화와 큰 복제수 변화를 구별했습니다. 결실이 작으면 효과를 일으켰을 후보를 비교적 적은 수의 유전자로 좁힐 수 있습니다. 큰 결실은 여러 유전자의 용량을 한꺼번에 바꿀 수 있습니다.
 
 그림 12-20에서 서로 혈연관계가 없는 세 아이를 살펴봅시다. 첫 아이의 결실로 유전자 여덟 개에서 사본이 하나씩 사라졌습니다. 둘째 아이의 결실은 E와 F에만 걸쳐 있습니다. 두 아이 모두 E와 F의 사본을 하나씩 함께 잃었으므로 더 짧은 결실로도 두 유전자를 구별할 수 없습니다. 셋째 아이의 F에서 protein-truncating variant(PTV)가 발견되면 두 유전자를 구별할 실마리가 생깁니다. 이 근거의 강도를 판단하려면 F에서 PTV가 생길 것으로 기대하는 비율을 알아야 합니다.
 
@@ -520,7 +520,7 @@ Sanders와 동료들([2015, Neuron](https://doi.org/10.1016/j.neuron.2015.09.016
 
 ### Fu와 동료들의 연구와 질환이 없는 자녀가 제공하는 근거
 
-Fu와 동료들([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0))은 분석 범위를 넓혀 결실과 중복, 부모에게서 물려받은 variant, 질환이 없는 자녀의 자료까지 포함했습니다. 제약 정도를 나타내는 지표로 loss-of-function 관찰 수와 기대 수의 비의 상한(loss-of-function observed/expected upper bound, LOEUF)을 사용했습니다. 이 상한이 낮으면 참조 집단에서 기대한 loss-of-function variant 중 실제로 관찰한 비율을 높게 추정해도 그 값이 작다는 뜻입니다.
+[Fu et al. 2022](https://doi.org/10.1038/s41588-022-01104-0) 연구진은 분석 범위를 넓혀 결실과 중복, 부모에게서 물려받은 variant, 질환이 없는 자녀의 자료까지 포함했습니다. 제약 정도를 나타내는 지표로 loss-of-function 관찰 수와 기대 수의 비의 상한(loss-of-function observed/expected upper bound, LOEUF)을 사용했습니다. 이 상한이 낮으면 참조 집단에서 기대한 loss-of-function variant 중 실제로 관찰한 비율을 높게 추정해도 그 값이 작다는 뜻입니다.
 
 그림 12-22에서는 각 관찰값이 어디서 왔는지가 중요합니다. 자폐스펙트럼장애(ASD) 가족 자료에는 proband 15,036명, unaffected sibling 5,492명, 부모 28,522명이 있었습니다. 환자 대조군 자료에는 환자 5,591명과 대조군 8,597명이 있었습니다. 다섯 역할의 인원을 더하면 63,238명이지만 실제 참여자는 63,237명입니다. 한 trio에서 어머니였던 사람이 다른 trio에서는 proband였기 때문입니다.
 
