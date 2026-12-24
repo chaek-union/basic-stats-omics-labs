@@ -18,33 +18,33 @@
   "steps": [
     [
       0,
-      "The two ends of ACGTTAC share the sequence AC.",
-      "The two ends of ACGTTAC share the sequence AC."
+      "The two ends of the reference sequence ACGTTAC share the two-base microhomology AC.",
+      "The two ends of the reference sequence ACGTTAC share the two-base microhomology AC."
     ],
     [
       5,
-      "Follow the matching ends as the intervening sequence is lost.",
-      "Follow the matching ends as the intervening sequence is lost."
+      "The intervening GTT sequence is removed first, leaving both AC ends available for annealing; joining them eliminates one AC copy as well (GTTAC, five bases in total).",
+      "The intervening GTT sequence is removed first, leaving both AC ends available for annealing; joining them eliminates one AC copy as well (GTTAC, five bases in total)."
     ],
     [
       11,
-      "The two AC tracts move into register. Both are shown in the same sequence orientation.",
-      "The two AC tracts move into register. Both are shown in the same sequence orientation."
+      "The two AC tracts move into register in the same 5′ to 3′ sequence orientation.",
+      "The two AC tracts move into register in the same 5′ to 3′ sequence orientation."
     ],
     [
       19,
-      "The alignment puts A over A and C over C.",
-      "The alignment puts A over A and C over C."
+      "Alignment pairs A with A and C with C across the deletion breakpoint.",
+      "Alignment pairs A with A and C with C across the deletion breakpoint."
     ],
     [
       25,
-      "The sequence now contains one AC. Five bases have been lost in total.",
-      "The sequence now contains one AC. Five bases have been lost in total."
+      "Five bases (GTTAC) are deleted and one AC remains at the junction, leaving the origin of the retained AC ambiguous.",
+      "Five bases (GTTAC) are deleted and one AC remains at the junction, leaving the origin of the retained AC ambiguous."
     ]
   ],
   "alt": [
-    "The two copies of AC mark a possible alignment. The product retains one AC, so the junction alone cannot tell us which copy supplied it.",
-    "The two copies of AC mark a possible alignment. The product retains one AC, so the junction alone cannot tell us which copy supplied it."
+    "The two AC microhomology copies flank GTT in the reference sequence ACGTTAC. Annealing the matching ends deletes five bases (GTTAC) and leaves one AC at the junction, so the final sequence alone cannot distinguish which AC copy survived.",
+    "The two AC microhomology copies flank GTT in the reference sequence ACGTTAC. Annealing the matching ends deletes five bases (GTTAC) and leaves one AC at the junction, so the final sequence alone cannot distinguish which AC copy survived."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -87,25 +87,54 @@
     box(0,0,W,H,soft)
     p.lineCap='round';p.lineJoin='round'
     const seq='ACGTTAC', colors={A:jade,T:coral,G:'#d69614',C:blue}
-const unit=narrow?39:64, x=i=>W/2+(i-3)*unit, y=H/2
+const unit=narrow?41:60, x=i=>W/2+(i-3)*unit
+const yRef=narrow?148:106, yProd=narrow?395:208
 const split=ease(4,10), slide=ease(10,19), seal=ease(20,25)
 box(10,10,W-20,H-20,white,12)
-text(W/2,44,'Matching ends at a deletion junction',narrow?15:19,deep)
+text(W/2,36,'Matching ends at a deletion junction',narrow?15:18,deep)
 function tile(i,pos,Y){
   const b=seq[i]
   if(i<2||i>4)box(pos-19,Y-21,38,42,mark,6)
-  box(pos-16,Y-18,32,36,colors[b],4);text(pos,Y,b,20,white)
+  box(pos-16,Y-18,32,36,colors[b],4)
+  text(pos,Y,b,19,white)
 }
-opacity(1-ease(3,5),()=>line(x(0),y,x(6),y,quiet,4))
-for(let j=2;j<=4;j++)opacity(1-ease(6,10),()=>tile(j,x(j),y-45*split))
+// Persistent reference track so the final print frame always shows ACGTTAC -> AC (5 bp deleted)
+text(W/2,yRef-34,'Reference: AC-GTT-AC',narrow?12:13,quiet)
+line(x(0),yRef,x(6),yRef,rule,3)
+for(let j=0;j<7;j++){
+  tile(j,x(j),yRef)
+  if(j>=2 && j<=6 && seal>.05){
+    opacity(seal,()=>line(x(j)-14,yRef-14,x(j)+14,yRef+14,coral,2.2))
+  }
+}
+opacity(seal,()=>{
+  const bx0=x(2)-16,bx1=x(6)+16
+  line(bx0,yRef+25,bx1,yRef+25,coral,1.8)
+  text((bx0+bx1)/2,yRef+38,'5 bp deleted (GTTAC)',12,coral)
+})
+// Animated alignment and sealed junction product on lower track
+opacity(ease(4,7),()=>{
+  const ay0=yRef+(narrow?66:50),ay1=yProd-(narrow?52:34)
+  line(W/2,ay0,W/2,ay1,quiet,1.5,[3,3])
+})
+for(let j=2;j<=4;j++){
+  opacity(split*(1-ease(8,12)),()=>tile(j,x(j),mix(yRef,yProd-32,split)))
+}
 for(let j=0;j<2;j++){
-  const left=x(j+2.5*slide),right=x(j+5-2.5*slide)
-  const offset=34*split*(1-seal)
-  tile(j,left,y-offset)
-  opacity(1-seal,()=>tile(j+5,right,y+offset))
-  opacity(ease(18,19)*(1-seal),()=>line(left,y-11,left,y+11,deep,2,[2,3]))
+  const startL=x(j),startR=x(j+5),endPos=W/2+(j-.5)*unit
+  const lx=mix(startL,endPos,slide),rx=mix(startR,endPos,slide)
+  const yBase=mix(yRef,yProd,split),off=(narrow?28:20)*split*(1-seal)
+  opacity(split,()=>{
+    tile(j,lx,yBase-off)
+    opacity(1-seal,()=>tile(j+5,rx,yBase+off))
+    opacity(ease(18,19)*(1-seal),()=>line(lx,yBase-11,lx,yBase+11,deep,2,[2,3]))
+  })
 }
-text(W/2,H-45,t<5?'Two copies of AC':t<19?'The two ends approach':t<24?'The AC sequences align':'One AC at the junction',16,deep)
+opacity(seal,()=>{
+  text(W/2,yProd+34,'Product retains one AC (origin ambiguous)',narrow?12:13,ink)
+})
+box(22,H-54,W-44,32,'#edf6f4',6)
+text(W/2,H-38,t<5?'Two copies of AC flank GTT':t<19?'Matching AC ends move into register':t<24?'Both AC tracts align at the break':'ACGTTAC -> AC (5 bp lost; one AC remains)',narrow?12:14,deep)
 
     p.restore()
   }

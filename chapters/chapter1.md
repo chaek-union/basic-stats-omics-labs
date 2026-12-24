@@ -2,7 +2,7 @@
 
 Two tumors each carry 10,000 single-base substitutions. In one, a large fraction of the changes replace C with T at sites where the next base is G. In the other, many of the altered cytosines sit between T and either A or T. Counting mutations gives the two tumors the same burden. Reading the neighboring bases gives us two different histories to investigate (Figure 1-1).
 
-![Two tumors with the same burden](../assets/figures/ch01_fig01_contexts_v2.png)
+![Two tumors with the same burden](../assets/figures/ch01_fig01_contexts_v3.png)
 
 **Figure 1-1. Two tumors with the same burden.** Both tumors carry 10,000 substitutions. The first pattern involves a C followed by G. In the second, T precedes the altered C and either A or T follows it.
 
@@ -62,9 +62,9 @@ A **single-base substitution** (SBS) replaces one nucleotide with another. Four 
 
 A **mutation channel** groups events sharing specified features. For a G-to-A change in 5′-AGC-3′, reverse complement the entire triplet to obtain 5′-GCT-3′. Complement the alternate A to T as well. The [SBS](https://cancer.sanger.ac.uk/signatures/sbs/) channel is `G[C>T]T`. Changing the central letter alone would put the event in the wrong bin. Four possible left neighbors, six substitutions and four right neighbors yield 96 channels (Figure 1-4). Each event adds one count to a single channel.
 
-![The address of one substitution in SBS96](../assets/figures/ch01_fig04_sbs96_v2.png)
+![The address of one substitution in SBS96](../assets/figures/ch01_fig04_sbs96_v3.png)
 
-**Figure 1-4. The address of one substitution in SBS96.** Each square represents a pair of flanking bases. The row for a left G and the column for a right T intersect in the C>T group at G[C>T]T. The highlight identifies a channel, irrespective of its count.
+**Figure 1-4. The address of one substitution in SBS96.** Each square represents a pair of flanking bases, with the 5′ neighbor along the rows and the 3′ neighbor across the columns. The row for a left G and the column for a right T intersect in the C>T group at G[C>T]T. The highlight identifies a channel, irrespective of its count.
 
 <iframe src="../assets/animations/ch01-sbs-orientation.html" title="Reading a substitution on the opposite strand" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -78,9 +78,9 @@ The middle base is a G on the original strand. Reading the other strand in its o
 
 A **doublet base substitution** (DBS) replaces both bases of an adjacent pair in a single event. The change CC>TT preserves length. Treating it as two independent SBS events loses evidence about adjacency and inflates the SBS count. Nearby calls on opposite chromosome copies cannot represent a single doublet on one molecule. When calls arrive separately, evidence that they occur on the same DNA molecules helps assess a proposed merger. Proximity alone cannot establish a shared cause (Figure 1-5).
 
-![Evidence for a doublet depends on the molecule](../assets/figures/ch01_fig05_phase_v2.png)
+![Evidence for a doublet depends on the molecule](../assets/figures/ch01_fig05_phase_v3.png)
 
-**Figure 1-5. Evidence for a doublet depends on the molecule.** Two adjacent substitutions can occur together on one copy or separately on opposite copies. Only the first arrangement supports a CC>TT doublet.
+**Figure 1-5. Evidence for a doublet depends on the molecule.** (a) Cis arrangement: two adjacent C-to-T changes occur on the same DNA copy, supporting a CC>TT doublet. (b) Trans arrangement: one change sits on each chromosome copy, representing two separate single-base substitutions rather than one doublet.
 
 Why does [DBS78](https://cancer.sanger.ac.uk/signatures/dbs/) have 78 channels? There are 16 possible original pairs and 3 × 3 possible replacements that change both positions, giving 144 directed descriptions. Reverse complementation usually pairs two descriptions. A description stands alone when both the original pair and its replacement are their own reverse complements. The four self-complementary pairs are AT, TA, CG and GC. Each can become any of the other three while changing both bases. That accounts for 4 × 3 = 12 descriptions. The remaining 132 form 66 pairs, giving 12 + 66 = 78 channels.
 
@@ -90,7 +90,7 @@ Why does [DBS78](https://cancer.sanger.ac.uk/signatures/dbs/) have 78 channels? 
 
 </iframe>
 
-Read both the reference and the replacement from 5′ to 3′. CC>TT becomes GG>AA on the opposite strand. AT>GC reads the same way on either strand.
+Reading both the reference and replacement pairs in the 5′ to 3′ direction shows that CC>TT becomes GG>AA on the opposite strand, whereas the self-complementary change AT>GC reads identically on both strands.
 
 ### How ID83 Classifies Small Insertions and Deletions
 
@@ -108,7 +108,7 @@ The [ID83 classification](https://cancer.sanger.ac.uk/signatures/id/) groups one
 
 </iframe>
 
-The two copies of AC mark a possible alignment. The product retains one AC, so the junction alone cannot tell us which copy supplied it.
+The two AC microhomology copies flank GTT in the reference sequence ACGTTAC. Annealing the matching ends deletes five bases (GTTAC) and leaves one AC at the junction, so the final sequence alone cannot distinguish which AC copy survived.
 
 The [ID83 counting scheme](https://sigprofilersuite.org/SigProfilerMatrixGenerator/Output-ID.html) allocates 24 channels to one-base events. There are two directions, two base classes after accounting for strand and six run-length categories. For longer events the repeat classification has two directions, four length groups (2, 3, 4 and at least 5 bases) and six repeat categories, giving 48 channels. The remaining 11 describe deletions with microhomology. For lengths 2, 3 and 4, the matching tract can be shorter than the deletion in 1, 2 and 3 ways, respectively. The longest group has five tract-length categories. This gives 24 + 48 + (1 + 2 + 3 + 5) = 83. The boundaries reflect a choice about how much sequence detail to keep.
 
@@ -134,11 +134,11 @@ A tumor–normal comparison distinguishes acquired variants from inherited diffe
 
 Suppose one context occurs at twice as many callable sites as another. Equal per-site mutation rates would give twice as many expected events in the first context. This is the **sequence opportunity** problem. To transfer a probability profile between territories under equal context-specific rates, multiply each original probability by the target-to-source opportunity ratio and renormalize the profile to sum to one. This calculation requires support in the source territory. Verify whether the reference has already been adjusted before making a correction.
 
-Figure 1-8 asks what would happen if only the number of available sites changed. At equal rates, doubling the first opportunity changes its expected share from 1/2 to 2/(2 + 1) = 2/3. Dividing the counts by the available sites recovers equal expected rates.
+Figure 1-8 illustrates this with two biological contexts from the opening example, NCG (CpG) and TCA or TCT, using hypothetical site counts. At an equal 1% per-site mutation rate, 1,000 sites in each context yield 10 expected mutations each, or a 50% share for NCG (panel a). Doubling the sequenced NCG territory to 2,000 sites while keeping the same 1% per-site rate doubles its expected mutations to 20 and raises its expected share from 1/2 to 20/(20 + 10) = 2/3 (panel b). Dividing each count by its available sites recovers the same 1% per-site propensity in both panels.
 
-![Opportunity changes the expected share of mutations](../assets/figures/ch01_fig08_opportunity_v2.png)
+![Opportunity changes the expected share of mutations](../assets/figures/ch01_fig08_opportunity_v3.png)
 
-**Figure 1-8. Opportunity changes the expected share of mutations.** At equal per-site rates the two contexts contribute equally when their opportunities match. Doubling the first opportunity raises its expected share to two thirds.
+**Figure 1-8. Opportunity changes the expected share of mutations.** Hypothetical site counts compare two contexts at an equal 1% per-site mutation rate. (a) When NCG (CpG) and TCA or TCT each span 1,000 sequenced sites, both yield 10 expected mutations and a 50% share. (b) Doubling the NCG territory to 2,000 sites yields 20 expected mutations and raises its expected share to 67% (2/3) even though the per-site rate has not changed.
 
 ---
 
@@ -170,19 +170,19 @@ Suppose two known signatures, A and B, distribute mutations across three pooled 
 | II | 0.20 | 0.20 | 20 |
 | III | 0.10 | 0.70 | 34 |
 
-An **exposure** is the estimated contribution of a signature to a sample, expressed here in mutations. We know how many substitutions fell in each channel. We have no labels telling us which of the 46 events in channel I came from A. Let x denote the unknown expected contribution of A. For a fixed total of 100, B contributes 100 − x. Allowing x to vary between 0 and 100 describes every mixture of these two signatures (Figure 1-10).
+An **exposure** is the estimated contribution of a signature to a sample, expressed here in mutations. We know how many substitutions fell in each channel. We have no labels telling us which of the 46 events in channel I came from A. Let x denote the unknown expected contribution of A. For a fixed total of 100, B contributes 100 − x. Trying two candidate mixtures first shows how changing the recipe shifts all three channels at once: an equal 50:50 mix predicts (40, 20, 40), which falls short by 6 mutations in channel I and runs over by 6 in channel III, whereas a 60:40 mix predicts (46, 20, 34) and hits all three observed counts (Figure 1-10a). Allowing x to vary continuously between 0 and 100 traces every mixture these two signatures can generate, with all three channel predictions meeting the observed catalog simultaneously at x = 60 (Figure 1-10b).
 
-![The predictions available to two signatures](../assets/figures/ch01_fig10_mixture_v2.png)
+![The predictions available to two signatures](../assets/figures/ch01_fig10_mixture_v3.png)
 
-**Figure 1-10. The predictions available to two signatures.** As the contribution of A grows, I rises and III falls. Both signatures send one fifth of their events to II. The three marked predictions coincide with the observed counts at 60 events from A.
+**Figure 1-10. The predictions available to two signatures.** (a) Stacked expected counts from Signature A and Signature B for a 50:50 trial mixture and a 60:40 mixture compared against the observed tumor counts (diamonds). The 50:50 mix falls short by 6 in channel I and runs over by 6 in channel III, whereas 60:40 matches all three channels. (b) Expected counts as A's contribution x sweeps from 0 to 100. Channel I rises and channel III falls while channel II stays fixed at 20, meeting the observed counts together at A = 60, B = 40.
 
 ### What Does It Mean to Fit a Model?
 
-A model gives a rule connecting quantities we cannot observe directly to quantities we can measure. Given a proposed value of x, the rule for channel I predicts 0.70x + 0.10(100 − x) = 10 + 0.60x mutations on average. This calculation goes from a hypothesis about processes to a prediction about data. **Model fitting** runs the reasoning in the other direction. We hold the observed data fixed and search for parameter values that make the predictions agree with those data according to a stated criterion.
+In everyday laboratory work, biologists adjust an unknown quantity until a calculated curve lines up with actual measurements, such as matching a standard curve to spectrophotometric readings or adjusting ingredient proportions until a blended mixture matches a target composition. In statistics, that process is called fitting a model. A model is a mathematical rule that turns hidden biological quantities we cannot see directly, such as how many mutations each process generated inside a tumor, into numbers we can count from sequencing data. Given a proposed value of x, the rule for channel I predicts 0.70x + 0.10(100 − x) = 10 + 0.60x mutations on average. That forward calculation starts from a biological hypothesis and computes a prediction. **Model fitting** works backward from the sequenced tumor: we hold the observed counts fixed and search for the parameter value x whose predictions come closest to those counts under an explicit mismatch rule. Once that best parameter value is chosen, the prediction it produces for each channel is called its fitted value, distinguishing the model's chosen best match from an arbitrary trial guess.
 
-Try an equal contribution from A and B. The model predicts 35 + 5 = 40 mutations in channel I, 10 + 10 = 20 in II and 5 + 35 = 40 in III. The numbers 40, 20 and 40 are expected counts. A **residual** is an observed value minus its prediction. Our three residuals are 6, 0 and −6. The model underpredicts the first category by exactly as much as it overpredicts the third.
+Try an equal 50:50 contribution from A and B as an initial guess. The model predicts 35 + 5 = 40 mutations in channel I, 10 + 10 = 20 in II and 5 + 35 = 40 in III. The numbers 40, 20 and 40 are trial expected counts. A **residual** measures how far an observation lies from its model prediction, defined as observed minus predicted. Our three residuals are 46 − 40 = +6, 20 − 20 = 0 and 34 − 40 = −6. The model underpredicts the first category by exactly as much as it overpredicts the third.
 
-Their sum is zero. In fact, the sum must be zero for every candidate x because the observed and predicted totals both equal 100. A criterion based on that sum could never choose between mixtures. Squaring the differences first gives 36 + 0 + 36 = 72. A numerical quantity that an estimation procedure seeks to minimize or maximize is its **objective function**. Here the objective is to minimize the sum of squared residuals.
+Their sum is zero. In fact, the sum must be zero for every candidate x because the observed and predicted totals both equal 100. A criterion based on that sum could never tell a poor guess apart from a close fit. Squaring each residual removes the canceling signs and gives 6² + 0² + (−6)² = 36 + 0 + 36 = 72. A numerical score that an estimation procedure seeks to minimize or maximize is its **objective function**. Here the objective is to minimize the sum of squared residuals so that the fitted predictions stay as close as possible to the tumor's observed catalog.
 
 ### Following a Parameter Through the Calculation
 
@@ -192,13 +192,13 @@ The same calculation works without trying individual values. The prediction in I
 
 S(x) = [46 − (10 + 0.60x)]² + [20 − 20]² + [34 − (70 − 0.60x)]².
 
-Collecting terms gives S(x) = 2(36 − 0.60x)² = 0.72(x − 60)². A square cannot fall below zero. At x = 60 it reaches zero, so our fitted exposure vector is (60, 40). The **fitted value** in channel I is 46. One number estimates how many mutations arose from a process. The other estimates how many appeared in a sequence category.
+Collecting terms gives S(x) = 2(36 − 0.60x)² = 0.72(x − 60)². A square cannot fall below zero. At x = 60 it reaches zero, so our fitted exposure vector is (60, 40). Plugging that chosen solution back into the channel rules gives the **fitted value** in each channel: 46 in channel I, 20 in channel II and 34 in channel III. Notice the distinction between two numbers students often conflate: the exposure (60 mutations) estimates how many mutations arose from biological process A, whereas the fitted value (46 mutations) estimates how many mutations appeared in sequence channel I once the model has been fitted.
 
-Suppose a second tumor has counts (46, 24, 30). The model still predicts 20 for II regardless of x. Matching I alone gives x = 60. Matching III alone gives x ≈ 66.67. Neither satisfies both equations. Least squares places 48 in I and 32 in III, giving x ≈ 63.33 and residuals (−2, 4, −2). The minimum loss is 24 (Figure 1-11).
+Suppose a second tumor has counts (46, 24, 30). The model still predicts 20 for II regardless of x. Matching I alone gives x = 60. Matching III alone gives x ≈ 66.67. Neither satisfies both equations, so no single exposure can make every residual zero. Least squares chooses x ≈ 63.33, yielding fitted values of 48 in I, 20 in II and 32 in III, with residuals (−2, +4, −2) and a minimum squared error of 24 (Figure 1-11).
 
-![Two fits to two catalogs](../assets/figures/ch01_fig11_residuals_v2.png)
+![Two fits to two catalogs](../assets/figures/ch01_fig11_residuals_v3.png)
 
-**Figure 1-11. Two fits to two catalogs.** The first comparison uses equal exposures for the first tumor. The second uses least squares for the second tumor. The direction from the open prediction to the filled observation gives the sign of the residual.
+**Figure 1-11. Two fits to two catalogs.** (a) Predicted counts under an equal 50:50 trial guess for the first tumor leave residuals of +6, 0 and −6 (squared error 72). (b) Least-squares fitted values at x = 63.3 for the second tumor minimize the squared error at 24, leaving residuals of −2, +4 and −2. In both panels, the direction from the open prediction or fitted value to the filled observation gives the sign of the residual.
 
 An estimate may be fractional because it represents an expected contribution across possible catalogs.
 
@@ -242,13 +242,13 @@ The algebra makes the connection explicit. For counts summing to n, divide the p
 
 In our example M = 100 and the means are 46, 20 and 34. For example, if I contains 46 events and II contains 20, then III must contain 100 − 46 − 20 = 34. A conditional analysis estimates the composition given that 100 events occurred. A model for the total can also address why one tumor accumulated more events than another. That second question requires comparable opportunities for mutation and detection (Figure 1-13).
 
-![Conditioning fixes the total](../assets/figures/ch01_fig13_conditioning_v2.png)
+![Conditioning fixes the total](../assets/figures/ch01_fig13_conditioning_v3.png)
 
-**Figure 1-13. Conditioning fixes the total.** For 100 draws with probabilities 0.46, 0.20 and 0.34, each dot represents a possible pair of counts in I and II near the center of the distribution. Its area reflects the probability of that pair. Once the total is fixed at 100, each pair determines the count in III.
+**Figure 1-13. Conditioning fixes the total.** For 100 draws with probabilities 0.46, 0.20 and 0.34, each dot represents a possible pair of counts in I and II near the center of the distribution, and its area reflects the probability of that pair. Diagonal constraint lines trace fixed counts in channel III (III = 20, 30, 34, 40 and 50), showing that once the total is fixed at 100, observing (46, 20) forces channel III to equal 34.
 
 ### Which Mixture Makes the Observations Most Probable?
 
-A **likelihood** holds the data fixed and varies a model parameter. Write f = x/100 for the fraction from A. The three probabilities are 0.1 + 0.6f, 0.2 and 0.7 − 0.6f. Every proposed f specifies a different experiment that might have generated the observed counts. We can compare two proposals by dividing their probabilities for the same catalog. A ratio above one favors the proposal in the numerator under the assumed model.
+Squared error asks how close predicted counts are to observed counts, but it does not ask how probable the sequenced tumor catalog would be under each biological hypothesis. Imagine holding the observed tumor mutations fixed in front of you and testing different candidate proportions of Signature A versus Signature B, asking for each candidate: if this mixture had truly acted in the tumor, how likely would it be to generate the exact counts (46, 20, 34)? A **likelihood** turns that question into a score by holding the observed data fixed and varying a model parameter. Write f = x/100 for the fraction from A. The three probabilities are 0.1 + 0.6f, 0.2 and 0.7 − 0.6f. Every proposed f specifies a different experiment that might have generated the observed counts. We can compare two proposals by dividing their probabilities for the same catalog. A ratio above one favors the proposal in the numerator under the assumed model.
 
 Products of small probabilities are cumbersome. A logarithm changes multiplication into addition, and the logarithm of a power is its exponent times the logarithm of its base. Since the natural logarithm increases with its argument, the value of f with the largest probability also has the largest log probability. In Table 1-2 the multinomial coefficient and the contribution 20 log(0.2) are constant across mixtures. The remaining log likelihood is
 
@@ -274,9 +274,9 @@ A search for zero slope alone can fail. Suppose the observed counts are (80, 20,
 
 Return to the second tumor with counts (46, 24, 30). Conditional on a mutation falling outside II, the model probability of I is (0.1 + 0.6f)/0.8. The observed fraction is 46/76. Setting the two equal gives f ≈ 0.6404. Least squares gave 0.6333. The likelihood divides the expected 80 events outside II in the observed ratio 46 to 30. Least squares distributes the shortage of four observations equally between the two categories (Figure 1-15).
 
-![Two ways to allocate a discrepancy](../assets/figures/ch01_fig15_criteria_v2.png)
+![Two ways to allocate a discrepancy](../assets/figures/ch01_fig15_criteria_v3.png)
 
-**Figure 1-15. Two ways to allocate a discrepancy.** The curves show the penalty for moving away from each optimum in the second tumor. Each uses its own loss units. Least squares splits the compensating excess prediction equally between I and III. Likelihood preserves their observed ratio.
+**Figure 1-15. Two ways to allocate a discrepancy.** The curves show the excess penalty above each criterion's minimum in the second tumor, using separate loss units: (a) squared error reaches its minimum at f = 0.633, predicting (48, 20, 32) by splitting the shortage equally between channels I and III; (b) negative log likelihood reaches its minimum at f = 0.640, predicting (48.4, 20, 31.6) to preserve the observed 46:30 ratio.
 
 In the first tumor the two criteria happened to agree. In the second, each gives a defensible answer to a different question about discrepancy. The choice matters most when some mutation categories are rare and others are common. A model for counts supplies a reason for weighting their errors differently.
 
@@ -290,17 +290,17 @@ The two profiles in Table 1-2 came with their probabilities specified. In the fi
 
 A scalar is one number, such as a burden of 100. A vector is an ordered set of numbers. The vector (46, 20, 34) describes one tumor. Put the two profiles in the columns of a matrix W. Multiplying its first column by 60 and its second by 40 and adding the results produces a **linear combination** of the profiles.
 
-The first entry is the **dot product** of the first row (0.70, 0.10) and the exposure vector (60, 40). Multiply corresponding elements and add, giving 42 + 4 = 46. Repeating that operation for every row produces the expected catalog. Stacking the exposure vectors of all patients side by side gives H. Matrix multiplication performs the same calculation for every channel and every tumor (Figure 1-16).
+The first entry is the **dot product** of the first row (0.70, 0.10) and the exposure vector (60, 40). Multiply corresponding elements and add, giving 0.70 × 60 + 0.10 × 40 = 42 + 4 = 46 predicted mutations in channel I. Repeating that row-by-row weighted sum for channels II (12 + 8 = 20) and III (6 + 28 = 34) builds the entire expected catalog. Stacking the exposure vectors of all patients side by side gives H. Matrix multiplication performs this same biological mixture calculation for every channel and every tumor at once (Figure 1-16).
 
-![From profiles to a predicted catalog](../assets/figures/ch01_fig16_product_v2.png)
+![From profiles to a predicted catalog](../assets/figures/ch01_fig16_product_v3.png)
 
-**Figure 1-16. From profiles to a predicted catalog.** Circle area encodes probability on the left and expected count on the right. Weighting A and B by their exposures changes their relative contributions even where the probabilities match.
+**Figure 1-16. From profiles to a predicted catalog.** Bar length encodes each signature's channel probabilities in profile matrix W (each column summing to 1.0) and each signature's total mutation contribution in exposure vector H (60 for A, 40 for B). Multiplying W by H takes the dot product of each row with H (42 + 4, 12 + 8 and 6 + 28) to build the stacked predicted catalog WH (46, 20 and 34 mutations).
 
 For n tumors and k signatures the model is V ≈ WH. V has 96 rows and n columns, W has 96 rows and k columns, and H has k rows and n columns. **Nonnegative matrix factorization** (NMF) learns W and H together, with entries at least zero. A process can contribute zero mutations, but it cannot subtract events contributed by a second process. When each column of W sums to one, an entry of H is in units of mutations.
 
 ### Measuring the Cost of a Poor Fit
 
-For the first tumor, predictions of 42, 20 and 38 yield residuals of 4, 0 and −4. Squaring and adding gives 32. Its square root is the Euclidean distance between the observed and predicted vectors. Across an entire matrix the square root of the sum of squared residuals is the Frobenius norm. The same loss of 32 would result from errors of this size in channels with thousands of events.
+To choose among candidate signature mixtures, an algorithm needs a scoring rule (often called a loss function or divergence) that converts disagreements between predicted and observed mutation counts into a single penalty number: zero for an exact match, and larger whenever predictions drift further from the tumor catalog. For the first tumor, predictions of 42, 20 and 38 yield residuals of 4, 0 and −4. Squaring and adding gives 32. Its square root is the Euclidean distance between the observed and predicted vectors. Across an entire matrix the square root of the sum of squared residuals is the Frobenius norm. The same squared-error penalty of 32 would result from a four-mutation discrepancy in channels with thousands of events, because squared error treats every count difference identically regardless of baseline size.
 
 To let the expected count matter, start with the Poisson probability of observing v when the mean is μ. Taking its negative logarithm gives
 
@@ -314,13 +314,13 @@ This is the contribution of one entry to the generalized **Kullback–Leibler di
 
 Compare an observation of 6 with a prediction of 2. Its contribution is 6 log 3 − 4 ≈ 2.59. For 104 observed against 100 predicted it is 104 log 1.04 − 4 ≈ 0.079. Both squared errors are 16. A discrepancy of four counts has much less weight against the larger expected count in the Poisson model (Figure 1-17).
 
-![The cost of four extra events](../assets/figures/ch01_fig17_divergence_v2.png)
+![The cost of four extra events](../assets/figures/ch01_fig17_divergence_v3.png)
 
-**Figure 1-17. The cost of four extra events.** With the excess fixed at four events, the squared error stays at 16. The Poisson loss declines as the predicted count rises. The two points compare 6 observed against 2 expected and 104 against 100.
+**Figure 1-17. The cost of four extra events.** Both panels hold the excess fixed at four mutations across increasing expected counts. (a) Squared error ignores baseline scale and assigns the same penalty of 16 whether 6 mutations are observed against 2 expected or 104 against 100. (b) Generalized Poisson Kullback–Leibler divergence weights relative surprise, dropping from 2.59 at 2 expected (6 observed) to 0.079 at 100 expected (104 observed).
 
 ### How a Step Downhill Changes the Estimate
 
-An algorithm sometimes needs to find the minimum without an explicit solution. For S(x) = 0.72(x − 60)², the slope is 1.44(x − 60). At x = 50 it is −14.4. The negative sign means increasing the proposed exposure decreases the loss locally. **Gradient descent** subtracts a positive step size times the slope. A step size of 0.5 moves 50 to 57.2. The loss falls from 72 to about 5.64. The slope is smaller at the new value, so the next step is smaller too.
+When a model contains dozens of signatures across hundreds of tumors, we cannot solve for the best exposures in a single algebraic step. Instead, iterative algorithms search for the lowest loss much like walking downhill on a foggy slope: from a current guess, measure which way the error slopes downward and take a controlled step in that direction. For S(x) = 0.72(x − 60)², the slope is 1.44(x − 60). At x = 50 it is −14.4. The negative sign means increasing the proposed exposure moves downhill and decreases the loss locally. **Gradient descent** formalizes that downhill walk by subtracting a positive step size times the local slope. A step size of 0.5 moves 50 to 57.2. The loss falls from 72 to about 5.64. The slope is gentler near the bottom of the valley, so the next step is smaller too.
 
 A step size of 2 moves the same starting point to 78.8. The direction was initially favorable, yet the step carried the estimate past 60 and increased the loss. With many signatures there is also a boundary at zero for each weight. A rule that produces a negative exposure needs a way to return to the allowed region (Figure 1-18).
 
@@ -350,21 +350,23 @@ For the first tumor, start with exposures x and 100 − x. The weighted observat
 
 ### A Local Solution and a Global Solution
 
-A **local minimum** has no better point within a sufficiently small neighborhood. A global minimum has no better point anywhere in the allowed region. For fixed W the squared error is a convex function of H. Along a straight line between two exposure matrices the loss cannot rise above the line joining their losses. A local minimum in that subproblem is global, though several solutions can tie.
+Picture walking downhill on a terrain whose height represents model mismatch error. If the terrain is shaped like a single smooth bowl (a convex landscape), every downhill walk reaches the same lowest floor no matter where it begins. If the terrain instead contains several valleys separated by hills, a downhill algorithm can settle at the bottom of a shallow nearby pocket because every immediate step away goes uphill, even though a deeper valley lies beyond the ridge (Figure 1-20a). Formally, a **local minimum** has no lower-error point within a small neighborhood around it, whereas a global minimum achieves the lowest error across the entire allowed parameter region.
 
-When both factors vary the geometry changes. For a single observation of 1, the pairs (W, H) = (1, 4) and (4, 1) both predict 4 and incur squared error 9. Their midpoint (2.5, 2.5) predicts 6.25 and incurs an error of 27.5625. This violates the convexity condition. The example demonstrates a loss of joint convexity. It does not prove that a particular cancer dataset has several distinct local minima. Repeated starts help assess that empirical question (Figure 1-20).
+In cancer mutational signature analysis, this landscape geometry explains a sharp difference between fitting exposures to known signatures and discovering signatures from scratch. When the profile matrix W is held fixed, the squared error is a single-valley convex function of the exposure matrix H: along a straight line between any two exposure matrices, the error never rises above the chord joining their endpoint errors, so every local minimum in that subproblem is global (though tied solutions can exist).
 
-![Loss along a line between two factor pairs](../assets/figures/ch01_fig20_joint_loss_v2.png)
+When NMF estimates both W and H simultaneously, the landscape loses that single-valley guarantee. Consider a one-number toy catalog with observed count v = 1 and predicted product WH. The factor pairs (W, H) = (1, 4) and (4, 1) both predict 4 and incur squared error (4 − 1)² = 9. Their midpoint (2.5, 2.5) predicts 6.25 and incurs squared error (6.25 − 1)² = 27.5625, rising well above the endpoint error of 9 (Figure 1-20b). That hump violates convexity. The example proves why joint NMF does not guarantee a single valley, though it does not prove that every cancer dataset has multiple distinct local minima. Running signature discovery from many random starting values tests whether different starts converge to the same biological solution or get trapped in shallower local minima.
 
-**Figure 1-20. Loss along a line between two factor pairs.** The two endpoints have equal loss. Interpolating both factors gives a higher loss at the midpoint, above the straight line joining the endpoint losses.
+![Local versus global minima and non-convexity in joint NMF](../assets/figures/ch01_fig20_joint_loss_v3.png)
+
+**Figure 1-20. Local versus global minima and non-convexity in joint NMF.** (a) Illustrative loss curves contrasting a single-valley convex objective (dashed, as when W is fixed) with a multi-valley non-convex objective (solid, as when W and H vary together). Descending from Start 1 traps an algorithm in a shallower local minimum, whereas Start 2 descends to the deeper global minimum. (b) Exact squared error along the line connecting (W, H) = (1, 4) and (4, 1) for a single count v = 1. Both endpoints have error 9, while their midpoint (2.5, 2.5) rises to 27.56 above the dashed endpoint chord, demonstrating loss of joint convexity.
 
 ### When Two Answers Fit Equally Well
 
 Multiplying one profile by two and halving its exposures leaves every prediction unchanged. For example, 0.70 × 60 and 1.40 × 30 both predict 42 events from A in channel I. The rescaled weight of 1.40 is no longer a probability. Normalizing profiles removes this scale ambiguity. Exchanging their labels still changes nothing. A more serious ambiguity occurs if every patient carries the same mixture in the same proportions. The catalogs then vary only in magnitude. Their matrix has rank one, meaning that one independent direction spans all its columns. Many pairs of biological processes could explain that direction. The number of independent patterns in a sample can be smaller than the number of processes that generated it (Figure 1-21).
 
-![Many factor pairs give the same prediction](../assets/figures/ch01_fig21_scale_v2.png)
+![Many factor pairs give the same prediction](../assets/figures/ch01_fig21_scale_v3.png)
 
-**Figure 1-21. Many factor pairs give the same prediction.** Doubling every weight in A and halving its exposure preserves all three channel contributions. The dots on the right coincide. Normalizing the profile fixes the scale.
+**Figure 1-21. Many factor pairs give the same prediction.** (a) Doubling every weight in Signature A from (0.70, 0.20, 0.10) to (1.40, 0.40, 0.20) while halving its exposure from 60 to 30 changes the parameter scale. (b) Both parameterizations produce identical predicted counts (42, 12 and 6) across all three channels, so constraining each column of W to sum to 1 fixes the scale.
 
 ---
 
@@ -376,15 +378,15 @@ The second tumor has four more events in II than either signature predicts. If t
 
 ### Reconstruction Error and Overfitting
 
-Allow a separate profile for every tumor and the model can reproduce every catalog exactly. This limiting case explains nothing about shared damage. In **overfitting**, a model learns accidents of sampling that fail to recur in new observations. Adding a component cannot increase the best achievable fit error in an unpenalized model, because the extra exposure can always be set to zero. Error alone therefore favors complexity.
+A flexible model can look deceptively accurate simply by memorizing random fluctuations in the particular tumors used to fit it, just as a calibration curve forced through every noisy replicate point fails when applied to a fresh sample. Allow a separate profile for every tumor and the model can reproduce every catalog exactly, yet that limiting case explains nothing about shared mutational processes across patients. In **overfitting**, a model learns accidents of sampling that fail to recur in new observations. Adding a component cannot increase the best achievable fit error in an unpenalized model, because the extra exposure can always be set to zero. In-sample reconstruction error alone therefore always favors more complexity.
 
-A more informative comparison learns profiles on one set of tumors and asks how well they describe other tumors. If the new tumors are used to fit exposures, some of their data have already entered the fit. A stricter prediction test estimates those exposures on a subset of events and evaluates the remaining events. A rare process confined to one tumor type can vanish from a small training set. Which patients enter each group matters as much as their number (Figure 1-22).
+A more informative comparison separates profile discovery from prediction testing. Reusing the same tumor catalogs to learn profiles W, fit exposures H and score reconstruction error rewards overfitting (Figure 1-22a). A stricter held-out test learns fixed profiles W on training tumors, then splits a new tumor's mutations into one subset to fit exposures H and a second held-out subset used solely to score prediction error (Figure 1-22b). A rare process confined to one tumor type can vanish from a small training set, so which patients enter each group matters as much as their number.
 
-![Which events test the fitted model](../assets/figures/ch01_fig22_holdout_v2.png)
+![Which events test the fitted model](../assets/figures/ch01_fig22_holdout_v3.png)
 
-**Figure 1-22. Which events test the fitted model.** The first design reuses events for fitting and scoring. The second learns profiles on separate patients and splits the new tumor’s events between exposure estimation and prediction testing.
+**Figure 1-22. Which events test the fitted model.** (a) In-sample reuse feeds the same tumor catalogs into learning profiles W, fitting exposures H and scoring error, producing overly optimistic fit scores. (b) Held-out evaluation learns fixed profiles W on separate training tumors and splits a new tumor's mutations into Split 1 for fitting H and Split 2 solely for scoring unseen predictions.
 
-How could one check a profile that recurs in many samples because all were sequenced in the same way? [Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477) sought tumors in which one candidate signature dominated or the contributing signatures favored different mutation types. That choice made it easier to identify individual calls to check by resequencing or inspecting the original reads. Some candidates failed validation. For others, suitable material or reads were unavailable. Failure to reproduce an observation and lack of an opportunity to test it are different outcomes.
+How could one check a profile that recurs in many samples because all were sequenced in the same way? An early pan-cancer study sought tumors in which one candidate signature dominated or the contributing signatures favored different mutation types ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)). That choice made it easier to identify individual calls to check by resequencing or inspecting the original reads. Some candidates failed validation. For others, suitable material or reads were unavailable. Failure to reproduce an observation and lack of an opportunity to test it are different outcomes.
 
 ### Resampling and Stability
 
@@ -400,9 +402,9 @@ Random starts address a third question. With the data held fixed, does the optim
 
 The length of a vector is the square root of its dot product with itself. Dividing by that length removes magnitude. The dot product of two such unit vectors is their **cosine similarity**. The profiles (3, 4) and (6, 8) have lengths 5 and 10. Their dot product is 50, so the cosine is 50/(5 × 10) = 1. Their Euclidean distance is 5. Both normalize to (0.6, 0.8). One comparison detects a shared shape and the other retains differences in scale (Figure 1-24).
 
-![Two catalogs on one ray](../assets/figures/ch01_fig24_geometry_v2.png)
+![Two catalogs on one ray](../assets/figures/ch01_fig24_geometry_v3.png)
 
-**Figure 1-24. Two catalogs on one ray.** The larger vector reaches twice as far along the same direction. Dividing each vector by its length puts both endpoints at the same position on the unit circle.
+**Figure 1-24. Two catalogs on one ray.** (a) Original count vectors (3, 4) and (6, 8) lie along the same direction with lengths 5 and 10. (b) Dividing each vector by its length maps both onto the same unit vector (0.6, 0.8) on the unit circle, giving a cosine similarity of 1.0.
 
 Pearson correlation takes the cosine after subtracting each vector's mean. Subtracting a constant from every channel leaves a correlation unchanged, yet it changes the relative contribution of rare channels. A perfectly flat profile has zero variance and hence no defined correlation. Its cosine with a nonzero catalog remains defined. Even a very high cosine can obscure a small systematic residual at a biologically distinctive channel.
 
@@ -480,9 +482,9 @@ APOBEC cytidine deaminases act on single-stranded DNA. Deamination creates uraci
 
 The original pan-cancer analysis found localized clusters in several cancer types ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)). The distribution along a chromosome adds evidence that the 96 counts discard (Figure 1-29). **Kataegis** describes a local cluster of mutations. If successive mutations lie unusually close together, share the same strand orientation and occur in compatible contexts, a localized episode of damage becomes plausible. Shuffling mutations uniformly across a chromosome is a poor comparison when coverage and susceptible contexts vary. A useful null model preserves the parts of the genome in which such events could have been detected.
 
-![What a catalog loses about position](../assets/figures/ch01_fig29_clusters_v2.png)
+![What a catalog loses about position](../assets/figures/ch01_fig29_clusters_v3.png)
 
-**Figure 1-29. What a catalog loses about position.** The two arrangements contain the same changes in the same contexts. Only the upper track places them close together. Horizontal position represents order and spacing along DNA.
+**Figure 1-29. What a catalog loses about position.** (a) Clustered (kataegis) and dispersed arrangements along DNA contain the exact same TCA and TCT mutations at different genomic spacings. (b) Both arrangements collapse to the identical catalog bar counts (2 TCA and 2 TCT), discarding positional clustering.
 
 ### Environmental Damage and DNA Repair
 
@@ -516,9 +518,9 @@ Homologous recombination can use an intact DNA copy to repair a double-strand br
 
 A genomic record accumulates over time. If a later alteration restores repair, mutations acquired during the deficient period remain. A historical signature by itself cannot establish current drug sensitivity (Figure 1-31).
 
-![A past repair defect can leave a lasting record](../assets/figures/ch01_fig31_history_v2.png)
+![A past repair defect can leave a lasting record](../assets/figures/ch01_fig31_history_v3.png)
 
-**Figure 1-31. A past repair defect can leave a lasting record.** Mutations that accumulated during a period of deficient repair can remain after repair returns. The accumulated record alone cannot establish present repair capacity.
+**Figure 1-31. A past repair defect can leave a lasting record.** (a) Three sequential eras of DNA repair status across a tumor lineage: repair intact, repair deficient and repair restored. (b) Illustrative cumulative mutation counts split into background substitutions and deficiency-era scars (1 + 0 = 1, 2 + 6 = 8 and 3 + 6 = 9). Restoring repair stops new deficiency mutations from accumulating in era 3 without erasing the 6-mutation scar acquired during era 2, so the accumulated catalog alone cannot establish present repair capacity.
 
 ---
 

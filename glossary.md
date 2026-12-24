@@ -144,7 +144,7 @@
 
 **Fisher exact test**. A test of association in a contingency table using the distribution of possible tables conditional on the margins. (Chapters 9, 12)
 
-**Fitted value**. A model prediction at the estimated parameter values for an observation in the data. (Chapters 1, 5)
+**Fitted value**. The predicted outcome calculated from a model after its unknown parameters have been chosen (fitted) to match the observed data as closely as possible under a stated criterion. (Chapters 1, 5)
 
 **Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapter 3)
 
@@ -226,7 +226,7 @@
 
 **Local allele map**. An array translating each allele index used by one sample into the corresponding index in a shared list. (Chapter 10)
 
-**Local minimum**. A point where no sufficiently small feasible change reduces the objective. A lower value may exist farther away. (Chapters 1, 3, 7)
+**Local minimum**. A solution at the bottom of a surrounding valley where no small move reduces the objective, even though a deeper global minimum may exist farther away across a higher-error ridge. (Chapters 1, 3, 7)
 
 **Locus**. A genomic position or region, defined relative to a reference assembly. (Chapter 8)
 
@@ -258,7 +258,7 @@
 
 **Mixture distribution**. A distribution formed by weighting component distributions by their probabilities of origin. (Chapter 1)
 
-**Model fitting**. Using observations to choose parameter values according to a specified criterion. (Chapters 1, 3, 5, 7)
+**Model fitting**. Adjusting a model's unknown parameters so that its predicted values agree as closely as possible with observed data according to a stated mismatch criterion. (Chapters 1, 3, 5, 7)
 
 **Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapter 13)
 
