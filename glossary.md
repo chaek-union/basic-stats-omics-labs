@@ -1,5 +1,7 @@
 # Glossary
 
+**Adjacency matrix**. A square array with one row and column per node. In a binary graph, an entry of one indicates an edge. (Chapter 13)
+
 **Allele**. One sequence alternative at a locus. An allele index refers to the ordered alleles of one record. (Chapters 8, 9, 10, 11)
 
 **Allele balance**. The fraction of informative reads assigned to a specified allele within a sample, often evaluated for heterozygotes. (Chapter 9)
@@ -20,15 +22,19 @@
 
 **B-allele frequency**. The fraction of observed allele signal assigned to the designated B allele at a locus. (Chapter 2)
 
+**Background network**. The map of eligible nodes and relationships on which a set of candidates is evaluated. (Chapter 13)
+
 **Bayesian information criterion**. A model comparison score that combines maximized log likelihood with a penalty for the number of estimated parameters and the sample size. (Chapter 3)
 
 **Bernoulli trial**. A single observation with two possible outcomes, often represented by zero and one. (Chapter 1)
+
+**Betweenness centrality**. The sum, over pairs of other nodes, of the fraction of their shortest paths that pass through the focal node. (Chapter 13)
 
 **Binding motif**. A pattern of sequence preferences associated with a DNA-binding protein or protein family. (Chapter 6)
 
 **Binomial distribution**. The distribution of the number of successes in a fixed number of independent Bernoulli trials with common success probability. (Chapters 1, 9)
 
-**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapter 1)
+**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 1, 13)
 
 **Bottom-up proteomics**. Identification and measurement of proteins through peptides obtained by digesting them. (Chapter 3)
 
@@ -38,11 +44,23 @@
 
 **Cell barcode**. A sequence tag used to group reads believed to originate from the same captured cell or partition. (Chapter 6)
 
+**Centrality**. A score describing a node’s position in a graph according to a specified rule. (Chapter 13)
+
 **Centroid**. A vector whose coordinates are the means of the corresponding coordinates of the points in a group. (Chapters 3, 7)
 
 **Centroid imputation**. Estimating a missing coordinate using the corresponding coordinate of an assigned group center. (Chapter 3)
 
 **Change-point**. A position separating intervals with different modeled properties, such as different average read depths. (Chapter 2)
+
+**Closeness centrality**. The reciprocal of the average shortest distance to all other nodes in a connected graph. (Chapter 13)
+
+**Clustering coefficient**. For a node with at least two neighbors in a simple undirected graph, the fraction of possible pairs among those neighbors that share an edge. (Chapter 13)
+
+**Co-occurrence**. Joint presence of two features in the same observational unit, such as a sample or a genome. (Chapter 13)
+
+**Coexpression**. Association between the expression measurements of two genes across a defined set of samples. (Chapter 13)
+
+**Community**. A group of nodes whose internal connections meet a specified criterion for grouping them together. (Chapter 13)
 
 **Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 7)
 
@@ -62,6 +80,8 @@
 
 **Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 3, 4, 5, 11)
 
+**Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 13)
+
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 5)
 
 **Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapter 7)
@@ -75,6 +95,10 @@
 **Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapter 2)
 
 **Early integration**. Combining features across assays before fitting a joint model. (Chapter 7)
+
+**Edge**. A relationship between two nodes defined by a measurement or an inference rule. (Chapter 13)
+
+**Edge density**. The fraction of possible edges present in a graph. (Chapter 13)
 
 **Effect size**. The magnitude and, where applicable, direction of a difference on a specified outcome scale. (Chapter 10)
 
@@ -186,6 +210,8 @@
 
 **Model fitting**. Using observations to choose parameter values according to a specified criterion. (Chapters 1, 3, 5, 7)
 
+**Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapter 13)
+
 **Molecular subtype**. A group of specimens defined by recurring patterns in molecular measurements. (Chapter 7)
 
 **Molecular time**. Relative timing of an event inferred from accumulated molecular changes. (Chapter 2)
@@ -206,11 +232,15 @@
 
 **Mutual information**. The expected log ratio of the joint probability to the product of the marginal probabilities. (Chapter 6)
 
+**Node**. An entity represented in a graph. A node can represent a gene, a protein or a protein isoform. (Chapter 13)
+
 **Nonnegative least squares**. Minimization of squared residuals with all fitted coefficients constrained to zero or above. (Chapter 1)
 
 **Nonnegative matrix factorization**. Approximation of a nonnegative matrix by a product of two nonnegative matrices. (Chapters 1, 2, 3, 7)
 
 **Null hypothesis**. A specified claim used to derive a reference distribution for a test statistic. (Chapters 4, 5, 9)
+
+**Null model**. A probability model specifying what can vary by chance and what remains fixed when testing a hypothesis. (Chapter 13)
 
 **Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 1, 2, 3, 7)
 
@@ -225,6 +255,8 @@
 **Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 4, 7)
 
 **Peptide-spectrum match**. An assignment of a candidate peptide sequence, including any proposed modifications, to a measured fragmentation spectrum. (Chapter 3)
+
+**Permutation test**. A test that compares an observed statistic with its values after rearrangements allowed under the null hypothesis. (Chapter 13)
 
 **Phase**. The assignment of alleles at different positions to particular chromosome copies. (Chapter 8)
 
@@ -247,6 +279,10 @@
 **Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapter 11)
 
 **Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapter 9)
+
+**Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapter 13)
+
+**Preferential attachment**. A growth process in which new links favor nodes that already have many connections. (Chapter 13)
 
 **Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapter 11)
 
@@ -280,6 +316,8 @@
 
 **Rule of three**. An approximate upper one-sided 95% confidence limit of 3/n for a small event probability after zero events in n independent trials with a common probability. (Chapter 8)
 
+**Scale-free network**. A graph whose degree distribution follows a power law over a specified range. (Chapter 13)
+
 **Segment**. A contiguous genomic interval modeled as sharing a copy number state. (Chapter 2)
 
 **Selection coefficient**. A parameter describing the relative fitness difference between specified types in a population model. (Chapter 10)
@@ -303,6 +341,8 @@
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 10)
 
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 5, 8)
+
+**Strength**. The sum of the weights of the edges incident on a node in a weighted graph without self-loops. (Chapter 13)
 
 **Student’s t distribution**. The distribution of a standard normal variable divided by the square root of an independent chi-squared variable divided by its degrees of freedom. (Chapter 5)
 
