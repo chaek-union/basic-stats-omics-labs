@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two rates of approach to the same occupancy</title>
+</head>
+<body>
+<noscript><img src="ch04-turnover.png" alt="Two rates of approach to the same occupancy" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Both models start with half of the molecules phosphorylated. The addition and removal rates initially balance.",
+      "Both models start with half of the molecules phosphorylated. The addition and removal rates initially balance."
+    ],
+    [
+      4,
+      "Double the addition constant in one model and halve the removal constant in the other.",
+      "Double the addition constant in one model and halve the removal constant in the other."
+    ],
+    [
+      10,
+      "At the same time after the switch, more molecules carry phosphate in the first model.",
+      "At the same time after the switch, more molecules carry phosphate in the first model."
+    ],
+    [
+      17,
+      "The difference narrows as fewer unoccupied sites remain available for addition.",
+      "The difference narrows as fewer unoccupied sites remain available for addition."
+    ],
+    [
+      24,
+      "Both curves approach two thirds. The final occupancy cannot identify which enzyme changed.",
+      "Both curves approach two thirds. The final occupancy cannot identify which enzyme changed."
+    ]
+  ],
+  "alt": [
+    "The faster addition curve rises more steeply than the slower removal curve. Both approach two thirds.",
+    "The faster addition curve rises more steeply than the slower removal curve. Both approach two thirds."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Exact solution after a switch from equilibrium at a = b = 1.
+const elapsed = 4 * clamp((t-4)/20)
+const y = f => (narrow?515:250) - (f-.5)* (narrow?840:900)
+const x = u => (narrow?60:70) + u*(narrow?60:110)
+const tracks = [
+  {a:2,b:1,c:deep,name:'Faster addition',style:[]},
+  {a:1,b:.5,c:coral,name:'Slower removal',style:[6,4]}
+]
+const occ = (d,u) => {
+  const eq=d.a/(d.a+d.b)
+  return eq+(.5-eq)*Math.exp(-(d.a+d.b)*u)
+}
+box(10,10,W-20,H-20,white,9)
+text(W/2,34,'Phosphate occupancy after a rate change',narrow?14:18,deep)
+text(W/2,58,'Starting occupancy   50%',13,quiet)
+const bottom=y(.5)+12
+for(const f of [.5,.55,.6,.65,2/3]){
+  line(x(0),y(f),x(4),y(f),f===2/3?ink:rule,1,[3,4])
+  text(x(0)-7,y(f),f===2/3?'66.7%':round(100*f)+'%',12,ink,'right')
+}
+line(x(0),y(2/3)-4,x(0),bottom)
+line(x(0),bottom,x(4),bottom)
+for(let i=0;i<=4;i++)text(x(i),bottom+14,i,12)
+text((x(0)+x(4))/2,bottom+34,'Time after switch (model units)',13)
+line(x(elapsed),y(2/3)-7,x(elapsed),bottom,quiet,1)
+for(const [i,d] of tracks.entries()){
+  const X=narrow?39:548, Y=narrow?108+i*104:110+i*103
+  line(X,Y,X+25,Y,d.c,3,d.style)
+  text(X+34,Y,d.name,14,ink,'left')
+  text(X,Y+24,'Addition '+d.a+'     Removal '+d.b,12,quiet,'left')
+  text(X,Y+54,(100*occ(d,elapsed)).toFixed(2)+'%',22,ink,'left')
+  p.beginPath()
+  for(let j=0;j<=240;j++){
+    const u=elapsed*j/240
+    p.lineTo(x(u),y(occ(d,u)))
+  }
+  p.strokeStyle=d.c;p.lineWidth=3;p.setLineDash(d.style);p.stroke();p.setLineDash([])
+  circle(x(elapsed),y(occ(d,elapsed)),i?3.5:6,d.c,white,1)
+}
+text(x(4),y(2/3)-14,'Shared limit',12,ink,'right')
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
