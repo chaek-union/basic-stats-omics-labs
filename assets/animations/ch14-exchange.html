@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A crossover separates two marker alleles</title>
+</head>
+<body>
+<noscript><img src="ch14-exchange.png" alt="A crossover separates two marker alleles" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "After replication, one homolog carries GT on both sister chromatids. The other carries AC.",
+      "After replication, one homolog carries GT on both sister chromatids. The other carries AC."
+    ],
+    [
+      4,
+      "A crossover occurs between the two markers on nonsister chromatids, one from each homolog.",
+      "A crossover occurs between the two markers on nonsister chromatids, one from each homolog."
+    ],
+    [
+      10,
+      "Follow the segments that carry T and C. The segments on the outer two chromatids stay in place.",
+      "Follow the segments that carry T and C. The segments on the outer two chromatids stay in place."
+    ],
+    [
+      19,
+      "One recombinant chromatid carries GC. Its reciprocal partner carries AT.",
+      "One recombinant chromatid carries GC. Its reciprocal partner carries AT."
+    ],
+    [
+      24,
+      "A child who inherits GC receives G without T from this parent.",
+      "A child who inherits GC receives G without T from this parent."
+    ]
+  ],
+  "alt": [
+    "Two of the four chromatids exchange segments. The other two retain the parental combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers.",
+    "Two of the four chromatids exchange segments. The other two retain the parental combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Reconnect the two inner chromatids without superimposing either distal arm.
+const cx=W/2, spread=narrow?68:46, mid=H/2-4
+const y=i=>mid+(i-1.5)*spread
+const start=narrow?36:63,end=W-start, site1=narrow?78:173,site2=W-site1
+const gap=narrow?43:92
+const colors=[blue,blue,deep,deep], base={A:jade,G:'#d69614',C:blue,T:coral}
+text(site1,26,'Marker 1',15);text(site2,26,'Marker 2',15)
+function baseAt(x,y,b){
+  circle(x,y,14,white,base[b],3);text(x,y,b,16)
+}
+for(let i=0;i<4;i++){
+  const inner=i===1||i===2, yy=y(i)
+  const offset=inner?gap*ease(4,8):0
+  line(start,yy,cx-offset,yy,colors[i],9)
+  line(cx+offset,yy,end,yy,colors[i],9)
+  baseAt(site1,yy,i<2?'G':'A')
+  baseAt(site2,yy,i<2?'T':'C')
+  opacity(ease(19,22),()=>text(end+18,yy,['GT','AT','GC','AC'][i],13))
+}
+// Each bridge changes color at the crossover. The pale border separates the paths.
+function reconnect(i,q){
+  const a=y(i), b=y(3-i)
+  function pos(t){return [cx+gap*(2*t-1),mix(a,b,t*t*(3-2*t))]}
+  function segment(start,end,c,w){
+    if(end<=start)return
+    p.beginPath()
+    for(let j=0;j<=48;j++)p.lineTo(...pos(mix(start,end,j/48)))
+    p.strokeStyle=c;p.lineWidth=w;p.stroke()
+  }
+  segment(.24,Math.min(q,.76),soft,16)
+  segment(0,Math.min(q,.5),colors[i],9)
+  segment(.5,q,colors[3-i],9)
+  if(q>0&&q<1)circle(...pos(q),6,mark,ink)
+}
+reconnect(1,ease(9,13))
+reconnect(2,ease(13,17))
+for(let i=1;i<=2;i++){
+  const f=ease(i===1?18:22,i===1?21:25)
+  if(f>0&&f<1)circle(mix(cx+gap,end,f),y(3-i),6,mark,ink)
+}
+text(cx,H-30,t<8?'Two pairs of sister chromatids':t<18?'Exchange between the markers':'Recombinant pairs of alleles: GC and AT',narrow?14:16)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

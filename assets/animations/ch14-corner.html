@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A minimum at the corner of the lasso penalty</title>
+</head>
+<body>
+<noscript><img src="ch14-corner.png" alt="A minimum at the corner of the lasso penalty" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Keep the G weight fixed at 1.5. The vertical axis measures the change in the objective relative to v = 0.",
+      "Keep the G weight fixed at 1.5. The vertical axis measures the change in the objective relative to v = 0."
+    ],
+    [
+      5,
+      "The penalty raises the curve on both sides of zero. The dot tracks the minimum.",
+      "The penalty raises the curve on both sides of zero. The dot tracks the minimum."
+    ],
+    [
+      14,
+      "The benefit of moving right from zero is 0.25 per unit. A penalty of 0.25 exactly offsets it.",
+      "The benefit of moving right from zero is 0.25 per unit. A penalty of 0.25 exactly offsets it."
+    ],
+    [
+      23,
+      "At a penalty of 0.50, moving in either direction increases the objective. The dashed curve shows the loss alone.",
+      "At a penalty of 0.50, moving in either direction increases the objective. The dashed curve shows the loss alone."
+    ]
+  ],
+  "alt": [
+    "With u fixed at 1.5, the best value of v without a penalty is 0.25. Once λ reaches 0.25, the minimum stays at zero. This calculation holds u fixed to isolate the effect of the corner.",
+    "With u fixed at 1.5, the best value of v without a penalty is 0.25. Once λ reaches 0.25, the minimum stays at zero. This calculation holds u fixed to isolate the effect of the corner."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Hold the first coordinate fixed. Subtract the value at v=0 at every penalty.
+const k=.5*ease(5,23), v=Math.max(.25-k,0)
+const diff=(x,a)=>x*x/2-.25*x+a*Math.abs(x)
+const X=x=>51+(x+.5)*(W-82),Y=y=>H-63-(y+.06)/.77*(H-125)
+text(20,25,'G weight  1.5',15,ink,'left')
+text(W-20,25,'Penalty  '+k.toFixed(2),15,deep,'right')
+for(const tick of [0,.2,.4,.6]){
+  line(X(-.5),Y(tick),X(.5),Y(tick),tick?rule:ink,1)
+  text(29,Y(tick),tick.toFixed(1),12)
+}
+for(const tick of [-.5,-.25,0,.25,.5])text(X(tick),H-47,tick,12)
+text(W/2,H-19,'T weight (cm per copy)',14)
+text(X(-.5),52,'Change in objective from zero T weight',13,quiet,'left')
+line(X(0),Y(-.06),X(0),Y(.62),quiet,1,[3,4])
+function trace(a,c,dash){
+  p.beginPath();p.setLineDash(dash)
+  for(let j=-150;j<=150;j++)p.lineTo(X(j/300),Y(diff(j/300,a)))
+  p.strokeStyle=c;p.lineWidth=3;p.stroke();p.setLineDash([])
+}
+trace(0,blue,[5,5]);trace(k,deep,[])
+line(X(.25),Y(diff(.25,0)),X(.25),Y(diff(.25,k)),coral,2)
+circle(X(.25),Y(diff(.25,0)),5,white,blue)
+circle(X(v),Y(diff(v,k)),7,mark,ink)
+text(X(-.23),Y(.54),'Best T weight',14)
+text(X(-.23),Y(.44),v.toFixed(2),22,deep)
+opacity(ease(8,12),()=>{
+ line(X(.17),Y(.31),X(.24),Y(.31),blue,2,[4,4])
+ text(X(.26),Y(.31),'Loss only',12,ink,'left')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

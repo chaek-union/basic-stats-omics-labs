@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six paths between genotype groups</title>
+</head>
+<body>
+<noscript><img src="ch14-person-paths.png" alt="Six paths between genotype groups" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each route follows one participant from Table 14-1. The numbers beside the letters are heights in centimeters.",
+      "Each route follows one participant from Table 14-1. The numbers beside the letters are heights in centimeters."
+    ],
+    [
+      5,
+      "B carries no G and one T. Moving B leaves A in the group with zero copies.",
+      "B carries no G and one T. Moving B leaves A in the group with zero copies."
+    ],
+    [
+      10,
+      "C joins A in the zero group for T. Their heights average 161 cm.",
+      "C joins A in the zero group for T. Their heights average 161 cm."
+    ],
+    [
+      16,
+      "E joins B in the middle group. The mean there stays at 162 cm.",
+      "E joins B in the middle group. The mean there stays at 162 cm."
+    ],
+    [
+      22,
+      "D and F average 163 cm. The outer means now differ by only 2 cm over two copies.",
+      "D and F average 163 cm. The outer means now differ by only 2 cm over two copies."
+    ]
+  ],
+  "alt": [
+    "A and F stay in their original groups. B and D each move one group higher, while C and E each move one group lower. Every height stays fixed.",
+    "A and F stay in their original groups. B and D each move one group higher, while C and E each move one group lower. Every height stays fixed."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // An alluvial view. Each route preserves a person's identity and height.
+const h=[159,161,163,161,163,165], g=[0,0,1,1,2,2], z=[0,1,0,2,1,2]
+const y=(i)=> (narrow?96:66)+i*(narrow?71:33)+Math.floor(i/2)*(narrow?34:10)
+const left=narrow?91:148, right=W-left
+const colors=[blue,deep,violet]
+const order=[0,2,1,4,3,5]
+text(left*.66,26,'G copies',16)
+text(W-left*.66,26,'T copies',16)
+text(W/2,26,'Height (cm)',14,quiet)
+for(let i=0;i<3;i++){
+  const mid=(y(2*i)+y(2*i+1))/2
+  for(const x of [16,W-16]){
+    circle(x,mid,12,white,ink,1)
+    text(x,mid,i,14)
+  }
+}
+h.forEach((height,i)=>{
+  const j=order.indexOf(i), a=y(i), b=y(j), col=colors[g[i]]
+  const f=ease(2+3*i,7+3*i)
+  const curve=(u,c,w)=>{
+    p.beginPath()
+    for(let k=0;k<=80;k++){
+      const v=k/80*u
+      p.lineTo(mix(left,right,v),mix(a,b,v*v*(3-2*v)))
+    }
+    p.strokeStyle=c;p.lineWidth=w;p.stroke()
+  }
+  curve(1,rule,2);curve(f,white,8);curve(f,col,4)
+  if(f>0&&f<1)circle(mix(left,right,f),mix(a,b,f*f*(3-2*f)),6,mark,ink)
+  for(const [x,yy,alpha] of [[left-31,a,1],[right+31,b,f]]){
+    opacity(alpha,()=>{
+      text(x,yy,'ABCDEF'[i]+'  '+height,narrow?12:15)
+      circle(x<left?left:right,yy,4,col)
+    })
+  }
+})
+const slope=v=>v.reduce((sum,x,i)=>sum+(x-1)*h[i],0)/4
+text(left*.7,H-25,slope(g)+' cm / G',16,deep)
+opacity(ease(23,26),()=>text(W-left*.7,H-25,slope(z)+' cm / T',16,deep))
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
