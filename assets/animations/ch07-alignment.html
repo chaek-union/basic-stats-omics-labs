@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matching tumor identities before combining assays</title>
+</head>
+<body>
+<noscript><img src="ch07-alignment.png" alt="Matching tumor identities before combining assays" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each assay contains A, B and C. Only RNA starts in the intended order.",
+      "Each assay contains A, B and C. Only RNA starts in the intended order."
+    ],
+    [
+      4,
+      "The first protein column belongs to C. Move the whole column to the position that RNA assigns to C.",
+      "The first protein column belongs to C. Move the whole column to the position that RNA assigns to C."
+    ],
+    [
+      13,
+      "The protein and RNA columns now correspond. The phosphosite columns still have a different order.",
+      "The protein and RNA columns now correspond. The phosphosite columns still have a different order."
+    ],
+    [
+      17,
+      "Align the phosphosites by tumor identifier. Their original order would pair RNA from A with sites from B.",
+      "Align the phosphosites by tumor identifier. Their original order would pair RNA from A with sites from B."
+    ],
+    [
+      24,
+      "Every vertical stack now describes a single tumor. An apparent discrepancy can no longer be explained by this ordering error.",
+      "Every vertical stack now describes a single tumor. An apparent discrepancy can no longer be explained by this ordering error."
+    ]
+  ],
+  "alt": [
+    "The colors follow tumor identities through three assays. A column moves as a unit, carrying all the measurements for one specimen. The short lines in the joint matrix represent features.",
+    "The colors follow tumor identities through three assays. A column moves as a unit, carrying all the measurements for one specimen. The short lines in the joint matrix represent features."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Move intact columns through a free lane, then close the gaps.
+const X=i=>109+77*i
+const input=[[0,1,2],[2,0,1],[1,2,0]]
+const tones=[blue,jade,violet]
+function assay(k,y){
+  const f=k?ease(k===1?4:14,k===1?13:23):1
+  text(18,y,['RNA','Protein','Sites'][k],13,ink,'left')
+  input[k].forEach((id,i)=>{
+    const x=mix(X(i),X(id),f),v=y+(Math.abs(id-i)>1?-33:25)*Math.sin(Math.PI*f)
+    box(x-25,v-20,50,40,tones[id],5)
+    text(x,v,'ABC'[id],17,white)
+  })
+}
+panel(0,'Specimen IDs in each assay',()=>{
+  for(let k=0;k<3;k++)assay(k,83+75*k)
+})
+panel(1,'Columns in the joint matrix',()=>{
+  for(let i=0;i<3;i++){
+    const x=X(i)
+    text(x,68,'ABC'[i],16,tones[i])
+    for(let k=0;k<3;k++){
+      const y=105+52*k
+      if(i===0)text(18,y,['RNA','Protein','Sites'][k],13,quiet,'left')
+      for(let j=0;j<3;j++)box(x-30,y-20+14*j,60,12,soft)
+      const q=k===0?1:k===1?ease(12,15):ease(22,25)
+      opacity(q,()=>{for(let j=0;j<3;j++)box(x-30,y-20+14*j,60,12,tones[i])})
+    }
+  }
+  footer(t<13?'Match by ID':t<23?'Protein columns aligned':'All three assays aligned')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

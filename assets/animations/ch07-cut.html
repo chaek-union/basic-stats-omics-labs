@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing a tree cut without fitting another model</title>
+</head>
+<body>
+<noscript><img src="ch07-cut.png" alt="Changing a tree cut without fitting another model" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Below the first join, each tumor forms its own group. Only the diagonal is filled.",
+      "Below the first join, each tumor forms its own group. Only the diagonal is filled."
+    ],
+    [
+      5,
+      "The cut crosses the branch joining A and B. Their two mirrored entries turn on together.",
+      "The cut crosses the branch joining A and B. Their two mirrored entries turn on together."
+    ],
+    [
+      12,
+      "Above the second join the matrix has two blocks. A and B form one group, C and D the other.",
+      "Above the second join the matrix has two blocks. A and B form one group, C and D the other."
+    ],
+    [
+      20,
+      "Above the final join all four tumors belong to the same group.",
+      "Above the final join all four tumors belong to the same group."
+    ],
+    [
+      23,
+      "Return to height 0.6. The two blocks reappear because the tree itself has stayed fixed.",
+      "Return to height 0.6. The two blocks reappear because the tree itself has stayed fixed."
+    ]
+  ],
+  "alt": [
+    "The dashed line sets the cut height. Colored squares identify tumor pairs below a common branch at that height. Moving the line changes the classification without another fit.",
+    "The dashed line sets the cut height. Colored squares identify tumor pairs below a common branch at that height. Moving the line changes the classification without another fit."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const joins=[.3,.4,.8],height=.14+.21*ease(3,8)+.25*ease(10,15)+.32*ease(17,21)-.32*ease(23,27)
+const cluster=[0,height<joins[0]?1:0,height<joins[2]?2:0,height<joins[2]?(height<joins[1]?3:2):0]
+const colors=[deep,coral,blue,violet],X=i=>60+69*i,Y=h=>242-180*h
+panel(0,'One average-linkage tree',()=>{
+  for(const h of [0,...joins,1]){
+    text(24,Y(h),h,12,quiet);line(42,Y(h),301,Y(h),rule,1,[3,4])
+  }
+  for(const [a,b,j] of [[0,1,0],[2,3,1],[.5,2.5,2]]){
+    const top=Y(joins[j])
+    for(const u of [a,b])line(X(u),Y(j<2?0:joins[u===a?0:1]),X(u),top,ink,2.5)
+    line(X(a),top,X(b),top,ink,2.5)
+  }
+  line(42,Y(height),301,Y(height),coral,3,[6,4]);circle(301,Y(height),5,coral)
+  cluster.forEach((g,i)=>{circle(X(i),266,13,colors[g]);text(X(i),266,'ABCD'[i],13,white)})
+})
+panel(1,'Groups at height '+height.toFixed(2),()=>{
+  const members=[...new Set(cluster)]
+  for(let i=0;i<4;i++){
+    const x=66+64*i
+    text(x,72,'ABCD'[i]);text(23,104+38*i,'ABCD'[i])
+    for(let j=0;j<4;j++)box(x-28,87+38*j,56,34,cluster[i]===cluster[j]?colors[cluster[i]]:soft,3)
+  }
+  footer(members.length===1?'One group':members.length+' groups')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

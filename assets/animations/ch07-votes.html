@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording six pairwise votes from each partition</title>
+</head>
+<body>
+<noscript><img src="ch07-votes.png" alt="Recording six pairwise votes from each partition" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The two regions represent clusters. The letters identify the four tumors across runs.",
+      "The two regions represent clusters. The letters identify the four tumors across runs."
+    ],
+    [
+      6,
+      "When A joins C, mark AC and BD together. AB and CD now receive a separation.",
+      "When A joins C, mark AC and BD together. AB and CD now receive a separation."
+    ],
+    [
+      11,
+      "The share for AB falls whenever a run separates A from B. Every run includes all four tumors.",
+      "The share for AB falls whenever a run separates A from B. Every run includes all four tumors."
+    ],
+    [
+      18,
+      "Follow the same six pairs as the partition changes. Cluster names have no effect on the count.",
+      "Follow the same six pairs as the partition changes. Cluster names have no effect on the count."
+    ],
+    [
+      24,
+      "The last run places A, B and C together, adding three joint assignments. AB finishes at seven out of ten.",
+      "The last run places A, B and C together, adding three joint assignments. AB finishes at seven out of ten."
+    ],
+    [
+      27,
+      "In a resampling study a missing tumor casts no vote. For AB, only runs containing both A and B enter the denominator.",
+      "In a resampling study a missing tumor casts no vote. For AB, only runs containing both A and B enter the denominator."
+    ]
+  ],
+  "alt": [
+    "Each of the ten runs in the next example adds one column. A filled circle marks a pair assigned together and a dash marks a separation. The share uses only completed runs.",
+    "Each of the ten runs in the next example adds one column. A filled circle marks a pair assigned together and a dash marks a separation. The share uses only completed runs."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // A run contributes once to every pair it groups.
+const runs=['0011','0011','0101','0011','0110','0011','0101','0011','0011','0001']
+const pairs=['AB','AC','AD','BC','BD','CD']
+const vote=(run,pair)=>run[pair.charCodeAt(0)-65]===run[pair.charCodeAt(1)-65]
+const clock=clamp((t-1)/25)*10,i=Math.min(9,Math.floor(clock)),f=phase(clock-i,0,.48)
+const n=i+(f===1?1:0)
+function xy(k,j){
+  // A fixed lane for each specimen prevents crossings during reassignment.
+  return [84+160*Number(runs[k][j]),80+46*j]
+}
+panel(0,'Run '+(i+1)+' of 10',()=>{
+  for(let k=0;k<2;k++)box(17+160*k,54,134,190,soft,24)
+  for(let j=0;j<4;j++){
+    const prev=xy(Math.max(i-1,0),j),pt=xy(i,j)
+    const x=mix(prev[0],pt[0],f),y=mix(prev[1],pt[1],f)
+    circle(x,y,19,j<2?deep:blue,ink);text(x,y,'ABCD'[j],17,white)
+  }
+  footer(t>=27?'Missing A or B?   Skip that run':n+' completed runs')
+})
+panel(1,'Runs together',()=>{
+  pairs.forEach((pair,k)=>{
+    const y=85+30*k
+    text(33,y,pair)
+    for(let j=0;j<10;j++){
+      const x=69+20*j,hit=vote(runs[j],pair)
+      circle(x,y,7,j>=n?soft:hit?deep:white,j>=n?soft:quiet,1)
+      if(j<n && !hit)line(x-3,y,x+3,y,quiet)
+    }
+    const c=runs.slice(0,n).filter(r=>vote(r,pair)).length
+    text(291,y,n?(c/n).toFixed(2):'–',14,deep)
+  })
+  text(159,56,'Run',12);text(291,56,'Share',12)
+  dotLabel(40,270,deep,'Together');text(143,270,'–  Apart',12,quiet);dotLabel(206,270,soft,'Pending')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
