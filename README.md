@@ -1,5 +1,13 @@
 # Principles and Applications of Bioinformatics and Biostatistics in Omics
 
+Author: [Joon-Yong An, Korea University](https://joonanlab.github.io/team/)
+
+*Last updated: December 24, 2026*
+
+---
+
+## About This Book
+
 A tumor records years of DNA damage. A blood sample captures the current mixture of immune cells. A mass spectrometer detects fragments of proteins bearing phosphate groups. How can these observations tell us what happened inside a cell?
 
 The distance between a measurement and a biological conclusion is often a statistical question. Six reads supporting one allele and four supporting another can be evidence for a heterozygous genotype. Six genes that change together might respond to the same regulator or simply occur in the same cell type. Each chapter follows one such inference from the original observation to the assumptions that make an interpretation possible.
@@ -7,8 +15,6 @@ The distance between a measurement and a biological conclusion is often a statis
 These chapters assume a background in molecular biology and genetics. They develop the mathematics where a biological question first requires it. The chapters can be read independently. For a close comparison, the two cancer signature chapters use similar mathematics to study events with very different histories. The two chapters on transcriptional regulation ask what changes when the targets of a regulator must themselves be inferred.
 
 The last four chapters follow a genotype from a single sample into a study of many people. How can one copy of an allele give a frequency of 1/4 in one analysis and 1/8 in another? What happens if two of the people in the study are siblings? These questions connect the evidence in a sequencing file to the population we hope to describe.
-
-Copyright © 2025–2026 Joon-Yong An. This text is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Third-party material retains its original terms.
 
 ---
 
@@ -26,3 +32,11 @@ Copyright © 2025–2026 Joon-Yong An. This text is licensed under [CC BY-NC 4.0
 * [Chapter 10. Combining VCFs in Hail and Interpreting Allele Frequencies](chapters/chapter10.md)
 * [Chapter 11. Sample Quality Control, Relatedness, and Ancestry in Hail](chapters/chapter11.md)
 * [Glossary](glossary.md)
+
+---
+
+## License
+
+This book is licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). You may share it for non-commercial purposes if you give credit, without distributing modified versions. Commercial use and distribution of derivative works are not permitted. See [LICENSE](LICENSE) for details.
+
+Figures and other material from third parties keep their original licenses, as noted in their captions.
