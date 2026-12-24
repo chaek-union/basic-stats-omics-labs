@@ -1,122 +1,180 @@
-# Chapter 6. From Individual Genotypes to Population Allele Frequencies
+# Chapter 6. Gene Regulatory Networks and Cell States
 
-Thirty-six sequencing reads cover one position in a person's genome. Thirty-five support T and one supports C. The genotype call is T/T. How much does this person contribute to the denominator of a population allele frequency?
+A dividing cell in a melanoma and a dividing cell in a brain tumor express some of the same genes. A second cell from the same melanoma may share the first cell's genetic background yet express few of those genes. Should cells be grouped by their tumor of origin, their lineage, or what they are doing at the moment of sampling?
 
-For an ordinary diploid autosomal locus with a complete call, the answer is two. The reads repeatedly sample DNA fragments from copies of the chromosome. The population frequency counts the chromosome copies inferred to be present. The distinction between repeated observations and inherited copies gives a biological interpretation to the structure of a Hail MatrixTable.
-
----
-
-## A Genetic Observation Has Two Coordinates
-
-### The Row Identifies a Variant
-
-A **locus** identifies a genomic position on a specified reference assembly. An **allele** is one of the sequence alternatives at that locus. For a single-nucleotide variant at which the reference is T and the alternate is C, the ordered list of alleles is [T, C]. Index 0 refers to T and index 1 to C. A different row with the list [A, T] assigns T index 1. The indices belong to the row.
-
-A coordinate alone can identify several records, for instance when two different alternate bases have been reported separately. Hail commonly keys variant rows by locus and alleles together. A genome assembly is part of that identification. Matching records across studies also requires a consistent representation of the alleles, especially for insertions and deletions that can be aligned at several equivalent positions.
-
-### The Column Identifies a Sample
-
-A sample identifier tells us which biological specimen provided the sequence. A column can carry annotations such as population label, family relationship or sequencing batch. In a cohort with one germline sample per person, a column often corresponds to one individual. Paired tumor and normal specimens illustrate why this correspondence must be established before counting people.
-
-### The Entry Connects the Two
-
-A **genotype** describes the alleles assigned to one sample at one locus. Hail's [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html) can store several fields in the entry at that intersection. The genotype field GT, read depth DP and genotype quality GQ all refer to this particular sample and variant. Table 6-1 places each measurement at its natural level.
-
-**Table 6-1. The scope of a field determines which observations share its value.**
-
-| Scope | Example | Biological or analytical meaning |
-|---|---|---|
-| Global | Cohort release | Provenance shared by the data set |
-| Row | Locus, alleles, site filters, imported INFO | One variant record across samples |
-| Column | Sample identifier, family, batch | One specimen across loci |
-| Entry | GT, AD, DP, GQ, PL | Evidence and call for one specimen at one site |
-
-A single low-quality genotype is an entry-level problem. A region that maps ambiguously across all samples may produce a row-level problem. A specimen with poor coverage across the genome raises a column-level concern. Removing a row because one entry is uncertain discards every other person's information at the same locus.
+Each answer describes a source of variation in single-cell RNA sequencing (scRNA-seq). If a common transcriptional program operates in several tumors, the genes under its control may change together even when the absolute abundance of individual transcripts differs between patients. This observation motivates a search for the regulators that organize the shared response.
 
 ---
 
-## Counting Copies Across One Row
+## How Individual Cells Become an Expression Matrix
 
-### Reading the Allele Indices
+Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. Information about which genes occur together was lost when the molecules were pooled.
 
-Table 6-2 describes five hypothetical samples at a T-to-C variant. The first number in the allelic depth field AD counts reads assigned to T and the second counts reads assigned to C. In this small example their sum equals DP. Real callers can use different rules for assigning and counting reads.
+### Cell Barcodes and Molecular Counts
 
-**Table 6-2. Five samples supply four complete diploid genotypes.**
+In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference.
 
-| Sample | GT | AD for T, C | DP | C copies | Called copies |
-|---|---|---|---:|---:|---:|
-| A | 0/0 | 35, 1 | 36 | 0 | 2 |
-| B | 0/1 | 9, 11 | 20 | 1 | 2 |
-| C | 0/1 | 6, 4 | 10 | 1 | 2 |
-| D | 1/1 | 0, 12 | 12 | 2 | 2 |
-| E | ./. | 1, 0 | 1 | Unknown | 0 |
+A count matrix usually places genes in rows and barcodes in columns. A column may contain RNA from two cells captured together. It can also include free RNA from broken cells. If two lineage markers appear in the same column, one hypothesis is a cell in transition. Another is a mixed capture. A network learned from these observations inherits the ambiguity.
 
-A genotype of 0/1 contributes one reference and one alternate copy. The slash indicates that the order of the two chromosomes is unspecified. The missing value for E leaves both copies unassigned. Replacing it with 0/0 would assert that E had two reference copies despite insufficient evidence.
+### Why Many Entries Are Zero
 
-### Three Fractions From the Same Data
+Suppose a cell contains m copies of a transcript and each has probability p of being captured, independently in a simplified model. The probability of missing all of them is (1 − p) raised to m. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix.
 
-The **allele count** (AC) for C is 0 + 1 + 1 + 2 = 4. The **allele number** (AN) is the sum of called chromosome copies, 2 + 2 + 2 + 2 = 8. The **allele frequency** (AF) is AC/AN = 4/8 = 0.5. Both the reference and alternate allele have frequency one half in these called samples.
+Cells with more captured RNA tend to have more nonzero entries. Dividing counts by the cell total and multiplying by a common scale can reduce variation in library size. It also makes the coordinates depend on a shared denominator. If one cell expresses a single transcript very strongly, the relative shares of many other genes can fall together. Even the direction of a measured association can depend on which variation the normalization removes.
 
-Three of the four people with genotypes carry at least one C, giving a carrier proportion of 75% when both heterozygotes and alternate homozygotes are counted. Among reads in the four called samples, 28 of 78 support C, about 36%. The high depth of sample A gives it more influence on this pooled read fraction. Pooling reads has effectively changed how people are weighted.
-
-A second cohort makes the difference more apparent. Among 20 people, 16 have T/T, three have T/C and one has C/C. Four people carry C. They contribute five copies among 40, so the carrier proportion is 20% and the allele frequency is 12.5%. Either quantity can be scientifically useful, provided its denominator is explicit.
-
-### Ploidy and the Denominator
-
-**Ploidy** is the number of chromosome copies represented at a locus. A called haploid genotype contributes one copy. A missing diploid genotype contributes zero called copies. At a locus with two called diploid and three called haploid samples, AN is 2 × 2 + 3 = 7. Multiplying the total number of samples by two would give 10. The chromosome, region and the way ploidy was encoded therefore matter for sex chromosome analyses.
+The question in Chapter 5 was how to score the targets of a regulator given a network. Here the first task is to propose the targets themselves from cell-to-cell variation. A relationship generated by capture efficiency or cell composition can enter the network before any activity score is calculated.
 
 ---
 
-## Why the Same Allele Has Two Array Indices
+## What Counts as Evidence for a Regulatory Edge?
 
-### The VCF Convention
+If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them.
 
-The Variant Call Format (VCF) can store row annotations about alternate alleles without a slot for the reference. For a row with alleles [T, C, G], an INFO field with Number=A has two entries. The first describes C and the second describes G. An entry field such as AD with Number=R has three entries, including T.
+### A Network Learned From the Cells Themselves
 
-For the same row, a genotype 1/2 consists of C and G. It contributes one copy to each alternate count. Describing it merely as a nonreference genotype discards which alleles it contains. Splitting the row into two biallelic records can be convenient, but the transformed genotypes and allele-specific fields must retain the intended meaning.
+A **gene regulatory network** represents genes or regulators as nodes and proposed regulatory relationships as edges. A directed edge from a transcription factor (TF) to a target gene expresses a hypothesis about which molecule acts upstream. An experimentally curated regulon starts with targets reported in previous studies. A new tissue may contain a combination of regulators and targets missing from those studies. Its expression matrix offers another source of candidates.
 
-### Imported and Recomputed Frequencies
+Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three questions. Which TFs help predict expression of a gene across cells? Which groups of predicted targets carry DNA sequences compatible with regulation by those factors? In which cells do those targets rank near the top of the expression profile? These questions concern different objects, a gene pair, a set of genes and an individual cell ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)).
 
-Hail's [variant quality control summaries](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.variant_qc) include the reference in their AC and AF arrays. With Table 6-2, the imported alternate-only AC array would be [4] if calculated from these calls. The newly calculated all-allele AC array is [4, 4]. The first alternate sits at index 0 in the imported alternate-only array and at index 1 in the all-allele array. Indexing starts at zero in both cases.
+### Why Coexpression Can Be Misleading
 
-These arrays can have different origins as well as different layouts. Restrict Table 6-2 to A and B. The new C count is 1 and AN is 4, so its frequency is 0.25. The recomputed array of frequencies is [0.75, 0.25]. Choosing the first entry would report the frequency of T. That mistake was invisible in the full set of calls because the two alleles were equally frequent. The original INFO annotation can still describe the full cohort. If the original frequency was estimated using genotype likelihoods, it may also differ from a simple count ratio even before subsetting. The VCF header and calling method establish how the author calculated that field.
+Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
 
-### Missing Calls Can Change the Estimand
+A **correlation coefficient** measures how often centered values point in the same direction, scaled by their variability. Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
 
-The **call rate** is the proportion of eligible samples with a genotype under the stated missingness rules. It is 4/5 in Table 6-2. If low depth affects all genotypes equally, fewer calls reduce precision. If reads carrying an alternate insertion are harder to align, missingness can depend on genotype. The observed frequency then describes the subset that could be called, and increasing the cohort size can leave the bias in place.
+### Separating Within-Group and Between-Group Association
 
-An entry removed by a filter and an entry retained with a missing genotype can also behave differently in aggregations. A denominator defined over surviving entries may omit the filtered observations altogether. A denominator defined over all eligible samples retains them. Two reported call rates can therefore differ even when they count exactly the same successful genotypes.
+Take two genes X and Y with values (1, 1), (1, 3), (3, 1) and (3, 3) in four cells of one type. Each gene has mean 2. The centered products are 1, −1, −1 and 1, summing to zero. A second cell type has exactly the same four pairs with 8 added to each coordinate. Its means are 10 and its centered products also sum to zero.
+
+Pooled across eight cells, both genes have mean 6. The means of the two cell types are four units below or above 6 on both coordinates. Each group contributes a positive between-type product of 16. Using the population divisor eight, the pooled covariance is 16 and each variance is 1 + 16 = 17. The pooled correlation is 16/17 ≈ 0.94 despite a correlation of zero within each type.
+
+The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question.
+
+### Dependence Beyond a Straight Line
+
+A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance. **Mutual information** instead compares the probability of each pair of values with the product of their individual probabilities. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
+
+Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction.
+
+### Reading Information in Bits
+
+For independent variables, the probability of observing a particular pair equals the product of its marginal probabilities. The ratio of the joint probability to that product is then one. A base-two logarithm converts this ratio to zero. A pair twice as common as independence predicts contributes a log ratio of one bit before weighting. Rare observations receive little weight because mutual information averages the log ratio under the joint distribution.
+
+In the three-level example the target is completely determined by the TF level. Once we know that level, there is no uncertainty left about whether the target is on. The target itself is on one third of the time, so its initial uncertainty is −(1/3) log₂(1/3) − (2/3) log₂(2/3) ≈ 0.918 bits. All of that uncertainty is removed. A positive result establishes dependence under this distribution. Exchanging the two variables leaves the mutual information unchanged, so the calculation alone cannot establish direction.
 
 ---
 
-## From a Sample Estimate to a Population Claim
+## How a Forest Finds Candidate Regulators
 
-### Sampling Variation
+Suppose we hide the expression of one target gene and try to predict it from candidate regulators. A tree divides cells into groups that make the prediction easier.
 
-Under independent draws from a population with alternate frequency p, each chromosome contributes a zero or a one. The count has expectation AN × p and variance AN × p(1 − p). Dividing the count by AN gives a frequency whose standard error is √[p(1 − p)/AN]. With eight independent copies and a frequency near one half, this is about 0.177. Four alternate copies out of eight give only a rough estimate of a population frequency.
+### One Split and Its Reduction in Error
 
-Observing zero copies makes a direct plug-in standard error vanish. Yet the population allele could be rare. If p = 0.01, the chance of zero occurrences in 100 independent chromosomes is 0.99 raised to 100, about 0.366. Closely related individuals share chromosome segments, so even a large nominal denominator may carry less independent information than that model assumes.
+GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** divides observations into groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
 
-### Expected Genotype Frequencies
+Table 6-1 shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
 
-Under random pairing of two independently sampled alleles with frequencies p and 1 − p, a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
+**Table 6-1. A split between the third and fourth cells separates two expression levels.**
 
-At p = 0.125 the expected proportion carrying C is 1 − 0.875², about 23.4%. The observed 20% in the twenty-person example need not match that expectation exactly. A difference between observed and expected counts can reflect sampling, population structure, relatedness or genotype error. The comparison becomes useful only in relation to a specified population and sampling design.
+| Cell | TF A | TF B | Target |
+|---|---:|---:|---:|
+| 1 | 0 | 0 | 1 |
+| 2 | 1 | 1 | 1 |
+| 3 | 2 | 0 | 2 |
+| 4 | 3 | 1 | 6 |
+| 5 | 4 | 0 | 7 |
+| 6 | 5 | 1 | 7 |
+
+A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor.
+
+### Why the Size of Each Daughter Group Matters
+
+For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m₁ and m₂ their target means. Replacing the parent mean by each daughter's mean saves n₁(m₁ − m)² + n₂(m₂ − m)² in squared error, where m is the parent mean. This follows by expanding squared deviations around each daughter mean. The cross terms vanish because deviations within a daughter sum to zero.
+
+Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to
+
+[n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
+
+For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B the size factor is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell.
+
+### Random Forests and Variable Importance
+
+A single tree can change abruptly if one influential cell is removed. A **random forest** fits many trees using resampled observations and random subsets of candidate predictors at each split. Averaging their predictions reduces the variation attributable to any one tree. A measure of variable importance accumulates reductions in prediction error credited to splits on that TF across the forest.
+
+If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
+
+### Why Randomizing the Trees Can Help
+
+Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ².
+
+Random subsets of predictors give different regulators a chance to compete at different splits. They can lower the correlation between tree errors at the cost of sometimes withholding a strong predictor. Averaging reduces variance, but it cannot erase a bias common to all trees. If a batch effect makes one TF predict a target across every tree, the forest may reproduce that association very precisely.
+
+### Why Boosting Can Give a Different Ranking
+
+A boosted tree model begins with a simple prediction and uses subsequent trees to improve it. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. Many small corrections accumulate. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain.
 
 ---
 
-## What Disappears When a Matrix Becomes a Frequency Table?
+## Does the DNA Sequence Support the Proposed Targets?
 
-### Two Variants in One Gene
+A regulator that predicts a target may share an upstream signal with it. The sequence near the target offers an independent kind of evidence about possible binding.
 
-Suppose two sites each have one alternate copy among four people. Both copies could belong to one person or to two different people. Separate row totals cannot decide. Retaining the sample identifiers lets us identify a double heterozygote. Even then, unphased 0/1 calls at both sites leave two possible configurations.
+### Motif Rankings and the Gene Universe
 
-**Phase** specifies which alleles occur on the same chromosome copy. Variants in *cis* lie on the same copy, whereas variants in *trans* lie on opposite copies. A vertical bar between genotype indices records a phased call. Comparing allele order between two sites also requires compatible phase information, such as a shared phase set.
+A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
 
-### Recovering Phase From a Reference Population
+RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer.
 
-A study of 125,748 exomes from the Genome Aggregation Database (gnomAD) used the joint distribution of genotypes to infer how often pairs of alleles travel together ([Guo et al. 2024, Nature Genetics](https://doi.org/10.1038/s41588-023-01608-3)). A **haplotype** is a set of alleles carried together on one chromosome. Individuals with unambiguous configurations inform haplotype frequencies. For ambiguous pairs, expectation maximization alternates between weighting the compatible configurations under the current frequencies and updating the frequencies using those weighted counts.
+### Recovery Curves and Motif Enrichment
 
-Parental transmission provided an independent check in families. The reported 95.8% accuracy applied to the evaluated unique pairs that could be assigned under the study's criteria. Intermediate scores were left unresolved. Including unassignable pairs in the denominator would answer a different question about the fraction of all pairs that could be resolved correctly.
+Imagine a module of 20 genes among 1,000 genes in a motif database. Under random ordering the expected number recovered in the first 50 positions is 20 × 50/1,000 = 1. Finding eight is unexpected under that simple background. The **recovery curve** records how many module genes have appeared as one moves down the ranking. A module concentrated near the beginning accumulates a large area early.
 
-The distinction reaches back to the first sample with 36 reads. A row summary answers how common an allele is among called chromosomes. The entries preserve who carries it. The reads and their likelihoods tell us how much confidence to place in each genotype before those copies are counted.
+RcisTarget compares the early areas obtained for different motifs. A normalized enrichment score subtracts the mean area across the motif collection and divides by its standard deviation. A score of three places the area three standard deviations above that mean. Motifs are correlated and their scores need not be normally distributed, so this number has no automatic interpretation as a tail probability.
+
+The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
+
+### What Recovery Would Look Like by Chance
+
+For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution**.
+
+Writing C(n, r) for the number of unordered choices of r objects from n, the probability of eight or more hits is the sum of C(20, j) C(980, 50 − j) / C(1,000, 50) over j from 8 to 20. This simple null gives meaning to an unusually early concentration. It ignores the ordering within the first 50 ranks. The recovery area used in motif analysis keeps that information. Nor does a random list account for similarities among related DNA motifs. Several factors in one family can recognize closely related sequences.
+
+---
+
+## Measuring Regulon Activity Within a Cell
+
+Once a target set has been proposed, we can ask where its members fall in the expression ranking of a particular cell. This changes the unit of analysis from a gene pair to a whole set of genes.
+
+### Two Rankings With Different Meanings
+
+Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell.
+
+### The Area Under a Recovery Curve
+
+Suppose a regulon contains three detected genes. In cell A they occupy ranks 1, 3 and 8. In cell B they occupy ranks 3, 4 and 8. Consider a cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff.
+
+Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
+
+### Sparse Counts and Tied Ranks
+
+A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
+
+A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
+
+---
+
+## Regulatory Programs Shared Across Tumors
+
+A program observed in hundreds of cells may come from a single patient. Evidence that it recurs across patients requires keeping track of which tumor contributed each cell.
+
+### What Reappeared in Independent Lesions
+
+The original SCENIC study examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2.
+
+The recurrence of a proliferation program in distinct tumors changes what can be inferred from a cluster. Cells can be similar because both are moving through the cell cycle while retaining very different lineage identities. A useful comparison asks whether the same state appears in several tumors after accounting for the number of cells contributed by each.
+
+### Which Evidence Is Independent?
+
+A network inferred from all the cells has already used the variation later displayed in a regulon map. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data.
+
+The resulting evidence has several levels. A TF may predict a target, the target may carry a compatible motif, and a coherent group of targets may recur across patients. Whether that TF is necessary for the state remains a distinct biological question. A perturbation that alters the predicted program in the expected cells would address it directly.

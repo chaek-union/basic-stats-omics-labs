@@ -8,6 +8,8 @@ A **mutational signature** is a characteristic distribution of mutation types as
 
 ## The Origins of Mutational Signature Research
 
+A chemical lesion lasts until the cell repairs it or copies the damaged strand. How could a researcher working years later recognize the original insult in a tumor?
+
 ### How Damage Becomes a Mutation
 
 Ultraviolet light can bond adjacent pyrimidines on one strand of DNA. A reactive product of tobacco smoke can attach to guanine. Both events change the chemistry of DNA. A lesion can disappear through accurate repair, stall a polymerase, or lead to incorporation of an incorrect base. Only some of these encounters leave a stable change in the sequence passed to daughter cells.
@@ -74,6 +76,8 @@ Suppose one context occurs at twice as many callable sites as another. Equal per
 
 ## A Cancer Genome as a Mixture of Processes
 
+A mutation catalog tells us how many events fell in each category. It leaves a second set of counts hidden. How many events did each process contribute?
+
 ### From Counts to Probabilities
 
 Pick one event at random from 100 observed substitutions. If 46 belong to channel I, the relative frequency of I is 0.46. This is an exact description of the sample. The probability that a new mutation would fall in I under the same conditions is an unknown property of a model. A sample frequency estimates that probability if the sampled events represent the process of interest.
@@ -92,7 +96,33 @@ Suppose two known signatures, A and B, distribute mutations across three pooled 
 | II | 0.20 | 0.20 | 20 |
 | III | 0.10 | 0.70 | 34 |
 
-An **exposure** is the estimated contribution of a signature to a sample, expressed here in mutations. If A contributes x mutations, B contributes 100 − x. Channel I then has expectation 0.70x + 0.10(100 − x) = 46, so x = 60. The same mixture predicts 6 + 28 = 34 in channel III. Channel II has expectation 20 for every mixture. Measuring that channel more precisely cannot separate A from B.
+An **exposure** is the estimated contribution of a signature to a sample, expressed here in mutations. We know how many substitutions fell in each channel. We have no labels telling us which of the 46 events in channel I came from A. Let x denote the unknown expected contribution of A. For a fixed total of 100, B contributes 100 − x. Allowing x to vary between 0 and 100 describes every mixture of these two signatures.
+
+### What Does It Mean to Fit a Model?
+
+A model gives a rule connecting quantities we cannot observe directly to quantities we can measure. Given a proposed value of x, the rule for channel I predicts 0.70x + 0.10(100 − x) = 10 + 0.60x mutations on average. This calculation goes from a hypothesis about processes to a prediction about data. **Model fitting** runs the reasoning in the other direction. We hold the observed data fixed and search for parameter values that make the predictions agree with those data according to a stated criterion.
+
+Try an equal contribution from A and B. The model predicts 35 + 5 = 40 mutations in channel I, 10 + 10 = 20 in II and 5 + 35 = 40 in III. The numbers 40, 20 and 40 are expected counts. A **residual** is an observed value minus its prediction. Our three residuals are 6, 0 and −6. The model underpredicts the first category by exactly as much as it overpredicts the third.
+
+Their sum is zero. In fact, the sum must be zero for every candidate x because the observed and predicted totals both equal 100. A criterion based on that sum could never choose between mixtures. Squaring the differences first gives 36 + 0 + 36 = 72. A numerical quantity that an estimation procedure seeks to minimize or maximize is its **objective function**. Here the objective is to minimize the sum of squared residuals.
+
+### Following a Parameter Through the Calculation
+
+Changing one contribution affects several channels at once. Moving ten expected events from B to A raises channel I by 10 × (0.70 − 0.10) = 6, leaves II unchanged, and lowers III by 6. The new predictions match all three observations. At x = 70 the discrepancy returns with its sign reversed.
+
+The same calculation works without trying individual values. The prediction in III is 70 − 0.60x. The squared error is therefore
+
+S(x) = [46 − (10 + 0.60x)]² + [20 − 20]² + [34 − (70 − 0.60x)]².
+
+Collecting terms gives S(x) = 2(36 − 0.60x)² = 0.72(x − 60)². A square cannot fall below zero. At x = 60 it reaches zero, so our fitted exposure vector is (60, 40). The **fitted value** in channel I is 46. One number estimates how many mutations arose from a process. The other estimates how many appeared in a sequence category.
+
+Suppose a second tumor has counts (46, 24, 30). The model still predicts 20 for II regardless of x. Matching I alone gives x = 60. Matching III alone gives x ≈ 66.67. Neither satisfies both equations. Least squares places 48 in I and 32 in III, giving x ≈ 63.33 and residuals (−2, 4, −2). The minimum loss is 24. An estimate may be fractional because it represents an expected contribution across possible catalogs.
+
+### Why an Exact Fit Can Still Be Uncertain
+
+Imagine using the fitted mixture to generate another 100 mutations. A single draw can land in any of the three channels. The new counts will seldom be exactly 46, 20 and 34. An exact fit to the original catalog therefore leaves an important question open. How much would the estimate change across repetitions of this sampling process?
+
+One way to see the scale of the problem is to change the signature profiles. If A and B differed by only 0.06 in their probabilities for channel I, moving ten expected mutations from B to A would change the expected count by just 0.6. Ordinary sampling variation could easily hide that change. A small residual and a precise estimate of exposure answer different questions.
 
 ### From One Trial to Many Channels
 
@@ -100,17 +130,53 @@ For one event let X be 1 if the mutation falls in I and 0 otherwise. This **Bern
 
 Keeping all three channel counts gives a **multinomial distribution**. For counts v₁, v₂ and v₃ totaling n, the probability of one ordered sequence is the product of the channel probabilities, each raised to its observed count. There are n!/(v₁!v₂!v₃!) ways to order those events. Multiplying by that number gives the probability of the unordered catalog. Since the total is fixed, an extra count in one channel has to come at the expense of another.
 
+### A Rate Model for Counts
+
+A different experiment could count mutations over a fixed interval without conditioning on their total. Imagine dividing the interval into m short pieces. In a simple constant-rate model each piece independently contains one event with probability λ/m and otherwise contains none. Here λ is the expected count for the entire interval. The probability of no events is (1 − λ/m) raised to the power m. As the pieces get shorter this approaches exp(−λ). The function exp is the inverse of the natural logarithm.
+
+For a fixed count v, the binomial coefficient counts ways to choose the occupied pieces. Its numerator has v factors close to m, which cancel the v factors of m in (λ/m) raised to the power v. The remaining denominator is v factorial, written v!. Taking the limit gives the **Poisson distribution**, with probability exp(−λ) times λ raised to the power v, divided by v!. The mean of the original binomial count is λ and its variance is λ(1 − λ/m). Both approach λ. This explains the equal mean and variance assumption behind a Poisson model.
+
+Real cells can experience bursts of damage and changes in repair. A group of mutations from one episode can violate independence. The calculation explains a useful starting model and specifies what a burst would disrupt.
+
+### Conditioning on the Total
+
+Let three independent Poisson counts have expected values μ₁, μ₂ and μ₃. Their sum has a Poisson distribution with mean M = μ₁ + μ₂ + μ₃. To see why, imagine a stream of events with total rate M. Each event independently enters channel i with probability μᵢ/M. Counting all events ignores their labels. Keeping the labels distributes them among the channels.
+
+The algebra makes the connection explicit. For counts summing to n, divide the product of their three Poisson probabilities by the probability of a total of n. The factors exp(−μ₁) exp(−μ₂) exp(−μ₃) and exp(−M) cancel. The remaining factorials give n!/(v₁!v₂!v₃!). Dividing the three powers of the means by M raised to n replaces each μᵢ with μᵢ/M. The result is exactly the multinomial probability.
+
+In our example M = 100 and the means are 46, 20 and 34. A conditional analysis estimates the composition given that 100 events occurred. A model for the total can also address why one tumor accumulated more events than another. That second question requires comparable opportunities for mutation and detection.
+
 ### Which Mixture Makes the Observations Most Probable?
 
-A **likelihood** holds the data fixed and varies a model parameter. Write f for the fraction from A. The three probabilities are 0.1 + 0.6f, 0.2 and 0.7 − 0.6f. Taking logarithms turns products into sums and preserves the location of the maximum. Dropping terms that are constant in f gives
+A **likelihood** holds the data fixed and varies a model parameter. Write f = x/100 for the fraction from A. The three probabilities are 0.1 + 0.6f, 0.2 and 0.7 − 0.6f. Every proposed f specifies a different experiment that might have generated the observed counts. We can compare two proposals by dividing their probabilities for the same catalog. A ratio above one favors the proposal in the numerator under the assumed model.
+
+Products of small probabilities are cumbersome. A logarithm changes multiplication into addition, and the logarithm of a power is its exponent times the logarithm of its base. Since the natural logarithm increases with its argument, the value of f with the largest probability also has the largest log probability. In Table 1-2 the multinomial coefficient and the contribution 20 log(0.2) are constant across mixtures. The remaining log likelihood is
 
 ℓ(f) = 46 log(0.1 + 0.6f) + 34 log(0.7 − 0.6f).
 
-The slope is 27.6/(0.1 + 0.6f) − 20.4/(0.7 − 0.6f). At f = 0.6 the two terms cancel. Below 0.6 the slope is positive and above it the slope is negative. This makes 0.6 the **maximum likelihood estimate**. The 20 observations in channel II disappear from the expression because their probability is constant. A high count can be completely uninformative about the parameter of interest.
+For example, the difference ℓ(0.6) − ℓ(0.5) is 46 log(46/40) + 34 log(34/40), about 0.90. Exponentiating gives a likelihood ratio of about 2.47. The exact match at f = 0.6 gives only modest evidence over an equal mixture. An estimate of 60 mutations from A says nothing by itself about how strongly the data rule out 50.
+
+### Slopes, Maxima, and Boundaries
+
+Divide a small change in log likelihood by the corresponding change in f. As the increment approaches zero the ratio approaches the derivative, the local slope. The slope of log u with respect to u is 1/u. If u itself changes with f, multiplication by the rate at which u changes converts that slope to units of f. This is the chain rule. The probability of channel I rises at rate 0.6 while that of III falls at rate 0.6. Their contributions to the slope have opposite signs.
+
+ℓ′(f) = 27.6/(0.1 + 0.6f) − 20.4/(0.7 − 0.6f).
+
+At f = 0.5 the slope is 69 − 51 = 18. A small increase improves the fit. At f = 0.6 both terms have magnitude 60. As f grows, the positive term decreases and the negative term becomes more negative. The slope therefore passes from positive to negative exactly once. The **maximum likelihood estimate** is 0.6.
+
+A search for zero slope alone can fail. Suppose the observed counts are (80, 20, 0). Only the first logarithm varies in the expression, and it increases throughout the allowed interval. The best admissible value is f = 1. Even then the expected count in I is only 70. An estimate on a boundary prompts us to examine sampling variation and whether a relevant profile might be missing.
+
+### When Two Fitting Criteria Disagree
+
+Return to the second tumor with counts (46, 24, 30). Conditional on a mutation falling outside II, the model probability of I is (0.1 + 0.6f)/0.8. The observed fraction is 46/76. Setting the two equal gives f ≈ 0.6404. Least squares gave 0.6333. The likelihood divides the expected 80 events outside II in the observed ratio 46 to 30. Least squares distributes the shortage of four observations equally between the two categories.
+
+In the first tumor the two criteria happened to agree. In the second, each gives a defensible answer to a different question about discrepancy. The choice matters most when some mutation categories are rare and others are common. A model for counts supplies a reason for weighting their errors differently.
 
 ---
 
 ## Discovering Signatures Through Matrix Factorization
+
+The two profiles in Table 1-2 came with their probabilities specified. In the first surveys of cancer genomes, investigators had to learn the profiles from the very tumors whose histories they wanted to explain.
 
 ### How Matrix Multiplication Encodes a Biological Hypothesis
 
@@ -122,17 +188,45 @@ For n tumors and k signatures the model is V ≈ WH. V has 96 rows and n columns
 
 ### Measuring the Cost of a Poor Fit
 
-A **residual** is an observed count minus its predicted count. Predictions of 42, 20 and 38 yield residuals of 4, 0 and −4. Adding those residuals hides the error. Squaring before adding gives 32. Its square root is the Euclidean distance between the observed and predicted vectors. Across an entire matrix the square root of the sum of squared residuals is the Frobenius norm.
+For the first tumor, predictions of 42, 20 and 38 yield residuals of 4, 0 and −4. Squaring and adding gives 32. Its square root is the Euclidean distance between the observed and predicted vectors. Across an entire matrix the square root of the sum of squared residuals is the Frobenius norm. The same loss of 32 would result from errors of this size in channels with thousands of events.
 
-A discrepancy of four counts has a different meaning when the expected count is two than when it is two thousand. A Poisson model treats the variance of a count as equal to its mean. Its negative log likelihood, after dropping a data-only constant, can be expressed as a sum of terms v log(v/μ) − v + μ, where μ is a predicted count. A zero observation contributes μ by continuity. This is the generalized **Kullback–Leibler divergence** used in one family of NMF algorithms. If the fitted and observed totals agree, the linear terms cancel. Conditional on that total the comparison reduces to the multinomial criterion for proportions.
+To let the expected count matter, start with the Poisson probability of observing v when the mean is μ. Taking its negative logarithm gives
+
+L(μ) = μ − v log μ + log(v!).
+
+At v greater than zero the slope is 1 − v/μ, negative below v and positive above v. A model free to set a separate mean for every observation would therefore choose μ = v. Subtract the loss of that perfect prediction from L(μ). The factorial terms cancel, leaving
+
+D(v, μ) = v log(v/μ) − v + μ.
+
+This is the contribution of one entry to the generalized **Kullback–Leibler divergence**. The subtracted value depends only on the data, so minimizing the sum still maximizes the Poisson likelihood. When v = 0, observing zero has probability exp(−μ), giving a loss of μ relative to a perfect prediction. A positive observation assigned zero probability instead has infinite loss.
+
+Compare an observation of 6 with a prediction of 2. Its contribution is 6 log 3 − 4 ≈ 2.59. For 104 observed against 100 predicted it is 104 log 1.04 − 4 ≈ 0.079. Both squared errors are 16. A discrepancy of four counts has much less weight against the larger expected count in the Poisson model.
+
+### How a Step Downhill Changes the Estimate
+
+An algorithm sometimes needs to find the minimum without an explicit solution. For S(x) = 0.72(x − 60)², the slope is 1.44(x − 60). At x = 50 it is −14.4. The negative sign means increasing the proposed exposure decreases the loss locally. **Gradient descent** subtracts a positive step size times the slope. A step size of 0.5 moves 50 to 57.2. The loss falls from 72 to about 5.64. The slope is smaller at the new value, so the next step is smaller too.
+
+A step size of 2 moves the same starting point to 78.8. The direction was initially favorable, yet the step carried the estimate past 60 and increased the loss. With many signatures there is also a boundary at zero for each weight. A rule that produces a negative exposure needs a way to return to the allowed region.
+
+### Deriving a Multiplicative Rule
+
+To see how a nonnegative update can arise, keep the profiles fixed. Focus on one sample, let h be its exposure vector and let v be its observed count vector. The predicted count in channel i is the sum over components j of Wᵢⱼhⱼ. Increasing one exposure by a small amount changes that prediction in proportion to Wᵢⱼ. Differentiating half the sum of squared errors therefore weights each prediction error by Wᵢⱼ and adds the results.
+
+Write the weighted sum of predictions for component j as P and the weighted sum of observations as Q. The derivative with respect to hⱼ is P − Q. An ordinary downhill step of size η gives hⱼ − η(P − Q). When hⱼ and P are positive, choosing η = hⱼ/P changes this expression to hⱼQ/P. Every term is nonnegative. This particular choice explains the ratio and preserves the constraint. Nonnegativity alone would not prove that an arbitrary update decreases the loss.
 
 ### Why the Algorithm Alternates
 
-Imagine holding W fixed and changing one exposure by a small amount. A derivative measures the change in loss per unit change in that exposure. For half the squared error, each channel contributes its signature weight multiplied by (predicted count − observed count) to this derivative. Adding those contributions gives the total derivative. A negative derivative means a small increase in exposure lowers the loss. Collecting all derivatives gives the gradient.
+The preceding calculation treats the profiles as known. When the profiles must also be learned, each exposure estimate changes the information available about the profiles. One way to manage this dependence is to update one matrix at a time.
 
 One **multiplicative update** for squared error multiplies each entry of H by the corresponding entry of WᵀV divided by that of WᵀWH. Transposing W swaps rows and columns. The numerator measures agreement of the signature with the observations. The denominator measures agreement with the current prediction. If these are 12 and 10, an exposure of 50 rises to 60. Positive starting values and positive denominators keep the estimates nonnegative. A zero starting value would remain trapped at zero.
 
 With H fixed, the analogous ratio for W is VHᵀ divided element by element by WHHᵀ. Alternating these updates can reduce the loss until improvement becomes negligible. A different loss requires its own update. Convergence says that the iteration has settled. It gives no guarantee that another initialization could not produce a better solution.
+
+### A Local Solution and a Global Solution
+
+A **local minimum** has no better point within a sufficiently small neighborhood. A global minimum has no better point anywhere in the allowed region. For fixed W the squared error is a convex function of H. Along a straight line between two exposure matrices the loss cannot rise above the line joining their losses. A local minimum in that subproblem is global, though several solutions can tie.
+
+When both factors vary the geometry changes. For a single observation of 1, the pairs (W, H) = (1, 4) and (4, 1) both predict 4 and incur squared error 9. Their midpoint (2.5, 2.5) predicts 6.25 and incurs an error of 27.5625. This violates the convexity condition. The example demonstrates a loss of joint convexity. It does not prove that a particular cancer dataset has several distinct local minima. Repeated starts help assess that empirical question.
 
 ### When Two Answers Fit Equally Well
 
@@ -141,6 +235,8 @@ Multiplying one profile by two and halving its exposures leaves every prediction
 ---
 
 ## How Many Processes Can the Data Resolve?
+
+Adding a third process gives a model more freedom to follow the data. Distinguishing a recurrent process from a few chance deviations requires a comparison across tumors and across fits.
 
 ### Reconstruction Error and Overfitting
 
@@ -170,11 +266,23 @@ Bayesian NMF can assign a scale parameter to each component. A small scale favor
 
 ## Assigning Known Signatures to a Tumor
 
+Once independent studies have characterized a set of signatures, a new tumor poses a narrower question. Which combinations of those profiles could account for its catalog?
+
 ### A Reference Changes the Unknowns
 
 In *de novo* extraction, both the profiles W and the exposures H are unknown. In **reference fitting**, W is supplied by a catalog such as COSMIC. One tumor can now inform its own exposure vector. The answer depends on which columns the investigator allowed. If the true process is missing, a combination of other columns can mimic it.
 
 Ordinary least squares chooses coefficients that minimize the sum of squared residuals. A negative coefficient may improve the fit by canceling part of another profile. **Nonnegative least squares** restricts the solution to coefficients at least zero. In Table 1-2 a fraction f predicts a channel I proportion of 0.1 + 0.6f. An observed proportion of 0.04 would imply f = −0.1 from this channel alone. Under the constraint, the closest attainable value for this channel is 0.1. The remaining discrepancy deserves inspection. A fitted zero at a boundary can arise from noise or an inadequate reference.
+
+### How Good Is the Fit?
+
+The best available mixture can still predict a tumor poorly. **Goodness of fit** describes how closely the predictions reproduce the observations. To judge a discrepancy, compare it with the variation expected if the model were correct.
+
+Return to the second tumor, with counts (46, 24, 30). Every mixture gives channel II probability 0.20. In 100 independent draws this count has mean 20 and standard deviation √(100 × 0.20 × 0.80) = 4. The excess of four is one standard deviation. Changing the mixture cannot eliminate the residual, yet sampling alone could readily produce a discrepancy this large.
+
+Now imagine counts (4600, 2400, 3000). The observed proportions are identical. Channel II has an expected count of 2000 and a standard deviation of 40. Its excess of 400 is ten standard deviations. The cosine similarity between observed and fitted vectors is unchanged because both vectors grew by the same factor. The evidence against a shared probability of 0.20 has changed dramatically.
+
+Here the channel probability was fixed in advance. For a general check, simulate catalogs from the fitted model, refit each simulated catalog under the same constraints and compare the resulting losses with the original loss. Refitting gives the simulated catalogs the same opportunity to reduce their errors as the observed catalog. A large unexplained discrepancy can motivate a search for a missing process, a biased measurement or dependence among events.
 
 ### Attributing One Event
 
@@ -189,6 +297,8 @@ Two reports can use exactly the same software and make different claims. One dis
 ---
 
 ## What the Signatures Revealed About Cancer
+
+A signature gains a biological interpretation when its distribution across tumors agrees with independent evidence about exposure, enzyme activity or DNA repair. Each type of evidence rules out different explanations.
 
 ### Age, Cell Lineage, and Normal Tissues
 
@@ -231,6 +341,8 @@ A genomic record accumulates over time. If a later alteration restores repair, m
 ---
 
 ## What a Tumor Genome Can Resolve
+
+Two tumors can share a mutation spectrum and differ in the timing of the processes that produced it. A final interpretation must respect the information that survives in the specimen.
 
 ### Power, Purity, and the Territory Sequenced
 

@@ -1,114 +1,181 @@
-# Chapter 4. Gene Regulatory Networks and Cell States
+# Chapter 4. Inferring Kinase Activity From Phosphoproteomics
 
-A dividing cell in a melanoma and a dividing cell in a brain tumor express some of the same genes. A second cell from the same melanoma may share the first cell's genetic background yet express few of those genes. Should cells be grouped by their tumor of origin, their lineage, or what they are doing at the moment of sampling?
+An inhibitor reduces the abundance of a phosphorylated peptide by half. Its parent protein also falls by half. A second phosphopeptide falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
 
-Each answer describes a source of variation in single-cell RNA sequencing (scRNA-seq). If a common transcriptional program operates in several tumors, the genes under its control may change together even when the absolute abundance of individual transcripts differs between patients. This observation motivates a search for the regulators that organize the shared response.
-
----
-
-## What Counts as Evidence for a Regulatory Edge?
-
-### A Network Learned From the Cells Themselves
-
-A **gene regulatory network** represents genes or regulators as nodes and proposed regulatory relationships as edges. A directed edge from a transcription factor (TF) to a target gene expresses a hypothesis about which molecule acts upstream. An experimentally curated regulon starts with targets reported in previous studies. A new tissue may contain a combination of regulators and targets missing from those studies. Its expression matrix offers another source of candidates.
-
-Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three questions. Which TFs help predict expression of a gene across cells? Which groups of predicted targets carry DNA sequences compatible with regulation by those factors? In which cells do those targets rank near the top of the expression profile? These questions concern different objects, a gene pair, a set of genes and an individual cell ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)).
-
-### Why Coexpression Can Be Misleading
-
-Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
-
-A **correlation coefficient** measures how often centered values point in the same direction, scaled by their variability. Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
-
-### Dependence Beyond a Straight Line
-
-A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance. **Mutual information** instead compares the probability of each pair of values with the product of their individual probabilities. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
-
-Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction.
+A **phosphosite** is an amino acid residue to which a phosphate group can attach. The mass spectrometer measures ions from peptides. Inferring the activity of a kinase from those ions requires two kinds of evidence. Several sites may change together because they share an enzyme. A set of changes may also reveal how a perturbation traveled through a signaling network.
 
 ---
 
-## How a Forest Finds Candidate Regulators
+## What a Phosphoproteomics Experiment Measures
 
-### One Split and Its Reduction in Error
+Two molecules of the same protein can carry different chemical modifications. A cell can change the activity, binding partners or location of a protein by modifying a small fraction of its molecules. In a global protein survey, peptides common to those molecules may give almost identical signals before and after stimulation.
 
-GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** divides observations into groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
+### The Protein, the Peptide, and the Site
 
-Table 4-1 shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
+**Phosphorylation** attaches a phosphate group to a molecule. In many human signaling studies the focus is on the hydroxyl groups of serine, threonine and tyrosine residues. A kinase can transfer the terminal phosphate of adenosine triphosphate (ATP) to such a group. The extra negative charge can alter local interactions or create a binding site recognized by a second protein. A phosphatase can remove the modification. These reversible changes can occur before the cell has synthesized appreciable amounts of new protein.
 
-**Table 4-1. A split between the third and fourth cells separates two expression levels.**
+The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. Phosphoproteomics examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
 
-| Cell | TF A | TF B | Target |
+Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted.
+
+### Why a Separate Enrichment Experiment Is Necessary
+
+Imagine 10,000 copies of a protein. At a particular position only 100 carry phosphate. Digestion can yield one modified peptide for every 99 unmodified copies of the same sequence. The digest also contains peptides from other parts of the protein and from thousands of other proteins. A survey that identifies the parent protein easily may scarcely sample the modified form.
+
+**Phosphopeptide enrichment** selectively retains peptides carrying phosphate from a complex digest. One approach uses immobilized metal ion affinity chromatography (IMAC). Positively charged metal ions held on a support can interact with phosphate groups. A second approach exploits binding to a metal oxide such as titanium dioxide. Peptides differ in their affinities. Some unmodified acidic peptides can also bind, and different modified sequences can be recovered with different efficiencies ([Baker 2013, Methods in Molecular Biology](https://doi.org/10.1007/978-1-62703-613-9_18), [Montoya et al. 2011, Methods](https://doi.org/10.1016/j.ymeth.2011.02.004)).
+
+In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell.
+
+### Two Measurements From the Same Tissue
+
+One portion of a digest can support a global survey, while another supplies material for phosphopeptide enrichment. In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) breast cancer study, investigators used iron-based IMAC for the phosphopeptide measurements and collected separate measurements of protein abundance ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Matching the observations requires both a specimen identifier and a mapping from a modified peptide to its parent protein.
+
+Imagine a heat map of proteins and a second heat map with the same columns and many more rows of phosphosites. A tumor rich in immune cells might show strong signals for both an immune protein and several phosphorylated peptides from that protein. A kinase active in immune cells is one possible explanation. Having more of that protein in the specimen is another. The two heat maps allow the second explanation to be examined.
+
+A blank after enrichment can occur when the protein is rare, the modified fraction is small, recovery is poor, or fragment evidence is inconclusive. Each mechanism can remove a site from a substrate set. Comparing kinase scores across specimens without considering which sites contributed can compare different pieces of the signaling system.
+
+### Locating a Phosphate Within a Peptide
+
+A single phosphorylation adds about 79.966 daltons to the neutral mass of a peptide. At charge two the expected shift in m/z is about 39.983. Two peptides with the same sequence and one phosphate each can therefore have identical precursor masses even if the phosphate occupies a different residue in each.
+
+Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence.
+
+An influential study followed phosphorylation after epidermal growth factor stimulation in HeLa cells and detected 6,600 sites on 2,244 proteins ([Olsen et al. 2006, Cell](https://doi.org/10.1016/j.cell.2006.09.026)). Distinguishing sites made it possible to ask whether residues on one protein changed at different times. A protein-level summary could not preserve that sequence of events.
+
+---
+
+## What the Mass Spectrometer Measures
+
+For a well-localized site in a consistently measured peptide, a simple model of intensity is I = c × P × f. Here P is total protein abundance, f is the fraction of molecules carrying the modification, and c collects factors such as ionization efficiency. If c stays constant, the log₂ ratio of phosphopeptide intensities equals the log₂ protein ratio plus the log₂ ratio of modified fractions. Subtraction on a log scale removes a multiplicative abundance effect.
+
+In Table 4-1 the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules.
+
+**Table 4-1. Parent protein abundance changes the interpretation of two simulated phosphopeptides.**
+
+| Site | Peptide ratio | Protein ratio | Adjusted log₂ change |
 |---|---:|---:|---:|
-| 1 | 0 | 0 | 1 |
-| 2 | 1 | 1 | 1 |
-| 3 | 2 | 0 | 2 |
-| 4 | 3 | 1 | 6 |
-| 5 | 4 | 0 | 7 |
-| 6 | 5 | 1 | 7 |
+| S1 | 0.50 | 0.50 | 0.000 |
+| S2 | 0.67 (rounded) | 1.00 | −0.585 |
 
-A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor.
+A peptide with two candidate serines can carry an accurately measured phosphate whose position remains uncertain. Mapping that peptide to both serines as independent observations doubles the apparent evidence. Check the site localization, protein isoform and residue numbering before matching sites to a kinase database. Missing protein measurements also need a separate flag. Subtracting zero silently assumes a constant protein.
 
-### Random Forests and Variable Importance
+### What Can Be Learned About Occupancy?
 
-A single tree can change abruptly if one influential cell is removed. A **random forest** fits many trees using resampled observations and random subsets of candidate predictors at each split. Averaging their predictions reduces the variation attributable to any one tree. A measure of variable importance accumulates reductions in prediction error credited to splits on that TF across the forest.
+**Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
 
-If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
+Let r be the treated-to-control phosphopeptide ratio and g the corresponding protein ratio. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of Table 4-1 gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points.
 
-### Why Boosting Can Give a Different Ranking
+In principle the modified and unmodified forms contain complementary information. If their response factors are q₁ and q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
 
-A boosted tree model begins with a simple prediction and uses subsequent trees to improve it. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. Many small corrections accumulate. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain.
+### Estimating the Contrast
 
----
+In a paired experiment, calculate a treated-minus-control log intensity difference within each biological replicate. A mean difference of −1 on the log₂ scale corresponds to a twofold decrease. The standard error of that mean depends on variation between independent pairs. Technical injections help characterize instrument variation but cannot supply extra biological pairs.
 
-## Does the DNA Sequence Support the Proposed Targets?
+### How Subtraction Changes Uncertainty
 
-### Motif Rankings and the Gene Universe
+Write L for a measured log phosphopeptide change and G for the log change of its parent protein. The adjusted change is L − G. Subtracting an estimated protein change removes a source of biological variation but can add measurement noise. Squaring the centered difference gives two variance terms and a cross term.
 
-A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
+Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
 
-RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer.
+The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share.
 
-### Recovery Curves and Motif Enrichment
+### Two Enzymes Determine One Occupancy
 
-Imagine a module of 20 genes among 1,000 genes in a motif database. Under random ordering the expected number recovered in the first 50 positions is 20 × 50/1,000 = 1. Finding eight is unexpected under that simple background. The **recovery curve** records how many module genes have appeared as one moves down the ranking. A module concentrated near the beginning accumulates a large area early.
+A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
 
-RcisTarget compares the early areas obtained for different motifs. A normalized enrichment score subtracts the mean area across the motif collection and divides by its standard deviation. A score of three places the area three standard deviations above that mean. Motifs are correlated and their scores need not be normally distributed, so this number has no automatic interpretation as a tail probability.
+At steady state these rates are equal. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result. Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
 
-The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
+A substrate set often depends on evidence from other cell types. Proteins absent from the specimen cannot supply observations, and shared substrates can link the same measured change to several enzymes. The time after treatment also matters. An early loss and a later rebound can give a small average even when both changes are reproducible.
 
 ---
 
-## Measuring Regulon Activity Within a Cell
+## A Substrate Set as a Readout of Activity
 
-### Two Rankings With Different Meanings
+**Kinase-substrate enrichment analysis** (KSEA) asks whether measured substrates of a kinase shift together relative to the measured background. In acute myeloid leukemia cells, substrate patterns implicated activation of DNA-dependent protein kinase after inhibition of PI3K–mTOR signaling. A response in a second pathway could therefore coexist with suppression of the intended pathway ([Casado et al. 2013, Science Signaling](https://doi.org/10.1126/scisignal.2003573)).
 
-Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell.
+### Where the Square Root Comes From
 
-### The Area Under a Recovery Curve
+Let s be the mean log₂ change among m measured substrates, p the mean across all eligible sites and d their standard deviation. A commonly used score is z = (s − p)√m / d ([Wiredja et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx415)). Under a simple independent background model, the variance of a sum of m observations is m times the variance of one. Dividing the sum by m divides its variance by m². The standard deviation of a mean is therefore d/√m.
 
-Suppose a regulon contains three detected genes. In cell A they occupy ranks 1, 3 and 8. In cell B they occupy ranks 3, 4 and 8. Consider a cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff.
+Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the result is −2. If every phosphosite falls by the same additional amount, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
 
-Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
+Consider a smaller experiment with eight measured changes, −1.1, −0.9, −0.7, −0.5, −0.3, 0.1, 0.4 and 0.6. The first four sites belong to one kinase. Their mean is −0.8 and the background mean is −0.3. How often could an arbitrary set of four sites differ from the background by at least 0.5 in either direction?
 
-### Sparse Counts and Tied Ranks
+### An Exact Comparison With the Background
 
-A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
+Choose four sites from eight. There are 8 × 7 × 6 × 5 ordered selections. Each group appears 4 × 3 × 2 × 1 times when order matters, leaving 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
 
-A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
+Only the two extreme groups among 70 are as far from the background as the observed group. Exchangeability is the assumption that makes this comparison meaningful. Sites on the same protein can move together.
+
+### Deciding What Is Random
+
+The **null hypothesis** in the eight-site calculation says that, conditional on the measured values and the set size, the kinase label could equally well have marked any four sites. A **p-value** is the probability under a specified null model of an outcome at least as extreme as the observation according to a chosen statistic. The two-sided statistic here is the absolute difference between the substrate mean and the background mean. Two of the 70 allocations qualify, giving 2/70 ≈ 0.029. A prespecified question about decreases alone would keep one tail and give 1/70.
+
+The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m. When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
+
+### Shared Proteins and Independent Replicates
+
+Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
+
+To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the sharp null of no treatment effect, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two experiments answer different questions.
+
+### Testing Many Kinases
+
+Suppose a study reports results for 100 kinases and every null hypothesis is true. With individually calibrated continuous p-values, the expected number below 0.05 is 100 × 0.05 = 5. This expectation follows by adding probabilities and does not require independence. It is easy to find one apparently impressive score by inspecting a long list.
+
+The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions.
 
 ---
 
-## Regulatory Programs Shared Across Tumors
+## How PHONEMeS Connects a Perturbation to a Site
 
-### What Reappeared in Independent Lesions
+Two kinases can share every measured substrate. Their enrichment scores will then be identical. An inhibitor directed at an upstream protein adds information about which paths could transmit a change. [PHONEMeS](https://saezlab.github.io/PHONEMeS/) was introduced in 2015 to combine perturbation measurements with candidate kinase and phosphatase interactions. In a time-resolved analysis of endothelin signaling, candidate paths connected a receptor to phosphosites through intermediate kinases and G proteins ([Schäfer et al. 2019, Molecular Systems Biology](https://doi.org/10.15252/msb.20198828)).
 
-The original SCENIC study examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2.
+A **prior knowledge network** lists interactions allowed by the model. A missing edge can prevent the correct route from being considered. An edge in the network may have been observed in a different cell type. The experiment helps select among these possibilities.
 
-The recurrence of a proliferation program in distinct tumors changes what can be inferred from a cluster. Cells can be similar because both are moving through the cell cycle while retaining very different lineage identities. A useful comparison asks whether the same state appears in several tumors after accounting for the number of cells contributed by each.
+### An Integer Decision About a Path
 
-### Which Evidence Is Independent?
+The integer linear programming implementation encodes discrete decisions with variables and linear constraints ([Gjerga et al. 2021, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.0c00958)). Consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example.
 
-A network inferred from all the cells has already used the variation later displayed in a regulon map. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data.
+If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. Table 4-2 shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
 
-The resulting evidence has several levels. A TF may predict a target, the target may carry a compatible motif, and a coherent group of targets may recur across patients. Whether that TF is necessary for the state remains a distinct biological question. A perturbation that alters the predicted program in the expected cells would address it directly.
+**Table 4-2. Missing evidence creates two equally good explanations for a phosphosite response.**
+
+| Selected route | Predicted sites | Cost if site 1 is unchanged | Cost if site 1 is missing |
+|---|---|---:|---:|
+| Neither | None | 1.00 | 1.00 |
+| A | 1 and 2 | 1.25 | 0.25 |
+| B | 2 | 0.25 | 0.25 |
+| Both | 1 and 2 | 1.50 | 0.50 |
+
+The size of the penalty is a scientific choice. If it exceeds the cost of leaving a single response unexplained, even the route to the only observed site may disappear. A sparsely connected network can reflect the criterion used to select it.
+
+### Turning a Biological Rule Into an Optimization Problem
+
+Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound allows two, but the binary restriction still permits only one. A shared site can be predicted once even when several paths reach it.
+
+When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence.
+
+A network with r binary route choices has as many as 2 raised to r possible subsets before constraints are imposed. An integer optimization algorithm can exclude whole families of choices when their best attainable objective is already worse than that of a feasible solution. Finding the best permitted network establishes a property of the objective and constraints. An omitted route or a mistaken interaction can still change the biological conclusion.
+
+### From Continuous Measurements to Evidence for a Response
+
+An observed log ratio of −0.4 may be remarkable for one peptide and ordinary for another. In the original PHONEMeS formulation, measurements were evaluated against distributions for unperturbed and perturbed states ([Terfve et al. 2015, Nature Communications](https://doi.org/10.1038/ncomms9033)). Imagine two overlapping curves for a site's intensity. The height of each curve at the observed value is its probability density under that state. For a continuous measurement, the area over an interval gives the probability of landing in the interval. The height alone has units of inverse intensity.
+
+A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is about 1.39. Equal densities give a log ratio of zero. The original PHONEMeS score puts control in the numerator, so evidence for perturbation has a negative sign under that convention. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity.
+
+For independent observations the joint likelihood is a product. Taking logarithms turns that product into a sum. Two independent observations each favoring perturbation fourfold would give a ratio of 16. Two estimates derived from the same peptide can carry largely the same evidence. Adding them as independent terms would overstate the case.
+
+### Tracing the Effects of mTOR Inhibition
+
+In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change.
+
+An inhibitor may engage several targets. If a model requires a long chain of poorly supported interactions from the intended target but a short route from another plausible target, the data motivate a comparison of those explanations. The result depends on which interactions the prior permits and how richly each candidate has been studied.
+
+---
+
+## A Route That Survives Omitted Measurements
+
+One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a selection frequency of 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
+
+For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the strongest site. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.

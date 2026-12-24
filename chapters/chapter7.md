@@ -1,132 +1,216 @@
-# Chapter 7. Genotype Likelihoods and Quality Metrics in the Variant Call Format
+# Chapter 7. Molecular Subtypes and Multi-Omics Integration
 
-At a T-to-C variant, one sample has six reads supporting T and four supporting C. Another has thirty-five reads supporting T and one supporting C. Both samples contain evidence of C. Why might the first receive a heterozygous call and the second a homozygous reference call? How can the variant itself receive a high quality score even when a third person's genotype remains unknown?
+Two breast tumors receive the same luminal A label from a panel of messenger RNAs. Their protein abundances tell a different story. One tumor shows a pattern associated with proliferation, while the other contains a strong contribution from stromal tissue. What would it mean for a molecular classification to change when proteins and phosphorylation sites enter the analysis?
 
-The answers depend on what the numbers describe. A base call concerns one sequenced molecule. A genotype call combines evidence from a sample. A site-level decision can combine information from many samples. Each level has its own alternatives and its own sources of error.
-
----
-
-## The Anatomy of a Variant Record
-
-### The Site and the Samples
-
-The **Variant Call Format** (VCF) provided a common representation for sequence variation and sample genotypes across studies ([Danecek et al. 2011, Bioinformatics](https://doi.org/10.1093/bioinformatics/btr330)). The first fields locate a record and identify its reference and alternate sequences. QUAL summarizes confidence in the assertion about variation at the site. FILTER records the outcome of site filters. INFO holds annotations about the record.
-
-FORMAT defines the order and identities of the fields in the sample columns that follow. A sample with a genotype of 0/1 carries one copy of the reference and one copy of the first alternate allele. Another person can have a genotype of 0/0 in the same record. Their evidence differs even though the site-level QUAL and FILTER are shared.
-
-### Why the Header Matters
-
-The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) uses the Number declaration to describe how many values a field stores. Number=A means one per alternate allele, Number=R includes the reference, and Number=G means one per possible genotype. Table 7-1 shows the consequences for a diploid site with reference T and two alternate alleles C and G.
-
-**Table 7-1. The number of values depends on the object described by the field.**
-
-| Example | Scope | Number | Order or meaning |
-|---|---|---|---|
-| AC | INFO | A | C count, G count |
-| AN | INFO | 1 | Total called allele copies |
-| AD | FORMAT | R | Read depths assigned to T, C and G |
-| PL | FORMAT | G | TT, TC, CC, TG, CG, GG |
-| DP | FORMAT | 1 | Depth for this sample under the caller's rules |
-| DP | INFO | 1 | Site depth under the caller's aggregation rules |
-
-With three alleles there are three homozygotes and three unordered heterozygotes. More generally, a diploid locus with k alleles admits k(k + 1)/2 unordered genotypes. The ordering of PL follows the genotype-index convention in the specification. Treating its second position as the evidence for every heterozygote would misread a multiallelic record.
+A **molecular subtype** groups specimens by a recurring pattern of molecular measurements. The biological content of that label depends on the tumors sampled, the measurements included and the way similarities are defined. A classification can change because a newly measured process distinguishes the tumors. It can also change because one assay contributed many more variables than the others.
 
 ---
 
-## Probability and Likelihood Use the Same Model
+## From an Expression Pattern to a Latent Component
 
-### A Read as a Random Observation
+Two genes that rise together across many tumors suggest a way to describe both measurements with a single number per tumor. A factorization extends this idea to overlapping patterns.
 
-Consider a deliberately simplified two-allele model. Every informative read comes from one independent DNA molecule and reports either T or C. With probability 0.01 the reported allele is switched to the other one. Both chromosome copies are equally likely to be sampled and neither maps more readily than the other. These assumptions make the probability of observing C equal to 0.01 under T/T, 0.5 under T/C and 0.99 under C/C.
+### Why a Tumor Can Belong Partly to Several Groups
 
-A heterozygote can produce four C reads among ten because the chromosome sampled by each read varies. The expected count is five. The standard deviation of a binomial count is √[np(1 − p)], about 1.58 at n = 10 and p = 0.5. Four and six both lie close to the expectation. Requiring exactly half the reads to support each allele would discard many ordinary heterozygotes.
+A bulk tumor contains malignant cells, immune cells, fibroblasts and other cells. Programs such as proliferation can operate in several populations at once. Each observed transcript may therefore reflect multiple processes. Early work on expression-based cancer classification used nonnegative matrix factorization (NMF) to describe samples as combinations of recurring expression patterns called metagenes ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)).
 
-### The Probability of Four Observations in Ten
+A **latent component** is a pattern inferred from measured variables. An expression component rich in immune genes might reflect infiltration, expression changes within resident immune cells, or both. A component learned without cell counts has no automatic calibration in units of cells.
 
-One particular ordering of four C reads and six T reads has probability p⁴(1 − p)⁶. There are 210 ways to choose the four C positions among ten. Thus the probability of the count is 210p⁴(1 − p)⁶. With p = 0.5 this gives 210/1,024 ≈ 0.205. If the sample really is T/C, this is the probability of observing precisely four C reads under the model.
+### A Factorization Small Enough to Inspect
 
-Now hold the observations fixed and compare all three genotypes. This use of the same expression gives a **genotype likelihood**. In Table 7-2 each row substitutes the C probability implied by one genotype. Only the proposed genotype varies.
+Let V contain features in rows and tumors in columns. In V ≈ WH, each column of W gives a pattern across features. Each column of H gives the weights of the patterns in a particular tumor. The number of columns in W is the chosen factorization rank k. Table 7-1 uses two patterns and three features in arbitrary nonnegative units.
 
-**Table 7-2. Six T reads and four C reads favor a heterozygote under a symmetric two-allele error model.**
+**Table 7-1. Two component profiles can reconstruct different tumor measurements.**
 
-| Proposed genotype | Probability of C | Likelihood of the count | Relative PL |
-|---|---:|---:|---:|
-| T/T | 0.01 | 1.98 × 10⁻⁶ | 50 |
-| T/C | 0.50 | 0.205 | 0 |
-| C/C | 0.99 | 2.02 × 10⁻¹⁰ | 90 |
+| Feature | Component P | Component I | Tumor A | Tumor B |
+|---|---:|---:|---:|---:|
+| Cell cycle marker | 4 | 0 | 12 | 4 |
+| Immune marker | 0 | 4 | 4 | 12 |
+| Shared marker | 2 | 2 | 8 | 8 |
 
-The ratio of the first two likelihoods is about 1 to 104,000. The factor 210 cancels because the same observations are being compared. The number 0.205 is not a 20.5% probability that the person is heterozygous. The three likelihoods do not have to sum to one.
+Tumor A has component weights 3 and 1. Its first feature is 4 × 3 + 0 × 1 = 12. Tumor B has weights 1 and 3. The shared marker stays at 8 because it depends on the sum of the two weights. A feature can be abundant and still carry little information about which program dominates.
 
-### Why a Single Discordant Read Can Fit T/T
+### Scale and Membership
 
-For 35 T reads and one C read the likelihood under T/T is 36 × 0.01 × 0.99³⁵, about 0.253. Under T/C it is 36 × 0.5³⁶, about 5.24 × 10⁻¹⁰. Observing one C read is quite plausible at this depth even for T/T under the assumed error rate. The same C read would carry different weight if its base quality were unusually high or if nearby sequence made its alignment uncertain.
+Multiplying the first column of W by four and dividing the first row of H by four leaves every fitted value unchanged. The weights of A would now read 0.75 and 1. A rule that assigns A to the largest weight would flip its label. To compare contributions, the factorization needs a consistent scale convention. One convention normalizes each profile to sum to one and transfers its previous sum to the corresponding row of H.
 
----
-
-## From Evidence to a Confidence Score
-
-### Why Genomics Uses Logarithms
-
-A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add. This makes very small numbers easier to handle.
-
-The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for Table 7-2 are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
-
-### Why GQ and QUAL Can Disagree
-
-**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in Table 7-2 is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact posterior error probability are distinct quantities.
-
-For a variant record, QUAL addresses confidence that variation is present at the site. One strongly supported alternate genotype can provide compelling evidence that the site varies even when another sample contributes only one read. A sample with strong support for 0/0 can have high GQ at the same high-QUAL site. Site-level PASS means that the applied site filters passed. A dot in FILTER means filters were not applied. Neither value certifies every genotype in the record.
-
-### The Role of Prior Allele Frequency
-
-A **posterior probability** answers the reverse question, how probable a genotype is given the observations and the assumed model. Multiply each likelihood by its prior genotype probability and divide by the sum of all three products. Before observing reads, an alternate frequency of 0.001 under random pairing gives prior probabilities of 0.998001, 0.001998 and 0.000001 for T/T, T/C and C/C.
-
-Using the unrounded likelihoods in Table 7-2 gives posterior odds for T/C against T/T of approximately 104,000 × 0.001998/0.998001, or about 208 to one. The data still favor the heterozygote, but the odds differ substantially from the likelihood ratio. The prior must be appropriate for the population and the question. An inherited-variant prior applied uncritically to a search for new mutations can favor the wrong explanation.
-
-### What a Haplotype-Based Caller Adds
-
-A fixed one-percent switching rate cannot capture the evidence in a real alignment. A base quality concerns whether a base was read correctly. A mapping quality concerns whether a read belongs at that location. A high-quality base on a misplaced read can support an incorrect variant. Neighboring insertions and deletions can change the alignment of several bases together.
-
-A haplotype-based caller evaluates plausible local sequences. A pair hidden Markov model sums probabilities across possible paths of aligned bases, insertions and deletions. A path with a plausible gap may explain several apparent mismatches at once. For a diploid genotype the read likelihood can then average the two candidate haplotype likelihoods before evidence is combined across reads. Two samples with identical allele depths can consequently have different PL values. The arithmetic in Table 7-2 explains the scale and comparison without claiming to reconstruct a production caller from AD alone.
+With equally scaled profiles, A's fractional weights are 0.75 and 0.25. A second tumor with weights 0.51 and 0.49 receives the same label despite much weaker separation. A **membership score** describes relative loading under the chosen representation. It is neither a probability of correct classification nor an estimate of tumor purity.
 
 ---
 
-## Quality Metrics Describe Different Failure Modes
+## Why Negative Values Appear in Abundance Data
 
-### Depth and Allele Balance
+A protein cannot occur in a negative amount. A measurement relative to a reference, however, can fall below zero after a logarithmic transformation.
 
-**Allele balance** (AB) for a biallelic heterozygote is often the alternate depth divided by the sum of the reference and alternate depths. The six and four reads give 0.4. Under the simple binomial model the standard deviation of the fraction is √[0.25/n]. It is about 0.158 at depth 10 and 0.05 at depth 100. The same observed fraction has different implications at those depths.
+### The Reference Defines Zero
 
-AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
+A protein abundance is nonnegative. A log₂ ratio to a pooled reference can be negative. An abundance of 4 against a reference of 8 gives a ratio of 0.5 and a log₂ ratio of −1. Setting the negative value to zero and leaving a value of zero unchanged would erase the difference between depletion and equality with the reference.
 
-### Strand Bias as a Contingency Table
+The Clinical Proteomic Tumor Analysis Consortium (CPTAC) study of breast cancer brought together somatic copy number, RNA, protein, phosphorylation and acetylation measurements ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Its protein-based measurements used a common reference within each multiplexed experiment. RNA measurements used a computational reference. Matching patient identifiers and establishing comparable contrasts preceded the factorization.
 
-Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Under independence, and conditioning on the observed margins, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
+### Standardization Changes the Biological Question
 
-Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
+The arithmetic mean describes the center of a feature across tumors. The sample variance sums squared deviations from the mean and divides by the number of observations minus one, since the deviations must sum to zero. The square root of variance restores the original units. A **z score** subtracts the mean and divides by that standard deviation.
 
-A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
+For three measurements 2, 4 and 6, the mean is 4 and the sample standard deviation is 2. Their z scores are −1, 0 and 1. A feature measured at 200, 400 and 600 gives the same standardized values. Each now describes relative position among the tumors. A small, noisy difference in a nearly constant feature can also expand under this transformation. In the CPTAC study the lowest 5% of features by standard deviation were removed before row standardization.
 
-### Mapping and Read Position
+### Preserving Both Directions
 
-A site-level root-mean-square mapping quality (MQ) squares individual values, averages them and takes the square root. It summarizes the mapping evidence across reads. MQRankSum asks a different question, whether alternate-supporting reads tend to map less confidently than reference-supporting reads. ReadPosRankSum compares where the alleles fall within reads. Alternate observations concentrated near read ends can indicate a technical problem.
+The investigators split each standardized feature into two rows. The positive row stores the larger of z and zero. The negative row stores the larger of −z and zero. Thus (−1, 0, 1) becomes (0, 0, 1) and (1, 0, 0). Subtracting the second row from the first recovers the original values. One component can now load on relative depletion and another on relative abundance.
 
-A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. With exchangeable labels, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
+The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
 
-### Quality Relative to Depth
+### When Preprocessing Determines Which Tumors Look Alike
 
-A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to nonreference samples. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
+The integrated breast cancer study restricted the matrix to features quantified in all tumors before removing low-variance rows. This avoids making predictions for missing values. It also removes features that can be measured only in a particular subtype. A marker absent from most tumors because it is strongly expressed in one small group may be particularly informative and particularly vulnerable to this rule.
+
+An acute myeloid leukemia study used a different solution for 159 patients with all three assay types. Its investigators imputed missing global protein and phosphorylation measurements with the nearest-neighbor option of DreamAI before standardization and joint factorization ([Pino et al. 2024, Cell Reports Medicine](https://doi.org/10.1016/j.xcrm.2023.101359)). Similarities that guided imputation can reappear in the learned components. Agreement of an imputed feature with the final labels is weaker evidence for that feature than agreement in separately measured tumors.
 
 ---
 
-## How a Family Changes the Interpretation of a Call
+## At What Stage Should the Assays Meet?
 
-### A Candidate New Mutation
+Suppose the same tumors have measurements of RNA, protein abundance and phosphorylation. We could combine the measurements before clustering or ask each assay to group the tumors separately.
 
-A child has a high-quality heterozygous call. One parent has 30 reference reads and the other has one. A genotype table might list both parents as 0/0. Under equal sampling a true heterozygote produces only reference reads with probability 0.5 at depth one and approximately one in a billion at depth thirty. The two parental calls therefore supply very different evidence for an apparent *de novo* event.
+### Early Integration
 
-A family-based study evaluated depth, genotype quality, allele balance and population frequency against the number of candidate variants retained. Additional restrictions on rarity and predicted impact reduced the most common candidate count from three to one per exome trio in that analysis ([Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3)). The number of surviving candidates measures the burden of follow-up. It does not measure how many true events were lost.
+In **early integration**, measurements from different assays are combined before fitting the joint model. If the columns refer to the same tumors in the same order, stacking RNA rows above protein rows creates one rectangular matrix. In a shared factorization, each assay has its own rows in W and all assays use the same sample weights H. This is the approach used in the integrated breast cancer analysis.
 
-### A Missing Call Is an Unresolved Question
+Each feature contributes a term to the loss. Under squared error, 10,000 standardized RNA features with mean squared residual 0.2 contribute 2,000 units. A block of 500 standardized proteins with the same mean residual contributes 100. Equalizing the scale of individual features leaves the larger assay with twenty times the total cost. Dividing each block's squared loss by its feature count would give each assay equal average influence. Other losses require their own weighting rationale.
 
-A stringent filter can remove an unreliable genotype while leaving other samples intact. It can also reduce the denominator of a frequency estimate and change which families are informative. If uncertainty is concentrated in one sequencing batch or one allele, those losses can bias a comparison. The most useful reading of a quality metric starts with the competing biological and technical explanations for that specific observation. In the family example, the most consequential number can be the single read in the parent whose genotype is least certain.
+The study retained features measured in all included tumors. This makes the joint matrix complete but favors consistently detected molecules. If a phosphosite is missing preferentially when its abundance is low, the retained features can differ biologically from the discarded ones.
+
+### Late Integration
+
+In **late integration**, each assay first yields a result such as a partition of the samples. The results are then combined. A label of group 1 in RNA has no inherent correspondence to group 1 in protein. Pairwise membership avoids this alignment problem. Define a value of one for a pair in the same group and zero for a separated pair.
+
+Table 7-2 illustrates a possible late integration using three independently fitted assays. It is a teaching comparison with the CPTAC study's early integration.
+
+**Table 7-2. Agreement across assays can be expressed without matching cluster names.**
+
+| Tumor pair | RNA | Protein | Phosphosites | Mean agreement |
+|---|---:|---:|---:|---:|
+| A and B | 1 | 1 | 0 | 2/3 |
+| A and C | 0 | 0 | 0 | 0 |
+| B and C | 0 | 0 | 1 | 1/3 |
+
+A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes.
+
+### Intermediate Integration
+
+An intermediate strategy learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
+
+---
+
+## Why Repeated Factorizations Produce Different Clusters
+
+Even with the assays and the number of components fixed, two fits can disagree about which tumors belong together. The intermediate calculations help explain where this disagreement begins.
+
+### The Criterion for a Good Reconstruction
+
+In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. Each term is v log(v/μ) − v + μ. It reaches its minimum of zero at μ = v. For positive v the derivative with respect to μ is 1 − v/μ. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost.
+
+The algorithm alternates updates of W and H. With W fixed, a component's weight rises when the features it emphasizes are systematically underpredicted. Holding H fixed then lets the profiles adjust. The two matrices together form a problem with multiple possible local solutions. Random initializations explore some of these alternatives. For standardized, sign-split proteomic data, this loss measures reconstruction of transformed features. The values are not literal counts of independent molecular events.
+
+### How the Brunet Algorithm Updates a Sample
+
+The **Brunet algorithm** used for expression clustering alternates two nonnegative updates based on generalized Kullback–Leibler loss. Its distinguishing calculation is the ratio between an observed entry and its current reconstruction. Consider one tumor while keeping the profiles fixed. For feature i, write vᵢ for the measurement, μᵢ for the reconstruction and wᵢ for the weight of that feature in the profile currently under consideration. Increasing that profile's loading h by a small amount increases μᵢ at rate wᵢ.
+
+From the derivative above, the slope of total loss with respect to h is the sum of wᵢ(1 − vᵢ/μᵢ) across features. The first part of that sum is the total profile weight A = Σᵢ wᵢ. The second is the ratio-weighted total B = Σᵢ wᵢ(vᵢ/μᵢ). A stationary positive loading has A = B. A scaled downhill step, subtracting (h/A)(A − B) from h, gives the rule
+
+h(new) = h × [Σᵢ wᵢ(vᵢ/μᵢ)] / [Σᵢ wᵢ].
+
+This is a weighted average of observed-to-predicted ratios multiplying the current loading. A large ratio influences a component most strongly when that component assigns the corresponding feature substantial weight. An exact reconstruction gives ratios of one for positive entries and leaves the loading unchanged. Compare this with the squared-error rule in Chapter 1. The average of ratios here generally differs from the ratio of weighted sums used there.
+
+### One Iteration With Three Protein Measurements
+
+Return to tumor A in Table 7-1. Its measurement vector is (12, 4, 8). Start with both loadings equal to 2. Profile P is (4, 0, 2) and profile I is (0, 4, 2). Their weighted sum predicts (8, 8, 8). The three ratios are 1.5, 0.5 and 1.
+
+For P the multiplier is (4 × 1.5 + 0 × 0.5 + 2 × 1)/6 = 4/3. For I the multiplier is (0 × 1.5 + 4 × 0.5 + 2 × 1)/6 = 2/3. Both use the same old predictions. The updated loadings are therefore 8/3 and 4/3. The new reconstruction is (32/3, 16/3, 8). The observed difference between the two specific markers has begun to emerge. The shared marker still matches exactly.
+
+The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed.
+
+### Learning the Profiles as Well as the Loadings
+
+The previous arithmetic adjusts one column of H. Applying it to all tumors completes the loading update. Next, hold those new loadings fixed and recompute the predicted matrix. For feature i and component j, let rᵢₛ be the ratio of observed to newly predicted abundance in sample s. The profile update is
+
+Wᵢⱼ(new) = Wᵢⱼ × [Σₛ Hⱼₛ rᵢₛ] / [Σₛ Hⱼₛ].
+
+The indices reveal the biological difference between the two operations. A loading is learned by comparing features within a tumor. A profile entry is learned by comparing tumors for one feature. Tumors that barely express a component exert little influence over its feature weights. One full iteration uses both updates.
+
+Zeros require care. A positive observation with a zero prediction makes the ratio undefined. An entry initialized at zero cannot increase under pure multiplication. Positive random starts avoid that initial trap, and software may impose small numerical floors. The exact zeros in Table 7-1 specify profiles for an arithmetic example. They would restrict the solutions if fixed as structural zeros when learning W.
+
+### When to Stop One Run and Start Another
+
+For a fixed rank, assign each sample to the component with its largest loading under the chosen scaling convention. Record a one for each pair assigned together and a zero for each pair assigned apart. This symmetric array is a **connectivity matrix**. Its diagonal is one for every assigned sample. Reversing component labels leaves it unchanged.
+
+The original clustering approach monitored whether pair assignments stopped changing ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)). A stopping rule based on unchanged connectivity can terminate while small numerical changes in the factors continue. A stopping rule based on the relative decrease in loss can instead declare two successive reconstructions similar even when a tumor near a boundary switches its label. A run means an entire sequence of alternating updates from one starting pair of matrices. Repeating the run from another start addresses sensitivity to that starting point.
+
+### Consensus Across Runs
+
+A **consensus matrix** records how often two samples cluster together across repeated fits ([Monti et al. 2003, Machine Learning](https://doi.org/10.1023/A:1023949509487)). If both tumors appear in 40 resamples and share a cluster in 32, the consensus is 32/40 = 0.8. With only random initializations and no subsampling, every pair is present on every run. Those repeats measure optimization stability. Resampling people addresses variation in the cohort.
+
+A dispersion measure can average 4(c − 0.5)² over consensus values c. It assigns 1 to pairs that always agree or always separate and 0 to pairs split evenly between the two outcomes. A stable partition can still be determined by an instrument batch. Stability is evidence about repeatability under a specified perturbation.
+
+### Building a Consensus From Ten Runs
+
+Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement C. Define dissimilarity D = 1 − C. A large value now means that two samples rarely join the same group.
+
+Table 7-3 follows the six distinct pairs. Diagonal entries are omitted because a tumor must agree with itself. Each off-diagonal pair is counted once even though a full matrix contains its mirror image.
+
+**Table 7-3. A hierarchy replaces six dissimilarities with three joining heights.**
+
+| Pair | Runs together | Agreement | Dissimilarity | Joining height |
+|---|---:|---:|---:|---:|
+| AB | 7 | 0.7 | 0.3 | 0.3 |
+| AC | 3 | 0.3 | 0.7 | 0.8 |
+| AD | 1 | 0.1 | 0.9 | 0.8 |
+| BC | 2 | 0.2 | 0.8 | 0.8 |
+| BD | 2 | 0.2 | 0.8 | 0.8 |
+| CD | 6 | 0.6 | 0.4 | 0.4 |
+
+### From a Matrix to a Dendrogram
+
+A **dendrogram** is a tree that records the order and heights at which groups join. Begin with each tumor alone. The smallest dissimilarity is 0.3, so A and B merge first. How far is the new group from C? Under **average linkage** we average the distances of its members to C. The result is (0.7 + 0.8)/2 = 0.75. Its distance to D is (0.9 + 0.8)/2 = 0.85. C and D are only 0.4 apart, so they merge next.
+
+Now two groups remain. The four cross-group distances are 0.7, 0.9, 0.8 and 0.8. Their mean is 0.8, the final joining height. A horizontal cut between 0.4 and 0.8 gives two clusters. Moving the cut changes the number of groups in this tree. It does not refit the original factorization at another rank.
+
+The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression.
+
+### Calculating the Cophenetic Correlation Coefficient
+
+The **cophenetic correlation coefficient** compares two lists in the same pair order. The first holds the original dissimilarities and the second holds distances read from the tree. The [NMF package](https://search.r-project.org/CRAN/refmans/NMF/html/cophcor.html) uses this comparison to assess a hierarchy built from consensus dissimilarities. Using agreement instead of dissimilarity would reverse the sign.
+
+For the two columns in Table 7-3 the means both equal 0.65. Subtract 0.65 from every entry. For AB the product of centered values is (−0.35)(−0.35) = 0.1225. For AC it is 0.05 × 0.15 = 0.0075. Across all six pairs the sum of these products is 0.275. The sums of squared deviations are 0.295 for the input and 0.275 for the tree.
+
+Pearson correlation divides the sum of cross-products by the geometric mean of those two sums of squares. Here it is 0.275/√(0.295 × 0.275) ≈ 0.966. Subtracting the means removes an offset. Dividing by the lengths of the centered vectors removes the scale. A high value means the pairs that were far apart generally join high in the tree. It does not mean that 96.6% of the assignments agreed. The six pairs also share tumors, so a test treating them as six independent patients would be misleading.
+
+### Why a Faithful Tree Can Describe Unstable Groups
+
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(C − 0.5)² over the six distinct off-diagonal entries gives about 0.287. Including the four diagonal ones in a full 4 × 4 matrix gives 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention.
+
+Cophenetic correlation asks how well a tree represents the dissimilarities. Dispersion asks how decisive the pairwise assignments are. A useful tree can represent indecisive data very well. If every dissimilarity were identical, the input list would have zero variance and its correlation would be undefined. A rank selection rule must address this possibility before comparing products of scores.
+
+### How the Breast Cancer Study Chose Four Groups
+
+For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8 ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated data yielded four groups. The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.5 formed cluster cores.
+
+The product was a study-specific selection rule. It is possible to have competing ranks with similar products, one producing a slightly more faithful tree and another producing more decisive assignments. Reporting both curves makes that trade-off visible. Repeating the analysis across patient subsets addresses a further question that random starts on the same patients cannot settle.
+
+---
+
+## What Changed When Protein Measurements Entered the Classification?
+
+When a protein measurement separates tumors grouped together by RNA, the difference could reflect new biology or the way an assay entered the model. A study of matched specimens lets us examine both explanations.
+
+### A Discordance Worth Explaining
+
+The RNA-based PAM50 panel assigns intrinsic breast cancer subtypes. The integrated basal-inclusive group contained nearly every PAM50 basal tumor, while the luminal B-inclusive group also contained a subset of PAM50 luminal A tumors. The integrated luminal groups differed in stromal infiltration and mutation patterns. These differences suggested testable explanations for the discordance. A tumor's expression label and its position in a joint molecular classification summarize different evidence.
+
+A bulk stromal signal may vary with tissue composition. A high phosphosite abundance can also result from more parent protein. Independent histology and comparisons with protein-adjusted site changes help distinguish those explanations. The component loadings identify which measurements led to a subgroup and which independent observations might clarify it.
+
+### Discovery and Validation Use Different Evidence
+
+If a protein helped define the clusters, testing its abundance across those clusters on the same patients reuses information. A small probability under a test that assumes fixed, independently supplied labels can overstate evidence for a new biomarker. Even a correction for many tested proteins does not remove that selection effect.
+
+An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.

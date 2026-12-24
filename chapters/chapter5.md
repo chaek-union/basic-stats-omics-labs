@@ -1,127 +1,186 @@
-# Chapter 5. Molecular Subtypes and Multi-Omics Integration
+# Chapter 5. Inferring Transcription Factor Activity From Gene Expression
 
-Two breast tumors receive the same luminal A label from a panel of messenger RNAs. Their protein abundances tell a different story. One tumor shows a pattern associated with proliferation, while the other contains a strong contribution from stromal tissue. What would it mean for a molecular classification to change when proteins and phosphorylation sites enter the analysis?
+A cytokine reaches a cell, a signaling cascade modifies a transcription factor, and the protein accumulates in the nucleus. Within an hour, dozens of genes change expression. The messenger RNA (mRNA) encoding the transcription factor barely changes. Which RNA measurement best captures the response?
 
-A **molecular subtype** groups specimens by a recurring pattern of molecular measurements. The biological content of that label depends on the tumors sampled, the measurements included and the way similarities are defined. A classification can change because a newly measured process distinguishes the tumors. It can also change because one assay contributed many more variables than the others.
-
----
-
-## From an Expression Pattern to a Latent Component
-
-### Why a Tumor Can Belong Partly to Several Groups
-
-A bulk tumor contains malignant cells, immune cells, fibroblasts and other cells. Programs such as proliferation can operate in several populations at once. Each observed transcript may therefore reflect multiple processes. Early work on expression-based cancer classification used nonnegative matrix factorization (NMF) to describe samples as combinations of recurring expression patterns called metagenes ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)).
-
-A **latent component** is a pattern inferred from measured variables. An expression component rich in immune genes might reflect infiltration, expression changes within resident immune cells, or both. A component learned without cell counts has no automatic calibration in units of cells.
-
-### A Factorization Small Enough to Inspect
-
-Let V contain features in rows and tumors in columns. In V ≈ WH, each column of W gives a pattern across features. Each column of H gives the weights of the patterns in a particular tumor. The number of columns in W is the chosen factorization rank k. Table 5-1 uses two patterns and three features in arbitrary nonnegative units.
-
-**Table 5-1. Two component profiles can reconstruct different tumor measurements.**
-
-| Feature | Component P | Component I | Tumor A | Tumor B |
-|---|---:|---:|---:|---:|
-| Cell cycle marker | 4 | 0 | 12 | 4 |
-| Immune marker | 0 | 4 | 4 | 12 |
-| Shared marker | 2 | 2 | 8 | 8 |
-
-Tumor A has component weights 3 and 1. Its first feature is 4 × 3 + 0 × 1 = 12. Tumor B has weights 1 and 3. The shared marker stays at 8 because it depends on the sum of the two weights. A feature can be abundant and still carry little information about which program dominates.
-
-### Scale and Membership
-
-Multiplying the first column of W by four and dividing the first row of H by four leaves every fitted value unchanged. The weights of A would now read 0.75 and 1. A rule that assigns A to the largest weight would flip its label. To compare contributions, the factorization needs a consistent scale convention. One convention normalizes each profile to sum to one and transfers its previous sum to the corresponding row of H.
-
-With equally scaled profiles, A's fractional weights are 0.75 and 0.25. A second tumor with weights 0.51 and 0.49 receives the same label despite much weaker separation. A **membership score** describes relative loading under the chosen representation. It is neither a probability of correct classification nor an estimate of tumor purity.
+A **transcription factor** (TF) is a protein that regulates transcription through interactions with DNA and other proteins. A measurement of its own transcript tells us how much of one input to protein synthesis is present. Its downstream targets can tell us something about what the protein has done. Reading this second signal requires a model of which genes respond, in which direction, and against what background.
 
 ---
 
-## Why Negative Values Appear in Abundance Data
+## From a Tube of RNA to a Column of Numbers
 
-### The Reference Defines Zero
+Transcription produces RNA from a DNA template. The amount of a particular RNA in a cell depends on synthesis and removal. A fast transcriptional response can take time to become visible in a pool of long-lived transcripts. A change in RNA degradation can also change abundance while transcription stays constant. Assigning a measured change to a transcription factor therefore requires evidence from more than one transcript.
 
-A protein abundance is nonnegative. A log₂ ratio to a pooled reference can be negative. An abundance of 4 against a reference of 8 gives a ratio of 0.5 and a log₂ ratio of −1. Setting the negative value to zero and leaving a value of zero unchanged would erase the difference between depletion and equality with the reference.
+### What an RNA Sequencing Count Measures
 
-The Clinical Proteomic Tumor Analysis Consortium (CPTAC) study of breast cancer brought together somatic copy number, RNA, protein, phosphorylation and acetylation measurements ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Its protein-based measurements used a common reference within each multiplexed experiment. RNA measurements used a computational reference. Matching patient identifiers and establishing comparable contrasts preceded the factorization.
+In a typical bulk RNA sequencing experiment, RNA molecules from a specimen contribute fragments to a sequencing library. Sequencing produces short reads that can be assigned to genes or transcripts using their sequences. A gene count is the number of assigned units under a specified counting rule. The same read may match multiple isoforms. A paired read originating from one fragment should not supply two independent fragments.
 
-### Standardization Changes the Biological Question
+Suppose a gene accounts for 100 of one million assigned fragments in one library and 200 of two million in another. The raw count doubled. The share of the library stayed at one in ten thousand. Multiplying each proportion by one million gives 100 counts per million in both. This simple comparison explains why sequencing depth matters. A few very abundant transcripts can also change the denominator for every other gene. More elaborate normalizations estimate scale from the behavior of many genes.
 
-The arithmetic mean describes the center of a feature across tumors. The sample variance sums squared deviations from the mean and divides by the number of observations minus one, since the deviations must sum to zero. The square root of variance restores the original units. A **z score** subtracts the mean and divides by that standard deviation.
+Within a gene, length is often similar across samples. Across genes, a long transcript can yield more fragments per molecule than a short one. Comparing two conditions for the same gene and comparing two different genes in one sample require different interpretations of a large count.
 
-For three measurements 2, 4 and 6, the mean is 4 and the sample standard deviation is 2. Their z scores are −1, 0 and 1. A feature measured at 200, 400 and 600 gives the same standardized values. Each now describes relative position among the tumors. A small, noisy difference in a nearly constant feature can also expand under this transformation. In the CPTAC study the lowest 5% of features by standard deviation were removed before row standardization.
+### From Counts to a Response Variable
 
-### Preserving Both Directions
+A gene-by-sample matrix has a column for each specimen. A contrast can condense several columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty.
 
-The investigators split each standardized feature into two rows. The positive row stores the larger of z and zero. The negative row stores the larger of −z and zero. Thus (−1, 0, 1) becomes (0, 0, 1) and (1, 0, 0). Subtracting the second row from the first recovers the original values. One component can now load on relative depletion and another on relative abundance.
-
-The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
+In many analyses a count model estimates the change and its uncertainty together. The comparison might then use estimated log fold changes or signed test statistics. A signed statistic gives relatively less influence to an imprecise change of the same magnitude. A zero count also makes an unmodified log ratio undefined. Adding an arbitrary constant can dominate changes at low counts, so the choice of response belongs in the definition of an activity score.
 
 ---
 
-## At What Stage Should the Assays Meet?
+## Where a Transcriptional Response Comes From
 
-### Early Integration
+An RNA measurement captures molecules that have accumulated by the time of sampling. Several steps separate that count from the action of a transcription factor.
 
-In **early integration**, measurements from different assays are combined before fitting the joint model. If the columns refer to the same tumors in the same order, stacking RNA rows above protein rows creates one rectangular matrix. In a shared factorization, each assay has its own rows in W and all assays use the same sample weights H. This is the approach used in the integrated breast cancer analysis.
+### Binding, Regulation, and the Time of Measurement
 
-Each feature contributes a term to the loss. Under squared error, 10,000 standardized RNA features with mean squared residual 0.2 contribute 2,000 units. A block of 500 standardized proteins with the same mean residual contributes 100. Equalizing the scale of individual features leaves the larger assay with twenty times the total cost. Dividing each block's squared loss by its feature count would give each assay equal average influence. Other losses require their own weighting rationale.
+A binding site may be inaccessible in one cell type and exposed in another. A bound factor may require a coactivator to recruit the transcriptional machinery. Two cells with identical concentrations of a TF can therefore transcribe different genes. Conversely, different signaling pathways can converge on the same downstream response.
 
-The study retained features measured in all included tumors. This makes the joint matrix complete but favors consistently detected molecules. If a phosphosite is missing preferentially when its abundance is low, the retained features can differ biologically from the discarded ones.
+For a target transcript, the change in abundance over a short interval is approximately the amount synthesized minus the amount degraded. A long-lived transcript can remain abundant after synthesis slows. The measured RNA profile integrates past transcription over a time window that varies among genes. This is one reason why a TF activity score from RNA can lag behind a phosphorylation measurement of the same protein.
 
-### Late Integration
+### From One Target to a Regulon
 
-In **late integration**, each assay first yields a result such as a partition of the samples. The results are then combined. A label of group 1 in RNA has no inherent correspondence to group 1 in protein. Pairwise membership avoids this alignment problem. Define a value of one for a pair in the same group and zero for a separated pair.
+A **regulon** is a set of genes assigned to a common regulator. A positive regulatory edge means that more activity of the regulator is expected to increase transcription of the target in the modeled context. A negative edge means that the regulator represses the target. A rise in an activated target and a fall in a repressed target can thus support the same biological conclusion.
 
-Table 5-2 illustrates a possible late integration using three independently fitted assays. It is a teaching comparison with the CPTAC study's early integration.
-
-**Table 5-2. Agreement across assays can be expressed without matching cluster names.**
-
-| Tumor pair | RNA | Protein | Phosphosites | Mean agreement |
-|---|---:|---:|---:|---:|
-| A and B | 1 | 1 | 0 | 2/3 |
-| A and C | 0 | 0 | 0 | 0 |
-| B and C | 0 | 0 | 1 | 1/3 |
-
-A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes.
-
-### Intermediate Integration
-
-An intermediate strategy learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
+In a bulk tissue, cell abundance supplies another explanation. A tumor sample enriched in lymphocytes can contain more transcripts from lymphocyte-specific targets even when regulation inside each lymphocyte is unchanged. The distinction between activity per cell and abundance of the responding population matters before any statistical calculation begins.
 
 ---
 
-## Why Repeated Factorizations Produce Different Clusters
+## How Evidence Becomes a Regulatory Network
 
-### The Criterion for a Good Reconstruction
+To read a response across genes we need to know which genes a factor might affect, in which direction and under what conditions.
 
-In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. Each term is v log(v/μ) − v + μ. It reaches its minimum of zero at μ = v. For positive v the derivative with respect to μ is 1 − v/μ. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost.
+### Four Ways to Nominate a Target
 
-The algorithm alternates updates of W and H. With W fixed, a component's weight rises when the features it emphasizes are systematically underpredicted. Holding H fixed then lets the profiles adjust. The two matrices together form a problem with multiple possible local solutions. Random initializations explore some of these alternatives. For standardized, sign-split proteomic data, this loss measures reconstruction of transformed features. The values are not literal counts of independent molecular events.
+Early regulatory maps brought together individual experiments that tested particular TF–gene pairs. Genome-wide assays and computational inference expanded the number of candidate relationships. The evidence supplied by these approaches differs. Chromatin immunoprecipitation followed by sequencing (ChIP-seq) locates DNA fragments associated with a protein. A motif search finds sequences compatible with binding. Expression data can identify genes that covary with a regulator. A targeted perturbation tests whether expression changes following altered regulator function, although part of the response may be indirect.
 
-### Consensus Across Runs
+The study underlying [DoRothEA](https://saezlab.github.io/dorothea/) compared curated interactions, binding data, motif predictions and networks inferred from expression. A central question was whether a given set of targets could recover the regulator that had been perturbed in independent experiments ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)). This changed how a network could be evaluated. A longer list of targets was useful only to the extent that it improved inference in the intended setting.
 
-A **consensus matrix** records how often two samples cluster together across repeated fits ([Monti et al. 2003, Machine Learning](https://doi.org/10.1023/A:1023949509487)). If both tumors appear in 40 resamples and share a cluster in 32, the consensus is 32/40 = 0.8. With only random initializations and no subsampling, every pair is present on every run. Those repeats measure optimization stability. Resampling people addresses variation in the cohort.
+### Confidence and Direction Answer Different Questions
 
-A dispersion measure can average 4(c − 0.5)² over consensus values c. It assigns 1 to pairs that always agree or always separate and 0 to pairs split evenly between the two outcomes. A stable partition can still be determined by an instrument batch. Stability is evidence about repeatability under a specified perturbation.
+The original collection grouped TF–target evidence into confidence levels A through E. Well-supported interactions received higher confidence. An edge supported only by computational predictions could fall in E. The letters describe evidence behind the edge. They do not encode the direction of regulation or a measured fold change. An A-level repressor edge can carry a negative sign.
 
-### How the Breast Cancer Study Chose Four Groups
-
-The investigators evaluated ranks 2 through 8 with 50 random starts per rank. To assess whether a hierarchy represented the consensus, they converted agreement into dissimilarity and built a tree. For a pair of tumors the **cophenetic distance** is the height at which their branches first merge. Correlating those heights with the original pairwise dissimilarities measures how faithfully the hierarchy represents the data.
-
-They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8. The integrated data yielded four groups. The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.5 formed cluster cores. The study's choice of ranks and threshold defined the resolution of this analysis. Applying the same values to another cohort would require a new justification.
+Restricting a network to the strongest evidence can leave only a handful of measured targets for a poorly studied regulator. Expanding the network adds information when the new targets respond coherently. It can dilute the signal when an interaction is inactive in the tissue being studied. Reporting both the evidence levels and the number of observed targets makes these cases distinguishable.
 
 ---
 
-## What Changed When Protein Measurements Entered the Classification?
+## What a Signed Expression Pattern Measures
 
-### A Discordance Worth Explaining
+Imagine a factor that activates one gene and represses another. If the first rises by one unit and the second falls by one, their mean change is zero. Their directions together suggest a coherent response.
 
-The RNA-based PAM50 panel assigns intrinsic breast cancer subtypes. The integrated basal-inclusive group contained nearly every PAM50 basal tumor, while the luminal B-inclusive group also contained a subset of PAM50 luminal A tumors. The integrated luminal groups differed in stromal infiltration and mutation patterns. These differences suggested testable explanations for the discordance. A tumor's expression label and its position in a joint molecular classification summarize different evidence.
+### Defining a Contrast
 
-A bulk stromal signal may vary with tissue composition. A high phosphosite abundance can also result from more parent protein. Independent histology and comparisons with protein-adjusted site changes help distinguish those explanations. The component loadings identify which measurements led to a subgroup and which independent observations might clarify it.
+Suppose expression rises from 20 to 40 normalized units in treated cells. The fold change is 40/20 = 2 and the log₂ fold change is 1. A fall from 40 to 20 gives −1. The log scale makes equal proportional changes in opposite directions comparable. Reversing the definition of treated and control reverses every sign in the contrast.
 
-### Discovery and Validation Use Different Evidence
+In Table 5-1, y is the log₂ fold change of each gene. The network weight x is 1 for activation, −1 for repression and 0 for a gene without an edge to this TF in the chosen network. A zero describes the information available to the model. It does not prove biological independence.
 
-If a protein helped define the clusters, testing its abundance across those clusters on the same patients reuses information. A small probability under a test that assumes fixed, independently supplied labels can overstate evidence for a new biomarker. Even a correction for many tested proteins does not remove that selection effect.
+**Table 5-1. Opposite changes in activated and repressed targets support the same regulator.**
 
-An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.
+| Gene | Weight x | Change y | Product xy |
+|---|---:|---:|---:|
+| A | 1 | 2 | 2 |
+| B | 1 | 1 | 1 |
+| C | −1 | −2 | 2 |
+| D | −1 | −1 | 1 |
+| E | 0 | 1 | 0 |
+| F | 0 | −1 | 0 |
+
+The ordinary mean change across the four targets is zero. Multiplying each target change by its direction before averaging gives 1.5. The cancellation in the first calculation carries biological information that the signed calculation preserves.
+
+### The Direction of the Regression
+
+In a conventional expression analysis one might fix a gene and ask how its abundance depends on treatment across patients. Here we fix a regulator and ask whether genes with different regulatory weights have different responses. The six observations in Table 5-1 are genes. The single slope summarizes a pattern across them. That change of observational unit determines what the residuals mean.
+
+Imagine placing each gene on a graph with network weight on the horizontal axis and expression change on the vertical axis. The two activated genes have horizontal coordinate 1 and average height 1.5. The repressed pair has coordinate −1 and average height −1.5. The background pair lies at zero with mean zero. A rising line passes through all three group means even though none of the individual measurements sits exactly on it.
+
+### How a Regression Estimates Activity
+
+In a **linear regression**, a response y is approximated by an intercept a plus a slope b times a predictor x. Here each point is a gene. The intercept describes a fitted background and the slope estimates the change associated with one unit of network weight. The residual e is what remains, so y = a + bx + e.
+
+Least squares minimizes the sum of squared residuals. For a fixed slope, the residuals average to zero at the best intercept, so a equals the mean of y minus b times the mean of x. Subtracting the means from both variables reduces the problem to a line through the origin. The best slope equals the sum of the products of centered x and y divided by the sum of squared centered x values. The numerator measures whether the variables move together. The denominator accounts for the scale and spread of x.
+
+Both means in Table 5-1 are zero. The numerator is 6 and the denominator is 4. The fitted slope is 1.5, the intercept is zero and the expected changes are 1.5, 1.5, −1.5, −1.5, 0 and 0. This agreement with the signed target average depends on the balanced weights. When activated targets greatly outnumber repressed targets, centering and the choice of background matter.
+
+### Deriving the Least-Squares Slope
+
+Let x̄ and ȳ be the sample means. For any slope b write the fitted value as a + bxᵢ. Increasing the intercept a moves every prediction up by the same amount. If the residuals have a positive mean, shifting the line up by that mean reduces the sum of squares. The best intercept must make their sum zero, which gives a = ȳ − bx̄.
+
+After substitution the residual becomes (yᵢ − ȳ) − b(xᵢ − x̄). Define Sxx as the sum of squared centered x values, Syy as the corresponding sum for y, and Sxy as the sum of their centered products. Expanding and collecting the squares gives
+
+S(b) = Syy − 2b Sxy + b² Sxx.
+
+For Table 5-1 this is 12 − 12b + 4b². Completing the square gives 3 + 4(b − 1.5)². The minimum is 3 and occurs at b = 1.5. In general, differentiating gives −2 Sxy + 2b Sxx. Equating the slope of this loss to zero gives b = Sxy/Sxx whenever Sxx is positive. If every gene has the same weight, Sxx is zero. No comparison among weights is possible, however many genes we observed.
+
+### Why the Slope Has a Sampling Distribution
+
+Suppose the underlying mean response is α + βxᵢ and the observed value is that mean plus an error εᵢ. Imagine repeating the experiment with the same network. Different measurements give different fitted slopes. Substituting this model into the slope formula gives
+
+b = β + Σᵢ[(xᵢ − x̄)εᵢ] / Sxx.
+
+The intercept disappears because the centered x values sum to zero. If the errors have mean zero given the weights, the fitted slope averages to β across repetitions. If they are independent with common variance σ², the variance of their weighted sum equals σ² times the sum of the squared weights. Here that sum is Sxx/Sxx² = 1/Sxx. Thus Var(b) = σ²/Sxx.
+
+This expression separates two sources of precision. Less noise reduces the numerator. More spread among the predictor values increases the denominator. Adding background genes at the mean of x leaves Sxx unchanged in this balanced example. These genes can help estimate noise without directly sharpening the contrast between positive and negative targets.
+
+### Why Two Degrees of Freedom Disappear
+
+After fitting a line, the residuals obey two constraints. Their sum is zero because the intercept was fitted. Their weighted sum with weights xᵢ is zero because the slope was fitted. The second condition follows by differentiating the total squared error with respect to b. With six genes and two independent constraints, only four residual directions are free to vary.
+
+A **degree of freedom** counts an independent direction of variation left after constraints are imposed. Under independent errors with common variance, fitting two coefficients absorbs two directions of noise along with the signal. Dividing the residual sum of squares by four estimates the original variance in this example. Dividing by six would systematically underestimate it.
+
+### From the Slope to a t Statistic
+
+Two TFs can have the same slope even when their targets differ greatly in consistency. The four target residuals in Table 5-1 have magnitude 0.5. The two background residuals have magnitude 1. The sum of squared residuals is therefore 3. Estimating two coefficients uses two degrees of freedom, leaving 6 − 2 = 4. The estimated residual variance is 3/4.
+
+A **standard error** measures how much an estimate would vary across repeated observations under the model. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing 1.5 by 0.433 gives a **t statistic** of approximately 3.46. Doubling every y doubles the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 cannot be read as a 3.46-fold increase in TF abundance.
+
+The univariate linear model in [decoupleR](https://bioc-release.r-universe.dev/decoupleR/doc/manual.html) uses the slope t statistic as its activity score. DoRothEA supplies the relationships. The inference method determines how those relationships become numbers.
+
+### Where Student’s t Distribution Comes From
+
+If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal. Its numerator is a weighted sum of normal errors. In practice the same data also estimate σ. Occasionally the residuals happen to be very small, making the ratio unusually large. This additional variability matters most with few residual degrees of freedom.
+
+The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the errors onto the fitted line and onto the perpendicular residual directions separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
+
+Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. This is exactly the ratio obtained by replacing σ with the residual standard deviation. With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70.
+
+Genes can share upstream signals or measurement errors. Their residuals may then be correlated, violating the calculation above. A slope statistic can still rank candidate regulators, but a reference t distribution may give misleading tail probabilities. Replicated treatment contrasts and independent perturbations supply evidence that a gene-level fit alone cannot provide.
+
+---
+
+## Alternative Readings of the Same Regulon
+
+The same targets can supply their measured changes, their ranks or their joint response to several regulators. Each choice changes the question a score answers.
+
+### Rank Enrichment and VIPER
+
+A few exceptionally large expression changes can dominate products of weights and changes. A rank-based method first orders genes along a response and asks whether a regulator's targets occur unusually often near the expected extremes. If the most induced gene changes from a fourfold to a fortyfold increase while keeping first place, its rank remains the same.
+
+VIPER, short for Virtual Inference of Protein-activity by Enriched Regulon analysis, uses an analytic rank-based enrichment statistic. Its signed component rewards activated targets near the induced end and repressed targets near the opposite end. It can also use information about enrichment at either extreme when the regulatory direction is uncertain. Confidence weights modulate how much individual targets contribute ([Alvarez et al. 2016, Nature Genetics](https://doi.org/10.1038/ng.3593)). A large score depends on the network and on which genes were ranked. Removing weakly expressed genes changes the reference population.
+
+### Shared Targets and Multiple Regression
+
+Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x. It can estimate the sum b₁ + b₂, because any two coefficients with that sum give the same predictions. No amount of algebra can determine the two separate activities from these data.
+
+With nearly identical weights, a small number of unique targets can determine which TF receives the larger coefficient. This instability is **multicollinearity**. A separate regression for each TF can assign high scores to both. A joint model asks how much unique information remains after accounting for the other regulator. Comparing the two results can reveal how much of the interpretation rests on shared genes.
+
+### How Much Information Is Unique to a Regulator?
+
+Suppose one regulator's weights can be predicted from the weights of a second. Regress the first weight vector on the second with an intercept. The residual vector contains the part unique to the first predictor in this linear comparison. Remove the second predictor's contribution from the response in the same way. The slope between the two residual vectors is the first regulator's coefficient in the joint model.
+
+If the second predictor explains 90% of the first predictor's centered sum of squares, only 10% remains for estimating its separate effect. With the same residual noise, the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients.
+
+---
+
+## When Activity Scores Separate Cell Types
+
+A regulator can appear more active in a tissue sample simply because cells that express its targets are more abundant there. Cell identity is part of the interpretation.
+
+### A Benchmark With and Without a Known Answer
+
+In perturbation experiments the identity of the manipulated regulator provides a partial answer key. In a heterogeneous sample of blood cells and a cultured cell line, activities are unknown. A different question is whether cells with the same independently assigned type group together. A benchmark spanning 13 single-cell protocols found that DoRothEA-derived activity profiles produced purer cell clusters than TF expression alone in that comparison ([Holland et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-1949-z)).
+
+Cluster purity is the fraction of observations assigned to the majority class within each cluster, aggregated across clusters. A cluster containing eight B cells and two T cells has purity 0.8. Splitting every cell into its own cluster gives perfect purity, so comparisons need a common clustering design. A score that recovers cell identity can still misidentify which upstream protein was perturbed.
+
+### The Unit of Evidence
+
+The usual reference distribution for a regression t statistic assumes independent errors with common variance and, for an exact small-sample test, normally distributed errors. Genes from the same pathway can violate those assumptions. A t statistic can remain a useful summary of agreement while its nominal probability exaggerates the evidence.
+
+For a comparison of patients, a patient supplies a biological replicate. Thousands of target genes or cells from one person cannot supply thousands of independent patient responses. Evidence for a treatment effect comes from reproducible changes across the appropriate biological units. A defensible interpretation names the contrast, the responding cells, the target coverage and the alternatives left open by shared regulation.
