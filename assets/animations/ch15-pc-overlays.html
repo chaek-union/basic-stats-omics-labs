@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linking principal components to sample records</title>
+</head>
+<body>
+<noscript><img src="ch15-pc-overlays.png" alt="Linking principal components to sample records" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Follow cultures A1 and B6 from the sample records to their positions in the RNA score plot.",
+      "Follow cultures A1 and B6 from the sample records to their positions in the RNA score plot."
+    ],
+    [
+      4,
+      "Color each point by processing batch. Batch A lies to the left and batch B to the right.",
+      "Color each point by processing batch. Batch A lies to the left and batch B to the right."
+    ],
+    [
+      9,
+      "Use triangles for the drug and circles for vehicle. Both batches contain both treatments.",
+      "Use triangles for the drug and circles for vehicle. Both batches contain both treatments."
+    ],
+    [
+      14,
+      "Drug-treated cultures have higher PC2 scores in each batch. The labels leave all scores unchanged.",
+      "Drug-treated cultures have higher PC2 scores in each batch. The labels leave all scores unchanged."
+    ],
+    [
+      18,
+      "Keep PC1 fixed and replace PC2 with the percentage of pairs that STAR mapped uniquely.",
+      "Keep PC1 fixed and replace PC2 with the percentage of pairs that STAR mapped uniquely."
+    ],
+    [
+      24,
+      "Unique mapping rates fall as PC1 rises. The plot alone cannot tell us what caused the separation.",
+      "Unique mapping rates fall as PC1 rises. The plot alone cannot tell us what caused the separation."
+    ]
+  ],
+  "alt": [
+    "A1 has a PC1 score of −8 and 96% unique mapping. B6 has a score of 8 and 78% unique mapping. Each color marks a batch and each shape marks a treatment. The same twelve cultures appear throughout.",
+    "A1 has a PC1 score of −8 and 96% unique mapping. B6 has a score of 8 and 78% unique mapping. Each color marks a batch and each shape marks a treatment. The same twelve cultures appear throughout."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // The two centered columns follow the worked example in the chapter.
+    const pc1=[-8,-7,-6,-5,-4,-3,3,4,5,6,7,8]
+    const drug=[0,1,0,0,1,0,1,0,1,1,0,1]
+    const mapping=[96,93,94,91,92,90,84,85,81,82,79,78]
+    const z=[-1,0,1,-1,0,1,1,-1,0,0,1,-1].map((d,i)=>4*drug[i]+d)
+    const sum=a=>a.reduce((s,v)=>s+v,0)
+    const dot=(a,b)=>sum(a.map((v,i)=>v*b[i]))
+    const pc2=z.map((v,i)=>v-sum(z)/z.length-pc1[i]*dot(z,pc1)/dot(pc1,pc1))
+    const share=100*dot(pc1,pc1)/(dot(pc1,pc1)+dot(pc2,pc2))
+    const left=narrow?42:266,right=W-25
+    const X=v=>mix(left,right,(v+9)/18)
+    const mid=narrow?407:154,Y=v=>mid-v*(narrow?29:21),M=v=>mid-(v-87)*(narrow?10.5:7.6)
+    const label=v=>String(v).replace('-','−')
+    function symbol(x,y,c,g){
+      if(g){
+        p.beginPath();p.moveTo(x,y-7);p.lineTo(x+6.6,y+5);p.lineTo(x-6.6,y+5)
+        p.closePath();p.fillStyle=c;p.fill();p.strokeStyle=white;p.lineWidth=1;p.stroke()
+      }else circle(x,y,5.6,c,white,1)
+    }
+    box(8,8,W-16,H-16,white,12)
+    const change=ease(18,23),base=Y(-4.4)
+    text(24,30,'Sample records',16,deep,'left')
+    text(narrow?323:205,30,'Simulation',12,quiet,'right')
+    function record(i){
+      const focus=i===0?ease(1,2)-ease(7,8):ease(9,10)-ease(14,15)
+      const x=narrow?(i?183:19):20,y=narrow?56:(i?158:57)
+      const col=i?coral:blue,name=i?'B6':'A1',width=narrow?147:187
+      const px=X(pc1[i]),py=mix(Y(pc2[i]),M(mapping[i]),change)
+      box(x,y,width,88,i?'#fcf1ec':'#edf2fa',8)
+      text(x+11,y+18,name+'   ·   '+(i?'Drug':'Vehicle'),14,ink,'left')
+      text(x+11,y+44,'PC1   '+label(pc1[i]),13,quiet,'left')
+      text(x+11,y+67,'STAR   '+mapping[i]+'%',13,quiet,'left')
+      if(t>4)box(x+width-10,y,10,88,col,[0,8,8,0])
+      opacity(focus,()=>{
+        circle(px,py,11,mark)
+        p.beginPath()
+        if(narrow){p.moveTo(x+width/2,y+88);p.lineTo(px,y+104);p.lineTo(px,py)}
+        else{p.moveTo(x+width,y+44);p.bezierCurveTo(left+10,y+44,px,py-80,px,py)}
+        p.setLineDash([3,5]);p.strokeStyle=quiet;p.lineWidth=1.5;p.stroke();p.setLineDash([])
+      })
+    }
+    record(0);record(11)
+    const keyX=narrow?37:29,keyY=narrow?171:268
+    opacity(ease(4,5),()=>{
+      dotLabel(keyX,keyY,blue,'Batch A');dotLabel(keyX+(narrow?142:98),keyY,coral,'Batch B')
+    })
+    opacity(ease(9,10),()=>{
+      symbol(keyX,keyY+25,ink,0);text(keyX+12,keyY+25,'Vehicle',12,quiet,'left')
+      symbol(keyX+(narrow?142:98),keyY+25,ink,1)
+      text(keyX+(narrow?154:110),keyY+25,'Drug',12,quiet,'left')
+    })
+    text(left,narrow?237:30,t<18?'PC2 ('+round(100-share)+'%)':'STAR uniquely mapped pairs (%)',15,deep,'left')
+    const ticks=t<18?[-4,-2,0,2,4]:[77,82,87,92,97]
+    for(const v of ticks){
+      const y=t<18?Y(v):M(v)
+      line(left,y,right,y,rule,1)
+      text(left-10,y,label(v),12,quiet,'right')
+    }
+    line(left,base,right,base,quiet)
+    line(X(0),Y(4.4),X(0),base,rule,1,[3,4])
+    for(const v of [-8,-4,0,4,8])text(X(v),base+16,label(v),12,quiet)
+    text((left+right)/2,base+40,'PC1 ('+round(share)+'%)',14,deep)
+    pc1.forEach((v,i)=>{
+      const x=X(v),y=Y(pc2[i]),h=mix(y,M(mapping[i]),change)
+      const color=i<6?blue:coral,batch=ease(4+i*.24,4.6+i*.24),treat=ease(9+i*.29,9.7+i*.29)
+      if(change>0&&change<1)line(x,y,x,h,color,1.5,[2,4])
+      if((batch>0&&batch<1)||(treat>0&&treat<1))circle(x,h,10,mark)
+      symbol(x,h,batch?color:quiet,drug[i]&&treat>.5)
+      if(i===0||i===11){
+        const offset=(i===0&&t>18)?-15:15
+        text(x,h+offset,i?'B6':'A1',12,ink)
+      }
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

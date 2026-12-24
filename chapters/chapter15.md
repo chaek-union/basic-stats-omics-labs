@@ -13,7 +13,11 @@ In this constructed experiment, each donor contributes one primary cell culture.
 
 A **batch effect** is a systematic difference associated with how samples were processed or measured. The allocation in Table 15-1 makes a batch effect a possible explanation. It supplies no evidence yet that the instrument changed. What would happen if the laboratory exchanged one vehicle sample in A for one drug sample in B before processing? The numbers of donors and measurements would stay the same, but both conditions would experience the same mix of batches.
 
+<iframe src="../assets/animations/ch15-sample-units.html" title="Counting donors across two assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![Counting donors across two assays](../assets/animations/ch15-sample-units.png)
+
+</iframe>
 
 Follow the first control specimen through both assays. Two reads come from one library fragment, and two injections draw on one digest. The study still has six independent donors per group.
 
@@ -55,7 +59,11 @@ An RNA molecule can contribute fewer reads near its 5′ end even when its remai
 
 **Figure 15-1. A break before poly(A) selection changes which sequence reaches the library.** (a) An intact transcript carries its upstream sequence through capture. (b) The tail-bearing fragment survives selection after a break. The drawing places one break at a fixed position. In a sample, breaks at different positions across molecules can produce a gradual decline in coverage toward the 5′ end.
 
+<iframe src="../assets/animations/ch15-rna-coverage.html" title="How RNA degradation can shift coverage toward the 3′ end" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![How RNA degradation can shift coverage toward the 3′ end](../assets/animations/ch15-rna-coverage.png)
+
+</iframe>
 
 Follow three copies of one transcript through poly(A) selection. Each break leaves a shorter piece attached to the tail. The aligned reads show how coverage can fall near the 5′ end even when the original molecules had the same length.
 
@@ -73,7 +81,11 @@ For each run, compare the fraction of identified peptides with missed cleavages,
 
 Repeated injections of one pooled digest by liquid chromatography coupled to mass spectrometry (LC–MS) hold the material constant. A fall in its signal over the run supports a change in measurement sensitivity. A pool made after digestion cannot diagnose a failure that occurred during digestion of an individual sample. Record the stage at which each control entered the experiment.
 
+<iframe src="../assets/animations/ch15-peptide-signal.html" title="When a reference peak falls below the reporting threshold" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![When a reference peak falls below the reporting threshold](../assets/animations/ch15-peptide-signal.png)
+
+</iframe>
 
 Follow one peptide across five injections of the same pooled digest. In this simulation, two peaks fall below the reporting threshold. A missing value alone cannot establish that the protein was absent.
 
@@ -116,7 +128,11 @@ The first axis accounts for 88.7% of the combined variance of the two RNA featur
 
 **Figure 15-3. Several sample characteristics follow the same RNA axis.** (a) Each point represents a culture. Fill and the first letter of each label identify batch. Triangles indicate drug exposure. (b) Read down from a culture to find its PC1 rank, the percentage of input pairs that mapped uniquely and its extraction day. The horizontal distances retain the original PC1 scale. A6 and B1 are neighbors in rank despite the wide gap between their scores.
 
+<iframe src="../assets/animations/ch15-pc-overlays.html" title="Linking principal components to sample records" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![Linking principal components to sample records](../assets/animations/ch15-pc-overlays.png)
+
+</iframe>
 
 A1 has 96% uniquely mapped pairs and B6 has 78%. Keeping each culture at its original PC1 coordinate while replacing PC2 with mapping percentage reveals a gradient across the two batches.
 
@@ -140,7 +156,11 @@ The **Kruskal–Wallis test** uses ranks pooled across groups. Under the null of
 
 Order all twelve PC1 scores from smallest to largest. A6 and B1 differ by six score units but occupy adjacent ranks, 6 and 7 (Figure 15-3(b)). The four cultures from extraction day 1 occupy positions 1, 4, 7 and 10. Their sum is 22. The other days have sums of 26 and 30. On the original score scale, the day means are −1, 0 and 1. Each day includes two cultures from each batch.
 
+<iframe src="../assets/animations/ch15-rank-sums.html" title="How PC1 scores become Kruskal–Wallis rank sums" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![How PC1 scores become Kruskal–Wallis rank sums](../assets/animations/ch15-rank-sums.png)
+
+</iframe>
 
 Follow sample B1. Its PC1 score of 3 gives it rank 7 among all 12 samples. It keeps that rank when it joins the other three samples from extraction day 1.
 
@@ -166,7 +186,11 @@ The drug group has a larger fraction of samples in B. The difference in fraction
 
 **Figure 15-4. Unequal batch composition reverses the protein contrast.** The circles show individual log₂ intensities. Solid lines connect the vehicle and drug means within each batch. The dashed line connects pooled means. Four of the six drug observations come from the higher batch, compared with two of the six vehicle observations. Each line compares groups of independent donors.
 
+<iframe src="../assets/animations/ch15-batch-contrast.html" title="Why the protein contrast changes sign within batches" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![Why the protein contrast changes sign within batches](../assets/animations/ch15-batch-contrast.png)
+
+</iframe>
 
 The drug group contains four samples from batch B, where protein abundance is higher. The vehicle group contains only two. Follow the six cultures from B as the fitted batch shift is subtracted. The solid line connects the adjusted means.
 
@@ -184,7 +208,11 @@ A gene with twice as many reads in one library may simply have had twice the opp
 
 Suppose q is 80 for vehicle and 40 for drug in A, and 160 for vehicle and 80 for drug in B. For four representative libraries in that order, let s be 1, 2, 0.5 and 2. Their expected counts are 80, 80, 80 and 160. Equal expected counts in the first two libraries conceal a twofold expression difference.
 
+<iframe src="../assets/animations/ch15-count-offset.html" title="How size factors change expected counts for one gene" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
 ![How size factors change expected counts for one gene](../assets/animations/ch15-count-offset.png)
+
+</iframe>
 
 In batch A, both expected counts equal 80. The drug sample has twice the size factor of the vehicle sample. Dividing each model mean by its size factor reveals a drug-to-vehicle ratio of 0.5 in each batch.
 
@@ -210,7 +238,11 @@ Imagine that all six vehicle cultures entered A and all six drug cultures entere
 
 **Figure 15-5. Overlap determines whether a drug effect can be estimated.** Each symbol represents one donor in batch A or B. The middle design uses the twelve cultures in Table 15-1. The other designs reassign the same numbers of donors to batches. The relative standard error (SE) compares each additive model with the balanced design at the same residual variance. In the last design neither batch contains both conditions.
 
+<iframe src="../assets/animations/ch15-design-rank.html" title="How confounding makes two design columns identical" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
 ![How confounding makes two design columns identical](../assets/animations/ch15-design-rank.png)
+
+</iframe>
 
 In the alternative experiment, every sample in batch B receives treatment. Increasing the fitted batch coefficient by one unit and decreasing the drug coefficient by one unit leaves all twelve predictions unchanged.
 
