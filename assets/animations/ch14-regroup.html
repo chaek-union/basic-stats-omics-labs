@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following individual heights as genotype groups change</title>
+</head>
+<body>
+<noscript><img src="ch14-regroup.png" alt="Following individual heights as genotype groups change" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated heights are grouped by G count. Each point represents one person.",
+      "Simulated heights are grouped by G count. Each point represents one person."
+    ],
+    [
+      5,
+      "A and F keep their original counts. B and D both move one group to the right.",
+      "A and F keep their original counts. B and D both move one group to the right."
+    ],
+    [
+      11,
+      "C and E each move one group to the left. The vertical positions of the six people stay fixed.",
+      "C and E each move one group to the left. The vertical positions of the six people stay fixed."
+    ],
+    [
+      17,
+      "The mean in the zero group rises to 161 cm and the mean in the two-copy group falls to 163 cm.",
+      "The mean in the zero group rises to 161 cm and the mean in the two-copy group falls to 163 cm."
+    ],
+    [
+      24,
+      "The difference between the outer means has halved. Each line spans two copies.",
+      "The difference between the outer means has halved. Each line spans two copies."
+    ]
+  ],
+  "alt": [
+    "Six labeled heights move horizontally from G-count groups to T-count groups. The means change from 160, 162 and 164 to 161, 162 and 163 cm.",
+    "Six labeled heights move horizontally from G-count groups to T-count groups. The means change from 160, 162 and 164 to 161, 162 and 163 cm."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const Ht=[159,161,163,161,163,165],a=[0,0,1,1,2,2],b=[0,1,0,2,1,2]
+    const means=col=>[0,1,2].map(k=>Ht.reduce((s,h,i)=>s+(col[i]===k?h/2:0),0))
+    const M=means(a),N=means(b),X=k=>74+k*99,Y=h=>144-(h-162)*22
+    panel(0,t<5?'Grouped by G count':t<16?'Changing groups':'Grouped by T count',()=>{
+      ;[159,161,163,165].forEach(h=>{line(49,Y(h),294,Y(h),rule,1);text(28,Y(h),h,12)})
+      for(let j=0;j<3;j++)text(X(j),231,j,13)
+      Ht.forEach((h,i)=>{
+        const f=h===161?ease(5,10):ease(11,16)
+        const pos=mix(X(a[i]),X(b[i]),f)
+        circle(pos,Y(h),6,i===0||i===5?deep:blue)
+        text(pos,Y(h)-14,'ABCDEF'[i],12)
+      })
+      footer('Height (cm) stays fixed')
+    })
+    panel(1,'Mean height by copy count',()=>{
+      ;[160,162,164].forEach(h=>{line(49,Y(h),294,Y(h),rule,1);text(28,Y(h),h,12)})
+      const f=ease(17,22)
+      line(X(0),Y(M[0]),X(2),Y(M[2]),quiet,2,[4,4])
+      line(X(0),Y(mix(M[0],N[0],f)),X(2),Y(mix(M[2],N[2],f)),deep,2)
+      M.forEach((m,j)=>{
+        const h=mix(m,N[j],f)
+        circle(X(j),Y(h),6,mark,ink)
+        text(X(j),Y(h)+(j===2?17:-17),round(h),12)
+        text(X(j),231,j,13)
+      })
+      footer(t<17?'G slope = 2 cm per copy':t<22?'Recomputing the means':'G slope = 2     T slope = '+round((N[2]-N[0])/2))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

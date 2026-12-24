@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computing an expected allele count</title>
+</head>
+<body>
+<noscript><img src="ch14-dosage.png" alt="Computing an expected allele count" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The three genotypes describe mutually exclusive possibilities for one person.",
+      "The three genotypes describe mutually exclusive possibilities for one person."
+    ],
+    [
+      4,
+      "An A/A call would supply zero G copies. Its probability contributes no G to the expectation.",
+      "An A/A call would supply zero G copies. Its probability contributes no G to the expectation."
+    ],
+    [
+      10,
+      "A/G supplies one copy with probability 0.6. Its contribution is 0.6.",
+      "A/G supplies one copy with probability 0.6. Its contribution is 0.6."
+    ],
+    [
+      16,
+      "G/G supplies two copies with probability 0.3. This contributes another 0.6.",
+      "G/G supplies two copies with probability 0.3. This contributes another 0.6."
+    ],
+    [
+      23,
+      "The two equal contributions give a dosage of 1.2, even though no genotype contains a fractional copy.",
+      "The two equal contributions give a dosage of 1.2, even though no genotype contains a fractional copy."
+    ]
+  ],
+  "alt": [
+    "Probabilities of 0.1, 0.6 and 0.3 for zero, one and two copies give an expected count of 1.2.",
+    "Probabilities of 0.1, 0.6 and 0.3 for zero, one and two copies give an expected count of 1.2."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const probs=[.1,.6,.3], f=probs.map((_,i)=>ease(4+i*6,9+i*6))
+    const parts=probs.map((v,i)=>v*i*f[i]), total=parts.reduce((a,b)=>a+b,0)
+    panel(0,'Genotype probabilities',()=>{
+      probs.forEach((v,i)=>{
+        const y=85+57*i
+        if(t>=4+6*i && t<10+6*i)box(13,y-21,301,42,'#fff2c3',6)
+        ;[...['AA','AG','GG'][i]].forEach((a,j)=>{
+          circle(36+28*j,y,12,a==='A'?jade:'#d69614')
+          text(36+28*j,y,a,14,a==='A'?white:ink)
+        })
+        box(95,y-9,250*v,18,blue,2)
+        text(286,y,v.toFixed(1),15)
+      })
+      footer('Count G in each genotype')
+    })
+    panel(1,'Expected G copies',()=>{
+      probs.forEach((v,i)=>{
+        const y=77+38*i
+        text(67,y,i+' × '+v.toFixed(1),14)
+        opacity(f[i],()=>text(268,y,'= '+(i*v).toFixed(1),15))
+        for(let j=0;j<i;j++)box(121+j*v*135,y-8,135*v*f[i],16,[blue,jade,violet][i],2)
+      })
+      let x=30
+      parts.forEach((a,i)=>{
+        box(x,192,135*a,18,[blue,jade,violet][i],2)
+        x+=135*a
+      })
+      line(30,211,300,211,quiet,1)
+      for(let i=0;i<3;i++)text(30+135*i,226,i,12,quiet)
+      footer((t<21?'Partial sum = ':'Dosage = ')+total.toFixed(2))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
