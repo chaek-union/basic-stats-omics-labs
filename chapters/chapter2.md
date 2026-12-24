@@ -22,15 +22,15 @@ Here A and G denote DNA bases. Imagine an inherited site where one chromosome ca
 
 If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (Figure 2-2).
 
-![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch02_fig02_reads_v2.png)
+![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch02_fig02_reads_v3.png)
 
-**Figure 2-2. Thirty fragments can come from different numbers of copies.** (a) Each track represents one copy in a cell. (b) Each circle stands for one fragment in a sample with exactly the expected composition. Random samples will vary around these counts.
+**Figure 2-2. Thirty fragments can come from different numbers of copies.** (a) Each colored track represents one chromosome copy in a cell (AG, AAG and AAGG). (b) Stacked horizontal bars show the expected composition out of 30 sampled reads on a shared axis (15 A, 15 G for both AG and AAGG, versus 20 A, 10 G for AAG). Random samples vary around these expected counts.
 
 ### Measuring Depth Against a Reference
 
 Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
 
-If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Its log₂ ratio is about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (Figure 2-3).
+If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (Figure 2-3).
 
 ![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch02_fig03_libraries_v2.png)
 
@@ -50,9 +50,9 @@ At a heterozygous site in the matched normal specimen, call the parental alleles
 
 A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (Figure 2-4).
 
-![Two copy profiles rise from two to three over different spans.](../assets/figures/ch02_fig04_extent_v2.png)
+![Two copy profiles rise from two to three over different spans.](../assets/figures/ch02_fig04_extent_v3.png)
 
-**Figure 2-4. A gain can cover part or all of a chromosome.** The two profiles share a diploid reference. Only the focal gain has two internal boundaries. The horizontal distance represents position along the same chromosome in both examples.
+**Figure 2-4. A gain can cover part or all of a chromosome.** Both panels share a chromosome-position axis and a diploid baseline at two copies. (a) A focal gain creates two internal boundaries where copy number jumps from two to three and back. (b) A whole-chromosome gain elevates the entire chromosome to three copies with no internal boundaries.
 
 Microscopy made it possible to recognize abnormal chromosome numbers and large rearrangements. Arrays of probes distributed across the genome brought smaller dosage changes into view. At inherited heterozygous sites, arrays and sequencing also distinguish the two alleles. The combination reveals events that leave total DNA abundance unchanged.
 
@@ -81,9 +81,9 @@ Table 2-1 shows how the distinction survives even when the total doubles. In thi
 
 ### Where a Segment Begins and Ends
 
-A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the state is constant. Sequence composition, alignment ambiguity and random sampling all contribute variation. A segmentation algorithm weighs the improvement from allowing a new mean against the cost of another boundary.
+A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the underlying copy number is constant, because sequence composition, alignment ambiguity and random sampling all add measurement noise. If an algorithm scored segmentations solely by how closely the fitted flat lines match the individual windows, placing a boundary between every pair of windows would give zero error while mistaking random noise for biology. A **change-point** model therefore adds a penalty, an entry fee charged for each new boundary, so a split is accepted only when the reduction in squared error exceeds that fee.
 
-Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 gives a sum of squared errors of 1.04. Splitting after the second window gives means of 1.1 and 2.1 with a total error of 0.04. The gain is 1.00. With a penalty of 0.2 the split costs 0.04 + 0.2 = 0.24, well below 1.04. At a penalty of 1.2 the cost rises to 1.24, so the single segment wins. This simple **change-point** model illustrates how a statistical choice can change the number and lengths of the segments later counted as evidence.
+Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 leaves residuals of −0.6, −0.4, +0.4 and +0.6, giving a sum of squared errors of 1.04. Splitting after the second window gives fitted means of 1.1 and 2.1, shrinking every residual to ±0.1 and lowering the total squared error to 0.04, an improvement of 1.00. With a penalty of 0.2 per boundary, the split costs 0.04 + 0.2 = 0.24, well below 1.04, so the algorithm keeps the boundary. At a penalty of 1.2 the split cost rises to 1.24, exceeding 1.04, so the single unbroken segment wins. This simple model shows how a statistical choice can change the number and lengths of the segments later counted as biological evidence.
 
 <iframe src="../assets/animations/ch02-moving-cut.html" title="Moving a boundary through four genomic windows" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
 
@@ -91,21 +91,21 @@ Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 
 
 </iframe>
 
-Watch the vertical gaps between the observations and the fitted means. As the penalty rises, compare the lowest cost with the cost of leaving all four windows together. The fitted line returns to the overall mean when the split costs more.
+The vertical bars mark the residuals between the four observations and the fitted segment means. As the penalty rises, the lowest penalized split cost approaches and then surpasses the unsplit cost of 1.04. The fitted line returns to the four-window mean of 1.6 once splitting costs more than keeping one segment.
 
 ### Choosing a Boundary by Comparing All Possible Splits
 
 For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (Figure 2-6).
 
-![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch02_fig06_splits_v2.png)
+![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch02_fig06_splits_v3.png)
 
-**Figure 2-6. The middle boundary gives the smallest error.** (a) The dashed line marks the overall mean. The two horizontal fits leave four residuals of magnitude 0.1. (b) Each point gives the squared error summed over all windows for one candidate boundary. The dashed reference shows the cost without a split. No penalty has been added.
+**Figure 2-6. The middle boundary gives the smallest error.** (a) The dashed line marks the single-segment mean (1.6), while the two fitted segment means (1.1 and 2.1) leave four residuals of magnitude 0.1 (sum of squared errors 0.04). (b) Unpenalized stems compare total squared error across the three candidate cuts (0.56, 0.04 and 0.56) against the unsplit dashed line (1.04); on the winning cut after window 2, adding a 0.2 penalty gives 0.24 (keeping the split) whereas adding a 1.2 penalty gives 1.24 (favoring one segment).
 
-Why can one boundary explain so much variation? Write the difference from the mean across all bins as a difference from the segment mean plus the difference between that mean and the mean across all bins. Squaring and summing makes the cross terms vanish because deviations from each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
+Why can one boundary explain so much variation? Writing each window's difference from the four-window mean as its residual from its own segment mean plus the shift between that segment mean and the four-window mean separates within-segment noise from between-segment jump. Squaring and summing makes the cross terms vanish because residuals around each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
 
-To choose several boundaries, let C(i, j) be the best constant-mean squared error for windows i through j. Suppose we already know the minimum penalized cost F(i) for each shorter prefix ending at i. If the last segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Compare all such choices with the unbroken cost C(1, j). Saving the smallest value as F(j) avoids repeatedly fitting the same prefixes. This is the principle of **dynamic programming**. The example assumes a common noise scale. Real genomic windows can differ in reliability.
+When a chromosome has thousands of windows rather than four, checking every possible set of boundaries one by one would require an astronomically large number of combinations. Instead, segmentation algorithms solve the chromosome from left to right and save the cheapest total cost already found for each shorter prefix, so earlier work is never repeated. Formally, let C(i, j) be the best constant-mean squared error for windows i through j, and let F(i) be the stored minimum penalized cost for the prefix ending at i. If the final segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Comparing all choices of i with the unbroken cost C(1, j) and saving the smallest value as F(j) guarantees the exact global optimum without testing every combination from scratch. This reuse of saved subproblem solutions is **dynamic programming**. The example assumes a common noise scale across windows, whereas real genomic windows can differ in reliability.
 
-One way to test the choice of penalty is to measure the same tumors twice. [Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6) compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples. They varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. The patients stayed the same within each comparison. A shift in the inferred signature could therefore arise from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
+One way to test the choice of penalty is to measure the same tumors twice. A pan-cancer evaluation compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). The investigators varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. Because the patients stayed the same within each comparison, a shift in the inferred signature could arise directly from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
 
 ---
 
@@ -123,9 +123,9 @@ The **B-allele frequency** (BAF) at an informative heterozygous site is the frac
 
 Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (Figure 2-7).
 
-![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch02_fig07_mixture_v2.png)
+![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch02_fig07_mixture_v3.png)
 
-**Figure 2-7. Normal cells supply every B copy in both mixtures.** At 60% purity the two tumor states contribute different amounts of A. Following the vertical guide shows how much this changes the fraction of B among all copies.
+**Figure 2-7. Normal cells supply every B copy in both mixtures.** The solid curve and sky circle track a single-copy deletion A (1, 0), while the dashed curve and amber diamond track two-copy LOH AA (2, 0). At 60% purity the vertical dotted guide separates their expected B fractions into 0.286 (2/7) and 0.20 because the two tumor states contribute different numbers of A copies to the denominator.
 
 ### Evaluating the Mixture With Actual Cell Counts
 
@@ -145,7 +145,7 @@ In both specimens the forty normal cells provide the same forty B copies. The tu
 
 If an entire genome doubles, a segment doubles along with it. In a sequencing library with a fixed number of reads, the segment can occupy exactly the same fraction of the library as before. At balanced sites the allele fraction also remains one half. Thus a fully balanced diploid genome and a fully balanced tetraploid genome can be indistinguishable from normalized depth and allele ratios alone.
 
-Let ψ denote the average tumor copy number across the genome. If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
+In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome copies per tumor cell across the whole genome (2 for a diploid genome and 4 for an intact tetraploid genome). If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
 
 R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
 
@@ -163,7 +163,7 @@ A segment combines information from many sites and windows. Systematic mapping b
 
 ### Quantifying Evidence for Two Copy States
 
-For 20 B reads among 100, compare a balanced model with q = 0.5 and a loss model with q = 0.2. The number of orderings of the reads is the same under either model and cancels in their likelihood ratio. With natural logarithms the evidence in favor of the second model is
+To quantify how much better one biological hypothesis explains the same sequencing reads than a rival hypothesis, analysts take the natural logarithm of the ratio of their two likelihoods, called the log likelihood ratio. A value of zero means the reads support both models equally, positive values favor the numerator model, and each additional independent read simply adds its own log contribution rather than multiplying tiny probabilities together. For 20 B reads among 100, comparing a balanced model with q = 0.5 against a loss model with q = 0.2 cancels the shared number of read orderings and gives
 
 20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
 
@@ -173,7 +173,7 @@ With one B read among five the log ratio is about 0.96. The observed fraction st
 
 **Figure 2-9. Read depth changes the strength of the evidence.** (a) Each likelihood is divided by its own maximum. Both peak at 0.2. (b) Holding the observed fraction at 0.2, each additional group of five reads adds more evidence against balance than against the deletion model.
 
-The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site avoids requiring parental labels but introduces a bias. Even at true balance, sampling fluctuations on either side of one half are all folded downward. A fit to such data should account for how the observations were transformed.
+The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site, known as folding the allele frequency via min(f, 1 − f), avoids requiring parental labels but introduces a systematic downward bias. Even when a site is genuinely balanced at 0.5, random sampling fluctuations above 0.5 are reflected below 0.5 instead of averaging out with downward fluctuations, pulling the mean below one half. A fit to folded data should account for this transformation.
 
 <iframe src="../assets/animations/ch02-folded-reads.html" title="Folding five balanced reads at one half" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
 
@@ -181,7 +181,7 @@ The example assumes the B allele is consistently identified. Across sites the re
 
 </iframe>
 
-With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Write f for the observed B fraction. Replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the B fraction but only 0.2 to the smaller fraction.
+With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Letting f denote the observed B fraction, replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the unfolded B fraction but only 0.2 to the folded fraction.
 
 ### Fitting Purity and Ploidy Together
 
@@ -189,9 +189,9 @@ Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectat
 
 Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (Figure 2-10).
 
-![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch02_fig10_joint_v2.png)
+![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch02_fig10_joint_v3.png)
 
-**Figure 2-10. Depth can separate two solutions with the same B fraction.** The two marker shapes coincide at a B fraction of 0.2. Assuming a mean tumor ploidy of two, the deletion predicts less DNA at the locus. The distinction depends on that assumption.
+**Figure 2-10. Depth can separate two solutions with the same B fraction.** (a) The horizontal dotted line at observed BAF = 0.20 intersects the AA (2, 0) curve at purity 0.60 (amber diamond) and the A (1, 0) deletion curve at purity 0.75 (sky circle), showing that BAF alone cannot separate them. (b) Assuming a mean tumor ploidy of ψ = 2, the two solutions predict distinct relative depths (R = 1.00 versus R = 0.625), allowing read depth to distinguish them under that assumption.
 
 In an idealized clonal analysis one can compare candidate values of purity and average ploidy across the whole specimen. At each candidate pair, predict relative depth and allele fractions for possible integer copy states. For each segment, assess the agreement between observations and those predictions. A candidate that explains one interval beautifully can fit the other chromosomes poorly because a common purity and a coherent genome-wide average must explain them together.
 
@@ -241,9 +241,9 @@ Independent gains can mimic the pattern. The investigators evaluated this altern
 
 Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (Figure 2-13).
 
-![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch02_fig13_damage_v2.png)
+![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch02_fig13_damage_v3.png)
 
-**Figure 2-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. Damage before doubling affects both descendants. When damage comes later, one copy can retain function.
+**Figure 2-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. (a) When the lesion arises before doubling, both descendant copies inherit the inactivation. (b) When doubling occurs first and the lesion arises later on one copy, the second copy retains intact function.
 
 ---
 
@@ -267,15 +267,15 @@ A **copy number signature** describes the relative occurrence of different kinds
 
 The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (Figure 2-14).
 
-![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch02_fig14_channels_v2.png)
+![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch02_fig14_channels_v3.png)
 
-**Figure 2-14. Allele retention determines the available channels.** Each dot represents one possible channel. Rings locate the two destinations of a 12 Mb segment with total copy number two. For homozygous deletions the third length group covers all lengths beyond 1 Mb.
+**Figure 2-14. Allele retention determines the available channels.** Each rectangular tile represents one channel across the three allelic-state blocks (3 homozygous deletion channels, 25 amber LOH channels and 20 sky both-retained channels, totaling 48). Dark outer frames highlight the two destinations of a 12 Mb segment with total copy number two: LOH (2, 0) and both retained (1, 1). For homozygous deletions the third length tile covers all lengths beyond 1 Mb.
 
 ### From Repeated Patterns to a Reference
 
 Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
 
-The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new count whose variance equals that mean. A channel with count four has a resampling standard deviation of two. One with count 100 has a standard deviation of ten. The relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (Figure 2-15).
+The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (Figure 2-15).
 
 ![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch02_fig15_poisson_v2.png)
 
@@ -287,9 +287,9 @@ The final reference contained 21 pan-cancer signatures. During curation the inve
 
 CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (Figure 2-16).
 
-![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch02_fig16_rebin_v2.png)
+![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch02_fig16_rebin_v3.png)
 
-**Figure 2-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double. (b) The highlighted channel changes from total copy number two to the group containing three and four. Each genome contributes one segment.
+**Figure 2-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double from AB to AABB. (b) In the matching both-retained channel tile grid, the highlighted 10–40 Mb tile shifts vertically from 2 copies (CN1-enriched) to 3–4 copies (CN2-enriched). Each genome contributes one segment.
 
 An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
 
@@ -303,9 +303,9 @@ A gain can leave a second record in the point mutations carried by the gained ch
 
 Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (Figure 2-17).
 
-![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch02_fig17_multiplicity_v2.png)
+![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch02_fig17_multiplicity_v3.png)
 
-**Figure 2-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site. The gain copies the mutation on A. An older mutation on B and a new mutation on one A copy both occur once in the final cell.
+**Figure 2-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site labeled by its origin (Early on A, Early on B and Late on A). (a) Before the gain, Site 1 sits on A and Site 2 sits on B (copies 1, 1, 0). (b) After gaining a second A copy, Site 1 doubles to two copies while the older mutation on B (Site 2) and the newer mutation on one A copy (Site 3) both appear once (copies 2, 1, 1).
 
 ### Multiplicity and the Fraction of Variant Reads
 
@@ -313,9 +313,9 @@ A somatic mutation initially occurs on one copy. If that copy doubles, two copie
 
 In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (Figure 2-18).
 
-![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch02_fig18_dilution_v2.png)
+![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch02_fig18_dilution_v3.png)
 
-**Figure 2-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, a mutation on two copies has twice the expected variant fraction of one on a single copy at every positive purity. The marked points show the mixture at 60% purity and the pure tumor.
+**Figure 2-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, the dashed curve with amber diamonds (m = 2 of 4 copies) has twice the expected variant fraction of the solid curve with sky circles (m = 1 of 4 copies) at every positive purity. The marked points show the mixture at 60% purity (0.375 and 0.1875) and the pure tumor (0.50 and 0.25).
 
 ### A Clock With a Changing Number of Copies
 
@@ -333,7 +333,7 @@ Let t be the fraction of the history before doubling. The expected numbers of ea
 
 </iframe>
 
-Each tick spans one third of the history. Count the copies that cross each span. Four copies in the final span contribute as much copy time as two copies in the first two spans together.
+Each tick spans one third of the history, and the number of copies crossing each span sets its contribution to copy time. Four copies in the final span contribute as much copy time as two copies across the first two spans together.
 
 Subsequent losses can erase duplicated copies. Low tumor purity can make single-copy events difficult to detect. A late burst of mutation can produce many events in little calendar time. Each breaks a different step of the calculation. More elaborate timing models need to specify which copies could be observed in the final sample.
 

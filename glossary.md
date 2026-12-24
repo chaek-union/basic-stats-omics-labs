@@ -212,7 +212,7 @@
 
 **Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 1, 2, 3, 8, 9)
 
-**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 4, 9, 12)
+**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 2, 4, 9, 12)
 
 **Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 1)
 
@@ -310,7 +310,7 @@
 
 **Pedigree**. A record of proposed family relationships that gives predictions about inheritance. (Chapter 11)
 
-**Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 4, 7)
+**Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 2, 4, 7)
 
 **Peptide-spectrum match**. An assignment of a candidate peptide sequence, including any proposed modifications, to a measured fragmentation spectrum. (Chapter 3)
 
@@ -332,7 +332,7 @@
 
 **Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 2, 8, 10)
 
-**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapters 1, 12)
+**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapters 1, 2, 12)
 
 **Polygenic risk score**. A polygenic score used to assess genetic susceptibility to a disease. (Chapter 14)
 
@@ -380,7 +380,7 @@
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 5, 6)
 
-**Residual**. An observed value minus its fitted value. (Chapters 1, 3, 5)
+**Residual**. An observed value minus its fitted value. (Chapters 1, 2, 3, 5)
 
 **Ridge regression**. Regression with a penalty proportional to the sum of squared coefficients. (Chapter 14)
 
