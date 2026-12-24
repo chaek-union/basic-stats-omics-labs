@@ -12,4 +12,5 @@
 * [Chapter 9. Genotype Likelihoods and Quality Metrics in the Variant Call Format](chapters/chapter9.md)
 * [Chapter 10. Combining VCFs in Hail and Interpreting Allele Frequencies](chapters/chapter10.md)
 * [Chapter 11. Sample Quality Control, Relatedness, and Ancestry in Hail](chapters/chapter11.md)
+* [Chapter 14. From GWAS Estimates to Polygenic Scores](chapters/chapter14.md)
 * [Glossary](glossary.md)

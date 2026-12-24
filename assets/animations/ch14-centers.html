@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How recruitment changes the pooled slope</title>
+</head>
+<body>
+<noscript><img src="ch14-centers.png" alt="How recruitment changes the pooled slope" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Both centers recruited six people. Each column contains four people with the same G count.",
+      "Both centers recruited six people. Each column contains four people with the same G count."
+    ],
+    [
+      5,
+      "Only one of four people with zero copies came from center 1. Three of four with two copies came from that center.",
+      "Only one of four people with zero copies came from center 1. Three of four with two copies came from that center."
+    ],
+    [
+      10,
+      "At each count, average the four heights. The pooled means rise by 2 cm per copy.",
+      "At each count, average the four heights. The pooled means rise by 2 cm per copy."
+    ],
+    [
+      17,
+      "Now follow the blue dots within center 0. The increase is only 1 cm per copy.",
+      "Now follow the blue dots within center 0. The increase is only 1 cm per copy."
+    ],
+    [
+      23,
+      "The same holds in center 1. Its larger share at higher G counts steepens the pooled slope.",
+      "The same holds in center 1. Its larger share at higher G counts steepens the pooled slope."
+    ]
+  ],
+  "alt": [
+    "Center 1 contributes one, two and three people to successive G groups. Mean height rises by 2 cm per G when pooled and by 1 cm within each center.",
+    "Center 1 contributes one, two and three people to successive G groups. Mean height rises by 2 cm per G when pooled and by 1 cm within each center."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const groups=[0,1,2],X=g=>76+98*g,Y=h=>214-24*(h-160)
+    const height=(g,c)=>160+g+4*c
+    const means=groups.map(g=>((3-g)*height(g,0)+(1+g)*height(g,1))/4)
+    panel(0,'Participants by G count',()=>{
+      dotLabel(69,62,blue,'Center 0')
+      dotLabel(189,62,coral,'Center 1')
+      groups.forEach(g=>{
+        const k=ease(2+g*2,5+g*2)
+        for(let j=0;j<4;j++){
+          const c=+(j<=g)
+          const x=X(g)+k*(c?-10:10)
+          const y=93+31*j
+          circle(x,y,9,c?coral:blue)
+          if(c)opacity(k,()=>circle(x,y,12,'transparent',coral,1.5))
+        }
+        text(X(g),224,g+' G',13)
+      })
+      footer('Center 1 shares     ¼      ½      ¾')
+    })
+    panel(1,'Mean height (cm)',()=>{
+      ;[160,162,164,166].forEach(h=>{line(47,Y(h),297,Y(h),rule,1);text(27,Y(h),h,12)})
+      groups.forEach(g=>{
+        const k=ease(8+g*1.5,11+g*1.5)
+        text(X(g),233,g+' G',12)
+        for(let j=0;j<4;j++){
+          const c=+(j<=g)
+          circle(X(g)+(j-1.5)*11*(1-k),Y(mix(height(g,c),means[g],k)),5,c?coral:blue,white,1)
+        }
+
+      })
+      const k=ease(14,17)
+      opacity(k,()=>line(X(0),Y(means[0]),X(2*k),Y(mix(means[0],means[2],k)),ink,2,[4,4]))
+      groups.forEach(g=>opacity(ease(8+g*1.5,11+g*1.5),()=>circle(X(g),Y(means[g]),6,mark,ink)))
+      ;[blue,coral].forEach((col,c)=>{
+        const f=ease(17+c*5,21+c*5)
+        opacity(f,()=>{
+          line(X(0),Y(height(0,c)),X(2*f),Y(height(2*f,c)),col,2)
+          groups.forEach(g=>circle(X(g),Y(height(g,c)),5,col))
+        })
+      })
+      footer(t<17?'Pooled slope = '+(means[2]-means[0])/2+' cm per G':'Pooled = 2     Within centers = 1')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -34,6 +34,8 @@
 
 **Brunet algorithm**. An approach to nonnegative matrix factorization that alternates multiplicative updates of the two factors to reduce generalized Kullback–Leibler divergence. (Chapter 7)
 
+**Calibration**. Agreement between predicted probabilities and observed event frequencies in a specified population and time period. (Chapter 14)
+
 **Call rate**. The proportion of eligible observations with a genotype call under stated filtering rules. (Chapters 8, 11)
 
 **Cell barcode**. A sequence tag used to group reads believed to originate from the same captured cell or partition. (Chapter 6)
@@ -43,6 +45,8 @@
 **Centroid imputation**. Estimating a missing coordinate using the corresponding coordinate of an assigned group center. (Chapter 3)
 
 **Change-point**. A position separating intervals with different modeled properties, such as different average read depths. (Chapter 2)
+
+**Conditional effect**. A coefficient describing an association at fixed values of other predictors in a specified model. (Chapter 14)
 
 **Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 7)
 
@@ -76,11 +80,15 @@
 
 **Early integration**. Combining features across assays before fitting a joint model. (Chapter 7)
 
+**Effect allele**. The allele whose dosage is counted for a reported coefficient. (Chapter 14)
+
 **Effect size**. The magnitude and, where applicable, direction of a difference on a specified outcome scale. (Chapter 10)
 
 **Eigenvalue**. The scalar by which a transformation multiplies its corresponding eigenvector. (Chapter 11)
 
 **Eigenvector**. A nonzero vector that a linear transformation maps to a scalar multiple of itself. (Chapter 11)
+
+**Estimate**. The value obtained when an estimation rule is applied to a sample. (Chapter 14)
 
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 1, 3)
 
@@ -96,6 +104,8 @@
 
 **Gene regulatory network**. A representation of proposed or supported regulatory relationships among factors and genes. (Chapter 6)
 
+**Genome-wide association study**. A study testing associations between a phenotype and genetic variants across the genome. (Chapter 14)
+
 **Genotype**. The alleles assigned to an individual or sample at one locus. (Chapters 8, 9, 10, 11)
 
 **Genotype likelihood**. The probability of the observed sequencing data under a candidate genotype and an observation model. (Chapter 9)
@@ -108,7 +118,7 @@
 
 **Gradient descent**. An iterative method that moves parameters in the direction opposite to the gradient of a loss function. (Chapter 1)
 
-**Haplotype**. A combination of alleles carried together on one chromosome copy. (Chapters 8, 9)
+**Haplotype**. A combination of alleles carried together on one chromosome copy. (Chapters 8, 9, 14)
 
 **Hardy–Weinberg proportions**. Genotype proportions expected from random pairing of alleles at specified frequencies. (Chapters 8, 11)
 
@@ -140,6 +150,8 @@
 
 **Kullback–Leibler divergence**. An asymmetric measure of discrepancy between distributions, with a generalized form for nonnegative intensities. (Chapters 1, 7)
 
+**Lasso**. Regression with a penalty proportional to the sum of absolute coefficients. Some fitted coefficients can be exactly zero. (Chapter 14)
+
 **Late integration**. Combining results produced separately from individual assays. (Chapter 7)
 
 **Latent component**. An unobserved pattern inferred from variation shared among measured features. (Chapter 7)
@@ -150,9 +162,9 @@
 
 **Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 1)
 
-**Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapter 5)
+**Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapters 5, 14)
 
-**Linkage disequilibrium**. An association between alleles at different loci within a population. (Chapters 8, 11)
+**Linkage disequilibrium**. An association between alleles at different loci within a population. (Chapters 8, 11, 14)
 
 **Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 3)
 
@@ -164,9 +176,13 @@
 
 **Locus**. A genomic position or region, defined relative to a reference assembly. (Chapter 8)
 
+**Logistic regression**. A regression in which the linear predictor describes the natural logarithm of the odds of an event. (Chapter 14)
+
 **Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 2)
 
 **Major copy number**. The greater of the two homolog-specific copy counts in a segment. (Chapter 2)
+
+**Marginal effect**. Here, a coefficient estimated without including the other markers of interest. The model can include adjustment covariates. (Chapter 14)
 
 **Mass-to-charge ratio**. The mass of an ion divided by the magnitude of its charge number, conventionally written m/z. (Chapters 3, 4)
 
@@ -195,6 +211,10 @@
 **Multinomial distribution**. The distribution of category counts from a fixed number of independent draws with common category probabilities. (Chapter 1)
 
 **Multiplicative update**. An iterative change that multiplies the current estimate by a factor computed from the fit. (Chapter 1)
+
+**Multivariable regression**. A regression with multiple predictors for an outcome. (Chapter 14)
+
+**Multivariate regression**. A regression that models several outcomes jointly. (Chapter 14)
 
 **Mutation channel**. A category defined by a mutation's type and selected sequence features. (Chapter 1)
 
@@ -244,7 +264,11 @@
 
 **Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapter 1)
 
-**Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapter 11)
+**Polygenic risk score**. A polygenic score used to assess genetic susceptibility to a disease. (Chapter 14)
+
+**Polygenic score**. A sum of allele dosages weighted across multiple variants for a specified trait. (Chapter 14)
+
+**Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapters 11, 14)
 
 **Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapter 9)
 
@@ -278,6 +302,8 @@
 
 **Residual**. An observed value minus its fitted value. (Chapters 1, 3, 5)
 
+**Ridge regression**. Regression with a penalty proportional to the sum of squared coefficients. (Chapter 14)
+
 **Rule of three**. An approximate upper one-sided 95% confidence limit of 3/n for a small event probability after zero events in n independent trials with a common probability. (Chapter 8)
 
 **Segment**. A contiguous genomic interval modeled as sharing a copy number state. (Chapter 2)
@@ -285,6 +311,8 @@
 **Selection coefficient**. A parameter describing the relative fitness difference between specified types in a population model. (Chapter 10)
 
 **Sequence opportunity**. The number of sites at which a specified change could have occurred and been detected. (Chapter 1)
+
+**Shrinkage**. Estimation that pulls coefficients toward a reference, often zero, to reduce sampling variability. (Chapter 14)
 
 **Silhouette coefficient**. The difference between the mean distance to the nearest alternative group and the mean distance to other members of the assigned group, divided by the larger distance. Singletons receive zero. (Chapter 3)
 
@@ -302,7 +330,7 @@
 
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 10)
 
-**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 5, 8)
+**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 5, 8, 14)
 
 **Student’s t distribution**. The distribution of a standard normal variable divided by the square root of an independent chi-squared variable divided by its degrees of freedom. (Chapter 5)
 

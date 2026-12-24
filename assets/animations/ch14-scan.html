@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a GWAS produces one row per variant</title>
+</head>
+<body>
+<noscript><img src="ch14-scan.png" alt="How a GWAS produces one row per variant" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Six simulated participants contribute one height each. Read the genotype columns one at a time.",
+      "Six simulated participants contribute one height each. Read the genotype columns one at a time."
+    ],
+    [
+      5,
+      "The first regression uses the G count. Its slope and standard error determine its t statistic.",
+      "The first regression uses the G count. Its slope and standard error determine its t statistic."
+    ],
+    [
+      12,
+      "Keep the heights fixed and replace the G count with the T count.",
+      "Keep the heights fixed and replace the G count with the T count."
+    ],
+    [
+      18,
+      "The T estimate is smaller. Its standard error is larger because the second fit leaves greater residual variation.",
+      "The T estimate is smaller. Its standard error is larger because the second fit leaves greater residual variation."
+    ],
+    [
+      24,
+      "The two output rows summarize two fits in the same people.",
+      "The two output rows summarize two fits in the same people."
+    ]
+  ],
+  "alt": [
+    "A scan selects each genotype column in turn, holding six heights fixed. The separate fitted slopes are 2 and 1 centimeters per copy.",
+    "A scan selects each genotype column in turn, holding six heights fixed. The separate fitted slopes are 2 and 1 centimeters per copy."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const columns=[[0,0,1,1,2,2],[0,1,0,2,1,2]], Ht=[159,161,163,161,163,165]
+    const results=columns.map(col=>{
+      const x=col.map(g=>g-1),sum=a=>a.reduce((v,k)=>v+k,0)
+      const xx=sum(x.map(v=>v*v)), b=sum(x.map((v,i)=>v*(Ht[i]-162)))/xx
+      const se=Math.sqrt(sum(x.map((v,i)=>(Ht[i]-162-b*v)**2))/4/xx)
+      const q=Math.abs(b)/Math.sqrt(b*b+4*se*se)
+      return [b,se,1-1.5*q+.5*q**3]
+    })
+    const k=ease(11,14)
+    panel(0,'Genotypes and height',()=>{
+      box(76+73*k,52,60,185,'#ffefb4',6)
+      box(225,52,82,185,'#e6f2f0',6)
+      ;['ID','G','T','cm'].forEach((a,j)=>text([36,106,179,266][j],67,a,14))
+      Ht.forEach((h,i)=>{
+        const y=94+26*i
+        ;['ABCDEF'[i],columns[0][i],columns[1][i],h].forEach((a,j)=>text([36,106,179,266][j],y,a,14))
+        const v=ease(1+.55*i,2+.55*i)+ease(14+.55*i,15+.55*i)-ease(10,11)
+        opacity(v,()=>line(84+73*k,y+10,127+73*k,y+10,deep,2))
+      })
+      footer('6 people, one outcome')
+    })
+    panel(1,'Single-marker results',()=>{
+      ;['Allele','Beta','SE','P'].forEach((a,j)=>text([48,123,196,269][j],72,a,14,quiet))
+      results.forEach((r,i)=>{
+        const y=115+50*i
+        text(48,y,'GT'[i],16,deep)
+        const g=ease(5+13*i,9+13*i)
+        box(94,y+16,191*g,3,i?jade:blue)
+        r.forEach((a,j)=>opacity(ease(5+13*i+j,6+13*i+j),()=>text(123+73*j,y,j?a.toFixed(3):a,15)))
+      })
+      text(164,216,'Beta and SE in cm per copy',13,quiet)
+      footer('One fit per marker')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

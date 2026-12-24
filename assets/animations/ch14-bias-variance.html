@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When a little bias lowers prediction error</title>
+</head>
+<body>
+<noscript><img src="ch14-bias-variance.png" alt="When a little bias lowers prediction error" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "In this simulation, five equally likely fits scatter around a true slope of 2 cm per copy.",
+      "In this simulation, five equally likely fits scatter around a true slope of 2 cm per copy."
+    ],
+    [
+      4,
+      "Multiply each estimate by the same factor. The spread falls, but the mean moves below 2.",
+      "Multiply each estimate by the same factor. The spread falls, but the mean moves below 2."
+    ],
+    [
+      12,
+      "At a factor of one half the squared bias is 1 and the variance is 0.5. Too much shrinkage costs accuracy.",
+      "At a factor of one half the squared bias is 1 and the variance is 0.5. Too much shrinkage costs accuracy."
+    ],
+    [
+      21,
+      "At two thirds the squared bias plus variance is 4/3. This minimum depends on the assumed training samples.",
+      "At two thirds the squared bias plus variance is 4/3. This minimum depends on the assumed training samples."
+    ]
+  ],
+  "alt": [
+    "Five equally likely slope estimates move toward zero. Their average squared error reaches a minimum at two thirds of the original scale.",
+    "Five equally likely slope estimates move toward zero. Their average squared error reaches a minimum at two thirds of the original scale."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const b=[0,1,2,3,4],a=1-.5*ease(4,12)-.5*ease(14,19)+2/3*ease(21,26)
+    const X=x=>51+60*x, mu=2*a
+    panel(0,'Five simulated slope estimates',()=>{
+      ;[0,1,2,3,4].forEach(k=>text(X(k),224,k,13,quiet))
+      line(X(2),76,X(2),210,deep,1.5,[4,4])
+      text(X(2),62,'True slope',13,deep)
+      b.forEach((q,i)=>{
+        const y=89+i*27
+        text(23,y,'ABCDE'[i],12)
+        line(X(2),y,X(a*q),y,coral,2)
+        circle(X(q),y,5,white,quiet)
+        circle(X(a*q),y,6,blue,ink,1)
+      })
+      footer('Mean slope = '+round(mu,2)+' cm per copy')
+    })
+    panel(1,'Mean squared error',()=>{
+      const f=z=>2*z*z+(2*z-2)**2, x=z=>41+250*z,y=z=>211-z*35
+      ;[0,2,4].forEach(k=>{
+        text(23,y(k),k,12,quiet)
+        line(41,y(k),291,y(k),rule,1)
+      })
+      for(let i=0;i<100;i++){
+        const v=i/100,w=v+.01
+        line(x(v),y(f(v)),x(w),y(f(w)),deep,2.5)
+      }
+      for(const k of [0,.5,1])text(x(k),226,k,12,quiet)
+      text(170,57,'Multiplier = '+round(a,3),13)
+      line(x(a),211,x(a),y(f(a)),quiet,1.5,[4,4]);circle(x(a),y(f(a)),6,mark,ink)
+      footer('Squared bias + variance = '+round(f(a),3))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

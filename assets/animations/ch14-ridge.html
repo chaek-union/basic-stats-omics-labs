@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the ridge solution moves</title>
+</head>
+<body>
+<noscript><img src="ch14-ridge.png" alt="Where the ridge solution moves" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "At λ = 0 the two weights are 2 and 0. The horizontal component alone accounts for the entire squared length.",
+      "At λ = 0 the two weights are 2 and 0. The horizontal component alone accounts for the entire squared length."
+    ],
+    [
+      5,
+      "As λ grows, the tip turns upward. Some predictive weight shifts to T.",
+      "As λ grows, the tip turns upward. Some predictive weight shifts to T."
+    ],
+    [
+      13,
+      "The T component is growing, but the square of the G component is shrinking faster.",
+      "The T component is growing, but the square of the G component is shrinking faster."
+    ],
+    [
+      22,
+      "At λ = 0.5 the squared length is 1.25² + 0.25² = 1.625.",
+      "At λ = 0.5 the squared length is 1.25² + 0.25² = 1.625."
+    ]
+  ],
+  "alt": [
+    "As the ridge penalty rises from zero to 0.5, the G coefficient falls to 1.25 and the T coefficient rises to 0.25. The squared length falls to 1.625.",
+    "As the ridge penalty rises from zero to 0.5, the G coefficient falls to 1.25 and the T coefficient rises to 0.25. The squared length falls to 1.625."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const h=.5*ease(3,23)
+    function solve(k){const a=1+k,d=a*a-.25;return [(2*a-.5)/d,k/d]}
+    const [u,v]=solve(h)
+    panel(0,'Joint weight vector',()=>{
+      const X=a=>44+a*120,Y=b=>210-b*120
+      ;[0,1,2].forEach(k=>text(X(k),226,k,12,quiet))
+      line(44,210,302,210,quiet);line(44,210,44,85,quiet)
+      text(43,65,'T',14); text(301,227,'G',14);text(190,80,'λ = '+round(h,3),16,deep)
+      for(let i=0;i<50;i++){
+        const [a,b]=solve(h*i/50),[c,d]=solve(h*(i+1)/50)
+        line(X(a),Y(b),X(c),Y(d),quiet,2)
+      }
+      circle(X(2),Y(0),5,white,quiet)
+      line(X(0),Y(0),X(u),Y(0),blue,5)
+      line(X(u),Y(0),X(u),Y(v),coral,5)
+      line(44,210,X(u),Y(v),ink,2)
+      circle(X(u),Y(v),6,mark,ink)
+      footer('G = '+round(u,3)+'      T = '+round(v,3))
+    })
+    panel(1,'Squared length',()=>{
+      ;[u*u,v*v].forEach((q,i)=>{
+        const s=64*Math.sqrt(q),x=i?247:95
+        box(x-s/2,201-s,s,s,i?coral:blue)
+        text(x,220,['u²','v²'][i]+' = '+round(q,4),14)
+      })
+      line(20,201,308,201,quiet,1)
+      footer('u² + v² = '+round(u*u+v*v,4))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

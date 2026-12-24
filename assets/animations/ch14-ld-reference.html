@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why signed LD must match the GWAS alleles</title>
+</head>
+<body>
+<noscript><img src="ch14-ld-reference.png" alt="Why signed LD must match the GWAS alleles" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The simulated GWAS counts G and T. This reference panel initially counts G and C.",
+      "The simulated GWAS counts G and T. This reference panel initially counts G and C."
+    ],
+    [
+      6,
+      "Inspect the off-diagonal entries. The C count is two minus the T count, so their centered values have opposite signs.",
+      "Inspect the off-diagonal entries. The C count is two minus the T count, so their centered values have opposite signs."
+    ],
+    [
+      12,
+      "Recode the reference panel to count T. Its correlation with G now agrees with the GWAS coding.",
+      "Recode the reference panel to count T. Its correlation with G now agrees with the GWAS coding."
+    ],
+    [
+      21,
+      "Both codings give r² = 0.25. Only the matched signs recover weights of 2 for G and 0 for T.",
+      "Both codings give r² = 0.25. Only the matched signs recover weights of 2 for G and 0 for T."
+    ]
+  ],
+  "alt": [
+    "Changing the reference count from C to T reverses the correlation from minus one half to plus one half. With marginal slopes fixed at two and one, the inferred joint weights change from 3.33 and 2.67 to two and zero.",
+    "Changing the reference count from C to T reverses the correlation from minus one half to plus one half. With marginal slopes fixed at two and one, the inferred joint weights change from 3.33 and 2.67 to two and zero."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const aligned=t>=15,r=aligned ? .5 : -.5
+    const solve=q=>[(2-q)/(1-q*q),(1-2*q)/(1-q*q)]
+    panel(0,'Reference correlation matrix',()=>{
+      const labels=['G',aligned?'T':'C']
+      for(let i=0;i<2;i++){
+        text(122+94*i,68,labels[i])
+        text(47,110+68*i,labels[i])
+        for(let j=0;j<2;j++){
+          const x=122+94*i,y=110+68*j
+          box(x-44,y-29,88,58,i===j?soft:aligned?'#d4ede5':'#f9e3dc',4)
+          text(x,y,i===j?'1':r.toFixed(1).replace('-','−'),17)
+          if(i!==j)opacity(ease(5,8)*(1-ease(15,20)),()=>line(x-24,y+15,x+24,y+15,mark,5))
+        }
+      }
+      text(164,226,'GWAS counts G and T',14,quiet)
+      footer('r² = '+r*r)
+    })
+    panel(1,'Implied joint weights',()=>{
+      text(164,65,'Marginal slopes = 2 and 1',14,quiet)
+      const q=ease(15,20),u=solve(-.5),v=solve(.5)
+      for(let i=0;i<2;i++){
+        const y=100+74*i
+        text(23,y,'GT'[i],14)
+        box(42,y-10,68*u[i],20,soft,3)
+        box(42,y-10,68*(u[i]*(1-q)+q*v[i]),20,aligned?jade:coral,3)
+        text(44,y+25,'Mismatched  '+round(u[i],2),13,quiet,'left')
+        opacity(q,()=>text(299,y+25,'Matched  '+v[i],13,deep,'right'))
+      }
+      footer(aligned?'Aligned alleles':'Mismatched alleles',aligned?deep:coral)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

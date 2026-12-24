@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When a tag becomes less informative</title>
+</head>
+<body>
+<noscript><img src="ch14-portability.png" alt="When a tag becomes less informative" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Compare simulated populations with the same allele frequencies. Each column of twenty chromosomes has a fixed first allele.",
+      "Compare simulated populations with the same allele frequencies. Each column of twenty chromosomes has a fixed first allele."
+    ],
+    [
+      6,
+      "At each step a GT and an AC give way to a GC and an AT. The totals of G and T stay fixed.",
+      "At each step a GT and an AC give way to a GC and an AT. The totals of G and T stay fixed."
+    ],
+    [
+      14,
+      "With random pairing of chromosomes, the dosage correlation r equals the haplotype correlation. The expected T slope is 2r.",
+      "With random pairing of chromosomes, the dosage correlation r equals the haplotype correlation. The expected T slope is 2r."
+    ],
+    [
+      23,
+      "In the last population G still predicts 2 cm per copy. The association at T has fallen to 0.2 cm per copy.",
+      "In the last population G still predicts 2 cm per copy. The association at T has fallen to 0.2 cm per copy."
+    ]
+  ],
+  "alt": [
+    "Forty simulated chromosome copies have fixed allele frequencies. As the number carrying GT drops from 15 to 11, the correlation falls from 0.5 to 0.1 and the T slope falls from 1 to 0.2 cm per copy.",
+    "Forty simulated chromosome copies have fixed allele frequencies. As the number carrying GT drops from 15 to 11, the correlation falls from 0.5 to 0.1 and the T slope falls from 1 to 0.2 cm per copy."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const n=15-Math.min(4,Math.floor(t/5)),r=(n/40-.25)/.25
+    panel(0,'40 simulated chromosome copies',()=>{
+      const color={A:jade,C:blue,G:'#d69614',T:coral}
+      for(let i=0;i<2;i++){
+        const k=i?20-n:n
+        text(87+154*i,63,(i?'AT':'GT')+' = '+k,14)
+        for(let m=0;m<20;m++){
+          const x=34+i*154+34*(m%4),y=87+32*Math.floor(m/4)
+          const pair=(i?'A':'G')+(m<k?'T':'C')
+          for(let j=0;j<2;j++){
+            const a=pair[j]
+            box(x-7+j*14,y-10,14,20,color[a],2)
+            text(x+j*14,y,a,12,a==='G'?ink:white)
+          }
+        }
+      }
+      footer('20 G copies     ·     20 T copies')
+    })
+    panel(1,'Expected marginal slopes',()=>{
+      text(164,66,'cm per copy',14,quiet)
+      for(const k of [0,1,2]){
+        text(58+k*112,221,k,13)
+        line(58+k*112,87,58+k*112,205,rule,1)
+      }
+      ;[2,2*r].forEach((s,i)=>{
+        const y=112+i*61
+        text(29,y,'GT'[i],15)
+        box(58,y-10,s*112,20,i?coral:blue,3)
+        text(58+s*112,y-21,round(s,1),14)
+      })
+      footer('r = '+round(r,1)+'     T slope = '+round(2*r,1))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
