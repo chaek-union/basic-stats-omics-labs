@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting new mutations and children in four families</title>
+</head>
+<body>
+<noscript><img src="ch12-events.png" alt="Counting new mutations and children in four families" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Each row is one family. Each colored tick marks one new variant in a child."
+    ],
+    [
+      6,
+      "The first and fourth probands each carry two changes. Count each change once."
+    ],
+    [
+      12,
+      "Five events in four probands give an average of 1.25 events per child."
+    ],
+    [
+      17,
+      "Now count each carrier once. Two marks in the same child merge into one."
+    ],
+    [
+      24,
+      "Three of the four probands carry a qualifying variant. One of the four siblings does."
+    ]
+  ],
+  "alt": "Four probands carry five events across three children. Their four siblings carry one event in one child."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const counts=[[2,0,1,2],[0,1,0,0]], color=[blue,coral]
+    const collapse=ease(17,22)
+    for(let side=0;side<2;side++)panel(side,side?'Unaffected siblings':'Probands',()=>{
+      const series=counts[side], total=series.reduce((a,b)=>a+b,0), carriers=series.filter(Boolean).length
+      text(22,61,'Family',12,quiet,'left')
+      text(162,61,'New variants',12,quiet)
+      text(269,61,'Carrier',12,quiet)
+      series.forEach((n,i)=>{
+        const y=85+35*i, active=ease(5+1.5*i,6.4+1.5*i)
+        if(active>0 && active<1) box(13,y-14,301,28,mark,5)
+        text(39,y,i+1,15)
+        for(let row of [-3,3])line(85,y+row,218,y+row,rule,2.3)
+        circle(269,y,10,soft,rule)
+        for(let k=0;k<n;k++){
+          const x=103+((i*37+k*57+side*26)%104)
+          box(x-3,y-10,6,20,color[side],2)
+          opacity(active*(1-collapse),()=>circle(x,y,13,'transparent',deep,1.3))
+          opacity(clamp(4*collapse),()=>circle(mix(x,269,collapse),y-13*Math.sin(Math.PI*collapse),8,color[side]))
+        }
+        opacity(collapse,()=>text(269,y,n?'1':'0',12,n?white:quiet))
+      })
+      line(18,211,310,211,rule)
+      text(21,228,total+' '+(total===1?'event':'events'),14,color[side],'left')
+      opacity(collapse,()=>text(302,228,carriers+' '+(carriers===1?'carrier':'carriers'),14,deep,'right'))
+      footer(t<22?total+' / 4 = '+total/4+' per child':carriers+' / 4 = '+carriers*25+'% carriers')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intersecting two deletions with an independent sequence variant</title>
+</head>
+<body>
+<noscript><img src="ch12-deletions.png" alt="Intersecting two deletions with an independent sequence variant" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. The first deletion removes one copy of each gene from B through I."
+    ],
+    [
+      6,
+      "A second child has a shorter deletion. Follow its boundaries along the same reference genes."
+    ],
+    [
+      11,
+      "E and F occur in both deletions. Those observations leave the two genes tied."
+    ],
+    [
+      16,
+      "A third child has a protein-truncating variant in F. Read its position against the two deletions."
+    ],
+    [
+      23,
+      "F now has two kinds of evidence. The strength of that evidence depends on how often such variants arise."
+    ]
+  ],
+  "alt": "Genes E and F lie in both deletions. A third child carries a protein-truncating variant in F."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const genes='ABCDEFGHIJ'.split('')
+    const wide=ease(1,5),short=ease(6,11),ptv=ease(13,17)
+    const X=i=>39+28*i
+    panel(0,'Three unrelated children',()=>{
+      text(20,59,'Genes in genomic order',13,quiet,'left')
+      line(22,82,304,82,quiet,1)
+      genes.forEach((g,i)=>{
+        box(X(i)-11,71,22,22,rule,3)
+        text(X(i),82,g,14)
+      })
+      for(let j=0;j<3;j++){
+        const y=127+j*48
+        text(20,y-18,['Child 1 deletion','Child 2 deletion','Child 3 PTV'][j],13,ink,'left')
+        line(22,y,304,y,quiet,1)
+        if(j<2){
+          const x=X(j?4:1)-12, end=X(j?5:8)+12
+          box(x,y-7,(end-x)*(j?short:wide),14,coral,2)
+        }else opacity(ptv,()=>circle(X(5),y,6,blue,ink,1))
+      }
+      opacity(ease(17,21),()=>line(X(5),95,X(5),216,deep,1.5,[3,3]))
+      footer('One interval per deletion')
+    })
+    panel(1,'Which genes overlap?',()=>{
+      const cols=[0,1,2],labels=['First deletion','Both deletions','Also a PTV']
+      cols.forEach(j=>{
+        const y=89+j*60
+        const visit=[wide,short,ptv][j]
+        text(20,y-19,labels[j],14,ink,'left')
+        genes.forEach((g,i)=>{
+          const keep=j===0?i>=1&&i<=8:j===1?i===4||i===5:i===5
+          const hit=keep&&visit>=(j===0?i/8:j===1?(i-3)/2:1)
+          box(X(i)-11,y-11,22,22,hit?(j===2?blue:coral):soft,3)
+          text(X(i),y,g,13,hit?white:quiet)
+        })
+      })
+      footer(t<17?'Shared intervals narrow the list':'F has both kinds of evidence')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

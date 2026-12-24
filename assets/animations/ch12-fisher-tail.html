@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adding tables in the upper tail of the Fisher exact test</title>
+</head>
+<body>
+<noscript><img src="ch12-fisher-tail.png" alt="Adding tables in the upper tail of the Fisher exact test" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The bars give the null probabilities for all 42 possible counts. The observed count is 28."
+    ],
+    [
+      6,
+      "First include the table with exactly 28 severe events in probands."
+    ],
+    [
+      12,
+      "Add the probability of 29, then 30. Each table has one fewer severe sibling event."
+    ],
+    [
+      18,
+      "Keep adding tables toward 41. Later terms are too small to see on this scale."
+    ],
+    [
+      24,
+      "The full sum is about 0.0148 for the prespecified enrichment direction."
+    ]
+  ],
+  "alt": "The table with 28 severe proband events contributes about 0.00857. Adding all tables through 41 gives a one-sided probability of 0.01480."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    function allocation(a,b,s,theta){
+  const w=[1]
+  for(let j=0;j<s;j++)w.push(w[j]*(a-j)/(j+1)*(s-j)/(b-s+j+1)*theta)
+  const z=w.reduce((u,v)=>u+v,0)
+  return w.map(x=>x/z)
+}
+
+const pmf=allocation(64060,63483,41,1)
+const end=28+Math.floor(3*ease(9,16)+10*ease(16,26))
+panel(0,'All possible tables',()=>{
+  text(164,68,'Null probability',14)
+  pmf.forEach((v,i)=>box(20+i*6.9,201-v*925,5.8,v*925,i>=28&&i<=end?coral:jade))
+  line(20,202,308,202,rule)
+  for(const i of [0,10,20,28,41])text(23+i*6.9,216,i,12,i===28?coral:ink)
+  text(164,236,'Severe events in probands',12,quiet)
+  footer('Observed split = 28 and 13')
+})
+panel(1,'Upper tail enlarged',()=>{
+  text(164,67,'Probability of exactly '+end,13)
+  text(164,89,pmf[end].toExponential(4),16,deep)
+  pmf.slice(28).forEach((v,j)=>{
+    const x=33+j*20
+    box(x-7,205-v*11200,14,v*11200,j+28<=end?coral:soft)
+    if(j+28===end)box(x-9,212,18,19,mark,3)
+    text(x,222,28+j,11)
+  })
+  footer('Sum through '+end+' = '+pmf.slice(28,end+1).reduce((a,b)=>a+b,0).toFixed(6))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

@@ -16,9 +16,9 @@ The distance between a measurement and a biological conclusion is often a statis
 
 These chapters assume a background in molecular biology and genetics. They develop the mathematics where a biological question first requires it. The chapters can be read independently. For a close comparison, the two cancer signature chapters use similar mathematics to study events with very different histories. The two chapters on transcriptional regulation ask what changes when the targets of a regulator must themselves be inferred.
 
-Chapters 8 through 11 follow a genotype from a single sample into a study of many people. How can one copy of an allele give a frequency of 1/4 in one analysis and 1/8 in another? What happens if two of the people in the study are siblings? These questions connect the evidence in a sequencing file to the population we hope to describe. Chapter 14 returns to six of the same genotypes and asks what they can tell us about a person’s height.
+Chapters 8 through 11 follow a genotype from a single sample into a study of many people. How can one copy of an allele give a frequency of 1/4 in one analysis and 1/8 in another? What happens if two of the people in the study are siblings? These questions connect the evidence in a sequencing file to the population we hope to describe. Chapter 12 asks when new variants in two families implicate a particular gene in autism. It follows the same observations through a comparison of mutation burdens and a Bayesian model for genes.
 
-When genes from different families point to the same protein complex, how often could a search have found such a pattern by chance? Chapter 13 follows three candidate genes through several ways of randomizing a network.
+When genes from different families point to the same protein complex, how often could a search have found such a pattern by chance? Chapter 13 follows three candidate genes through several ways of randomizing a network. Chapter 14 returns to six of the same genotypes and asks what they can tell us about a person’s height.
 
 ---
 
@@ -35,6 +35,7 @@ When genes from different families point to the same protein complex, how often 
 * [Chapter 9. Genotype Likelihoods and Quality Metrics in the Variant Call Format](chapters/chapter9.md)
 * [Chapter 10. Combining VCFs in Hail and Interpreting Allele Frequencies](chapters/chapter10.md)
 * [Chapter 11. Sample Quality Control, Relatedness, and Ancestry in Hail](chapters/chapter11.md)
+* [Chapter 12. From De Novo Variant Burden to Autism Risk Genes](chapters/chapter12.md)
 * [Chapter 13. Communities and Statistical Evidence in Gene Networks](chapters/chapter13.md)
 * [Chapter 14. From GWAS Estimates to Polygenic Scores](chapters/chapter14.md)
 * [Glossary](glossary.md)

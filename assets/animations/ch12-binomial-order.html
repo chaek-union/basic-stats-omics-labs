@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding the second tail of a two-sided binomial test</title>
+</head>
+<body>
+<noscript><img src="ch12-binomial-order.png" alt="Finding the second tail of a two-sided binomial test" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Under equal rates the larger sample receives about 299.5 of the 401 events on average."
+    ],
+    [
+      6,
+      "The probability of exactly 366 sets the cutoff. The vertical scale is logarithmic."
+    ],
+    [
+      12,
+      "All counts from 366 through 401 have probabilities at or below the cutoff."
+    ],
+    [
+      18,
+      "On the opposite side 221 qualifies, but 222 has too much probability."
+    ],
+    [
+      24,
+      "The two tails differ in size. Adding them gives the two-sided exact p-value."
+    ]
+  ],
+  "alt": "For 401 events with case probability 6430/8609, the outcomes at least as improbable as 366 are 0 through 221 and 366 through 401. Their total probability is about 3.66 times ten to the power minus 17."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const q=6430/8609,m=401,obs=366
+const pm=[(1-q)**m]
+for(let j=1;j<=m;j++)pm.push(pm[j-1]*(m-j+1)/j*q/(1-q))
+const k=pm.findIndex(v=>v>pm[obs])-1
+const sum=(a,b)=>pm.slice(a,b+1).reduce((s,v)=>s+v,0)
+const low=sum(0,k),high=sum(obs,m)
+panel(0,'Probability by case count',()=>{
+  const X=i=>39+267*(i-180)/(401-180),Y=i=>77+Math.min(35,-Math.log10(pm[i]))*3.7
+  text(164,60,'log₁₀ probability',13)
+  for(let a=0;a<=30;a+=10){
+    text(20,77+a*3.7,-a,12);line(39,77+a*3.7,306,77+a*3.7,rule)
+  }
+  for(let j=180;j<=m;j++)line(X(j),Y(j),X(j),207,j>=obs&&t>=11||j<=k&&t>=18?coral:jade,1.25)
+  const x=mix(X(obs),X(180),ease(6,19))
+  line(x,Y(obs),X(obs),Y(obs),ink,1.8,[4,3])
+  circle(X(obs),Y(obs),4,mark,ink)
+  if(t>=18)circle(X(k),Y(k),4,mark,ink)
+  for(const j of [180,k,300,obs,401])text(X(j),222,j,12)
+  footer('View of counts 180 to 401')
+})
+panel(1,'Mass at or below the cutoff',()=>{
+  text(164,69,'Cutoff at 366 events',14)
+  text(164,95,pm[obs].toExponential(4),19,deep)
+  line(28,119,300,119,rule)
+  ;[[obs+' to 401',high,11],['0 to '+k,low,18]].forEach(([s,v,start],i)=>{
+    text(26,151+45*i,s,14,quiet,'left')
+    opacity(ease(start,start+2),()=>text(303,151+45*i,v.toExponential(4),16,deep,'right'))
+  })
+  footer(t<23?'Include ties at the cutoff':'Two-sided p = '+(low+high).toExponential(4))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

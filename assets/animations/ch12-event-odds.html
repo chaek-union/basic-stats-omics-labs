@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructing the odds of a severe classification</title>
+</head>
+<body>
+<noscript><img src="ch12-event-odds.png" alt="Constructing the odds of a severe classification" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Start with the reconstructed autosomal event pools. Each row counts mutations."
+    ],
+    [
+      6,
+      "Subtract the 28 severe events in probands to obtain 64,032 other events."
+    ],
+    [
+      12,
+      "Subtract the 13 severe events in siblings to obtain 63,470 other events."
+    ],
+    [
+      18,
+      "Divide each severe count by the corresponding number of other events."
+    ],
+    [
+      24,
+      "The odds of a severe classification are about 2.13 times as high in the proband pool."
+    ]
+  ],
+  "alt": "Subtracting 28 and 13 from the group totals leaves 64,032 and 63,470 other mutations. The ratio of severe odds is 2.13."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const pools=[64060,63483], severe=[28,13], names=['Proband','Sibling']
+const odds=severe.map((v,i)=>v/(pools[i]-v))
+panel(0,'Separating the other events',()=>{
+  for(let i=0;i<2;i++){
+    const f=ease(5+6*i,10+6*i), y=68+90*i
+    text(25,y,names[i],14,deep,'left')
+    text(300,y,severe[i]+' severe',14,coral,'right')
+    box(25,y+18,278,43,soft,5)
+    text(72,y+40,pools[i].toLocaleString('en-US'),17)
+    opacity(f,()=>{text(148,y+40,'− '+severe[i],17,coral);text(240,y+40,'= '+(pools[i]-severe[i]).toLocaleString('en-US'),17)})
+  }
+  footer('All events − severe = other')
+})
+panel(1,'Odds in the two pools',()=>{
+  text(164,68,'Severe per 10,000 other mutations',14)
+  odds.forEach((v,i)=>{
+    const y=99+i*75, f=ease(15+3*i,20+3*i)
+    text(24,y,names[i],14,ink,'left')
+    text(303,y,severe[i]+' / '+(pools[i]-severe[i]),14,quiet,'right')
+    box(24,y+14,50*10000*v*f,20,i?blue:jade,3)
+    opacity(f,()=>text(32+50*10000*v*f,y+24,(v*10000).toFixed(2),14,deep,'left'))
+  })
+  footer(t<24?'Severe divided by other':'Odds ratio = '+(odds[0]/odds[1]).toFixed(2))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

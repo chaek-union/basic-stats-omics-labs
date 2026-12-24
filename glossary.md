@@ -24,6 +24,8 @@
 
 **Background network**. The map of eligible nodes and relationships on which a set of candidates is evaluated. (Chapter 13)
 
+**Bayes factor**. Ratio of marginal probabilities or densities of the observed data under two models, after averaging over each model's unknown parameters. (Chapter 12)
+
 **Bayesian information criterion**. A model comparison score that combines maximized log likelihood with a penalty for the number of estimated parameters and the sample size. (Chapter 3)
 
 **Bernoulli trial**. A single observation with two possible outcomes, often represented by zero and one. (Chapter 1)
@@ -32,7 +34,7 @@
 
 **Binding motif**. A pattern of sequence preferences associated with a DNA-binding protein or protein family. (Chapter 6)
 
-**Binomial distribution**. The distribution of the number of successes in a fixed number of independent Bernoulli trials with common success probability. (Chapters 1, 9)
+**Binomial distribution**. The distribution of the number of successes in a fixed number of independent Bernoulli trials with common success probability. (Chapters 1, 9, 12)
 
 **Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 1, 13)
 
@@ -84,6 +86,8 @@
 
 **Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 3, 4, 5, 11)
 
+**De novo variant**. A sequence change that arises anew in a lineage. Absence from parental blood samples by itself cannot determine the time or tissue of origin. (Chapter 12)
+
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 13)
 
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 5)
@@ -91,6 +95,8 @@
 **Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapter 7)
 
 **Dense matrix**. A representation with an explicit position for each row and column combination. Values at those positions can be missing. (Chapter 10)
+
+**Discordant**. Differing in the measured outcome within a matched pair, such as carrier status in a proband and a sibling. (Chapter 12)
 
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 1)
 
@@ -116,11 +122,13 @@
 
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 1, 3)
 
+**Exact binomial test**. A test based on binomial probabilities for the possible numbers of successes under a specified null probability. (Chapter 12)
+
 **Exposure**. The estimated contribution of a mutational signature to a sample, in events or as a fraction. (Chapter 1)
 
-**False discovery rate**. The expected fraction of false rejections among all rejections, with that fraction defined as zero when there are no rejections. (Chapter 4)
+**False discovery rate**. The expected fraction of false rejections among all rejections, with that fraction defined as zero when there are no rejections. (Chapters 4, 12)
 
-**Fisher exact test**. A test of association in a contingency table using the distribution of possible tables conditional on the margins. (Chapter 9)
+**Fisher exact test**. A test of association in a contingency table using the distribution of possible tables conditional on the margins. (Chapters 9, 12)
 
 **Fitted value**. A model prediction at the estimated parameter values for an observation in the data. (Chapters 1, 5)
 
@@ -136,6 +144,8 @@
 
 **Genotype quality**. A sample-level measure of confidence in a genotype call under the caller's assumptions. (Chapters 9, 11)
 
+**Germline mosaicism**. Presence of a genetic change in some germ cells of a person, potentially undetectable in blood. (Chapter 12)
+
 **Global proteomics**. A broad survey of proteins in a specimen. Detection depends on the assay and the abundance of each protein. (Chapters 3, 4)
 
 **Goodness of fit**. The agreement of model predictions with observations, often assessed relative to the variation expected under the model. (Chapter 1)
@@ -148,7 +158,9 @@
 
 **Heterozygosity**. The proportion or probability of genotypes with different alleles, defined for a specified set of individuals or sites. (Chapter 11)
 
-**Hypergeometric distribution**. The distribution of the number of marked items in a fixed number of random draws without replacement from a finite population. (Chapter 6)
+**Hypergeometric distribution**. The distribution of the number of marked items in a fixed number of random draws without replacement from a finite population. (Chapters 6, 12)
+
+**Hyperparameters**. Parameters governing a distribution of other parameters, such as the shape and rate of a distribution of relative risks across genes. (Chapter 12)
 
 **Identical by descent**. Inherited from the same ancestral allele copy relative to a specified reference population or pedigree. (Chapter 11)
 
@@ -182,7 +194,7 @@
 
 **Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 1, 2, 3, 8, 9)
 
-**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 4, 9)
+**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 4, 9, 12)
 
 **Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 1)
 
@@ -207,6 +219,8 @@
 **Major copy number**. The greater of the two homolog-specific copy counts in a segment. (Chapter 2)
 
 **Marginal effect**. Here, a coefficient estimated without including the other markers of interest. The model can include adjustment covariates. (Chapter 14)
+
+**Marginal likelihood**. Probability or density of the observations under a model averaged over its prior distribution of unknown parameters. (Chapter 12)
 
 **Mass-to-charge ratio**. The mass of an ion divided by the magnitude of its charge number, conventionally written m/z. (Chapters 3, 4)
 
@@ -264,11 +278,15 @@
 
 **Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 1, 2, 3, 7)
 
+**Odds ratio**. The odds of an outcome in one group divided by the odds in another group. At probability p the odds are p/(1 − p). (Chapter 12)
+
+**Offset**. A known term in a regression predictor with coefficient fixed at one. A log exposure offset lets a model for counts estimate rates. (Chapter 12)
+
 **Outer join**. A combination retaining keys from both inputs. An unmatched key leaves missing fields on the other side in a full outer join. (Chapter 10)
 
 **Overfitting**. Learning sample-specific variation that fails to generalize to new observations. (Chapter 1)
 
-**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 4, 9, 10)
+**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 4, 9, 10, 12)
 
 **Pedigree**. A record of proposed family relationships that gives predictions about inheritance. (Chapter 11)
 
@@ -294,7 +312,7 @@
 
 **Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 2, 8, 10)
 
-**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapter 1)
+**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapters 1, 12)
 
 **Polygenic risk score**. A polygenic score used to assess genetic susceptibility to a disease. (Chapter 14)
 
@@ -302,7 +320,7 @@
 
 **Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapters 11, 14)
 
-**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapter 9)
+**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 9, 12)
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapter 13)
 
@@ -312,7 +330,7 @@
 
 **Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapter 11)
 
-**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 1, 9)
+**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 1, 9, 12)
 
 **Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapter 4)
 
@@ -320,11 +338,15 @@
 
 **Projection**. The calculation of coordinates along previously specified directions, using the same reference and scaling. (Chapter 11)
 
+**Protein-truncating variant**. A sequence change predicted to shorten a protein or prevent its production, such as a premature stop or a frameshift. (Chapter 12)
+
 **Proteome**. The proteins present in a specified cell, tissue or specimen under particular conditions. (Chapter 3)
 
 **Purifying selection**. A process that tends to reduce the frequency of alleles that impair reproductive success. (Chapter 10)
 
 **Random forest**. An ensemble of trees built using randomization of observations or predictors to reduce dependence among trees. (Chapter 6)
+
+**Rate ratio**. The expected number of events per unit of exposure in one group divided by that in a reference group. (Chapter 12)
 
 **Recovery curve**. The cumulative number of members of a specified set encountered along a ranking. (Chapter 6)
 
@@ -376,6 +398,8 @@
 
 **t statistic**. A difference between an estimate and a hypothesized value divided by its estimated standard error. (Chapter 5)
 
+**TADA**. Transmission And De novo Association. A hierarchical Bayesian framework for comparing gene models using de novo events, transmitted and untransmitted alleles and unrelated samples. (Chapter 12)
+
 **Tandem mass spectrometry**. Measurement of precursor ions followed by fragmentation and measurement of the resulting product ions. (Chapters 3, 4)
 
 **Tandem mass tags**. Chemical labels that allow peptides from several samples to share a precursor mass while yielding distinct reporter ions upon fragmentation. (Chapter 3)
@@ -387,6 +411,8 @@
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 6)
 
 **Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapter 3)
+
+**Variant burden**. A measure of the qualifying variants carried by an individual or group, defined with a counting rule and a denominator. (Chapter 12)
 
 **Variant Call Format**. A text format for representing genomic variation, annotations and optional sample genotypes. (Chapters 8, 9, 10, 11)
 

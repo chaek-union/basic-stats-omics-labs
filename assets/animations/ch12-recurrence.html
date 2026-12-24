@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing the gene assignment while keeping the burden fixed</title>
+</head>
+<body>
+<noscript><img src="ch12-recurrence.png" alt="Changing the gene assignment while keeping the burden fixed" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Child 1 has two qualifying variants. Child 2 has one."
+    ],
+    [
+      5,
+      "The two variants in gene A occupy different positions. Both families contribute to recurrence in that gene."
+    ],
+    [
+      10,
+      "Reassign the first child’s event in A to gene C, keeping the variant class fixed."
+    ],
+    [
+      18,
+      "Count the families at each gene again. A loses one family and C gains one."
+    ],
+    [
+      24,
+      "The burden stays at three events in two children. No gene now has events in both families."
+    ]
+  ],
+  "alt": "Two families initially share gene A. Reassigning one event to C leaves three events in two children while eliminating recurrence."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const move=ease(10,18)
+    const genes=['A','B','C'],X=g=>108+78*g
+    // Gene labels change in the counterfactual. The variants stay in their original families.
+    panel(0,'Qualifying variants by family',()=>{
+      genes.forEach((g,i)=>text(X(i),67,'Gene '+g,13))
+      for(let j=0;j<2;j++){
+        const y=113+71*j
+        text(15,y,'Child '+(j+1),13,ink,'left')
+        line(77,y,298,y,quiet,1.5)
+        genes.forEach((g,i)=>box(X(i)-27,y-10,54,20,rule,3))
+      }
+      const mutation=(x,y,color)=>{
+        line(x,y-15,x,y+8,color,4)
+        circle(x,y-15,5,color,ink,1)
+      }
+      mutation(X(1),113,blue)
+      mutation(X(0)+9,184,violet)
+      mutation(mix(X(0)-9,X(2),move),113-24*Math.sin(Math.PI*move),blue)
+      text(164,223,'One marker per event',13,quiet)
+      footer('3 events in 2 children')
+    })
+    panel(1,'Families per gene',()=>{
+      const before=[2,1,0],after=[1,1,1]
+      text(22,69,'Gene',13,quiet,'left')
+      text(140,69,'Original',14)
+      text(247,69,'Reassigned',14)
+      genes.forEach((g,i)=>{
+        const y=104+i*48
+        text(34,y,g,16)
+        for(let j=0;j<2;j++){
+          const x=140+j*107,n=(j?after:before)[i]
+          opacity(j?ease(17,21):1,()=>{
+            if(n===2)box(x-40,y-15,80,30,mark,4)
+            for(let k=0;k<n;k++)box(x-30+17*k,y-10,12,20,k===1||j&&i===0?violet:blue,2)
+            text(x+24,y,n,16)
+          })
+        }
+      })
+      footer(t<18?'Gene A recurs in two families':'No gene recurs after the change')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

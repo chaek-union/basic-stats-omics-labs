@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparing events at the same number of children</title>
+</head>
+<body>
+<noscript><img src="ch12-standardized-rates.png" alt="Comparing events at the same number of children" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Satterstrom and colleagues counted 366 qualifying de novo PTVs in cases and 35 in siblings."
+    ],
+    [
+      6,
+      "The case sample contains almost three times as many children as the sibling sample."
+    ],
+    [
+      12,
+      "Project the case count to progressively smaller groups at the same estimated rate."
+    ],
+    [
+      18,
+      "The expected case count falls in proportion to the number of children."
+    ],
+    [
+      24,
+      "At 2,179 children per group the expected count ratio is 3.54, the estimated rate ratio."
+    ]
+  ],
+  "alt": "At the observed case rate, 2,179 children would have roughly 124 PTVs on average. Dividing by 35 gives a rate ratio of 3.54."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const sample=Math.round(mix(6430,2179,ease(10,24))),projected=366*sample/6430
+panel(0,'Number of children',()=>{
+  ;[sample,2179].forEach((v,i)=>{
+    const y=77+85*i
+    text(23,y,i?'Siblings':'Cases',15,ink,'left')
+    text(302,y,v.toLocaleString('en-US'),15,deep,'right')
+    box(23,y+17,277,22,soft,3)
+    box(23,y+17,277*v/6430,22,i?blue:jade,3)
+  })
+  footer('Sample size ratio = '+(sample/2179).toFixed(2))
+})
+panel(1,'PTVs at the estimated rates',()=>{
+  text(164,69,'Expected events',13,quiet)
+  for(const i of [0,1]){
+    const v=i?35:projected,x=i?230:98,h=v*.285
+    box(x-34,207-h,68,h,i?blue:jade,3)
+    text(x,193-h,round(v,1),16)
+    text(x,225,i?'Siblings':'Cases',14)
+  }
+  footer('Count ratio = '+(projected/35).toFixed(2))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

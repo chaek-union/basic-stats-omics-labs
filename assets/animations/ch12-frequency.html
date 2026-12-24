@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two ways to double the expected number of case carriers</title>
+</head>
+<body>
+<noscript><img src="ch12-frequency.png" alt="Two ways to double the expected number of case carriers" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. A carrier frequency of 0.001 and a relative risk of one predict one carrier per 1,000 in each group."
+    ],
+    [
+      5,
+      "Double the population carrier frequency on the left. The dashed line marks the original expectation."
+    ],
+    [
+      12,
+      "Both expectations reach two. The case-to-control ratio stays at one."
+    ],
+    [
+      17,
+      "On the right, keep the original frequency and double the relative risk."
+    ],
+    [
+      24,
+      "The expected case counts agree. Only the frequency change doubles the expected control count."
+    ]
+  ],
+  "alt": "Both examples predict two carriers per thousand cases. Doubling q predicts two in controls, and doubling relative risk predicts one."
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const n=1000
+    const change=ease(5,11), risk=ease(17,23)
+    const frequency=(1+change)/n, gamma=1+risk
+    for(let i=0;i<2;i++)panel(i,i?'Larger relative risk':'More frequent allele',()=>{
+      const q=i?1/n:frequency, g=i?gamma:1
+      text(20,64,'q = '+q.toFixed(4),14,deep,'left')
+      text(306,64,'γ = '+g.toFixed(2),14,deep,'right')
+      const values=[n*q*g,n*q]
+      values.forEach((v,j)=>{
+        const y=110+j*67
+        text(23,y-19,j?'Controls':'Cases',14,ink,'left')
+        text(302,y-19,round(v,2),14,ink,'right')
+        box(24,y,280,19,soft,3)
+        box(24,y,140*v,19,j?violet:blue,3)
+        line(164,y-3,164,y+22,ink,1.2,[2,3])
+      })
+      text(164,222,'Expected carriers per 1,000',14)
+      footer('Case / control ratio = '+round(values[0]/values[1],2))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>
