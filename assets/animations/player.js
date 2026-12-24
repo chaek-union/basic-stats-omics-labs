@@ -48,7 +48,7 @@
       const title = window.parent !== window && window.parent.document.querySelector('.book-content h1')
       if (title) return /[가-힣]/.test(title.textContent) ? 'ko' : 'en'
     } catch { /* 다른 사이트에 넣은 경우 */ }
-    return 'ko'
+    return document.documentElement.lang.startsWith('ko') ? 'ko' : 'en'
   }
 
   window.conceptAnimation = (scene) => {
