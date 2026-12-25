@@ -90,7 +90,7 @@
 
 **Centroid imputation**. 어떤 점에 빠진 좌표가 있을 때 그 점이 배정된 집단 중심의 같은 차원 좌표로 값을 추정하는 방법입니다. (20장)
 
-**Change-point**. 위치별 평균 read 수처럼 모형에서 가정한 특성이 서로 다른 구간을 나누는 지점입니다. (23장)
+**Change-point**. 위치별 평균 read depth처럼 모형에서 가정한 특성이 서로 다른 구간을 나누는 지점입니다. (23장)
 
 **Circular consensus sequencing**. 원형으로 만든 이중가닥 SMRTbell 주형을 중합효소가 여러 번 돌며 읽는 단일분자 원형 컨센서스 시퀀싱 방식입니다. 독립적인 서브리드(subread)를 통합해 단일 순회에서 생기는 무작위 오류를 억제하고 높은 정확도의 HiFi 리드를 얻습니다. (1장)
 
@@ -122,7 +122,7 @@
 
 **Cophenetic distance**. 계층적 군집화 나무에서 두 관측값이 처음 같은 집단으로 합쳐지는 높이입니다. (24장)
 
-**Copy number signature**. Copy number 시그니쳐는 genome의 구간을 길이, allele 상태, 전체 사본 수에 따라 분류했을 때 반복해서 나타나는 분포입니다. (23장)
+**Copy number signature**. Copy number 시그니쳐는 genome의 구간을 길이, allele 상태, 전체 사본 수에 따라 분류했을 때 반복해서 나타나는 프로파일입니다. (23장)
 
 **Copy number variant**. 선택한 기준과 비교했을 때 사본 수가 다른 DNA 구간입니다. (23장)
 
@@ -656,7 +656,7 @@
 
 **True-null proportion**. 검정한 전체 가설 중 귀무가설(null hypothesis)이 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
 
-**Tumor purity**. 세포 혼합 모형에서 채취한 시료의 전체 세포 중 종양세포가 차지하는 비율입니다. (23장)
+**Tumor purity**. 세포 혼합 모형에서 채취한 검체의 전체 세포 중 종양세포가 차지하는 비율입니다. (23장)
 
 **Unique molecular identifier**. 포획한 분자에 증폭 전에 붙이는 염기서열 표지입니다. 원래의 서로 다른 분자와 증폭으로 생긴 사본을 구별하는 데 씁니다. (18장)
 
@@ -670,7 +670,7 @@
 
 **Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 가중 인접도, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
 
-**Whole-genome doubling**. 한 세포 계통에 남아 있던 염색체 전체가 한 벌 더 복제되는 사건입니다. (23장)
+**Whole-genome doubling**. 한 세포 계통이 지닌 염색체 전체가 두 배로 늘어나 후손 세포에 유지되는 배가 사건입니다. (23장)
 
 **z score**. 기준 평균에서 표준편차의 몇 배만큼 떨어져 있는지를 방향에 따라 부호를 붙여 나타낸 값입니다. (16장, 21장, 24장)
 
