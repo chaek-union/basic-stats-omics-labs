@@ -48,7 +48,7 @@
     ]
   ],
   "alt": [
-    "RNA, ATAC, 단백질체 데이터를 측정한 48명 공여자에서 두 가지 멀티오믹스 ablation 절차를 나란히 비교합니다. 왼쪽 패널의 학습 후 뷰 제거는 훈련 뒤 단백질체 데이터를 숨겨도 latent factor Z₂가 그대로 남아 임상 R²가 65.1%에 머뭅니다. 오른쪽 패널의 재학습 뷰 제거는 단백질체 데이터 없이 처음부터 다시 학습해 Z₂가 잡음으로 무너지고 폴드 외 임상 R²가 64.2%에서 35.2%로 29.0 퍼센트포인트 하락합니다.",
+    "RNA, ATAC, 단백질체 데이터를 측정한 48명 공여자에서 두 가지 멀티오믹스 ablation 절차를 나란히 비교합니다. 왼쪽 패널의 학습 후 뷰 제거는 훈련 뒤 단백질체 데이터를 숨겨도 latent factor Z₂가 그대로 남아 임상 R²가 65.1%에 머뭅니다. 오른쪽 패널의 재학습 뷰 제거는 단백질체 데이터 없이 처음부터 다시 학습해 Z₂가 잡음으로 무너지고 out-of-fold 임상 R²가 64.2%에서 35.2%로 29.0 퍼센트포인트 하락합니다.",
     "Two side-by-side multi-omics ablation workflows on 48 donors measured by RNA, ATAC, and Proteomics. In the left panel, slicing out Proteomics after training leaves latent factor Z2 frozen from the full fit, holding clinical R squared at 65.1%. In the right panel, retraining from scratch without Proteomics collapses Z2 to noise and lowers held-out clinical R squared from 64.2% to 35.2%, a drop of minus 29.0 percentage points."
   ]
 }

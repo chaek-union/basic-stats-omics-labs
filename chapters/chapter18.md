@@ -64,7 +64,7 @@ Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three que
 
 Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
 
-A **correlation coefficient** measures how strongly two measurements move together along a straight line, scaling how often centered values point in the same direction by each gene's variability (positive when both rise together, negative when one falls as the other rises, and near zero when no linear trend exists). Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
+A **correlation coefficient** measures how strongly two measurements move together along a straight line, scaling the average product of centered deviations by each gene's variability (positive when both rise together, negative when one falls as the other rises, and near zero when no linear trend exists). Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
 
 ### Separating Within-Group and Between-Group Association
 
@@ -169,7 +169,7 @@ Random subsets of predictors give different regulators a chance to compete at di
 
 ### Why Boosting Can Give a Different Ranking
 
-Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this approach, called **boosting**, to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 18-10**).
+Unlike a random forest that fits separate trees in parallel and averages their predictions, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this approach, called **boosting**, to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 18-10**).
 
 ![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch18_fig10_boosting_path_v2.png)
 
@@ -199,7 +199,7 @@ RcisTarget compares the early areas obtained for different motifs. A normalized 
 
 The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
 
-In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether a sequence pattern is unusually common near the genes. The annotation asks which protein could recognize it (**Figure 18-12**).
+In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether module genes cluster unusually near the top of that motif's sequence-based ranking. The annotation asks which protein could recognize it (**Figure 18-12**).
 
 ![The highest enrichment score can belong to an unrelated motif](../assets/figures/ch18_fig12_motif_link_v3.png)
 
@@ -277,7 +277,7 @@ The recurrence of a proliferation program in distinct tumors changes what can be
 
 ### Which Evidence Is Independent?
 
-A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells measures memorization rather than generalization. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (**Figure 18-18**).
+A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells cannot distinguish memorization of the training data from generalization to new data. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (**Figure 18-18**).
 
 ![Holding out a whole donor changes the test of recurrence](../assets/figures/ch18_fig18_donors_v3.png)
 

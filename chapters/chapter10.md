@@ -170,7 +170,7 @@ Take equal groups with a mean of three events each. **Figure 10-6** keeps only o
 
 </iframe>
 
-The diagonal singles out pairs that total six, and moving those pairs onto a common baseline exposes their conditional distribution. Rescaling preserves their relative probabilities even when the common rate changes.
+The diagonal singles out pairs that total six, and moving those pairs onto a common baseline exposes their conditional distribution. Even when both group means increase from 3 to 5—lowering P(total = 6) to 0.0631—rescaling preserves the exact same conditional probabilities.
 
 ### A Rate Ratio and Its Confidence Interval
 
@@ -320,7 +320,7 @@ The likelihood ratio reaches its maximum when the predicted count equals two. **
 
 A small enrichment p-value tells us how rarely a specified null model produces a result at least as extreme as the one observed. To ask how probable an association is after observing the data, we also need a model for associated genes and a prior probability of association.
 
-He et al. ([2013, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1003671)) developed **TADA** (Transmission And De novo Association) to evaluate evidence for a gene across families and unrelated samples. Under H₀ the gene has no effect in the model. Under H₁ variants in a risk gene can have different effects. Data on many genes help specify plausible effect sizes for a class of variants. A single gene with two observations need not supply a precise estimate of its own effect.
+He et al. ([2013, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1003671)) developed **TADA** (Transmission And De novo Association) to evaluate evidence for a gene across families and unrelated samples. Under H₀ the gene has no effect in the model. Under H₁ the effect size of risk-gene variants can vary across genes and variant classes. Data on many genes help specify plausible effect sizes for a class of variants. A single gene with two observations need not supply a precise estimate of its own effect.
 
 ### Averaging Over Possible Effects
 
@@ -420,7 +420,7 @@ A child with genotype 0/1 carries one reference allele (0) and one alternate all
 
 Why does Dq appear in both transmission rows under the null? Two parents per family give approximately 2Dq heterozygous parents. Each has probability one half of transmitting the allele. Recruitment through an affected child changes the balance when the allele changes risk. Under the approximation, conditioning on Xt + Xu gives transmission probability γ/(1 + γ). A twofold effect predicts two transmissions for every nontransmission.
 
-The approximation treats qualifying heterozygotes as rare, neglects double carriers and uses the population frequency as the control baseline. For example, the carrier probability among cases from a population with carrier fraction q and relative risk γ is qγ/(1 − q + qγ) by Bayes' rule. Replacing the denominator by one requires q times the excess risk to be small. For common variants or very large effects this simplification can fail.
+The approximation treats qualifying heterozygotes as rare, neglects double carriers and uses the population frequency as the control baseline. For example, the carrier probability among cases from a population with carrier fraction q and relative risk γ is qγ/(1 − q + qγ) by Bayes' rule. Replacing the denominator by one requires q(γ − 1), the product of q and the excess relative risk, to be small. For common variants or very large effects this simplification can fail.
 
 ### The Joint Likelihood and the Frequency Integral
 
@@ -436,11 +436,11 @@ For a gamma frequency prior of shape c and rate d, collect the factors involving
 
 ### Three Carriers Among Cases and One Among Controls
 
-Take N₁ = N₀ = 1,000, X₁ = 3 and X₀ = 1. Compare a fixed γ = 2 with γ = 1. Conditional on four carriers, the probability of a case allocation changes from 1/2 to 2/3. The ratio of the two binomial probabilities for three case carriers is (2/3)³ × (1/3) divided by (1/2)⁴, or about 1.58. The common combinatorial term cancels.
+Take N₁ = N₀ = 1,000, X₁ = 3 and X₀ = 1. Compare a fixed γ = 2 with γ = 1. Conditional on four total observations (combining transmitted copies and case carriers in X₁ with untransmitted copies and control carriers in X₀), the probability of allocation to X₁ changes from 1/2 to 2/3. The ratio of the two binomial probabilities for X₁ = 3 is (2/3)³ × (1/3) divided by (1/2)⁴, or about 1.58. The common combinatorial term cancels.
 
 Now retain the information in the total count. Give q the same gamma prior under both models with c = 1 and d = 1,000. Its mean is 0.001. The integrated likelihood ratio for this inherited component is 2³ × (3,000/4,000)⁵ ≈ 1.90. The numerator inside the parentheses is d + N₁ + N₀. The denominator is d + 2N₁ + N₀. The exponent is the prior shape plus four observations.
 
-Conditioning removed the information that four carriers were observed in total. Integrating used that information through an assumed frequency distribution. If the same γ also governs de novo events, the next step is to multiply the two likelihoods for each γ before averaging over γ.
+Conditioning removed the information that four observations occurred in total. Integrating used that information through an assumed frequency distribution. If the same γ also governs de novo events, the next step is to multiply the two likelihoods for each γ before averaging over γ.
 
 For a prior rate d the ratio is 8 × [(d + 2,000)/(d + 3,000)]⁵. At d = 500, 1,000 and 2,000 it is about 1.49, 1.90 and 2.62, respectively. The conditional ratio stays at 1.58 because it does not use the total.
 
@@ -490,7 +490,7 @@ With weight zero the gene retains its original factor of 12.73. With weight one 
 
 ## What Changed Across Autism Studies?
 
-A deletion can remove several genes at once. A missense variant may change a single amino acid. Neither the number of genes touched by a deletion nor a prediction score tells us how much weight that observation deserves. Different versions of TADA made different choices about this problem.
+A deletion can remove one copy of several genes at once. A missense variant may change a single amino acid. Neither the number of genes touched by a deletion nor a prediction score tells us how much weight that observation deserves. Different versions of TADA made different choices about this problem.
 
 ### Sanders and Small De Novo Deletions
 

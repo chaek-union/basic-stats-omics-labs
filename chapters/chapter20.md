@@ -20,9 +20,9 @@ For a marker confined to lymphocytes, let f be their fraction among all cells an
 
 ### Why RNA and Protein Can Disagree
 
-Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at rate b through degradation or dilution. When there are P molecules, the production rate is aR and the loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
+Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at a per-molecule rate constant b through degradation or dilution. When there are P molecules, the total production rate is aR and the total loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
 
-With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while **turnover** stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 20-2**).
+With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate constant b has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while **turnover** stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 20-2**).
 
 ![Protein trajectories after a change in translation or loss](../assets/figures/ch20_fig02_turnover_v3.png)
 
@@ -306,7 +306,7 @@ If all groups have equal fractions and the same spherical variance σ², the log
 
 ### Deriving the Penalty in BIC
 
-Adding another Gaussian component always gives the model extra freedom to track the sample, raising the log likelihood even when the data contain only noise. Model selection therefore treats cluster choice as a tug-of-war between better fit and an explicit complexity fee for every extra parameter. For n independent tumors, multiplying their mixture densities and taking the logarithm gives a sum of log densities. Denote the maximized sum by ℓ and the number of independently estimated parameters by d. One common convention defines the **Bayesian information criterion** (BIC) as
+Adding another Gaussian component gives the model extra flexibility to track the sample, so the maximized log likelihood never decreases and can rise even when the data contain only noise. Model selection therefore treats cluster choice as a tug-of-war between better fit and an explicit complexity fee for every extra parameter. For n independent tumors, multiplying their mixture densities and taking the logarithm gives a sum of log densities. Denote the maximized sum by ℓ and the number of independently estimated parameters by d. One common convention defines the **Bayesian information criterion** (BIC) as
 
 BIC = −2ℓ + d log n.
 

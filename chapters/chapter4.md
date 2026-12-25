@@ -137,7 +137,7 @@ A second cohort makes the difference more apparent. Among 20 people, 16 have T/T
 
 ### Ploidy and the Denominator
 
-**Ploidy** is the number of chromosome copies represented at a locus. A called haploid genotype contributes one copy. A missing diploid genotype contributes zero called copies. At a locus with two called diploid and three called haploid samples, AN is 2 × 2 + 3 = 7. Multiplying the total number of samples by two would give 10. The chromosome, region and the way ploidy was encoded therefore matter for sex chromosome analyses (**Figure 4-7**).
+**Ploidy** is the number of chromosome copies represented at a locus. A called haploid genotype contributes one copy. A missing diploid genotype contributes zero called copies. At a locus with two samples carrying called diploid genotypes and three samples carrying called haploid genotypes, AN is 2 × 2 + 3 = 7. Multiplying the total number of samples by two would give 10. The chromosome, region and the way ploidy was encoded therefore matter for sex chromosome analyses (**Figure 4-7**).
 
 ![Seven chromosomes from five calls](../assets/figures/ch04_fig07_ploidy_v2.png)
 
@@ -257,7 +257,7 @@ At p = 0.125 the expected proportion carrying C is 1 − 0.875², or about 23.4%
 
 ### Why Pooling Populations Can Change Heterozygosity
 
-Consider two equally represented populations with C frequencies of 0.1 and 0.9. Because people pair within their own group rather than randomly across the merged pool, pooling distinct subpopulations always produces fewer heterozygotes than the pooled allele frequency would predict (a classic population-structure effect). Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (**Figure 4-15**).
+Consider two equally represented populations with C frequencies of 0.1 and 0.9. When people pair randomly within their own group rather than across the merged pool, pooling subpopulations with different allele frequencies lowers the expected heterozygote proportion below what the pooled allele frequency predicts (a classic population-structure effect). Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (**Figure 4-15**).
 
 ![The effect of changing who pairs with whom](../assets/figures/ch04_fig15_pooling_v2.png)
 
@@ -289,7 +289,7 @@ Suppose two sites each have one alternate copy among four people. Both copies co
 
 Label the reference alleles at two positions A and B and the alternate alleles a and b. A double heterozygote can carry AB with ab or Ab with aB. Suppose the four haplotype frequencies in a simulated reference population are 0.70, 0.10, 0.10 and 0.10 for AB, ab, Ab and aB respectively. Random pairing gives probability 2 × 0.70 × 0.10 = 0.14 for the first configuration and 2 × 0.10 × 0.10 = 0.02 for the second.
 
-After conditioning on a double heterozygote, only those two compatible configurations remain, so rescaling their probabilities to sum to one gives the conditional probability of each phase. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. Both alternate alleles would then travel on the same chromosome. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
+After conditioning on a double heterozygote, only those two compatible configurations remain, so rescaling their probabilities to sum to one gives the conditional probability of each phase. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. In that configuration, both alternate alleles lie on the same chromosome copy. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
 
 The two compatible pairs occupy 16% of the pairing space (**Figure 4-18**). The cis pair accounts for 14 of those 16 percentage points.
 

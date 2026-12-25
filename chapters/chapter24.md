@@ -317,7 +317,7 @@ Pearson correlation divides the sum of cross-products by the geometric mean of t
 
 ### Why a Faithful Tree Can Describe Unstable Groups
 
-The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but their denominators differ. A published dispersion value needs its precise convention (**Figure 24-18**).
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but they average over different sets of matrix entries (changing both the numerator and the denominator). A published dispersion value needs its precise convention (**Figure 24-18**).
 
 ![Self-pairs increase the reported dispersion](../assets/figures/ch24_fig18_dispersion_v3.png)
 

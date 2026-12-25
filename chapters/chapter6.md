@@ -138,7 +138,7 @@ A **dense matrix** allocates a place for every row and column combination. An ex
 
 A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (**Figure 6-7**).
 
-![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks omitted non-variant positions.](../assets/figures/ch06_fig07_sparsity_v3.png)
+![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks positions omitted from a variant-only file.](../assets/figures/ch06_fig07_sparsity_v3.png)
 
 **Figure 6-7. A file can be dense across people and sparse across sites.** Along the broken genomic coordinate axis, the two amber markers locate retained variant rows L1 and L2, each holding a contiguous strip of six sample cells (sky for called genotypes, crosses for explicit no-calls). The dashed band between them marks omitted positions that carry no sample fields in a variant-only file.
 
@@ -385,7 +385,7 @@ Selection acts through differences in reproductive contribution. A study may est
 
 ### From an Effect per Copy to Variation Across People
 
-A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, population variance depends on both how strongly each copy shifts the trait (β²) and how much the number of copies varies among people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
+A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, a variant's contribution to population trait variance depends on both how strongly each copy shifts the trait (β²) and how much the number of copies varies among people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
 
 Var(βG) = 2p(1 − p)β².
 

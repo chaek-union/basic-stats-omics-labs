@@ -163,7 +163,7 @@ A parent with GT on one chromosome and AC on the other can pass on G without T i
 
 </iframe>
 
-Two of the four chromatids exchange segments. The other two retain the parental combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers.
+The two inner chromatids exchange segments to form recombinant GC and AT chromatids along the crossing paths, while the outer two retain the parental GT and AC combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers.
 
 ### Counting Pairs on Chromosomes
 
@@ -247,7 +247,7 @@ For the two centered predictors, use half the sum of squared errors divided by f
 
 L(u, v) = 22/8 − 2u − v + (u² + uv + v²)/2.
 
-The middle terms come from the two marginal slopes. The product uv comes from LD between the predictors. With independent columns that product would disappear. We keep it in both fits that follow.
+The middle terms come from the two marginal slopes. The product uv comes from LD between the predictors. With uncorrelated centered columns that product would disappear. We keep it in both fits that follow.
 
 The divisor fixes the scale of the penalty parameter λ. We use the same centered counts throughout and leave the intercept unpenalized. In a genome-wide fit, differences in allele frequency give markers very different spreads. Standardizing each column before a fit penalizes effects per standard deviation of genotype. A score using raw allele counts then requires conversion of those weights back to the per-copy scale and a corresponding adjustment to the intercept.
 

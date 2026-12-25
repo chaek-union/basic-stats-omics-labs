@@ -177,7 +177,7 @@ Suppose the underlying mean response is α + βxᵢ and the observed value is th
 
 b = β + Σᵢ[(xᵢ − x̄)εᵢ] / Sxx.
 
-This expression separates two sources of precision. Less noise reduces the numerator. More spread among the predictor values increases the denominator. Adding background genes at the mean of x leaves Sxx unchanged in this balanced example. These genes can help estimate noise without directly sharpening the contrast between positive and negative targets.
+This expression separates two sources of precision. Less noise reduces the variability of the numerator. More spread among the predictor values increases the denominator. Adding background genes at the mean of x leaves Sxx unchanged in this balanced example. These genes can help estimate noise without directly sharpening the contrast between positive and negative targets.
 
 ### Why Two Degrees of Freedom Disappear
 
@@ -209,7 +209,7 @@ The univariate linear model in [decoupleR](https://bioc-release.r-universe.dev/d
 
 If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal because its numerator is a weighted sum of normal errors. In practice, however, σ is unknown and must be estimated from the same few genes. When the residuals happen by chance to look unusually tight, the estimated denominator shrinks and the ratio spikes, producing heavier tails than a normal bell curve, especially when few residual degrees of freedom remain.
 
-The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the error vector onto the subspace spanned by the model predictors and onto its orthogonal residual subspace separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
+The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the error vector onto the subspace spanned by the intercept and model predictor and onto its orthogonal residual subspace separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
 
 Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. Write Z = (b − β) / (σ / √Sxx) and Q = Σᵢeᵢ² / σ². For the six genes, t = Z / √(Q / 4). With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70 (**Figure 17-12**).
 
@@ -243,7 +243,7 @@ Suppose regulators A and B have identical weights on every measured gene. A join
 
 **Figure 17-14. Many pairs of slopes give the same fitted responses.** (a) Stacked contributions of regulator A (b₁) and regulator B (b₂) for three pairs, (1.5, 0), (0.75, 0.75) and (0, 1.5), all summing to the same combined slope of 1.5. (b) All equivalent pairs lie along the diagonal ridge b₁ + b₂ = 1.5, leaving every gene's predicted response unchanged.
 
-With nearly identical weights, a small number of unique targets can determine which TF receives the larger coefficient. This instability is **multicollinearity**. A separate regression for each TF can assign high scores to both. A joint model asks how much unique information remains after accounting for the other regulator. Comparing the two results can reveal how much of the interpretation rests on shared genes.
+With nearly identical weights, a small number of unique targets can determine which TF receives the larger coefficient. Such strong linear dependence among predictors, called **multicollinearity**, makes the individual coefficient estimates unstable. A separate regression for each TF can assign high scores to both. A joint model asks how much unique information remains after accounting for the other regulator. Comparing the two results can reveal how much of the interpretation rests on shared genes.
 
 ### How Much Information Is Unique to a Regulator?
 
