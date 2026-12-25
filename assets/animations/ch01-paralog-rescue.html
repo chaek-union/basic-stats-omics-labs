@@ -18,32 +18,32 @@
   "steps": [
     [
       0,
-      "Copy A and Copy B share a 900-base identical exon from −450 bp to +450 bp; flanking variants sit at −490 bp and +490 bp.",
+      "Copy A와 Copy B는 −450 bp에서 +450 bp까지 900염기 동일 엑손을 공유하며 양쪽 인접 변이는 −490 bp와 +490 bp에 위치합니다.",
       "Copy A and Copy B share a 900-base identical exon from −450 bp to +450 bp; flanking variants sit at −490 bp and +490 bp."
     ],
     [
       6,
-      "A 150-base short read centered in the exon spans −75 bp to +75 bp, captures zero paralog variants, and stays at MAPQ = 0.",
+      "엑손 중앙에 놓인 150염기 숏리드는 −75 bp에서 +75 bp 구간만 덮어 패럴로그 변이를 하나도 포함하지 못하므로 MAPQ = 0에 머뭅니다.",
       "A 150-base short read centered in the exon spans −75 bp to +75 bp, captures zero paralog variants, and stays at MAPQ = 0."
     ],
     [
       12,
-      "Even at 600 bp (−300 bp to +300 bp), the read remains completely inside the identical core and still receives MAPQ = 0.",
+      "리드 길이가 600 bp(−300 bp에서 +300 bp)로 늘어나도 동일 핵심 구간 내부에 머물러 MAPQ = 0을 유지합니다.",
       "Even at 600 bp (−300 bp to +300 bp), the read remains completely inside the identical core and still receives MAPQ = 0."
     ],
     [
       18,
-      "Once read length crosses 980 bp, both ends reach the −490 bp and +490 bp variants, breaking the tie and jumping MAPQ above 35.",
+      "리드 길이가 980 bp를 넘으면 양쪽 끝이 −490 bp와 +490 bp의 인접 변이에 도달해 동점이 깨지고 MAPQ가 35 이상으로 올라갑니다.",
       "Once read length crosses 980 bp, both ends reach the −490 bp and +490 bp variants, breaking the tie and jumping MAPQ above 35."
     ],
     [
       24,
-      "At 1,600 to 2,000 bp (and across 15-kb HiFi reads), the alignment anchors on four or more flanking variants and locks at MAPQ = 60.",
+      "1,600 bp에서 2,000 bp 구간(및 15-kb HiFi 리드)에서는 네 개 이상의 인접 변이로 정렬 위치가 유일하게 특정되어 MAPQ = 60에 고정됩니다.",
       "At 1,600 to 2,000 bp (and across 15-kb HiFi reads), the alignment anchors on four or more flanking variants and locks at MAPQ = 60."
     ]
   ],
   "alt": [
-    "Genomic locus track shows Copy A and Copy B sharing a 900-base identical core exon flanked by paralog-specific variants at -490 bp, +490 bp, -640 bp, and +660 bp. A centered read expands smoothly from 150 bp to 2,000 bp; MAPQ stays at 0 until length crosses 980 bp and then jumps through 37 to 60 as multiple PSVs anchor the alignment.",
+    "유전체 유전자좌 트랙은 −490 bp, +490 bp, −640 bp, +660 bp에 패럴로그 특이적 변이가 놓인 900염기 동일 핵심 엑손을 공유하는 Copy A와 Copy B를 보여 줍니다. 중앙에 놓인 리드가 150 bp에서 2,000 bp로 길어질 때 길이가 980 bp를 넘기 전까지 MAPQ는 0에 머물다가 여러 PSV를 포함하면서 37을 거쳐 60으로 올라갑니다.",
     "Genomic locus track shows Copy A and Copy B sharing a 900-base identical core exon flanked by paralog-specific variants at -490 bp, +490 bp, -640 bp, and +660 bp. A centered read expands smoothly from 150 bp to 2,000 bp; MAPQ stays at 0 until length crosses 980 bp and then jumps through 37 to 60 as multiple PSVs anchor the alignment."
   ]
 }
@@ -161,7 +161,7 @@
 
     // Bottom status bar
     box(18,H-46,W-36,29,mapq>=60?'#d7ece8':mapq>0?'#fff3d6':'#fbe4df',7)
-    const stMsg=mapq===0?(narrow?'0 PSVs  ·  MAPQ = 0 (camouflaged)':'Inside identical core  ·  0 PSVs spanned  ·  MAPQ = 0 (camouflaged)')
+    const stMsg=mapq===0?(narrow?'0 PSVs  ·  MAPQ = 0 (camouflaged)':(readLen<=900?'Inside identical core  ·  0 PSVs spanned  ·  MAPQ = 0 (camouflaged)':'Short of ±490 bp PSVs  ·  0 PSVs spanned  ·  MAPQ = 0 (camouflaged)'))
       :mapq<60?(narrow?nPSV+' PSVs spanned  ·  MAPQ = '+mapq:'Crossed ±490 bp PSVs  ·  '+nPSV+' PSVs spanned  ·  MAPQ = '+mapq)
       :(narrow?nPSV+' flanking PSVs  ·  MAPQ = 60':'Anchored across '+nPSV+' flanking PSVs  ·  MAPQ = 60 (unique rescue)')
     text(W/2,H-31.5,stMsg,narrow?12:14,mapq===0?coral:deep)
