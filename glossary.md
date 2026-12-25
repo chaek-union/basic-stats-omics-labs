@@ -44,6 +44,8 @@
 
 **Base quality score recalibration**. An empirical post-alignment procedure that tabulates mismatches at non-polymorphic sites stratified by read group, sequencing cycle, and dinucleotide context to correct systematic drift in nominal Phred base quality scores. (Chapter 1)
 
+**Baseline risk**. The probability of an outcome in a stated population and time period at a specified reference level of the predictors. (Chapter 8)
+
 **Batch effect**. Systematic variation associated with processing or measurement in different groups of samples. (Chapters 2, 25)
 
 **Bayes factor**. Ratio of marginal probabilities or densities of the observed data under two models, after averaging over each model's unknown parameters. (Chapter 10)
@@ -172,6 +174,8 @@
 
 **Donor-blocked split**. A train, validation, and test partition that assigns all cells, biopsies, or replicates from any individual donor strictly to one fold so no donor crosses the evaluation barrier. (Chapter 25)
 
+**Dosage**. The number of copies of a specified allele carried by one person, or its expected value when the genotype is uncertain. (Chapter 8)
+
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 22)
 
 **Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 22)
@@ -201,6 +205,8 @@
 **Enrichment score**. The maximum positive or negative excursion of a running-sum walk across a ranked gene list, measuring how strongly members of a gene set concentrate toward either extreme. (Chapter 13)
 
 **Estimate**. The value obtained when an estimation rule is applied to a sample. (Chapter 8)
+
+**Estimator**. A rule for calculating a value from a sample to learn about a population parameter. (Chapter 8)
 
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 19, 20, 22)
 
@@ -372,6 +378,8 @@
 
 **Maximum likelihood estimate**. A parameter value that maximizes the likelihood of the observations. (Chapter 22)
 
+**Mean squared error**. The expected squared difference between an estimate or prediction and its target. For an estimator it equals the variance plus the squared bias. (Chapter 8)
+
 **Median absolute deviation**. The median of the absolute differences between observations and their median. (Chapters 7, 15)
 
 **Membership score**. A measure of how strongly a specimen is associated with a component under a specified normalization. (Chapter 24)
@@ -464,11 +472,15 @@
 
 **Paralog-specific variant**. A sequence difference separating duplicated paralogous copies of a genomic region that allows sufficiently long reads to anchor uniquely to one copy. (Chapter 1)
 
+**Parameter**. A quantity that describes a population or a statistical model. Its value is usually unknown and is estimated from a sample. (Chapter 8)
+
 **Paternal age effect**. The steady linear rise in offspring germline de novo mutation counts with father’s age at conception, driven by continuous spermatogonial stem-cell divisions after puberty. (Chapter 11)
 
 **Pearson residual**. An observation’s raw response residual divided by the square root of its modeled variance, placing count deviations onto an approximate standard-deviation scale. (Chapter 11)
 
 **Pedigree**. A record of proposed family relationships that gives predictions about inheritance. (Chapter 7)
+
+**Penalized regression**. Regression that adds a penalty on the size of the coefficients to the loss being minimized. Ridge regression and the lasso are examples. (Chapter 8)
 
 **Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 21, 23, 24)
 

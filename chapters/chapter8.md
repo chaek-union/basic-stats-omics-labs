@@ -1,6 +1,6 @@
 # Chapter 8. From GWAS Estimates to Polygenic Scores
 
-An allele at one marker is associated with two extra centimeters of adult height per copy. An allele at a neighboring marker is associated with one extra centimeter. A person carries one copy of each. Should we add three centimeters to a prediction of that person’s height?
+An allele at one marker is associated with two extra centimeters of adult height per copy. An allele at a neighboring marker is associated with one extra centimeter per copy. A person carries one copy of each. Should we add three centimeters to a prediction of that person’s height?
 
 The second marker might lie near another gene involved in bone growth. It might also travel through families on the same stretch of chromosome as the first marker. If so, some of what we learn from the second marker may already be in the first. A third possibility is that recruitment brought taller people with similar ancestry into the study.
 
@@ -22,7 +22,7 @@ If both analyses use exactly the same participants, a person’s height stays fi
 
 ### Which Allele Does the Column Count?
 
-The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in **Figure 8-1b** show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
+The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in **Figure 8-1b** show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. The observed or expected count is called the **dosage**. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
 
 In **Table 8-1**, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 7. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
 
@@ -43,7 +43,7 @@ People C and D both have one G. Their heights differ by two centimeters. Even if
 
 Let X denote the G count and Y the height in centimeters. The additive **linear regression** model specifies a mean height at each count, E(Y | X) = α + βX. The intercept α is the mean at zero copies. The slope β is the difference in means for one more copy. The model treats the steps from zero to one and from one to two as equal. An individual measurement can fall above or below that mean.
 
-The population slope β is a parameter. A rule for calculating a slope from a sample is an estimator. The number that rule gives for the six people in the table is an **estimate**, written β̂. A column named BETA or Estimate generally contains that last quantity. Drawing another sample can change it even if the population slope stays the same.
+The population slope β is a **parameter**. A rule for calculating a slope from a sample is an **estimator**. The number that rule gives for the six people in the table is an **estimate**, written β̂. A column named BETA or Estimate generally contains that last quantity. Drawing another sample can change it even if the population slope stays the same.
 
 Suppose each of six independent measurements falls 1 cm above or below its population mean of 160 + 2X cm, with equal probability. With two people at each G count there are 64 equally likely patterns of deviations. **Figure 8-2** shows why the middle slope occurs more often than either extreme.
 
@@ -171,7 +171,7 @@ Two of the four chromatids exchange segments. The other two retain the parental 
 
 Each person in our example is homozygous at one or both markers. That makes the pair of haplotypes unambiguous. Person B has zero G and one T, so the two chromosomes carry AC and AT. Person D has one G and two T, giving AT and GT. Across all six people the counts are four AC, two AT, two GC and four GT.
 
-Each counted allele occurs on 6/12 chromosomes. Under independence the expected frequency of GT is 0.5 × 0.5 = 0.25. We observe 4/12 = 1/3. The excess frequency D = p(GT) − p(G)p(T) is 1/12. The correlation r divides D by √[p(G)(1 − p(G))p(T)(1 − p(T))]. Here the denominator is 1/4, so r = 1/3 and r² = 1/9.
+Each counted allele occurs on 6/12 chromosomes. Under independence the expected frequency of GT is 0.5 × 0.5 = 0.25. We observe 4/12 = 1/3. The difference between the observed and expected frequencies, D = p(GT) − p(G)p(T), is 1/12. D is negative when G and T occur together less often than expected. The correlation r divides D by √[p(G)(1 − p(G))p(T)(1 − p(T))]. Here the denominator is 1/4, so r = 1/3 and r² = 1/9.
 
 A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Chapter 4 describes the additional information needed to infer phase in that situation.
 
@@ -235,11 +235,11 @@ A weight that fits a discovery sample closely may fit the next sample poorly. Th
 
 **Shrinkage** pulls estimates toward a reference value, often zero. Accepting some bias can reduce variation across training samples enough to improve predictions. The target is the error in new people. The smallest residual sum of squares in the discovery sample favors the unpenalized fit by construction.
 
-**Figure 8-13** uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the mean squared error is (2a − 2)² + 2a².
+**Figure 8-13** uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the **mean squared error** is (2a − 2)² + 2a².
 
 ![A biased estimate can have a smaller mean squared error](../assets/figures/ch08_fig13_bias_variance_v2.png)
 
-**Figure 8-13. A biased estimate can have a smaller mean squared error.** Multiplying all five estimates by the same factor reduces the variance as the factor falls from one. Squared bias increases. Their sum reaches 4/3 cm² at a multiplier of two thirds for a one-copy contrast.
+**Figure 8-13. A biased estimate can have a smaller mean squared error.** Multiplying all five estimates by the same factor reduces the variance as the factor falls from one. Squared bias increases. For a one-copy contrast, their sum reaches its minimum of 4/3 cm² at a multiplier of two thirds.
 
 ### What Is Being Penalized?
 
@@ -251,7 +251,7 @@ The middle terms come from the two marginal slopes. The product uv comes from LD
 
 The divisor fixes the scale of the penalty parameter λ. We use the same centered counts throughout and leave the intercept unpenalized. In a genome-wide fit, differences in allele frequency give markers very different spreads. Standardizing each column before a fit penalizes effects per standard deviation of genotype. A score using raw allele counts then requires conversion of those weights back to the per-copy scale and a corresponding adjustment to the intercept.
 
-For a fixed G weight u, the loss is smallest at v = 1 − 0.5u. Thus the best T weight is 1 when G is absent from the model and zero when u = 2. The same cross product explains both results.
+For a fixed G weight u, the loss is smallest at v = 1 − 0.5u. Thus the best T weight is 1 when G is absent from the model and zero when u = 2. The same cross-product term uv explains both results.
 
 ### Why Ridge Gives Weight to Both Markers
 
@@ -265,7 +265,7 @@ Charging a flat fee per unit of weight instead of a squared fee leaves a sharp t
 
 Set v = 0 and suppose u is positive. Balancing the slope of the loss against the penalty gives u = 2 − λ. At λ = 0.5 this gives u = 1.5. The initial gain per unit from increasing v is 1 − 0.5 × 1.5 = 0.25. It falls below the penalty of 0.5. Moving v in the negative direction also increases the objective. The solution is (1.5, 0).
 
-For 0 ≤ λ ≤ 2, the initial gain for v is λ/2, so v stays at zero. At λ = 2 the first weight reaches zero too. **Figure 8-14** follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
+For 0 ≤ λ < 2, u = 2 − λ is positive and the initial gain for v is λ/2. That gain never exceeds λ, so v stays at zero. At λ = 2, u reaches zero too. **Figure 8-14** follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
 
 ![Ridge and lasso take different paths from the same joint fit](../assets/figures/ch08_fig14_penalty_paths_v2.png)
 
@@ -287,7 +287,7 @@ The two equations suggest a way to work without each participant’s height. For
 
 An external reference panel can approximate the missing LD matrix. Its allele coding must agree with the discovery file, and its correlations must represent the discovery population reasonably well. Different sample sizes across markers, imputation errors and ancestry differences can all weaken this approximation.
 
-Suppose the reference panel counts C while the association file counts T. The correlation changes from 0.5 to −0.5, yet its square stays at 0.25. Keeping the original marginal slopes gives the incompatible equations u − 0.5v = 2 and −0.5u + v = 1. Their solution is u = 10/3 and v = 8/3. Recoding C as T in the reference panel restores the joint estimates of 2 and 0.
+Suppose the reference panel counts C while the association file counts T. The correlation changes from 0.5 to −0.5, yet its square stays at 0.25. Keeping the original marginal slopes mixes two allele codings and gives the equations u − 0.5v = 2 and −0.5u + v = 1. Their solution is u = 10/3 and v = 8/3. Recoding C as T in the reference panel restores the joint estimates of 2 and 0.
 
 <iframe src="../assets/animations/ch08-intersection.html" title="Signed linkage disequilibrium moves the joint solution" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
 
@@ -297,7 +297,7 @@ Suppose the reference panel counts C while the association file counts T. The co
 
 Each line contains the weights that satisfy one equation. Their intersection satisfies both. The dashed path shows how the solution depends on the assumed correlation. Only the endpoints represent the two allele codings.
 
-[Mak et al. 2017, Genetic Epidemiology](https://doi.org/10.1002/gepi.22050) developed lassosum, which uses penalized regression with summary statistics and a reference panel. The two-marker calculation illustrates the L1 penalty in that family of methods. Implementations also specify how to regularize the estimated LD matrix. A different approach, PRS-CS, uses a Bayesian model with continuous shrinkage priors and estimates posterior weights using local LD ([Ge et al. 2019, Nature Communications](https://doi.org/10.1038/s41467-019-09718-5)). The choice of method determines whether weights commonly reach exactly zero.
+[Mak et al. 2017, Genetic Epidemiology](https://doi.org/10.1002/gepi.22050) developed lassosum, which uses **penalized regression** with summary statistics and a reference panel. The two-marker calculation illustrates the L1 penalty in that family of methods. Implementations also specify how to regularize the estimated LD matrix. A different approach, PRS-CS, uses a Bayesian model with continuous shrinkage priors and estimates posterior weights using local LD ([Ge et al. 2019, Nature Communications](https://doi.org/10.1038/s41467-019-09718-5)). The choice of method determines whether weights commonly reach exactly zero.
 
 ---
 
@@ -335,7 +335,7 @@ Reading both strands in **Figure 8-16** shows why allele letters alone can leave
 
 Let Gⱼ count copies of the specified allele at site j and wⱼ be its weight. The score is ΣwⱼGⱼ = 0.20 × 2 − 0.10 × 1 + 0.30 × 0 = 0.30. At site 3 the file might report two copies of G. The count for A is then 2 − 2 = 0. Using the G count directly would raise the score to 0.90. A missing genotype would leave the count unknown. Replacing a missing call with zero would silently assign a particular genotype.
 
-### What Would a Change of Reference Do?
+### What Happens to the Score When We Count the Other Allele?
 
 At site 2, counting T instead of C and reversing the sign gives +0.10 × (2 − G₂) in place of −0.10 × G₂. The new contribution exceeds the old one by 0.20 for every diploid person with a complete call. Rankings stay fixed, but an intercept fitted to the old scores would need to decrease by 0.20. Allele conventions matter even for a heterozygote whose count is one either way.
 
@@ -347,7 +347,7 @@ At site 2, counting T instead of C and reversing the sign gives +0.10 × (2 − 
 
 The three paths remain parallel. Counting T adds 0.20 to every score. Decreasing the intercept by 0.20 restores each fitted log odds, including the value for the heterozygote.
 
-A score S of 0.30 has no percent sign. If a fitted model specifies log odds = α + S, two people whose scores differ by 0.30 have an odds ratio of exp(0.30) ≈ 1.35 at equal values of other predictors. In a new cohort we may need a different slope for S as well as a different intercept. A case–control sampling fraction by itself cannot supply the population baseline risk.
+A score S of 0.30 has no percent sign. If a fitted model specifies log odds = α + S, two people whose scores differ by 0.30 have an odds ratio of exp(0.30) ≈ 1.35 at equal values of other predictors. In a new cohort we may need a different slope for S as well as a different intercept. A case–control sampling fraction by itself cannot supply the population **baseline risk**.
 
 Standardizing a score also changes the scale. With reference mean 0.10 and standard deviation 0.20, this person’s standardized score is (0.30 − 0.10)/0.20 = 1. That places the person one standard deviation above the reference mean. It gives no absolute probability of disease.
 

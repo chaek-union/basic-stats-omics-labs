@@ -29,7 +29,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 * [5장. VCF의 genotype 우도와 품질 지표](chapters/chapter5.md)
 * [6장. Hail에서 VCF 합치기와 allele 빈도 해석](chapters/chapter6.md)
 * [7장. Hail에서 시료 품질 관리와 혈연관계, 유전적 계통 분석하기](chapters/chapter7.md)
-* [8장. GWAS 추정치에서 polygenic score까지](chapters/chapter8.md)
+* [8장. GWAS 추정값에서 polygenic score까지](chapters/chapter8.md)
 * [9장. Common 및 rare variant GWAS의 quantile–quantile plot과 보정](chapters/chapter9.md)
 * [10장. 베이즈 추론과 enrichment 검정](chapters/chapter10.md)
 * [11장. De novo variant burden 검정, 공변량 보정과 잔차](chapters/chapter11.md)
