@@ -28,13 +28,13 @@
     ],
     [
       8,
-      "Vary the assumed correlation while keeping both marginal estimates fixed. The dot follows the joint solution.",
-      "Vary the assumed correlation while keeping both marginal estimates fixed. The dot follows the joint solution."
+      "Varying the assumed correlation with both marginal estimates fixed traces the joint solution path.",
+      "Varying the assumed correlation with both marginal estimates fixed traces the joint solution path."
     ],
     [
       15,
-      "At zero correlation the equations separate. The intersection passes through the two marginal slopes, (2, 1).",
-      "At zero correlation the equations separate. The intersection passes through the two marginal slopes, (2, 1)."
+      "At zero correlation the equations separate at the two marginal slopes, (2, 1), before moving toward positive correlation.",
+      "At zero correlation the equations separate at the two marginal slopes, (2, 1), before moving toward positive correlation."
     ],
     [
       22,
@@ -87,10 +87,11 @@
     box(0,0,W,H,soft)
     p.lineCap='round';p.lineJoin='round'
     // The intermediate r values describe sensitivity, not partially flipped genotypes.
-const r=mix(-.5,.5,ease(8,22)), v=(1-2*r)/(1-r*r), u=2-r*v
+const r=-.5+.5*ease(8,15)+.5*ease(18,22), v=(1-2*r)/(1-r*r), u=2-r*v
+const fmt=n=>n.toFixed(2).replace('-','−')
 const X=x=>46+x*(W-78)/4,Y=y=>H-57-(H-143)*(y+.5)/3.5
 text(20,22,t<=8?'Reference counts C':t>=22?'Reference counts T':'Varying signed LD',16,deep,'left')
-text(W-20,22,'r = '+r.toFixed(2),15,ink,'right')
+text(W-20,22,'r = '+fmt(r),15,ink,'right')
 for(let i=0;i<=3;i++){
   line(X(0),Y(i),X(4),Y(i),i?rule:ink,1)
   text(28,Y(i),i,12)

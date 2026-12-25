@@ -255,13 +255,13 @@ For a fixed G weight u, the loss is smallest at v = 1 − 0.5u. Thus the best T 
 
 ### Why Ridge Gives Weight to Both Markers
 
-**Ridge regression** adds λ(u² + v²)/2 to L. Each coefficient now contributes an extra λ times its own value to the derivative. The two equations become (1 + λ)u + 0.5v = 2 and 0.5u + (1 + λ)v = 1. At λ = 0.5 the solution is u = 1.25 and v = 0.25. Substitution gives 1.875 + 0.125 = 2 and 0.625 + 0.375 = 1.
+Squaring each weight charges a disproportionately steep cost on a single large weight, so spreading the signal across two correlated markers becomes cheaper than loading it all onto one. **Ridge regression** adds λ(u² + v²)/2 to L. Each coefficient now contributes an extra λ times its own value to the derivative. The two equations become (1 + λ)u + 0.5v = 2 and 0.5u + (1 + λ)v = 1. At λ = 0.5 the solution is u = 1.25 and v = 0.25. Substitution gives 1.875 + 0.125 = 2 and 0.625 + 0.375 = 1.
 
 One weight has grown from zero. The squared penalty makes a large coefficient costly. A correlated neighbor can take some weight while preserving much of the fit. The total squared length falls from 4 to 1.25² + 0.25² = 1.625. Shrinkage of the vector can therefore coexist with an increase in one coordinate.
 
 ### How a Lasso Weight Reaches Zero
 
-The least absolute shrinkage and selection operator, or **lasso**, adds λ(|u| + |v|) to L. At zero the absolute value has a corner. Moving either way costs λ per unit at the start. A small improvement in fit can be too weak to justify moving at all.
+Charging a flat fee per unit of weight instead of a squared fee leaves a sharp threshold at zero, so a marker whose extra predictive gain falls short of that entry fee receives an exact zero weight. The least absolute shrinkage and selection operator, or **lasso**, adds λ(|u| + |v|) to L. At zero the absolute value has a corner. Moving either way costs λ per unit at the start. A small improvement in fit can be too weak to justify moving at all.
 
 Set v = 0 and suppose u is positive. Balancing the slope of the loss against the penalty gives u = 2 − λ. At λ = 0.5 this gives u = 1.5. The initial gain per unit from increasing v is 1 − 0.5 × 1.5 = 0.25. It falls below the penalty of 0.5. Moving v in the negative direction also increases the objective. The solution is (1.5, 0).
 

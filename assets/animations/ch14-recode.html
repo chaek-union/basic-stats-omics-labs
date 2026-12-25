@@ -18,13 +18,13 @@
   "steps": [
     [
       0,
-      "Each path represents a genotype at site 2. Start with a contribution of −0.10 per C copy.",
-      "Each path represents a genotype at site 2. Start with a contribution of −0.10 per C copy."
+      "Each path represents a genotype at site 2, starting with a contribution of −0.10 per C copy.",
+      "Each path represents a genotype at site 2, starting with a contribution of −0.10 per C copy."
     ],
     [
       4,
-      "Count T instead and use +0.10 per copy. The two homozygotes exchange counts, while C/T still has one counted copy.",
-      "Count T instead and use +0.10 per copy. The two homozygotes exchange counts, while C/T still has one counted copy."
+      "Counting T instead applies +0.10 per copy. The two homozygotes exchange counts, while C/T still has one counted copy.",
+      "Counting T instead applies +0.10 per copy. The two homozygotes exchange counts, while C/T still has one counted copy."
     ],
     [
       12,
@@ -33,8 +33,8 @@
     ],
     [
       16,
-      "Now subtract 0.20 from the intercept. All other contributions stay fixed.",
-      "Now subtract 0.20 from the intercept. All other contributions stay fixed."
+      "Subtracting 0.20 from the intercept leaves all other contributions fixed.",
+      "Subtracting 0.20 from the intercept leaves all other contributions fixed."
     ],
     [
       24,
@@ -93,7 +93,7 @@ const colors=[blue,deep,violet]
 const f=ease(4,12)+ease(16,24)
 for(let k=-2;k<=2;k++){
   line(x(0)-6,y(k/10),x(2)+7,y(k/10),k?rule:quiet,1)
-  text(25,y(k/10),(k/10).toFixed(1),12)
+  text(25,y(k/10),(k/10).toFixed(1).replace('-','−'),12)
 }
 text(W/2,24,'Site 2 and intercept change (log odds)',narrow?14:16)
 for(let i=0;i<=2;i++){
