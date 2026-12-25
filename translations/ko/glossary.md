@@ -262,7 +262,7 @@
 
 **Gradient descent**. 손실함수의 기울기와 반대 방향으로 매개변수를 반복해서 조정하는 방법입니다. (22장)
 
-**Hallmark gene set**. Jaccard consensus clustering과 GEO 발현 확인을 거쳐 수천 개의 중복된 원천 집합에서 정제한 50개의 간결하고 중복 없는 MSigDB 유전자 집합(각 15개에서 200개 유전자) 중 하나입니다. (12장)
+**Hallmark gene set**. Jaccard consensus clustering과 GEO 발현 확인을 거쳐 서로 겹치는 수천 개의 기반 유전자 집합(founder set)에서 정제한 50개의 간결하고 중복 없는 MSigDB 유전자 집합(각 15개에서 200개 유전자) 중 하나입니다. (12장)
 
 **Haplotype**. 한 염색체 사본에 함께 존재하는 allele의 조합입니다. (4장, 5장, 8장)
 

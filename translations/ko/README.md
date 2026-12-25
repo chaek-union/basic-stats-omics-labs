@@ -33,7 +33,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 * [9장. Common 및 rare variant GWAS의 quantile–quantile plot과 보정](chapters/chapter9.md)
 * [10장. 베이즈 추론과 enrichment 검정](chapters/chapter10.md)
 * [11장. De novo variant burden 검정, 공변량 보정과 잔차](chapters/chapter11.md)
-* [12장. 유전자 집합 over-representation 분석, 배경 유전자 설정과 enrichment 히트맵](chapters/chapter12.md)
+* [12장. 유전자 집합 over-representation analysis, 배경 유전자 집합의 설정과 enrichment 히트맵](chapters/chapter12.md)
 * [13장. 순위 기반 gene set enrichment 분석, permutation과 고속 GSEA](chapters/chapter13.md)
 * [14장. 유전자 네트워크의 community와 통계적 근거](chapters/chapter14.md)
 * [15장. 가중 유전자 coexpression 네트워크 분석과 모듈 eigengene](chapters/chapter15.md)
