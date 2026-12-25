@@ -209,7 +209,7 @@ The univariate linear model in [decoupleR](https://bioc-release.r-universe.dev/d
 
 If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal because its numerator is a weighted sum of normal errors. In practice, however, σ is unknown and must be estimated from the same few genes. When the residuals happen by chance to look unusually tight, the estimated denominator shrinks and the ratio spikes, producing heavier tails than a normal bell curve, especially when few residual degrees of freedom remain.
 
-The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the errors onto the fitted line and onto the perpendicular residual directions separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
+The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the error vector onto the subspace spanned by the model predictors and onto its orthogonal residual subspace separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
 
 Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. Write Z = (b − β) / (σ / √Sxx) and Q = Σᵢeᵢ² / σ². For the six genes, t = Z / √(Q / 4). With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70 (**Figure 17-12**).
 
@@ -253,7 +253,7 @@ If the second predictor explains 90% of the first predictor's centered sum of sq
 
 ![Shared target weights reduce precision](../assets/figures/ch17_fig15_precision_v3.png)
 
-**Figure 17-15. Shared target weights reduce precision.** (a) Partition of regulator A's predictor variation into the fraction shared with B (R²) and the unique fraction remaining for A (1 − R²) at 0%, 50% and 90% overlap. (b) Standard error multiplier 1 / √(1 − R²) rises from 1.00× at 0% overlap to 1.41× at 50% and 3.16× at 90% for the same noise and predictor scale.
+**Figure 17-15. Shared target weights reduce precision.** (a) Partition of regulator A's predictor variation into the fraction explained by B (R²) and the unique fraction remaining for A (1 − R²) when R² is 0%, 50% and 90%. (b) Standard error multiplier 1 / √(1 − R²) rises from 1.00× at R² = 0% to 1.41× at 50% and 3.16× at 90% for the same noise and predictor scale.
 
 <iframe src="../assets/animations/ch17-projection.html" title="The part of a regulatory profile that distinguishes two factors" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
 
