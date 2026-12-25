@@ -14,9 +14,9 @@
 
 측정 결과에서 생물학적 결론을 이끌어 내는 과정은 거의 언제나 통계적 질문입니다. read 6개가 한 allele을 지지하고 4개가 다른 allele을 지지하면 이형접합 genotype이라는 근거가 될 수 있습니다. 변화한 유전자가 하나도 없더라도 가설검정 2만 개를 한꺼번에 수행하면 작은 p-value가 수백 개 나옵니다. 각 장에서는 물리적 측정값과 집계 단위에서 출발해 확률 모형과 해석의 한계에 이르기까지 하나의 추론을 따라갑니다.
 
-이 25개 장은 분자생물학과 유전학의 기초 지식을 전제로 하며 생물학적 질문이 요구하는 대목에서 통계적 추론과 수학적 추론을 전개합니다. 1장부터 3장까지는 시퀀싱 화학, Phred 염기 품질과 정렬 mapping quality, 탐색적 자료 분석과 batch 교란, 다중가설검정과 false discovery rate 제어처럼 오믹스 전반에 공통으로 쓰이는 측정의 기초를 다집니다. 4장부터 11장까지는 이배체 genotype 행렬과 Variant Call Format 유전형 우도에서 출발해 Hail 자료 통합, 시료 품질 관리, 혈연관계와 유전적 계통, genome-wide association study와 polygenic score, common 및 rare variant의 quantile–quantile 보정, 베이즈 기반 rare variant enrichment 검정, paternal age에 따른 de novo variant burden 보정까지 유전 variant를 추적합니다.
+이 책은 분자생물학과 유전학의 기초 지식을 전제로 하며 생물학적 질문이 요구하는 지점에서 통계적 추론과 수학적 원리를 전개합니다. 모든 오믹스 분석은 관측값이 어떻게 만들어지는지 살피는 데서 출발합니다. 염기 판독과 정렬의 불확실성을 실제 서열 차이와 가려내고 모형을 적합하기 전에 batch 교란을 알아차리며 수천 개 가설을 함께 검정할 때 생기는 위양성을 제어해야 비로소 생물학적 신호를 읽을 수 있습니다. 이러한 측정의 기초 위에서 시퀀싱 read는 개인의 genotype을 집단 내 allele의 빈도와 시료 품질, 혈연관계, 유전적 계통으로 연결하고 이어서 대규모 집단과 가계에서의 연관성 추론, 위험도 점수 계산, 검정 보정, 공변량 보정 burden 모형화로 이어집니다.
 
-12장부터 19장까지는 유전자 발현, 네트워크, 조절 DNA, 단일세포 trajectory를 다룹니다. 구체적으로 임계값 기반 over-representation analysis와 enrichment 히트맵, 순열 검정과 고속 다단계 분할을 활용한 순위 기반 gene set enrichment 분석, 유전자 네트워크의 community와 무작위화 null model, 가중 coexpression 모듈과 module eigengene, 인핸서와 프로모터의 전사인자 motif enrichment, 전사인자 활성 추론, 단일세포 gene regulatory network, 그리고 발생 lineage와 RNA velocity 추론을 이어갑니다. 20장부터 25장까지는 질량분석 기반 단백질체 분석, 인산화 단백질체 분석에서의 인산화효소 활성 추론, 암의 체세포 mutation 시그니쳐와 copy number 시그니쳐, 멀티오믹스 분자 아형 분류를 거쳐 마지막으로 오믹스 파이프라인이나 예측 모형이 숨겨진 자료 누출이 아니라 실제 생물학적 신호에 근거하는지 점검하는 data lineage 감사와 ablation study로 나아갑니다.
+DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은 성격의 통계적 질문을 마주하게 됩니다. 유전자 집합과 전사인자 motif의 enrichment를 평가하고 gene co-expression 모듈과 gene regulatory network를 복원하며 단일세포 발생 trajectory를 재구성하는 일은 모두 적절한 배경 집합, null distribution, 동역학 모형을 어떻게 정하는지에 달려 있습니다. 같은 확률적 추론은 질량분석 단백질체 분석, 인산화 단백질체에서의 인산화효소 활성 추론, 암 genome의 mutation 시그니쳐와 copy number 시그니쳐, 멀티오믹스 분자 아형 분류로 확장됩니다. 마지막으로 분석 파이프라인과 예측 모형이 숨겨진 자료 누출에 기대지 않고 실제 생물학적 신호를 포착하는지 점검하는 data lineage 감사와 ablation study로 논의를 마무리합니다.
 
 ---
 
@@ -34,7 +34,7 @@
 * [10장. 베이즈 추론과 enrichment 검정](chapters/chapter10.md)
 * [11장. De novo variant burden 검정, 공변량 보정과 잔차](chapters/chapter11.md)
 * [12장. 유전자 집합 over-representation 분석, 배경 유전자 설정과 enrichment 히트맵](chapters/chapter12.md)
-* [13장. 순위 기반 gene set enrichment 분석, 순열 검정과 고속 GSEA](chapters/chapter13.md)
+* [13장. 순위 기반 gene set enrichment 분석, permutation과 고속 GSEA](chapters/chapter13.md)
 * [14장. 유전자 네트워크의 community와 통계적 근거](chapters/chapter14.md)
 * [15장. 가중 유전자 coexpression 네트워크 분석과 모듈 eigengene](chapters/chapter15.md)
 * [16장. 조절 부위와 전사인자 motif enrichment 분석](chapters/chapter16.md)
