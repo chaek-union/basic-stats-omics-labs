@@ -61,7 +61,7 @@ Formally, for trio i = 1, …, n, let yᵢ denote the observed DNV count, Cᵢ e
 
 yᵢ = β₀ + β₁ Cᵢ + β₂ Aᵢ + εᵢ.
 
-Here β₂ represents the expected number of additional DNVs per year of paternal age among children of the same diagnostic group, and β₁ represents the vertical separation between the case line (β₀ + β₁ + β₂ A) and the sibling line (β₀ + β₂ A) at identical paternal age A.
+Here β₀ is the baseline intercept, β₂ represents the expected number of additional DNVs per year of paternal age among children of the same diagnostic group, β₁ represents the vertical separation between the case line (β₀ + β₁ + β₂ A) and the sibling line (β₀ + β₂ A) at identical paternal age A, and εᵢ captures each child’s unexplained individual random variation around the fitted line.
 
 Fitting this joint model by ordinary least squares to the twelve trios of **Table 11-1** yields exact, transparent estimates (**Figure 11-2a**): intercept β̂₀ = 5.00 DNVs, adjusted case difference β̂₁ = +5.00 DNVs (SE = 4.91, 95% CI −6.10 to +16.10, p = 0.335), and paternal age slope β̂₂ = +2.00 DNVs per year (SE = 0.49, 95% CI +0.89 to +3.11, p = 0.0028). Holding father’s age constant eliminates the statistically significant raw burst: the apparent surplus falls by more than two thirds from +17.0 (p = 0.0221) down to +5.0 (p = 0.335), whose 95% confidence interval comfortably spans zero.
 
@@ -69,7 +69,7 @@ An exact algebraic identity explains why the raw estimate differed by precisely 
 
 β̂₁,raw = β̂₁ + β̂₂ × (Ācase − Āsibling).
 
-Substituting our exact twelve-trio numbers gives +5.00 + 2.00 × (35.0 − 29.0) = +5.00 + 12.00 = +17.00 DNVs (**Figure 11-2b**). Omitted-variable bias equals zero only when either the omitted variable has no effect on the outcome (β̂₂ = 0) or its mean is balanced across groups (Ācase = Āsibling). Because paternal age strongly predicts DNV counts in every human cohort, even small mean age shifts bias unadjusted burden tests immediately.
+Here Ācase and Āsibling denote the mean paternal ages of cases and siblings, so substituting our exact twelve-trio numbers gives +5.00 + 2.00 × (35.0 − 29.0) = +5.00 + 12.00 = +17.00 DNVs (**Figure 11-2b**). Omitted-variable bias equals zero only when either the omitted variable has no effect on the outcome (β̂₂ = 0) or its mean is balanced across groups (Ācase = Āsibling). Because paternal age strongly predicts DNV counts in every human cohort, even small mean age shifts bias unadjusted burden tests immediately.
 
 ![Two-panel figure showing twelve-trio scatter with raw means versus parallel paternal-age regression lines and bar decomposition splitting the raw +17 difference into +12 age bias and +5 adjusted excess](../assets/figures/ch11_fig02_covariate_adjustment.png)
 
