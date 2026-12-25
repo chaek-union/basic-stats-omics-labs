@@ -37,7 +37,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 * [13장. 순위 기반 gene set enrichment 분석, permutation과 고속 GSEA](chapters/chapter13.md)
 * [14장. 유전자 네트워크의 community와 통계적 근거](chapters/chapter14.md)
 * [15장. 가중 유전자 coexpression 네트워크 분석과 모듈 eigengene](chapters/chapter15.md)
-* [16장. 조절 부위와 전사인자 motif enrichment 분석](chapters/chapter16.md)
+* [16장. 조절 요소와 전사인자 motif enrichment 분석](chapters/chapter16.md)
 * [17장. 유전자 발현으로 전사인자 활성 추론하기](chapters/chapter17.md)
 * [18장. Gene regulatory network와 세포 상태](chapters/chapter18.md)
 * [19장. 단일세포 lineage와 trajectory 추론](chapters/chapter19.md)

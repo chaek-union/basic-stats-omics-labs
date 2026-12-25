@@ -370,6 +370,8 @@
 
 **Mass-to-charge ratio**. The mass of an ion divided by the magnitude of its charge number, conventionally written m/z. (Chapters 20, 21)
 
+**Matched background**. A set of comparison regions chosen or weighted so that confounders such as GC content, length, and accessibility follow the same distribution as in the foreground set. (Chapter 16)
+
 **Maximum likelihood estimate**. A parameter value that maximizes the likelihood of the observations. (Chapter 22)
 
 **Median absolute deviation**. The median of the absolute differences between observations and their median. (Chapters 7, 15)
