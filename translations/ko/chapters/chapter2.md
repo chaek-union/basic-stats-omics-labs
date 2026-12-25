@@ -39,7 +39,7 @@ A1은 고유 매핑 read(uniquely mapped read)의 비율이 높습니다. B6에�
 |---|---|---|
 | FastQC | 파일별 전체 서열 수와 read 길이 | 짝을 이루는 두 파일을 비교하고 특정 실행에서 트리밍(trimming)으로 길이가 짧아졌는지 확인합니다. |
 | FastQC | 사이클별 염기 품질과 위치별 어댑터 비율 | 후반부에 품질이 떨어지거나 짧은 insert 때문에 어댑터 서열이 늘어나는지 봅니다. |
-| FastQC | GC 함량과 과다 대표 서열(overrepresented sequences) | 구아닌과 사이토신을 합한 비율(GC)의 분포를 비슷한 라이브러리와 비교하고 많이 나오는 서열을 확인합니다. |
+| FastQC | GC 함량과 과다 출현 서열(overrepresented sequences) | 구아닌과 사이토신을 합한 비율(GC)의 분포를 비슷한 라이브러리와 비교하고 많이 나오는 서열을 확인합니다. |
 | FastQC | Read 서열의 중복 정도 추정값 | 증폭 때문이라고 판단하기 전에 시퀀싱 깊이와 많이 검출된 전사체의 발현량을 확인합니다. |
 | STAR | 입력 대비 고유 매핑 비율, 다중 매핑(multiple mapping) 비율, 정렬 실패 비율 | 반복 서열과 정렬되는 부분이 너무 짧아 실패한 read를 구별합니다. |
 | featureCounts | 집계 요약에 나온 전체 단위 중 주석이 부여된 유전체 요소에 배정된 비율 | 배정이 모호하거나 여러 곳에 정렬되거나 주석이 부여된 유전체 요소와 겹치지 않아 빠진 수를 살펴봅니다. |
@@ -218,7 +218,7 @@ q가 A에서 용매 대조군 80, 약물군 40이고 B에서 용매 대조군 16
 
 서로 다른 공여자에서 얻은 생물학적 반복 시료(biological replicate)는 단순 시퀀싱 깊이의 우연한 변동만으로 예측하는 수준보다 더 크게 달라집니다. DESeq2는 특정 유전자의 카운트에 음이항분포(negative binomial distribution)를 적용합니다. 분산은 μ + αμ²입니다. **산포 모수(dispersion parameter)** α는 포아송 표집으로 설명할 수 있는 수준을 넘어서는 변동을 나타냅니다. 포아송분포의 분산 μ로 나누면 1 + αμ입니다. 따라서 α = 0.05일 때 평균이 40, 80, 160이면 분산은 각각 포아송분포 분산의 3배, 5배, 9배입니다. μ = 80이고 α = 0.05이면 분산은 80 + 0.05 × 6,400 = 400입니다. DESeq2는 여러 유전자의 정보를 이용해 산포 모수 추정값을 안정화합니다([Love et al. 2014](https://doi.org/10.1186/s13059-014-0550-8)). 위의 기댓값 네 개는 모형을 설명하는 예입니다. 불확실성을 추정하려면 실제 관측된 반복 시료 카운트가 필요합니다.
 
-유전자별 카운트 행렬(count matrix)에는 변환하지 않은 정수 카운트를 넣고 시료 열의 순서를 메타데이터 행과 맞춥니다. 분산 안정화 변환(variance-stabilizing transformation, VST)이나 정칙화 로그 변환(regularized log transformation, rlog)은 PCA 같은 분석에 사용합니다. 라이브러리 크기와 구성을 반영하는 크기 보정 계수 s는 알 수 없는 생물학적 효과가 아니라 알려진 상대 정규화 배수로 원시 카운트(raw count)를 키우므로 그 로그값 log₂ s는 회귀계수가 1로 고정된 **오프셋(offset)**으로 모형에 들어갑니다. 모형 적합이 완료된 카운트 모형에서 log₂ μ는 log₂ s와 log₂ 척도의 선형 예측자(linear predictor)를 더한 값입니다. 배치 계수는 이와 달리 자료로 추정해야 합니다.
+유전자별 카운트 행렬(count matrix)에는 변환하지 않은 정수 카운트를 넣고 시료 열의 순서를 메타데이터 행과 맞춥니다. 분산 안정화 변환(variance-stabilizing transformation, VST)이나 정칙화 로그 변환(regularized log transformation, rlog)은 PCA 같은 분석에 사용합니다. 라이브러리 크기와 구성을 반영하는 크기 보정 계수 s는 알 수 없는 생물학적 효과가 아니라 알려진 상대 정규화 배수로 원시 카운트(raw count)를 키우므로 그 로그값 log₂ s는 회귀계수가 1로 고정된 **오프셋(offset)**으로 모형에 들어갑니다. 자료에 적합시킨 카운트 모형에서 log₂ μ는 log₂ s와 log₂ 척도의 선형 예측자(linear predictor)를 더한 값입니다. 배치 계수는 이와 달리 자료로 추정해야 합니다.
 
 모형 적합이 완료된 DESeq2 데이터 객체의 이름이 `dds`라고 합시다. 모형식 `~ batch + condition`은 시료 정보표의 두 열을 가리킵니다. 두 변수 모두 범주형 요인으로 지정하고 A와 용매 대조군을 기준 수준으로 고릅니다. 기본적으로 절편이 들어갑니다. 수치 예제에서 log₂ q의 선형 예측자는 log₂ 80 + B − D입니다. 배치 계수는 +1, 약물 계수는 −1입니다. 이 가법 모형(additive model)에서 `results(dds, contrast = c("condition", "drug", "vehicle"))`은 용매 대조군 대비 약물 효과를 요청합니다. 마지막 두 이름을 바꾸면 부호가 뒤집힙니다. [DESeq2 안내서](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html)에서 요인 코딩과 대비(contrast)를 설명합니다.
 
