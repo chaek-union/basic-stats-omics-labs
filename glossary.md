@@ -144,6 +144,8 @@
 
 **De novo variant**. A sequence change that arises anew in a lineage. Absence from parental blood samples by itself cannot determine the time or tissue of origin. (Chapters 10, 11)
 
+**Dedifferentiation**. Return of a differentiated cell to a less differentiated state. (Chapter 19)
+
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 14)
 
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 17)
@@ -173,6 +175,8 @@
 **Donor-blocked split**. A train, validation, and test partition that assigns all cells, biopsies, or replicates from any individual donor strictly to one fold so no donor crosses the evaluation barrier. (Chapter 25)
 
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 22)
+
+**Double dipping**. Using the same data both to define a hypothesis, grouping, or ordering and to test it, which invalidates the usual p-values and inflates false discoveries. (Chapter 19)
 
 **Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 22)
 
@@ -323,6 +327,8 @@
 **Late integration**. Combining results produced separately from individual assays. (Chapter 24)
 
 **Latent component**. An unobserved pattern inferred from variation shared among measured features. (Chapters 24, 25)
+
+**Latent time**. A cell-internal time shared across genes that scVelo's dynamical model infers from splicing kinetics. (Chapter 19)
 
 **LD score**. For a genetic variant, the sum of squared allele-dosage correlations (r²) between that variant and all surrounding variants within a defined genomic window. (Chapter 9)
 
@@ -480,7 +486,7 @@
 
 **Phase**. The assignment of alleles at different positions to particular chromosome copies. (Chapter 4)
 
-**Phase portrait**. A scatter plot of spliced mRNA abundance against unspliced pre-mRNA abundance for one gene across cells, separating induction above the steady-state line from repression below it. (Chapter 19)
+**Phase portrait**. A plot of one gene across cells with spliced mRNA abundance on the horizontal axis and unspliced pre-mRNA abundance on the vertical axis, separating induction above the steady-state line from repression below it. (Chapter 19)
 
 **Phasing**. Cumulative loss of synchronization inside a clonal Illumina cluster when individual strands lag behind or jump ahead of the current sequencing cycle, degrading optical signal toward the 3′ read end. (Chapter 1)
 
@@ -524,7 +530,7 @@
 
 **Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapters 2, 7)
 
-**Principal curve**. A smooth one-dimensional curve passing through the middle of a multidimensional point cloud so that orthogonal projections onto the curve minimize squared distance. (Chapter 19)
+**Principal curve**. A smooth one-dimensional curve passing through the middle of a multidimensional point cloud, in which each point on the curve is the average of the observations that project orthogonally to it. (Chapter 19)
 
 **Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 5, 10, 22)
 
@@ -648,11 +654,15 @@
 
 **Target-decoy competition**. An empirical false discovery control method that pairs each candidate target against a synthetic negative-control decoy so winning decoys above a score threshold estimate false target discoveries. (Chapter 3)
 
+**Technical dropout**. Failure to detect the transcripts of an expressed gene in a cell because they were lost during capture or detection. (Chapter 19)
+
 **Topological overlap measure**. A pairwise network similarity combining direct edge weight with shared-neighbor path weights, normalized by the smaller endpoint connectivity. (Chapter 15)
 
 **Trajectory inference**. Computational reconstruction of continuous developmental progressions and branching paths from single-cell molecular snapshots. (Chapter 19)
 
 **Transcription factor**. A protein that regulates transcription through interactions with DNA and other proteins. (Chapters 16, 17, 18)
+
+**Transdifferentiation**. Conversion of one differentiated cell type into another differentiated cell type. (Chapter 19)
 
 **True-null proportion**. The fraction π₀ = m₀/m of all tested hypotheses for which the null hypothesis holds, estimated from the flat right tail of the p-value distribution. (Chapter 3)
 
