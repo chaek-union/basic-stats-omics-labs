@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distinguishing genomic co-occurrence from co-mention</title>
+</head>
+<body>
+<noscript><img src="ch14-bio-evidence-channels.png" alt="Distinguishing genomic co-occurrence from co-mention" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated records. Two sources of evidence can support a functional association in STRING.",
+      "Simulated records. Two sources of evidence can support a functional association in STRING."
+    ],
+    [
+      5,
+      "The first two genomes contain both gene families. The third lacks both.",
+      "The first two genomes contain both gene families. The third lacks both."
+    ],
+    [
+      11,
+      "The fourth genome contains A alone. Comparative genomics considers patterns of presence and absence.",
+      "The fourth genome contains A alone. Comparative genomics considers patterns of presence and absence."
+    ],
+    [
+      16,
+      "Text mining finds the two names in the same publication. Here the second paper mentions only B.",
+      "Text mining finds the two names in the same publication. Here the second paper mentions only B."
+    ],
+    [
+      23,
+      "Both channels can support a functional association. Neither record measures physical contact.",
+      "Both channels can support a functional association. Neither record measures physical contact."
+    ]
+  ],
+  "alt": [
+    "Matching presence and absence of gene families across genomes and co-mentions of two gene names in papers supply distinct evidence for functional association.",
+    "Matching presence and absence of gene families across genomes and co-mentions of two gene names in papers supply distinct evidence for functional association."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const cols=[jade,blue], labels=['A','B']
+    panel(0,'Genomic co-occurrence',()=>{
+      const records=[[1,1],[1,1],[0,0],[1,0]]
+      text(22,63,'Genome',12,quiet,'left')
+      text(159,63,'Gene families',12,quiet)
+      text(274,63,'Present',12,quiet)
+      records.forEach((arr,i)=>{
+        const y=94+39*i, g=ease(1+2.6*i,3+2.6*i)
+        text(46,y,i+1,14)
+        line(87,y,231,y,rule,5)
+        for(let k=0;k<3;k++)box(94+51*k,y-6,15,12,quiet,3)
+        opacity(g,()=>{
+          arr.forEach((v,j)=>{
+            if(v){
+              const x=126+53*j
+              box(x-12,y-11,24,22,cols[j],3)
+              text(x,y,labels[j],13,white)
+            }
+          })
+          text(274,y,arr.map((v,j)=>v?labels[j]:'–').join('  '),14,deep)
+        })
+      })
+      footer(t<12?'One record per genome':'Families A and B across genomes')
+    })
+    panel(1,'Text mining',()=>{
+      const mentions=[[1,1],[0,1],[1,1]]
+      mentions.forEach((arr,i)=>{
+        const x=24+i*96
+        box(x,64,84,114,soft,5)
+        text(x+42,82,'Paper '+(i+1),12,quiet)
+        for(let j=0;j<5;j++)line(x+12,100+14*j,x+72,100+14*j,rule,3)
+        const g=ease(13+3*i,16+3*i)
+        opacity(g,()=>{
+          arr.forEach((v,j)=>{
+            if(v){
+              const X=x+21+38*j,Y=114+28*j
+              box(X-10,Y-10,20,20,cols[j],3)
+              text(X,Y,labels[j],13,white)
+            }
+          })
+          text(x+42,197,arr[0]?'Both':'B only',13,deep)
+        })
+      })
+      opacity(ease(22,25),()=>{
+        line(143,228,185,228,deep,2,[4,4])
+        for(let j=0;j<2;j++){
+          circle(130+68*j,228,13,cols[j])
+          text(130+68*j,228,labels[j],13,white)
+        }
+      })
+      footer(t<22?'Names in publications':'Possible functional association')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

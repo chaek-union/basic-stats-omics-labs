@@ -10,37 +10,43 @@ Author: [Joon-Yong An, Korea University](https://joonanlab.github.io/team/)
 
 ## About This Book
 
-A tumor records years of DNA damage. A blood sample captures the current mixture of immune cells. A mass spectrometer detects fragments of proteins bearing phosphate groups. How can these observations tell us what happened inside a cell?
+A sequencer reports a Phred quality score of 30 on a read that aligns equally well to two duplicated genes. A protein appears to rise after drug treatment even when it falls within every processing batch. A tumor genome records years of DNA damage while a blood sample captures a mixture of differentiating cells. How can these measurements tell us what happened inside a cell?
 
-The distance between a measurement and a biological conclusion is often a statistical question. Six reads supporting one allele and four supporting another can be evidence for a heterozygous genotype. Six genes that change together might respond to the same regulator or simply occur in the same cell type. Each chapter follows one such inference from the original observation to the assumptions that make an interpretation possible.
+The distance between an assay readout and a biological conclusion is almost always a statistical question. Six reads supporting one allele and four supporting another can provide evidence for a heterozygous genotype. Twenty thousand hypothesis tests run together produce hundreds of small p-values even when no gene changed. Each chapter follows one inference from the physical measurement and counting unit to the probability model and limits of interpretation.
 
-These chapters assume a background in molecular biology and genetics. They develop the mathematics where a biological question first requires it. The chapters can be read independently. For a close comparison, the two cancer signature chapters use similar mathematics to study events with very different histories. The two chapters on transcriptional regulation ask what changes when the targets of a regulator must themselves be inferred.
+These twenty-five chapters assume a background in molecular biology and genetics and develop statistical and mathematical reasoning where biological questions require it. Chapters 1 through 3 build shared measurement foundations: sequencing chemistry, Phred base quality and alignment mapping quality, exploratory data analysis and batch confounding, and multiple hypothesis testing with false discovery rate control. Chapters 4 through 11 trace genetic variants from diploid genotype matrices and Variant Call Format likelihoods through Hail harmonization, sample quality control, relatedness and ancestry, genome-wide association studies and polygenic scores, quantile–quantile calibration across common and rare variants, Bayesian rare-variant enrichment, and de novo variant burden adjustment for paternal age.
 
-Chapters 8 through 11 follow a genotype from a single sample into a study of many people. How can one copy of an allele give a frequency of 1/4 in one analysis and 1/8 in another? What happens if two of the people in the study are siblings? These questions connect the evidence in a sequencing file to the population we hope to describe. Chapter 12 uses new variants in families to compare enrichment tests with Bayesian inference. A change in the background mutation rate can alter the evidence for a gene even when the count stays fixed.
-
-When genes from different families point to the same protein complex, how often could a search have found such a pattern by chance? Chapter 13 follows three candidate genes through several ways of randomizing a network. Chapter 14 returns to six of the same genotypes and asks what they can tell us about a person’s height.
-
-A protein can appear to increase after treatment even when it decreases in each processing batch. Chapter 15 follows twelve cultures through two assays to ask which comparisons the experiment supports.
+Chapters 12 through 19 follow gene expression, networks, regulatory DNA, and single-cell trajectories: thresholded over-representation analysis and enrichment heatmaps, rank-based gene set enrichment with permutations and fast multilevel splitting, gene network communities and randomization nulls, weighted co-expression modules and module eigengenes, enhancer and promoter transcription factor motif enrichment, transcription factor activity inference, single-cell gene regulatory networks, and developmental lineage and RNA velocity inference. Chapters 20 through 25 turn to mass-spectrometry proteomics, kinase activity from phosphoproteomics, somatic mutational and copy number signatures in cancer, multi-omics molecular subtyping, and finally data lineage audits and ablation studies that test whether an omics pipeline or predictive model genuinely relies on biological signal rather than hidden leakage.
 
 ---
 
 ## Contents
 
-* [Chapter 1. Mutational Signatures in Cancer](chapters/chapter1.md)
-* [Chapter 2. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter2.md)
-* [Chapter 3. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter3.md)
-* [Chapter 4. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter4.md)
-* [Chapter 5. Inferring Transcription Factor Activity From Gene Expression](chapters/chapter5.md)
-* [Chapter 6. Gene Regulatory Networks and Cell States](chapters/chapter6.md)
-* [Chapter 7. Molecular Subtypes and Multi-Omics Integration](chapters/chapter7.md)
-* [Chapter 8. From Individual Genotypes to Population Allele Frequencies](chapters/chapter8.md)
-* [Chapter 9. Genotype Likelihoods and Quality Metrics in the Variant Call Format](chapters/chapter9.md)
-* [Chapter 10. Combining VCFs in Hail and Interpreting Allele Frequencies](chapters/chapter10.md)
-* [Chapter 11. Sample Quality Control, Relatedness, and Ancestry in Hail](chapters/chapter11.md)
-* [Chapter 12. Bayesian Inference and Enrichment Tests](chapters/chapter12.md)
-* [Chapter 13. Communities and Statistical Evidence in Gene Networks](chapters/chapter13.md)
-* [Chapter 14. From GWAS Estimates to Polygenic Scores](chapters/chapter14.md)
-* [Chapter 15. Exploratory Data Analysis and Batch Effects in RNA Sequencing and Proteomics](chapters/chapter15.md)
+* [Chapter 1. Sequencing Chemistry, Phred Base Quality, and Alignment Mapping Quality](chapters/chapter1.md)
+* [Chapter 2. Exploratory Data Analysis and Batch Effects in RNA Sequencing and Proteomics](chapters/chapter2.md)
+* [Chapter 3. Multiple Hypothesis Testing and False Discovery Rate Control](chapters/chapter3.md)
+* [Chapter 4. From Individual Genotypes to Population Allele Frequencies](chapters/chapter4.md)
+* [Chapter 5. Genotype Likelihoods and Quality Metrics in the Variant Call Format](chapters/chapter5.md)
+* [Chapter 6. Combining VCFs in Hail and Interpreting Allele Frequencies](chapters/chapter6.md)
+* [Chapter 7. Sample Quality Control, Relatedness, and Ancestry in Hail](chapters/chapter7.md)
+* [Chapter 8. From GWAS Estimates to Polygenic Scores](chapters/chapter8.md)
+* [Chapter 9. Quantile–Quantile Plots and Calibration in Common- and Rare-Variant GWAS](chapters/chapter9.md)
+* [Chapter 10. Bayesian Inference and Enrichment Tests](chapters/chapter10.md)
+* [Chapter 11. De Novo Variant Burden Tests, Covariate Adjustment, and Residuals](chapters/chapter11.md)
+* [Chapter 12. Gene Set Over-Representation Analysis, Background Selection, and Enrichment Heatmaps](chapters/chapter12.md)
+* [Chapter 13. Rank-Based Gene Set Enrichment Analysis, Permutations, and Fast GSEA](chapters/chapter13.md)
+* [Chapter 14. Communities and Statistical Evidence in Gene Networks](chapters/chapter14.md)
+* [Chapter 15. Weighted Gene Co-Expression Network Analysis and Module Eigengenes](chapters/chapter15.md)
+* [Chapter 16. Regulatory Elements and Transcription Factor Motif Enrichment](chapters/chapter16.md)
+* [Chapter 17. Inferring Transcription Factor Activity From Gene Expression](chapters/chapter17.md)
+* [Chapter 18. Gene Regulatory Networks and Cell States](chapters/chapter18.md)
+* [Chapter 19. Single-Cell Lineage and Trajectory Inference](chapters/chapter19.md)
+* [Chapter 20. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter20.md)
+* [Chapter 21. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter21.md)
+* [Chapter 22. Mutational Signatures in Cancer](chapters/chapter22.md)
+* [Chapter 23. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter23.md)
+* [Chapter 24. Molecular Subtypes and Multi-Omics Integration](chapters/chapter24.md)
+* [Chapter 25. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter25.md)
 * [Glossary](glossary.md)
 
 ---

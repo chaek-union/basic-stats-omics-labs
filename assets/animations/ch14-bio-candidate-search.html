@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing candidates before and after looking at a network</title>
+</head>
+<body>
+<noscript><img src="ch14-bio-candidate-search.png" alt="Choosing candidates before and after looking at a network" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Each row of genes lies in a different deletion. One gene per row can enter a triple.",
+      "Simulated data. Each row of genes lies in a different deletion. One gene per row can enter a triple."
+    ],
+    [
+      5,
+      "The first investigator commits to A, B and C. Only then does she check the three pairs.",
+      "The first investigator commits to A, B and C. Only then does she check the three pairs."
+    ],
+    [
+      10,
+      "The second investigator can change genes. D, B and C have only one recorded edge.",
+      "The second investigator can change genes. D, B and C have only one recorded edge."
+    ],
+    [
+      15,
+      "Changing one gene at a time gives two more incomplete triangles. Each choice is another chance.",
+      "Changing one gene at a time gives two more incomplete triangles. Each choice is another chance."
+    ],
+    [
+      22,
+      "Both investigators end at ABC. Only the search could discard earlier choices.",
+      "Both investigators end at ABC. Only the search could discard earlier choices."
+    ]
+  ],
+  "alt": [
+    "One fixed triple and the fourth triple in a search both form ABC. The search also tried DBC, DBF and ABF.",
+    "One fixed triple and the fourth triple in a search both form ABC. The search also tried DBC, DBF and ABF."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const edges=['AB','AC','BC','DE','DF','EF'], rows=['AD','EBX','FC']
+    const tries=['DBC','DBF','ABF','ABC']
+    function has(a,b){return edges.includes([a,b].sort().join(''))}
+    function count(s){return +has(s[0],s[1]) + +has(s[1],s[2]) + +has(s[2],s[0])}
+    for(let i=0;i<2;i++)panel(i,i?'Search the map':'Choose once',()=>{
+      const trial=i?Math.max(0,Math.min(3,Math.floor((t-9)/4))):0
+      const start=i?9+trial*4:4
+      const v=i?tries[trial]:'ABC'
+      rows.forEach((pair,j)=>{
+        const y=88+45*j
+        text(21,y,'I'.repeat(j+1),12,quiet,'left')
+        box(44,y-6,92,12,rule,5)
+        for(let k=0;k<pair.length;k++){
+          const x=90+(k-(pair.length-1)/2)*32, chosen=pair[k]===v[j]
+          box(x-13,y-12,26,24,chosen?deep:soft,5)
+          text(x,y,pair[k],14,chosen?white:quiet)
+        }
+      })
+      const pos=[[230,85],[180,176],[280,176]]
+      for(let j=0;j<3;j++){
+        const k=(j+1)%3, [x,y]=pos[j], [X,Y]=pos[k]
+        const g=ease(start+.53*j,start+.53*j+1.1)
+        if(has(v[j],v[k]))line(x,y,mix(x,X,g),mix(y,Y,g),jade,3.5)
+      }
+      pos.forEach(([x,y],j)=>{
+        const g=ease(start-1.8,start)
+        const ox=151
+        opacity(g,()=>{
+          const X=mix(ox,x,g),Y=mix(88+45*j,y,g*g)
+          circle(X,Y,15,g<1?mark:soft,deep)
+          text(X,Y,v[j],15)
+        })
+      })
+      text(89,58,'Intervals',12,quiet)
+      text(230,58,'Proteins',12,quiet)
+      const history=i?tries:['ABC']
+      history.forEach((s,k)=>{
+        const x=i?53+74*k:164, done=t>=(i?11.3+4*k:6.3)
+        if(done){
+          box(x-32,210,64,25,count(s)===3?'#dbf2ea':soft,6)
+          text(x,223,s+'  '+count(s)+'/3',12,deep)
+        }
+      })
+      const n=i?(t<9?0:trial+1):+(t>=4)
+      footer(n===0?'Genes in three intervals':n+' triple'+(n===1?'':'s')+' tested')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

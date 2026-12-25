@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uniform order statistics forming a QQ confidence funnel</title>
+</head>
+<body>
+<noscript><img src="ch09-qq-order-funnel.png" alt="Uniform order statistics forming a QQ confidence funnel" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Ten null p-values from a Uniform(0, 1) distribution scatter across the interval before sorting.",
+      "Ten null p-values from a Uniform(0, 1) distribution scatter across the interval before sorting."
+    ],
+    [
+      5,
+      "Sorting pairs each observed p-value with its expected rank position i / 11 inside the 95% Beta envelope.",
+      "Sorting pairs each observed p-value with its expected rank position i / 11 inside the 95% Beta envelope."
+    ],
+    [
+      10,
+      "The smallest of ten null draws follows Beta(1, 10), spanning 0.003 to 0.309 around expected 0.091.",
+      "The smallest of ten null draws follows Beta(1, 10), spanning 0.003 to 0.309 around expected 0.091."
+    ],
+    [
+      15,
+      "Applying −log₁₀(p) stretches tiny probabilities toward the upper right while keeping the median near 0.30.",
+      "Applying −log₁₀(p) stretches tiny probabilities toward the upper right while keeping the median near 0.30."
+    ],
+    [
+      20,
+      "Scaling from ten to ten thousand null markers extends the expected horizontal axis to 4.0.",
+      "Scaling from ten to ten thousand null markers extends the expected horizontal axis to 4.0."
+    ],
+    [
+      26,
+      "The pointwise 95% Beta envelope stays tight in the bulk and opens into a wide funnel at the upper-right tail.",
+      "The pointwise 95% Beta envelope stays tight in the bulk and opens into a wide funnel at the upper-right tail."
+    ]
+  ],
+  "alt": [
+    "Two panels compare ten sorted Uniform(0,1) p-values on the linear scale with exact Beta(1,10) 95% bounds against expected versus observed minus log10 p-values scaling from ten to ten thousand null markers inside a widening Beta confidence funnel.",
+    "Two panels compare ten sorted Uniform(0,1) p-values on the linear scale with exact Beta(1,10) 95% bounds against expected versus observed minus log10 p-values scaling from ten to ten thousand null markers inside a widening Beta confidence funnel."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Sort ten uniform null draws into order statistics, apply −log10, and reveal the 10,000-marker Beta funnel.
+    const rawP=[0.652,0.142,0.859,0.031,0.548,0.345,0.941,0.218,0.764,0.461]
+    const ordP=[0.031,0.142,0.218,0.345,0.461,0.548,0.652,0.764,0.859,0.941]
+    const expP=[1,2,3,4,5,6,7,8,9,10].map(i=>i/11)
+    const ciLo=[0.00253,0.0252,0.0667,0.1189,0.1794,0.2471,0.3219,0.4044,0.4964,0.6024]
+    const ciHi=[0.3085,0.4450,0.5561,0.6525,0.7384,0.8159,0.8849,0.9442,0.9845,0.9975]
+    // Representative 10,000-marker null QQ curve + exact Beta pointwise 95% envelope (exp, obs, lo, hi)
+    const q10k=[
+      [0.05,0.05,0.04,0.06],[0.30,0.30,0.29,0.31],[0.70,0.70,0.68,0.72],[1.20,1.21,1.15,1.25],
+      [1.70,1.72,1.61,1.80],[2.10,2.08,1.95,2.26],[2.50,2.47,2.27,2.75],[2.85,2.88,2.52,3.24],
+      [3.15,3.12,2.72,3.66],[3.45,3.34,2.90,4.12],[3.70,3.58,3.04,4.55],[4.00,4.38,3.18,5.48]
+    ]
+    const sSort=ease(4,10), sHilite=ease(10,13), sLog=ease(14,19), sScale=ease(20,26)
+
+    panel(0,'Ten null p-values (m = 10)',()=>{
+      const x0=44,x1=304,y0=60,y1=218
+      const mx=v=>x0+v*(x1-x0), my=v=>y1-v*(y1-y0)
+      for(let g=0;g<=1.01;g+=0.25){
+        line(x0,my(g),x1,my(g),soft,1)
+        line(mx(g),y0,mx(g),y1,soft,1)
+        text(x0-6,my(g),g.toFixed(2),10,quiet,'right')
+        text(mx(g),y1+12,g.toFixed(2),10,quiet)
+      }
+      // Shaded 95% Beta band fades in as points sort
+      opacity(sSort,()=>{
+        p.beginPath()
+        expP.forEach((e,i)=>i?p.lineTo(mx(e),my(ciHi[i])):p.moveTo(mx(e),my(ciHi[i])))
+        for(let i=expP.length-1;i>=0;i--)p.lineTo(mx(expP[i]),my(ciLo[i]))
+        p.closePath();p.fillStyle='#dceff0';p.fill()
+        line(mx(0),my(0),mx(1),my(1),deep,1.4,[4,4])
+      })
+      // Highlight i = 1 Beta(1,10) vertical bracket
+      opacity(sHilite,()=>{
+        const ex=mx(expP[0])
+        line(ex,my(ciLo[0]),ex,my(ciHi[0]),coral,2)
+        line(ex-5,my(ciHi[0]),ex+5,my(ciHi[0]),coral,2)
+        line(ex-5,my(ciLo[0]),ex+5,my(ciLo[0]),coral,2)
+        text(mx(0.40),my(0.18),'i = 1: Beta(1, 10) [0.003, 0.309]',11,coral,'left')
+      })
+      line(x0,y0,x0,y1,ink,1.4);line(x0,y1,x1,y1,ink,1.4)
+      text(174,y1+26,'Expected rank i / 11',11,quiet)
+      // Animate raw draws from unsorted index positions into sorted (expP, ordP)
+      rawP.forEach((pv,idx)=>{
+        const rIdx=ordP.indexOf(pv)
+        const ux=(idx+0.5)/10, uy=pv
+        const tx=expP[rIdx], ty=ordP[rIdx]
+        const px=mx(mix(ux,tx,sSort)), py=my(mix(uy,ty,sSort))
+        circle(px,py,rIdx===0&&sHilite>0.5?5.5:4.4,rIdx===0&&sHilite>0.5?coral:blue,white,1.2)
+      })
+      footer(sSort<0.2?'10 unsorted Uniform(0, 1) draws':sHilite<0.5?'Sorted order statistics at i / 11':'Smallest rank spans [0.003, 0.309]',deep)
+    })
+
+    panel(1,'Negative log₁₀ scale & funnel',()=>{
+      const x0=44,x1=304,y0=60,y1=218
+      const xMax=mix(1.3,4.2,sScale), yMax=mix(2.8,5.6,sScale)
+      const mx=v=>x0+(v/xMax)*(x1-x0), my=v=>y1-(v/yMax)*(y1-y0)
+      const yStep=sScale>0.4?1:0.5, xStep=sScale>0.4?1:0.5
+      for(let g=0;g<=yMax+0.01;g+=yStep){
+        line(x0,my(g),x1,my(g),soft,1)
+        text(x0-6,my(g),round(g,1),10,quiet,'right')
+      }
+      for(let g=0;g<=xMax+0.01;g+=xStep){
+        line(mx(g),y0,mx(g),y1,soft,1)
+        text(mx(g),y1+12,round(g,1),10,quiet)
+      }
+      p.save();p.beginPath();p.rect(x0,y0,x1-x0,y1-y0);p.clip()
+      // 95% Beta funnel for 10,000 markers fades in during sScale
+      opacity(sScale,()=>{
+        p.beginPath()
+        q10k.forEach((r,i)=>i?p.lineTo(mx(r[0]),my(Math.min(yMax,r[3]))):p.moveTo(mx(r[0]),my(Math.min(yMax,r[3]))))
+        for(let i=q10k.length-1;i>=0;i--)p.lineTo(mx(q10k[i][0]),my(Math.max(0,q10k[i][2])))
+        p.closePath();p.fillStyle='#dceff0';p.fill()
+      })
+      // 10-marker log10 band fades out as 10k funnel takes over
+      opacity(sLog*(1-sScale),()=>{
+        p.beginPath()
+        expP.forEach((e,i)=>{
+          const lx=-Math.log10(e), ly=Math.min(yMax,-Math.log10(ciLo[i]))
+          i?p.lineTo(mx(lx),my(ly)):p.moveTo(mx(lx),my(ly))
+        })
+        for(let i=expP.length-1;i>=0;i--){
+          const lx=-Math.log10(expP[i]), ly=Math.max(0,-Math.log10(ciHi[i]))
+          p.lineTo(mx(lx),my(ly))
+        }
+        p.closePath();p.fillStyle='#dceff0';p.fill()
+      })
+      const dEnd=Math.min(xMax,yMax)
+      line(mx(0),my(0),mx(dEnd),my(dEnd),deep,1.4,[4,4])
+      // 10-marker transformed dots
+      opacity(sLog*(1-0.65*sScale),()=>{
+        expP.forEach((e,i)=>{
+          const lx=-Math.log10(e), ly=-Math.log10(ordP[i])
+          circle(mx(lx),my(ly),i===0?5:3.8,i===0?coral:blue,white,1)
+        })
+      })
+      // 10,000-marker null curve
+      opacity(sScale,()=>{
+        p.beginPath()
+        q10k.forEach((r,i)=>i?p.lineTo(mx(r[0]),my(r[1])):p.moveTo(mx(r[0]),my(r[1])))
+        p.strokeStyle=blue;p.lineWidth=2.2;p.stroke()
+        q10k.slice(6).forEach(r=>circle(mx(r[0]),my(r[1]),3.8,blue,white,1))
+      })
+      p.restore()
+      opacity(sScale,()=>text(170,74,'95% Beta funnel',11,deep,'center'))
+      line(x0,y0,x0,y1,ink,1.4);line(x0,y1,x1,y1,ink,1.4)
+      text(174,y1+26,'Expected \u2212log\u2081\u2080(p)',11,quiet)
+      const mNow=sScale>0.05?Math.round(Math.pow(10,mix(1,4,sScale))):10
+      footer(sLog<0.2?'Awaiting \u2212log\u2081\u2080 transformation':'m = '+mNow.toLocaleString()+' null markers · 95% band',deep)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Column false-positive rate versus row false discovery proportion</title>
+</head>
+<body>
+<noscript><img src="ch03-row-column-ratio.png" alt="Column false-positive rate versus row false discovery proportion" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "At nominal p ≤ 0.05, 20,000 genes yield 3,913 calls: 3,107 true signals and 806 false positives.",
+      "At nominal p ≤ 0.05, 20,000 genes yield 3,913 calls: 3,107 true signals and 806 false positives."
+    ],
+    [
+      4,
+      "Dividing 806 false positives by all 16,000 true nulls gives a column false-positive rate of 5.0%.",
+      "Dividing 806 false positives by all 16,000 true nulls gives a column false-positive rate of 5.0%."
+    ],
+    [
+      9,
+      "Dividing the same 806 false positives by 3,913 total calls gives a row false discovery proportion of 20.6%.",
+      "Dividing the same 806 false positives by 3,913 total calls gives a row false discovery proportion of 20.6%."
+    ],
+    [
+      14,
+      "Tightening the rejection threshold drops false positives far faster than strong true signals.",
+      "Tightening the rejection threshold drops false positives far faster than strong true signals."
+    ],
+    [
+      20,
+      "At the Benjamini–Hochberg cutoff, 2,096 genes remain called and false positives fall from 806 to 88.",
+      "At the Benjamini–Hochberg cutoff, 2,096 genes remain called and false positives fall from 806 to 88."
+    ],
+    [
+      25,
+      "The called row ratio reaches 4.2% while the null column ratio shrinks to 0.55%.",
+      "The called row ratio reaches 4.2% while the null column ratio shrinks to 0.55%."
+    ]
+  ],
+  "alt": [
+    "A 20,000-gene outcome table splits 16,000 true nulls and 4,000 true signals into called and uncalled rows. At nominal p less than or equal to 0.05, 806 false positives yield a 5.0 percent column ratio V over m0 but a 20.6 percent row false discovery proportion V over R out of 3,913 calls. Under Benjamini-Hochberg at 0.05, 88 false positives among 2,096 calls yield a 0.55 percent column ratio and a 4.2 percent row false discovery proportion.",
+    "A 20,000-gene outcome table splits 16,000 true nulls and 4,000 true signals into called and uncalled rows. At nominal p less than or equal to 0.05, 806 false positives yield a 5.0 percent column ratio V over m0 but a 20.6 percent row false discovery proportion V over R out of 3,913 calls. Under Benjamini-Hochberg at 0.05, 88 false positives among 2,096 calls yield a 0.55 percent column ratio and a 4.2 percent row false discovery proportion."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Contrast the column ratio V/m0 against the row ratio V/R (FDP) as the threshold tightens.
+    const u=ease(14,22)
+    const V=Math.round(mix(806,88,u)), S=Math.round(mix(3107,2008,u))
+    const m0=16000, m1=4000, U=m0-V, T=m1-S, R=V+S
+    const colRate=100*V/m0, rowRate=100*V/R
+    const colHi=ease(3,5)*(1-ease(9,11)), rowHi=ease(9,11)
+    const fmt=n=>Math.round(n).toLocaleString('en-US')
+
+    panel(0,'Outcome table (20,000 genes)',()=>{
+      const gx=82, gy=68, cw=104, ch=64
+      text(gx+cw/2,57,'True null (16,000)',11,quiet)
+      text(gx+cw*1.5,57,'True signal (4,000)',11,quiet)
+      text(gx-8,gy+ch/2,'Called',12,ink,'right')
+      text(gx-8,gy+ch*1.5,'Not called',12,ink,'right')
+
+      // Background highlights for column ratio vs row ratio
+      if(colHi>0.01)opacity(colHi*.35,()=>box(gx-3,gy-3,cw+6,ch*2+6,blue,8))
+      if(rowHi>0.01)opacity(rowHi*.28,()=>box(gx-3,gy-3,cw*2+6,ch+6,coral,8))
+
+      // Four cells
+      const cells=[
+        [0,0,'V = '+fmt(V),'False positive','#fdf1ee',coral],
+        [1,0,'S = '+fmt(S),'True positive','#edf4fb',blue],
+        [0,1,'U = '+fmt(U),'True negative','#f5f8f9',quiet],
+        [1,1,'T = '+fmt(T),'False negative','#f5f8f9',quiet]
+      ]
+      cells.forEach(([c,r,top,sub,bg,col])=>{
+        const x=gx+c*cw+3, y=gy+r*ch+3
+        box(x,y,cw-6,ch-6,bg,6)
+        p.strokeStyle=rule;p.lineWidth=1.2;p.strokeRect(x,y,cw-6,ch-6)
+        text(x+(cw-6)/2,y+21,top,13,col)
+        text(x+(cw-6)/2,y+41,sub,10,quiet)
+      })
+      // Row total summary strip
+      text(164,218,'Total called R = V + S = '+fmt(R),13,deep)
+      const tag=u<0.05?'Nominal cutoff  ·  p ≤ 0.05':u>0.95?'BH cutoff  ·  p^BH ≤ 0.05':'Tightening threshold  ·  R = '+fmt(R)
+      footer(tag.replace('p^BH','BH adjusted p'),u>0.5?jade:coral)
+    })
+
+    panel(1,'Column ratio vs row ratio',()=>{
+      const x0=24, x1=296, span=x1-x0
+      const X=pct=>x0+(pct/25)*span
+      // Grid lines at 0, 5, 10, 15, 20, 25%
+      for(let g=0;g<=25;g+=5){
+        line(X(g),62,X(g),212,g===5?deep:soft,g===5?1.5:1,g===5?[4,3]:[])
+        text(X(g),224,g+'%',11,g===5?deep:quiet)
+      }
+      text(X(5)+5,64,'5% target',10,deep,'left')
+
+      // Bar 1: Column ratio V / m0
+      const y1=102, bh=26
+      box(x0-2,y1-23,254,15,white)
+      text(x0,y1-15,'Column ratio  V / m₀  (false-positive rate)',12,ink,'left')
+      box(x0,y1,Math.max(3,X(colRate)-x0),bh,blue,4)
+      text(Math.max(X(colRate)+6,x0+10),y1+bh/2,colRate.toFixed(2)+'%',12,blue,'left')
+
+      // Bar 2: Row ratio V / R (FDP)
+      const y2=166
+      box(x0-2,y2-23,262,15,white)
+      text(x0,y2-15,'Row ratio  V / R  (false discovery proportion)',12,ink,'left')
+      const fdpCol=rowRate>5.05?coral:jade
+      box(x0,y2,Math.max(3,X(rowRate)-x0),bh,fdpCol,4)
+      const rLabX=rowRate<=5.2?X(5)+8:Math.min(x1-36,X(rowRate)+6)
+      text(rLabX,y2+bh/2,rowRate.toFixed(1)+'%',12,fdpCol,'left')
+
+      const fMsg=u<0.05?'Nominal: column 5.0%, row 20.6%':u>0.95?'BH: column 0.55%, row 4.2%':'Column '+colRate.toFixed(2)+'%  ·  Row '+rowRate.toFixed(1)+'%'
+      footer(fMsg,u>0.5?jade:coral)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

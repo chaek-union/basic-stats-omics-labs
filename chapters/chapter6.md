@@ -1,294 +1,414 @@
-# Chapter 6. Gene Regulatory Networks and Cell States
+# Chapter 6. Combining VCFs in Hail and Interpreting Allele Frequencies
 
-A dividing cell in a melanoma and a dividing cell in a brain tumor express some of the same genes. A second cell from the same melanoma may share the first cell's genetic background yet express few of those genes. Should cells be grouped by their tumor of origin, their lineage, or what they are doing at the moment of sampling?
+Two teams sequenced three people each. At an autosomal site called L1, the North team reported one copy of a C allele among four called chromosomes. The South team sent a file with no record at L1. A student pooled the six people and reported a frequency of 1/12. A second student kept the original estimate of 1/4. What evidence would settle the disagreement?
 
-Each answer describes a source of variation in single-cell RNA sequencing (scRNA-seq). If a common transcriptional program operates in several tumors, the genes under its control may change together even when the absolute abundance of individual transcripts differs between patients. This observation motivates a search for the regulators that organize the shared response.
+Chapter 4 began with a matrix of genotypes. Here we have to build that matrix. The files come from different studies, the samples occupy different columns and the laboratories may have made different decisions about which sites to report. The arithmetic of an allele frequency takes one division. Most of the scientific work lies in deciding which copies enter that division.
+
+North and South are fictitious study names. The letters A through F identify new samples in a teaching example. Neither study label specifies genetic ancestry.
 
 ---
 
-## How Individual Cells Become an Expression Matrix
+## What Was Missing From the Second Study?
 
-Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. For either gene, (20 + 0)/2 = (10 + 10)/2 = 10. Pooling erases the information about which genes occur together (Figure 6-1).
+The North team can show us a line of text, complete with a field for each sample. South has no such line. Before interpreting that difference, consider how much information a laboratory can discard when it prepares a file of variant sites.
 
-![Equal bulk means can conceal opposite patterns of coexpression](../assets/figures/ch06_fig01_pooling_v3.png)
+Suppose all three people in South had complete reference calls. They would contribute six chromosomes and no alternate copies. A laboratory reporting only sites with a nonreference call could omit this row.
 
-**Figure 6-1. Equal bulk means can conceal opposite patterns of coexpression.** Grouped bars compare Gene 1 and Gene 2 across populations A and B and their equal-RNA bulk average (dashed line at 10). (a) Both genes are expressed at 20 in population A and 0 in B. (b) Gene 1 is expressed only in A and Gene 2 only in B, yet both scenarios yield the identical bulk average of 10 for each gene.
+Suppose instead that none of the three samples had enough coverage for a call. How would the two reports differ if the laboratory listed only sites with a nonreference call?
 
-### Cell Barcodes and Molecular Counts
+### The Three Possible Meanings of an Empty Cell
 
-In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference (Figure 6-2).
+The Variant Call Format (VCF) uses integer indices for the genotype field GT. At a T-to-C site the index 0 refers to T and 1 refers to C. A diploid 0/0 call reports two reference copies. It is a positive assertion about the genotype, with whatever uncertainty accompanied the call. A diploid ./. records a missing genotype. Two allele slots exist in the notation and neither has an assigned allele.
 
-![A barcode and a UMI answer different counting questions](../assets/figures/ch06_fig02_molecule_tags_v2.png)
+A third situation arises when the entire site is absent from a file. Imagine a laboratory that reports a site only if at least one of its samples carries a nonreference allele. South might have obtained three excellent reference calls. Alternatively, coverage might have failed in every sample. Both histories can produce the same file (Figure 6-1).
 
-**Figure 6-2. A barcode and a UMI answer different counting questions.** The reads all map to gene X. Matching segments link reads to a possible molecule of origin. The same UMI can label separate molecules in different compartments.
+![All reference calls and all missing calls both lead to omission of L1.](../assets/figures/ch06_fig01_lost_row_v3.png)
 
-<iframe src="../assets/animations/ch06-read-families.html" title="From six reads to three captured molecules" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+**Figure 6-1. Two histories lead to the same missing row.** Two rectangular diploid genotype-card tracks compare all-reference calls (`T|T`) with all-missing calls (`?|?`) across D, E and F; a report limited to sites with a nonreference call omits L1 in both cases. Only the upper six solid tiles carry known bases.
 
-![From six reads to three captured molecules](../assets/animations/ch06-read-families.png)
+These three observations have different consequences. An accepted 0/0 adds two to the allele number. An unresolved ./. adds zero. An absent row prompts a question about the reporting policy. The answer may require information that the file no longer contains.
+
+### The Dimensions of a Hail MatrixTable
+
+Hail represents many genetic datasets as a [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html). Imagine a ledger with one row per variant record and one column per sample. Each intersection, called an entry, can hold a genotype, the number of reads and the quality of the call. A row key identifies a variant, often by its genomic locus and ordered list of alleles. A column key identifies a sample. A key is the information by which two records can be matched.
+
+A person's study membership belongs on the column. A genomic annotation shared by every sample belongs on the row. A summary of the entire release can be stored once as a global field. These distinctions determine which pieces of information must be reconciled when studies meet.
+
+To find the frequency at one variant, keep its row fixed and visit the entries across columns. To find the call rate of one person, keep a column fixed and visit entries down the rows. Both operations reduce many values to one summary. Hail calls this reduction an aggregation. Chapter 7 follows the second direction.
+
+Consider the first three people at two sites, L1 and L2. Two calls across the first row supply four chromosomes. Down the last column, one call in two opportunities gives sample C a call rate of 1/2 (Figure 6-2).
+
+![Dosage dots for A, B and C highlight two complete calls across L1 and one down C.](../assets/figures/ch06_fig02_aggregation_v2.png)
+
+**Figure 6-2. A row and a column answer different questions.** For North, an open circle marks a reference homozygote. Filled circles encode alternate dosage. A cross marks an unresolved call. Reading across L1 gives two complete genotypes. Reading down sample C gives one complete genotype at two sites.
+
+---
+
+## Which Axis Does a New File Extend?
+
+Three files can describe three chromosomes from one group of people, three groups of people sequenced over the same regions, or three individuals with separate records of confidence in the reference sequence. Each case calls for a different operation. Inspecting the sample names, genomic intervals and header definitions tells us which axis should grow.
+
+North contributes three specimen columns. South supplies three different people. Matching variant rows lets each row describe all six sample positions.
+
+### The Same People at Different Loci
+
+Suppose one file describes chromosome 1 and another describes chromosome 2 for A, B and C in that order. With 80 rows in the first file and 120 in the second, the combined matrix has 200 rows and three columns. A locus on chromosome 1 gains no additional people when chromosome 2 arrives.
+
+Hail's [VCF importer](https://hail.is/docs/0.2/methods/impex.html#hail.methods.import_vcf) supports a collection of files partitioned by variants. The sample identities and order must agree, as must the interpretation of the fields. If the second file orders its samples C, B, A, simply borrowing the first header would assign C's observations to A. A header can name a column. It cannot move its data (Figure 6-3).
+
+![C and A exchange positions around B before rows from chromosomes 1 and 2 are stacked.](../assets/figures/ch06_fig03_sample_order_v2.png)
+
+**Figure 6-3. Sample order determines which observations belong together.** On the left, each path follows one sample through the second file. On the right, the two colors distinguish chromosomes. Once the data columns match the first file, the two chromosome intervals can occupy consecutive rows.
+
+Overlapping intervals create another hazard. If both files contain a boundary variant, stacking their rows can count it twice in a later burden analysis. Checking that a row key identifies one intended record is part of defining the matrix.
+
+<iframe src="../assets/animations/ch06-sample-order.html" title="Following sample columns through a change of order" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![A and C trade places with their data intact, so both files now read A, B, C.](../assets/animations/ch06-sample-order.png)
 
 </iframe>
 
-UMI 1 appears under both barcodes. Merging those reads across barcodes would erase a molecule from the second cell.
+In the second file, sample C moves with its data column so that both sets of rows align under one shared header.
 
-A count matrix usually places genes in rows and barcodes in columns. A column may contain RNA from two cells captured together. It can also include free RNA from broken cells. If two lineage markers appear in the same column, one hypothesis is a cell in transition. Another is a mixed capture. A network learned from these observations inherits the ambiguity.
+### Different People at the Same Loci
 
-### Why Many Entries Are Zero
+Now suppose North has columns A, B, C and South has D, E, F. Each contains 100 distinct row keys, of which 80 occur in both. Joining the columns creates six columns. The number of rows depends on a choice about which variants are eligible.
 
-Suppose a cell contains m copies of a transcript and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (Figure 6-3).
+An **inner join** keeps the intersection, giving 80 rows. An **outer join** keeps the union, giving 100 + 100 − 80 = 120. For the 20 North-only rows, the three South entries lack observations from that file. The reverse holds for the 20 South-only rows. Hail's [column union](https://hail.is/docs/0.2/hail.MatrixTable.html#hail.MatrixTable.union_cols) uses an inner row join by default. Its outer option leaves the new entry fields missing where a row was absent. The inputs need compatible field types and keys (Figure 6-4).
 
-![The chance of an empty count falls as copy number rises](../assets/figures/ch06_fig03_missed_rna_v2.png)
+![Eighty shared rows lie between twenty North-only and twenty South-only rows.](../assets/figures/ch06_fig04_row_support_v2.png)
 
-**Figure 6-3. The chance of an empty count falls as copy number rises.** Each molecule has a 10% chance of capture. (a) The marked points correspond to five and fifty copies. (b) An expanded probability scale shows the remaining chance of missing an abundant transcript.
+**Figure 6-4. The join determines which variants survive.** Each group of three columns belongs to one study. The middle band contains the shared keys. The hatched corners are entries with no matching row in the other file. The outer join keeps both flanks.
 
-Cells with more captured RNA tend to have more nonzero entries. Dividing counts by the cell total and multiplying by a common scale can reduce variation in library size. It also makes the coordinates depend on a shared denominator. If one cell expresses a single transcript very strongly, the relative shares of many other genes can fall together. Even the direction of a measured association can depend on which variation the normalization removes.
+This choice can alter a discovery. In files that list only segregating variants, requiring a row in both studies can remove precisely the alleles seen in only one study. Keeping all rows preserves those candidates while leaving their frequencies in the second study unresolved.
 
-The question in Chapter 5 was how to score the targets of a regulator given a network. Here the first task is to propose the targets themselves from cell-to-cell variation. A relationship generated by capture efficiency or cell composition can enter the network before any activity score is calculated.
+Before adding columns, establish that the sample sets are disjoint. A participant enrolled twice can appear under two identifiers. Two aliases for one genome would give that genome twice the weight in a cohort frequency.
 
----
+### What Makes Two Rows the Same Variant?
 
-## What Counts as Evidence for a Regulatory Edge?
+At the same reference position, a row with alleles [T, C] and a row with alleles [T, G] have different keys. Joining on position alone would equate two biologically distinct substitutions. Joining on the complete row key keeps them apart. To describe a single site with three alleles we would need to construct a common allele list and translate the genotypes into it.
 
-If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them (Figure 6-4).
+The reverse problem occurs in a run of repeated bases. In a stretch of four consecutive As, deleting any one A can leave exactly the same sequence. Laboratories may record the deletion at different positions. Normalization chooses a consistent representation, usually trimming redundant sequence and moving an indel to the leftmost equivalent position on the same reference assembly (Figure 6-5).
 
-![Two regulatory histories can produce the same coexpression](../assets/figures/ch06_fig04_common_input_v3.png)
+![Replacing T with C and replacing T with G produce distinct alleles. Deleting the first or last A of AAAA leaves AAA.](../assets/figures/ch06_fig05_equivalence_v2.png)
 
-**Figure 6-4. Two regulatory histories can produce the same coexpression.** (a) Direct regulation in which TF gene A activates target B. (b) A shared upstream signal independently drives both Gene A and Gene B. Underneath each diagram, the observed RNA profiles across two cells are identical, so measuring both transcripts together cannot distinguish the two mechanisms.
+**Figure 6-5. Variant identity depends on the sequence.** The two substitutions on the left produce different bases at one position. On the right, placing a gap at opposite ends of the repeat gives the same sequence after the gap is removed.
 
-### A Network Learned From the Cells Themselves
+A useful test reconstructs the sequence obtained by applying each allele to the surrounding reference. If the reconstructed sequences differ, equal coordinates did not establish equivalence. If they agree, different raw keys may reflect the choice of representation. Reference genome builds, chromosome names and the handling of multiallelic records all matter before matching rows.
 
-A **gene regulatory network** represents genes or regulators as nodes and proposed regulatory relationships as edges. A directed edge from a transcription factor (TF) to a target gene expresses a hypothesis about which molecule acts upstream. An experimentally curated regulon starts with targets reported in previous studies. A new tissue may contain a combination of regulators and targets missing from those studies. Its expression matrix offers another source of candidates.
+<iframe src="../assets/animations/ch06-repeat-gap.html" title="Moving a deletion within a run of four bases" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three questions. Which TFs help predict expression of a gene across cells? Which groups of predicted targets carry DNA sequences compatible with regulation by those factors? In which cells do those targets rank near the top of the expression profile? These questions concern different objects, a gene pair, a set of genes and an individual cell ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)).
-
-### Why Coexpression Can Be Misleading
-
-Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
-
-A **correlation coefficient** measures how strongly two measurements move together along a straight line, scaling how often centered values point in the same direction by each gene's variability (positive when both rise together, negative when one falls as the other rises, and near zero when no linear trend exists). Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
-
-### Separating Within-Group and Between-Group Association
-
-Take two genes X and Y with values (1, 1), (1, 3), (3, 1) and (3, 3) in four cells of one type. Each gene has mean 2. The centered products are 1, −1, −1 and 1, summing to zero. A second cell type has exactly the same four pairs with 8 added to each coordinate. Its means are 10 and its centered products also sum to zero.
-
-Pooled across eight cells, both genes have mean 6. The means of the two cell types are four units below or above 6 on both coordinates. Each group contributes a positive between-type product of 16. Using the population divisor eight, the pooled covariance is 16 and each variance is 1 + 16 = 17. The pooled correlation is 16/17 ≈ 0.94 despite a correlation of zero within each type.
-
-The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question (Figure 6-5).
-
-![Cell identity can account for a pooled correlation](../assets/figures/ch06_fig05_pooled_cells_v2.png)
-
-**Figure 6-5. Cell identity can account for a pooled correlation.** (a) The dashed line fits Y to X across eight cells. The slope equals the correlation here because the two variances are equal. (b) After centering each type separately, a circle and a square coincide at each of four positions.
-
-<iframe src="../assets/animations/ch06-centering.html" title="Removing the distance between the two cell types" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![Removing the distance between the two cell types](../assets/animations/ch06-centering.png)
+![All four gap placements leave the same three A bases.](../assets/animations/ch06-repeat-gap.png)
 
 </iframe>
 
-The two groups move without changing shape. When their centers coincide, every blue square shares its position with an orange circle.
+The gap moves along the alignment while the sequence read from the remaining bases stays the same. A sequence comparison can reveal a match that the recorded coordinates hide.
 
-### Dependence Beyond a Straight Line
+### One Local Index and Two Global Alleles
 
-A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance, leaving a linear correlation of zero even when the TF level predicts the target perfectly. **Mutual information** captures such curved or switch-like relationships by comparing the probability of each pair of values with the product of their individual probabilities expected under independence. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
+Consider a sample whose local list is [T, G]. Its local genotype 0/1 contains T and G. After adding another study, the shared list is [T, C, G]. The same person now has genotype 0/2. Copying the original integers directly would turn a G into a C.
 
-Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction (Figure 6-6).
+A **local allele map** gives the shared index of each allele in the sample's own list. In this example the map is [0, 2]. Look up each local genotype index in the map. The first returns 0 and the second returns 2. In the Hail VariantDataset representation, LA holds that map and LGT is a local genotype. Hail's [local-to-global conversion](https://hail.is/docs/0.2/vds/hail.vds.lgt_to_gt.html) implements this lookup.
 
-![A linear correlation of zero can hide a predictable response](../assets/figures/ch06_fig06_joint_mass_v3.png)
+The distinction extends to arrays of read counts and likelihoods. A depth for the second local allele belongs to G. A likelihood for two copies of G must occupy the slot for the corresponding global genotype if the array is expanded. A row can be rectangular and still contain local fields.
 
-**Figure 6-6. A linear correlation of zero can hide a predictable response.** Stacked bars show the joint probabilities across three equally frequent TF levels (each column sums to 1/3). (a) Only the middle TF level turns the target on, yielding zero linear correlation (r = 0) yet 0.92 bits of mutual information. (b) Under independence the same 1/3 total on-state probability spreads evenly as 1/9 on and 2/9 off at every level (MI = 0.00 bits).
+Why keep a separate list for each sample? With m alleles there are m ways to choose two identical copies and m(m − 1)/2 ways to choose two different copies without regard to order. Together these give m(m + 1)/2 possible unphased diploid genotypes. The local list [T, G] needs three likelihoods. The shared list [T, C, G] needs six. At a site with 100 alleles, a full array would need 5,050 values per person. Keeping the local list also tells us which genotypes the original caller considered. A missing likelihood for C/C gives us no reason to assign that genotype probability zero ([Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746)) (Figure 6-6).
 
-### Reading Information in Bits
+![TT, TG and GG occupy three solid cells in the 3×3 shared lower-triangular grid beside three unmeasured C-containing cells.](../assets/figures/ch06_fig06_likelihood_space_v3.png)
 
-For independent variables, the probability of observing a particular pair equals the product of its marginal probabilities. The ratio of the joint probability to that product is then one. Measuring information in bits uses base-2 logarithms so that one bit corresponds to resolving a single equally likely yes-or-no choice: the information for one pair is log₂[P(x, y)/(P(x)P(y))]. A ratio of one therefore gives zero bits. A pair twice as common as independence predicts contributes a log ratio of one bit before weighting. Rare observations receive little weight because mutual information averages the log ratio under the joint distribution.
+**Figure 6-6. Only three of six shared genotypes have local likelihoods.** Aligned lower-triangular grids compare the local `[T, G]` genotype space (left) with the shared `[T, C, G]` space (right), where G shifts from index 1 to 2. Solid tiles mark the three genotypes carried over from the local list, whereas dashed tiles mark genotypes involving C for which the local caller supplied no likelihood.
 
-In the three-level example the target is completely determined by the TF level. Once we know that level, there is no uncertainty left about whether the target is on. The target itself is on one third of the time, so its initial uncertainty is −(1/3) log₂(1/3) − (2/3) log₂(2/3) ≈ 0.918 bits. All of that uncertainty is removed. A positive result establishes dependence under this distribution. Exchanging the two variables leaves the mutual information unchanged, so the calculation alone cannot establish direction.
+<iframe src="../assets/animations/ch06-local-alleles.html" title="Mapping local allele indices into a shared allele list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
----
-
-## How a Forest Finds Candidate Regulators
-
-Suppose we hide the expression of one target gene and try to predict it from candidate regulators. A tree divides cells into groups that make the prediction easier.
-
-### One Split and Its Reduction in Error
-
-GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** works like a sequence of yes-or-no threshold questions (such as whether TF A exceeds 2.5) that divide cells into smaller groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
-
-Table 6-1 shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
-
-**Table 6-1. A split between the third and fourth cells separates two expression levels.**
-
-| Cell | TF A | TF B | Target |
-|---|---:|---:|---:|
-| 1 | 0 | 0 | 1 |
-| 2 | 1 | 1 | 1 |
-| 3 | 2 | 0 | 2 |
-| 4 | 3 | 1 | 6 |
-| 5 | 4 | 0 | 7 |
-| 6 | 5 | 1 | 7 |
-
-A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor (Figure 6-7).
-
-![Two splits give different errors for the same six cells](../assets/figures/ch06_fig07_split_residuals_v2.png)
-
-**Figure 6-7. Two splits give different errors for the same six cells.** The horizontal lines give the predictions. Each vertical segment spans the residual for one cell. (a) A cut at 2.5 on TF A separates the low and high responses. (b) Both values of TF B occur among low and high responses.
-
-<iframe src="../assets/animations/ch06-split-search.html" title="Testing all five possible splits on TF A" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![Testing all five possible splits on TF A](../assets/animations/ch06-split-search.png)
+![The local index 1 for G becomes 2 in the shared list.](../assets/animations/ch06-local-alleles.png)
 
 </iframe>
 
-The split at 2.5 gives the smallest error. Moving the cut one cell farther puts a target value of six in the same group as one, one and two.
-
-### Why the Size of Each Daughter Group Matters
-
-For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m₁ and m₂ their target means. Replacing the parent mean by each daughter's mean saves n₁(m₁ − m)² + n₂(m₂ − m)² in squared error, where m is the parent mean. This follows by expanding squared deviations around each daughter mean. The cross terms vanish because deviations within a daughter sum to zero.
-
-Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to [n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
-
-For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B the size factor is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (Figure 6-8).
-
-![Balanced groups give more weight to a fixed difference in means](../assets/figures/ch06_fig08_size_penalty_v2.png)
-
-**Figure 6-8. Balanced groups give more weight to a fixed difference in means.** (a) The weight peaks at three cells per group. (b) Holding each of the two mean gaps from Table 6-1 fixed gives two gain curves. Only the middle points describe the two actual splits.
-
-### Random Forests and Variable Importance
-
-A single tree can change abruptly if one influential cell is removed. To stabilize those predictions, a **random forest** fits many diverse trees (each trained on a resampled set of cells and allowed to consider only a random subset of candidate predictors at every split) and averages their outputs. Averaging their predictions reduces the variation attributable to any one tree. A measure of variable importance accumulates reductions in prediction error credited to splits on that TF across the forest.
-
-If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
-
-### Why Randomizing the Trees Can Help
-
-Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ² (Figure 6-9).
-
-![Correlated errors limit the benefit of averaging](../assets/figures/ch06_fig09_forest_floor_v2.png)
-
-**Figure 6-9. Correlated errors limit the benefit of averaging.** (a) The fraction of single-tree error variance approaches 0.4 as the forest grows. (b) The expanded scale shows the small change from 100 to 200 trees. The dashed line marks the limiting value.
-
-Random subsets of predictors give different regulators a chance to compete at different splits. They can lower the correlation between tree errors at the cost of sometimes withholding a strong predictor. Averaging reduces variance, but it cannot erase a bias common to all trees. If a batch effect makes one TF predict a target across every tree, the forest may reproduce that association very precisely.
-
-### Why Boosting Can Give a Different Ranking
-
-Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (Figure 6-10).
-
-![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch06_fig10_boosting_path_v2.png)
-
-**Figure 6-10. Successive corrections shrink as the fit approaches the observation.** Suppose each new tree predicts the entire remaining residual and the learning rate stays at 0.1. (a) The fit approaches seven. (b) The residual shrinks by a tenth of its current value at each step.
+The letters carried by this person remain T and G. Adding C to the shared allele list changes the index assigned to G. The local allele map preserves the sample’s genotype by replacing local index 1 with shared index 2.
 
 ---
 
-## Does the DNA Sequence Support the Proposed Targets?
+## How a Sparse Record Becomes a Genotype
 
-A regulator that predicts a target may share an upstream signal with it. The sequence near the target offers an independent kind of evidence about possible binding.
+A matrix with a million sites and ten thousand samples has 1,000,000 × 10,000 = 10,000,000,000 possible entries. At a site with one alternate copy, thousands of entries may say 0/0. How could we avoid writing out these repeated values while retaining evidence about the people who contributed them?
 
-### Motif Rankings and the Gene Universe
+### Dense Matrices and Sparse Evidence
 
-A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
+A **dense matrix** allocates a place for every row and column combination. An explicit missing value can occupy that place. A **sparse matrix** stores selected entries and a rule for interpreting omitted positions. In an ordinary numerical matrix, an omitted value often means zero. Genetic data require a more precise rule. Zero alternate copies and zero information are distinct observations.
 
-RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer (Figure 6-11).
+A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (Figure 6-7).
 
-![A promoter search can miss a distant motif](../assets/figures/ch06_fig11_motif_window_v2.png)
+![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks omitted non-variant positions.](../assets/figures/ch06_fig07_sparsity_v3.png)
 
-**Figure 6-11. A promoter search can miss a distant motif.** The two tracks show the same locus. The brackets mark regions included in each search. The distal site enters only the broader search. The arc indicates a possible enhancer contact.
+**Figure 6-7. A file can be dense across people and sparse across sites.** Along the broken genomic coordinate axis, the two amber markers locate retained variant rows L1 and L2, each holding a contiguous strip of six sample cells (sky for called genotypes, crosses for explicit no-calls). The dashed band between them marks omitted positions that carry no sample fields in a variant-only file.
 
-### Recovery Curves and Motif Enrichment
+The expressions “dense VCF” and “sparse VCF” therefore need a definition. Ask which genomic positions receive rows, which samples receive entries and whether omitted calls are recoverable. Compressing a file changes its size in bytes. It need not change any of these answers.
 
-Imagine a module of 20 genes among 1,000 genes in a motif database. Under random ordering the expected number recovered in the first 50 positions is 20 × 50/1,000 = 1. Finding eight is unexpected under that simple background. The **recovery curve** records how many module genes have appeared as one moves down the ranking. A module concentrated near the beginning accumulates a large area early.
+### Reference Confidence in a gVCF
 
-RcisTarget compares the early areas obtained for different motifs. A normalized enrichment score subtracts the mean area across the motif collection and divides by its standard deviation. A score of three places the area three standard deviations above that mean. Motifs are correlated and their scores need not be normally distributed, so this number has no automatic interpretation as a tail probability.
+A genome VCF (gVCF) can retain evidence about positions where a sample showed no alternate allele. Many producers compress stretches of similar reference confidence into a **reference block**. The record marks a starting coordinate and an inclusive end, often in the INFO field END. The sample fields summarize evidence over the interval. A symbolic allele such as `<NON_REF>` can represent an unspecified alternative in this model. It does not identify a particular observed substitution.
 
-The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
+A block is a summary, so its fields need interpretation. A minimum depth over a block and a read depth at one position answer different questions. A region can also contain no-call intervals or gaps. Only a block that supports a usable reference genotype under the analysis criteria can supply reference copies.
 
-In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether a sequence pattern is unusually common near the genes. The annotation asks which protein could recognize it (Figure 6-12).
+For a new variant discovered in another sample, the block lets us ask retrospectively what evidence existed here. This is information that a file of variant sites alone can lose.
 
-![The highest enrichment score can belong to an unrelated motif](../assets/figures/ch06_fig12_motif_link_v3.png)
+### Combining Reference Blocks in Hail
 
-**Figure 6-12. The highest enrichment score can belong to an unrelated motif.** (a) Normalized enrichment scores for a linked motif (3.4) and an unlinked motif (4.1), both exceeding the threshold of 3.0 (dashed line). (b) A two-stage filter requires both NES > 3.0 and an annotation link to the candidate TF, retaining the linked motif (3.4) while excluding the unlinked motif (4.1).
+Hail's [VariantDataset](https://hail.is/docs/0.2/vds/index.html), abbreviated VDS, separates reference blocks from variant entries. The reference matrix records where blocks begin for individual samples and how far they extend. The variant matrix records observations at variant loci with the allele information needed to interpret local indices. The two matrices describe the same samples.
 
-### What Recovery Would Look Like by Chance
+A combiner can bring together compatible gVCFs and existing VariantDatasets. At a site with several alternative alleles across samples it constructs a shared allele representation while retaining sample-specific information. The reference blocks remain available separately. Keeping them as intervals avoids expanding long runs of reference calls each time more samples arrive.
 
-For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement, like drawing 50 marbles from an urn containing 20 marked and 980 unmarked marbles. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution** (Figure 6-13).
+Return to locus L1. The North file contains a T-to-C substitution and the calls A = 0/1, B = 0/0 and a missing call (./.) for C. In South, imagine a reference block for D covering positions 90 through 120 and one for E covering positions 100 through 109 on the same chromosome. L1 lies at position 100. Both blocks support a diploid reference call and pass the same quality criteria. F has a block ending at position 99 and no evidence at 100 (Figure 6-8).
 
-![Eight hits lie far beyond the usual count in a random ranking](../assets/figures/ch06_fig13_motif_tail_v2.png)
+![Variant entries and reference blocks resolve four calls at L1, leaving C and F unresolved.](../assets/figures/ch06_fig08_vds_v2.png)
 
-**Figure 6-13. Eight hits lie far beyond the usual count in a random ranking.** (a) Each dot gives the probability of an exact count among the first 50 genes. (b) Each dot includes that count and all larger counts. The logarithmic scale makes the tail at eight visible.
+**Figure 6-8. Two sources contribute to the same row.** Variant records supply the North entries. Reference evidence supplies D and E at L1. The missing call for C and the lack of a covering record for F both leave the genotype unresolved.
 
-Writing C(n, r) for the number of unordered choices of r objects from n, the probability of eight or more hits is the sum of C(20, j) C(980, 50 − j) / C(1,000, 50) over j from 8 to 20. The sum is about 0.00000177. This probability refers to a fixed module and a single random ordering. It ignores the ordering within the first 50 ranks. The recovery area used in motif analysis keeps that information. Nor does a random list account for similarities among related DNA motifs. Several factors in one family can recognize closely related sequences.
+A joint analysis can now select a set of variant sites and recover the relevant evidence across people. A statistical caller may also use likelihoods and a population model to reconsider genotypes. Combining records, changing their storage and making a new genotype decision are three operations whose effects can be examined separately.
 
----
+### When a Block Covers the Locus
 
-## Measuring Regulon Activity Within a Cell
+To recover a genotype at L1, first look for a variant entry for the sample at position 100. In its absence, examine the sample's reference information. A block beginning at 90 and extending through 120 covers 100 even though it has no line beginning there. E's block includes its first position. F's block cannot be extended past its last position. The reconstructed South calls are 0/0, 0/0 and missing.
 
-Once a target set has been proposed, we can ask where its members fall in the expression ranking of a particular cell. This changes the unit of analysis from a gene pair to a whole set of genes.
+The original North genotypes supply one copy of C among four called copies. D and E add four reference copies. With all six people considered, AC = 1, AN = 8 and AF = 1/8. The maximum AN would be 12. Two of the six people still lack calls. Hail's [conversion to a dense MatrixTable](https://hail.is/docs/0.2/vds/hail.vds.to_dense_mt.html) makes the sample positions explicit at variant sites. The uncertainty for F survives the change in representation.
 
-### Two Rankings With Different Meanings
+How far upstream must we search to recover D's call? Suppose we split each long block into pieces of at most 15 bases, retaining its original summary in each piece. D's first piece now spans 90 through 104. Any piece covering 100 must start at 100 − 15 + 1 = 86 or later because a piece starting at 85 ends by 99. A reader can therefore limit its search for starts to positions 86 through 100. Splitting blocks creates more records but shortens the search, an example of the tradeoff described by [Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746). The evidence for the genotype stays the same (Figure 6-9).
 
-Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell. For example, the same three targets might occupy ranks 1, 3 and 8 in cell A and ranks 3, 4 and 8 in cell B (Figure 6-14).
+![D spans 90 through 120. Its first piece ends at 104. The earliest possible start for a 15-base block covering 100 is 86.](../assets/figures/ch06_fig09_search_limit_v2.png)
 
-![The same targets can occupy different expression ranks](../assets/figures/ch06_fig14_rank_tracks_v3.png)
+**Figure 6-9. A limit on block length narrows the search.** Splitting D’s block preserves coverage at position 100. The last two tracks show the boundary for a 15-base block. A start at 85 falls short, whereas a start at 86 can reach the query.
 
-**Figure 6-14. The same targets can occupy different expression ranks.** Schematic descending expression bars rank eight genes separately in (a) cell A and (b) cell B, highlighting the three regulon targets (filled bars with markers). Both cells place two targets before the rank-5 cutoff (dashed line between ranks 4 and 5) and one target at rank 8, but cell A recovers its first hit earlier.
+<iframe src="../assets/animations/ch06-reference-blocks.html" title="Recovering diploid calls from reference blocks at position 100" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### The Area Under a Recovery Curve
-
-Keep these two rankings and set the cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff (Figure 6-15).
-
-![Earlier hits increase the area even when hit counts match](../assets/figures/ch06_fig15_recovery_v2.png)
-
-**Figure 6-15. Earlier hits increase the area even when hit counts match.** (a) The steps count the targets encountered by each rank. (b) Each interval adds the current height of the step to the running area. At rank five the areas differ by three. Both curves stop accumulating at the cutoff.
-
-Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
-
-<iframe src="../assets/animations/ch06-intervals.html" title="How long each target contributes to recovery" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![How long each target contributes to recovery](../assets/animations/ch06-intervals.png)
+![D and E have blocks covering position 100, while F does not.](../assets/animations/ch06-reference-blocks.png)
 
 </iframe>
 
-A target at rank one contributes through four intervals. A target at rank eight never enters the window. Both cells have two early hits, but those hits contribute for twice as many intervals in A.
+At position 100, D contributes two reference copies from a block that began earlier. E contributes two more from a block beginning at that position. F has no supporting entry there. Only the two supported reference calls enlarge the denominator.
 
-### Sparse Counts and Tied Ranks
+### The Evidence That a Merge Cannot Recover
 
-A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
+Suppose instead that South supplied only a variant-only VCF. An outer join keeps L1 but offers no basis for assigning D and E two reference copies each. From the files alone we can report the observed ratio 1/4 in North, with South unassessed. Substituting three reference calls for the missing South entries would give 1/10. Replacing C's explicit missing call as well gives the first student's 1/12. Neither replacement follows from the observed data (Figure 6-10).
 
-A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
+![Four diploid genotype-tile rows paired with AF bars show dilution from 0.250 (1/4) to 0.125 (1/8) with blocks and unsupported 0.100 (1/10) or 0.083 (1/12) without them.](../assets/figures/ch06_fig10_evidence_v3.png)
 
-In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity (Figure 6-16).
+**Figure 6-10. Every extra pair needs evidence.** Each row pairs rectangular diploid genotype tiles across samples A through F with the resulting allele number (AN) and horizontal allele frequency bar (AF = 1 / AN). Above the horizontal rule, North alone yields 1/4 (0.250) and South reference blocks for D and E bring supported calls to 1/8 (0.125). Below the rule, dashed tiles and bars mark unsupported assumptions that dilute the estimate to 1/10 (0.100) or 1/12 (0.083).
 
-![Breaking a tie can give a silent target a positive score](../assets/figures/ch06_fig16_tie_orders_v3.png)
-
-**Figure 6-16. Breaking a tie can give a silent target a positive score.** (a) Four random rank assignments place one zero-count regulon target across tied ranks 3 to 6, with the dashed cutoff between ranks 4 and 5 showing which slots score. (b) Resulting AUC contributions (2, 1, 0 and 0) average to 3/4 (0.75, dashed line) even though all four genes have zero counts.
+A real example of this distinction comes from the harmonization of the Human Genome Diversity Project and the 1000 Genomes Project. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) describe how sample gVCFs entered a larger joint analysis, how the Hail combiner produced a VDS and how investigators used a dense matrix for subsequent analysis. The original inputs retained information that would have been lost in lists of study-specific variant sites.
 
 ---
 
-## Regulatory Programs Shared Across Tumors
+## Recounting Alleles After a Merge
 
-A program observed in hundreds of cells may come from a single patient. Evidence that it recurs across patients requires keeping track of which tumor contributed each cell.
+We can reconstruct exactly which numbers in the combined dataset are observations and which are consequences of a counting rule. A useful audit starts from the genotypes and ignores all frequencies imported from the two files. We will return to the original annotations once we have an independent result.
 
-### What Reappeared in Independent Lesions
+At L1 we counted one C among eight called chromosomes. Can those same six people supply a different denominator at a second site?
 
-The original SCENIC study ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)) examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2 (Figure 6-17).
+### Counting Genotypes One Copy at a Time
 
-![The two tumor collections share a cycling program](../assets/figures/ch06_fig17_cycling_v3.png)
+At locus j, let cᵢ be one when sample i has an accepted complete genotype and zero otherwise. Let mᵢ be its expected ploidy at this locus. For each accepted genotype let dᵢ be the number of copies of the allele of interest. A missing call contributes zero to both sums. For convenience set its contribution dᵢ to zero without assigning a genotype. Then
 
-**Figure 6-17. The two tumor collections share a cycling program.** Structured program blocks summarize the reported associations in oligodendroglioma (6 tumors, 4,043 cells) and melanoma (14 lesions, 1,252 cells). SOX and OLIG mark brain lineage programs, FOXM1 and MYBL2 appear in each cohort's cycling program, and shared E2F factors connect both cycling programs across distinct tumor lineages.
+AN = Σᵢ cᵢmᵢ,   AC = Σᵢ cᵢdᵢ,   AF = AC/AN when AN > 0.
 
-The recurrence of a proliferation program in distinct tumors changes what can be inferred from a cluster. Cells can be similar because both are moving through the cell cycle while retaining very different lineage identities. A useful comparison asks whether the same state appears in several tumors after accounting for the number of cells contributed by each.
+For N diploid people and K accepted calls, AN = 2K and the maximum possible value is 2N. A 0/0 contributes (AC, AN) = (0, 2), a 0/1 contributes (1, 2) and a 1/1 contributes (2, 2). A missing diploid call contributes (0, 0). In particular, changing ./. to 0/0 changes AN alone at that row. Changing ./. to 0/1 changes both counts.
 
-### Which Evidence Is Independent?
+At a second locus, L2, suppose the calls for A through F are 0/0, 0/1, 1/1, 0/0, ./. and 0/1. Try counting from left to right. After D the totals are AC = 3 and AN = 8. E leaves both totals unchanged (Figure 6-11).
 
-A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells measures memorization rather than generalization. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (Figure 6-18).
+![A missing call adds neither count. At L2 the path pauses at three alternate copies among eight after D and E, then ends at four among ten.](../assets/figures/ch06_fig11_increments_v2.png)
 
-![Holding out a whole donor changes the test of recurrence](../assets/figures/ch06_fig18_donors_v3.png)
+**Figure 6-11. A missing call leaves both running counts unchanged.** (a) A complete genotype adds two to AN. A missing genotype adds nothing to either count. (b) At L2, D adds two reference copies. The ring marks the total after E, whose missing call leaves the point where D put it. F adds one alternate copy and two copies in all.
 
-**Figure 6-18. Holding out a whole donor changes the test of recurrence.** Each tile represents one cell in a hypothetical study, labeled as training or test. (a) Under a cell-level split, every donor contributes three training cells and one test cell. (b) Under a donor-level split, donors 1 and 2 supply all training cells while donor 3 is held out entirely for testing.
+We use complete calls throughout. A partial call such as 0/. requires an explicit policy and knowledge of how the importer handles it. A study counting individual observed alleles could retain one copy. A study requiring a complete diploid genotype would omit both. Even an apparently simple check for an even AN assumes a particular policy and ploidy.
 
-<iframe src="../assets/animations/ch06-held-out-donor.html" title="Withholding a donor before learning the regulon" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+### One Cohort and Two Denominators
 
-![Withholding a donor before learning the regulon](../assets/animations/ch06-held-out-donor.png)
+Table 6-1 brings the calls at both autosomal loci together. The symbols 0 and 1 refer to the reference and first alternate allele at each respective site. Both loci are within the intended scope of both studies. The calls already reflect the available reference evidence and quality filters.
+
+**Table 6-1. Six diploid people supply different numbers of observations at two loci.**
+
+| Locus | A | B | C | D | E | F | AC | AN | AF |
+|---|---|---|---|---|---|---|---:|---:|---:|
+| L1 | 0/1 | 0/0 | ./. | 0/0 | 0/0 | ./. | 1 | 8 | 0.125 |
+| L2 | 0/0 | 0/1 | 1/1 | 0/0 | ./. | 0/1 | 4 | 10 | 0.400 |
+
+The maximum is 12 at both sites. At L1 two people lack calls, so AN = 12 − 4 = 8. At L2 one lacks a call, so AN = 12 − 2 = 10. The alternate count at L2 is 0 + 1 + 2 + 0 + 1 = 4. If the only missing call at L2 were later established as 0/0, the estimate would become 4/12. A 0/1 would give 5/12. If it were 1/1, it would become 6/12. Knowing the missing person's ploidy alone cannot distinguish those outcomes (Figure 6-12).
+
+![Five observed L2 genotype tiles and three dashed hypothetical calls for E yield full-cohort AFs of 0.333, 0.417 and 0.500 around the observed 0.400.](../assets/figures/ch06_fig12_missing_e_v3.png)
+
+**Figure 6-12. One unresolved person leaves three possible outcomes at L2.** (a) Five observed diploid tiles account for four alternate copies among ten chromosomes, while three dashed candidate tiles show the possible complete genotypes for unresolved sample E. (b) Across all twelve copies (AN = 12), the resulting alternate allele frequencies (4/12 = 0.333, 5/12 = 0.417 and 6/12 = 0.500) bracket the observed five-person estimate (4/10 = 0.400, dashed line).
+
+At L1 the two unresolved people have four chromosome copies between them. If k of those four copies are C, the full six-person frequency is (1 + k)/12. As k runs from zero to four, the frequency ranges from 1/12 to 5/12. This interval enumerates possibilities for missing data. A confidence interval for random sampling from a larger population asks a different question.
+
+<iframe src="../assets/animations/ch06-missing-copies.html" title="Bounding the frequency across all six people at L1" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Four unresolved copies allow a full-cohort frequency from 1/12 to 5/12.](../assets/animations/ch06-missing-copies.png)
 
 </iframe>
 
-The first split tests cells from familiar donors. The second split instead tests whether the targets selected in donors 1 and 2 also rank highly in donor 3.
+Each step assigns one more C to the four unresolved copies. The assignments describe possible completions of the data. None changes the observed count.
 
-The resulting evidence has several levels. A TF may predict a target, the target may carry a compatible motif, and a coherent group of targets may recur across patients. Whether that TF is necessary for the state remains a distinct biological question. A perturbation that alters the predicted program in the expected cells would address it directly.
+Coverage can vary with local sequence, alignment difficulty and capture design. The same depth can also yield a different genotype quality because the reads disagree. These mechanisms change the number of usable calls while the enrollment list stays fixed. In a region with different expected ploidies or different eligibility by design, even the maximum AN can vary.
+
+### Why an Average of Frequencies Can Fail
+
+At L2 North contributed three alternate copies among six chromosomes. South contributed one among four. Intuitively, a weighted average lets the larger denominator pull the combined estimate closer to the study that supplied more chromosomes. The simple mean of their frequencies is (0.50 + 0.25)/2 = 0.375. The combined estimate is 0.400. A mean over studies gives each study one vote. A mean over chromosomes gives the study with six called copies more influence (Figure 6-13).
+
+![Four summary bars and the linear weighting curve show how equal study weights (0.375) differ from equal chromosome weights (0.400) between South (0.250) and North (0.500).](../assets/figures/ch06_fig13_weight_v3.png)
+
+**Figure 6-13. The weight assigned to North changes the estimate.** (a) Zero-based bars compare the South-only frequency (0.250), the equal-study average (0.375), the equal-copy pooled estimate (0.400) and the North-only frequency (0.500). (b) Across continuous North weights from 0 to 1, giving each called chromosome equal weight sets w = 6/10 = 0.6 and shifts the estimate from 0.375 to 0.400.
+
+To derive the weights, replace each count by its frequency times its denominator. If the study frequencies are p₁ and p₂ and their allele numbers are n₁ and n₂, the pooled frequency is
+
+(n₁p₁ + n₂p₂)/(n₁ + n₂).
+
+This identity requires compatible alleles, disjoint samples and frequencies calculated from the same calls as the counts. It need not recover a frequency estimated from likelihoods. If a study supplied no calls, its frequency is undefined. Pool its zero counts directly. If both studies supplied no calls, the combined frequency is undefined too.
+
+A target population could assign different weights to the two studies. Those weights require a sampling argument about the people we want to describe. The number of called chromosomes describes the data in hand.
+
+<iframe src="../assets/animations/ch06-study-weight.html" title="Shifting weight from studies to chromosomes at L2" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Giving every called copy equal weight raises the estimate from 0.375 to 0.400.](../assets/animations/ch06-study-weight.png)
+
+</iframe>
+
+Each called chromosome gets the same weight in the pooled estimate. The marker moves toward North because North supplies six of the ten observations.
+
+### Which Allele Did the Number Describe?
+
+At L1 seven of the eight called copies are T and one is C. Hail's [call statistics](https://hail.is/docs/0.2/aggregators.html#hail.expr.aggregators.call_stats) use the ordered allele list [T, C], yielding AC = [7, 1], AF = [0.875, 0.125] and AN = 8. Adding the counts gives eight. Adding the two frequencies gives one. These checks can detect a denominator error even when every entry looks plausible.
+
+For [T, C, G], consider calls 0/2, 1/2 and 0/0. The resulting count vector is [3, 1, 2] and AN is six. An alternate-only AC field in a VCF contains [1, 2]. Taking the first component from each array would compare different alleles. Nor does adding the two alternate counts give the number of carriers. Here two people carry three nonreference copies between them (Figure 6-14).
+
+![Three diploid genotype cards tally into ordered allele counts of 3 T, 1 C and 2 G, distinguishing Hail AC [3, 1, 2] from VCF AC [1, 2].](../assets/figures/ch06_fig14_allele_counts_v3.png)
+
+**Figure 6-14. Allele counts preserve the order of the allele list.** Three rectangular diploid genotype cards on the left tally into ordered allele-count bars (0: T = 3, 1: C = 1, 2: G = 2) on the right. Scope brackets separate Hail AC (`[3, 1, 2]`, including the reference count) from VCF AC (`[1, 2]`, alternate alleles only); the middle heterozygote (`1/2`) contributes one copy to each alternate count.
+
+The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) gives a further reason to inspect the header. Its reserved INFO field AF describes an estimate from primary data. In practice a producer may report a frequency derived from calls or add an external reference frequency under a separate definition. Record the estimator, population and release that a field represents.
+
+### What Filtering Does to a Reported Frequency
+
+Suppose B's heterozygous call at L2 fails a revised quality criterion. Its removal takes away one alternate copy and two total copies. The new estimate is 3/8 = 0.375. If instead D's reference call alone had failed, the result would have been 4/8 = 0.5. The same reduction in AN can move AF either way (Figure 6-15).
+
+![AF bars move from 0.400 to 0.375 without B or 0.500 without D, explained by stacked ALT and REF chromosome copy counts dropping from AN = 10 to AN = 8.](../assets/figures/ch06_fig15_filter_v3.png)
+
+**Figure 6-15. A filter can move the frequency in either direction.** (a) Zero-based AF bars show the initial pooled frequency (0.400, dashed line) falling by 0.025 when heterozygous sample B (0/1) is excluded (0.375) and rising by 0.100 when reference homozygote D (0/0) is excluded (0.500). (b) Stacked ALT and REF copy bars show that both exclusions cut the denominator from AN = 10 to AN = 8, while only excluding B removes an alternate copy.
+
+An inherited row annotation may still say 0.400 in both cases. A calculation across the retained entries is what connects a reported frequency to a specified sample set and genotype filter. If the probability of passing depends on which allele a person carries, that recalculation accurately describes accepted calls but can still misrepresent the underlying cohort.
+
+---
+
+## Private, Rare, and Common Alleles
+
+Only North contributed an observed C at L1. Does that make the allele private to North? Would the answer change if South sequenced a thousand more people? These questions concern a comparison set as much as the allele itself.
+
+North supplies the only observed copy of C. South supplies four reference copies and one unresolved genotype. The pooled observation is a singleton relative to these eight called chromosomes.
+
+### A Singleton in One Study
+
+A **singleton** is an allele observed exactly once in the specified collection of called chromosomes. A **private allele** is confined, in the observed data, to one named individual, family or group relative to specified comparison groups. The designation needs both a unit and a comparison. Ten copies in one family and none in the families compared can qualify as private to that family. Ten copies cannot qualify as a singleton.
+
+At L1, C is a singleton in the pooled calls. It appears only in North among the genotypes we can assess, with four called chromosomes in South. If D and E had no evidence either, South would contribute zero assessed chromosomes. Describing C as private on the strength of that comparison would imply a test we never made.
+
+Some software counts a nonreference allele observed once as a private allele in a sample summary. A study comparing populations may use the same word for alleles restricted to one population regardless of copy count. Expressing the definition in counts makes the two uses easy to distinguish.
+
+### How Likely Is a Second Observation?
+
+Imagine that an allele has frequency p = 0.001 in a comparison population. A randomly sampled chromosome misses it with probability 0.999. Under independent draws the probability that all n chromosomes miss it is (1 − p) raised to the power n. The probability of at least one observation is therefore 1 − (1 − p)ⁿ.
+
+With 100 called chromosomes the chance of observing the allele at least once is about 9.5%. With 3,000 it is about 95.0%. The population frequency has stayed constant. The description “observed only in the discovery study” will often change as the reference panel grows (Figure 6-16).
+
+![Detection rises from 9.5 percent at 100 chromosomes to 95.0 percent at 3,000.](../assets/figures/ch06_fig16_detection_v2.png)
+
+**Figure 6-16. A larger comparison sample can reveal an apparently private allele.** The rising curve gives the chance of at least one observation at a population frequency of 0.001. The falling curve gives the chance of missing the allele on every independent draw.
+
+Relatives can contribute correlated chromosomes. Poor detection of the alternate allele can also make these calculations optimistic. A more informative report names the comparison groups, gives AC and AN in each and specifies the genomic regions in which the allele could have been detected.
+
+<iframe src="../assets/animations/ch06-first-hit.html" title="Following the first observation across growing samples" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![At a frequency of 0.001, about 95% of samples of 3,000 chromosomes include the allele.](../assets/animations/ch06-first-hit.png)
+
+</iframe>
+
+The curve gives the probability of detection across repeated samples. A study moves out of the group with no observations as soon as its first copy appears.
+
+### Frequency Cutoffs and the Minor Allele
+
+The **minor allele frequency** (MAF) at a biallelic site is the smaller of p and 1 − p. If the alternate allele has frequency 0.998, the reference allele is rare and the MAF is 0.002. The reference sequence supplies a coordinate system. It does not guarantee that its allele is more frequent or ancestral.
+
+As a study convention, we might call a variant rare below 1% MAF, low frequency from 1% up to 5%, and common at 5% or above. Different analyses choose different boundaries. At multiallelic sites, name the particular allele and its frequency before applying a threshold. Pooling several rare alleles can obscure the distinction (Figure 6-17).
+
+![Minor allele frequency peaks at one half and falls to 0.002 at an alternate frequency of 0.998.](../assets/figures/ch06_fig17_minor_v2.png)
+
+**Figure 6-17. Either allele can be the minor allele.** (a) The less frequent allele switches at the midpoint. (b) The enlarged right end shows how the reference allele meets the example rarity criterion when the alternate allele is very common.
+
+A group-private allele can be common within that group. Conversely, an allele present at low frequency in many populations can be rare in every one and private to none. At L1 a single observed copy gives an estimate of 12.5%. In eight chromosomes the smallest possible positive frequency is already 12.5%. This small example has little power to resolve a 1% boundary.
+
+---
+
+## What Allele Frequency Can Tell Us About Selection
+
+Population frequencies are records of births, deaths, migration, inheritance and chance. A large molecular consequence may affect reproductive success. It may also occur late in life or affect a trait that has little bearing on reproduction. To connect an observed frequency to a biological explanation we need to specify what is being measured.
+
+Begin with an allele occupying one tenth of the haploid population. Give its carriers a two percent reproductive disadvantage. After weighting contributions and normalizing, the predicted frequency falls slightly.
+
+### Fitness and the Change in Frequency
+
+In population genetics, fitness measures expected reproductive contribution relative to a reference. A **selection coefficient** describes a relative fitness difference under a specified model. Consider a simple haploid population with two alleles. Give the reference type relative fitness 1 and the alternative relative fitness 1 − s. For s > 0 the alternative contributes fewer descendants on average. This is an example of **purifying selection**.
+
+If the alternative initially occupies fraction p, its expected contribution after selection is proportional to p(1 − s). The other type contributes 1 − p. The sum is 1 − ps. Dividing by that sum gives the new frequency p′ = p(1 − s)/(1 − ps). Subtract p and simplify to obtain
+
+p′ − p = −sp(1 − p)/(1 − ps).
+
+For p = 0.10 and s = 0.02, the predicted frequency is 0.098/0.998 ≈ 0.09820. The disadvantage is 2% in relative fitness, yet the frequency falls by about 0.18 percentage points in one generation. The normalization accounts for the change in total reproductive contribution.
+
+Human autosomal alleles occur in pairs. A diploid model must assign fitness to both homozygotes and the heterozygote. A recessive fitness cost can be largely hidden in heterozygotes when an allele is rare. Random transmission in a finite population also produces genetic drift. A low count in today's cohort cannot identify s without assumptions about mutation, dominance and population history.
+
+Repeated application of the same rule gives the trajectory over 50 generations. At a starting frequency of zero or one, no change is possible under selection alone because only one type is present (Figure 6-18).
+
+![The deterministic trajectory declines. The one-generation loss is small near frequencies of zero and one and largest near the middle.](../assets/figures/ch06_fig18_fitness_v2.png)
+
+**Figure 6-18. The same fitness cost produces different frequency changes.** (a) The curve follows a haploid population from an initial frequency of 0.10 over successive generations. (b) The curve gives the loss in percentage points over one generation for different starting frequencies. Both use a constant disadvantage of 2% and omit drift.
+
+### A Trait Effect Has Its Own Units
+
+An **effect size** measures how much a specified outcome differs with genotype under a model. Let Y be a quantitative trait and G the number of alternate copies. If the predicted trait value is α + βG, the slope β measures the expected difference per additional copy. A study measuring height in centimeters might report β = 0.5 cm. Reporting the same height in millimeters changes β to 5. It leaves reproductive fitness unchanged.
+
+Suppose the predicted height with zero copies is 170 cm. With two copies the prediction is 171 cm. How much does that tell us about a particular person? The answer depends on the spread of heights within each genotype group (Figure 6-19).
+
+![The means rise from 170 to 170.5 to 171 cm, but the three groups overlap.](../assets/figures/ch06_fig19_units_v2.png)
+
+**Figure 6-19. Individual heights overlap even when group means differ.** Each group contains nine hypothetical heights. The open circles represent individuals. The diamonds mark the means, which rise by half a centimeter per copy. An individual with two copies can still be shorter than one with none.
+
+For a binary outcome, an effect may instead be reported as a log odds ratio. An odds ratio of two for a disease does not imply a 50% reduction in reproductive success. The age at onset, penetrance, environment and effects on other traits all matter. An association can also arise because the measured allele tracks a nearby causal variant.
+
+Selection acts through differences in reproductive contribution. A study may estimate an effect on a molecular measurement, a symptom or a laboratory trait. The direction and magnitude of one quantity cannot be substituted directly for the other.
+
+### From an Effect per Copy to Variation Across People
+
+A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, population variance depends on both how strongly each copy shifts the trait (β²) and how often carriers and non-carriers differ across people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
+
+Var(βG) = 2p(1 − p)β².
+
+Consider hypothetical effects of 0.5 and 0.1 trait units per copy at frequencies 0.001, 0.01, 0.10 and 0.50. For β = 0.5, the four variances in squared trait units are 0.0004995, 0.00495, 0.045 and 0.125. For β = 0.1, divide each result by 25. At frequency 0.10, the smaller effect contributes 0.0018. That is more than three times the variance contributed by the larger effect at frequency 0.001.
+
+The distinction arises because so few people carry the rare allele. To express any of these contributions as a fraction of trait variance, we also need the total phenotypic variance. Correlation among loci can complicate the attribution of variance to individual variants.
+
+The ratio is 0.0018/0.0004995 ≈ 3.60. Comparing the two values on a single scale makes the reversal visible (Figure 6-20).
+
+![Variance curves across log allele frequency paired with zero-based bars show that effect 0.1 at p = 0.10 (0.0018) contributes 3.60× more variance than effect 0.5 at p = 0.001 (0.0004995).](../assets/figures/ch06_fig20_variance_v3.png)
+
+**Figure 6-20. A smaller effect can contribute more variance.** (a) Both additive variance curves (`2p(1 − p)β²`) share one vertical scale across logarithmic allele frequency. (b) Zero-based comparison bars contrast the two marked cases directly: an effect of 0.1 at frequency 0.10 contributes 0.0018 squared trait units, 3.60× as much variance as an effect of 0.5 at frequency 0.001 (0.0004995).
+
+### What a Pattern Across Variants Can Establish
+
+Investigators can ask whether the distribution of trait effects changes systematically with allele frequency. [Zeng et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0101-4) modeled that relationship across 28 traits in UK Biobank. For 23 traits the authors found evidence consistent with selection under their model. Simulations helped them evaluate whether negative selection could produce the observed pattern. That conclusion concerns the architecture of a trait across many variants.
+
+Why did Zeng and colleagues use a significance threshold of 0.05/28, or about 0.00179 per test? If a null hypothesis is true, a valid test at this threshold has at most a 0.05/28 chance of a false positive. The probability of at least one false positive cannot exceed the sum of those probabilities across all true null hypotheses. Even if all 28 are true, that sum is at most 0.05. This Bonferroni correction works even when the traits are correlated. It addresses the risk of calling a pattern significant across many tests. It leaves open which evolutionary mechanism produced the pattern.
+
+A different comparison asks whether a gene carries fewer disruptive variants than expected given its opportunities for mutation. [Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7) used this logic to study constraint. A depletion of disruptive variants in a gene and a large estimated effect of a particular allele on one trait are different findings. Neither observation identifies the fitness cost of every allele in that gene.
+
+### Returning to the Missing Row
+
+At L1 the decisive observations came from the two South reference blocks. They changed the denominator without adding a single C. The block ending one position too early explained why the sixth person could contribute no copies there.
+
+A precise account of the L1 example can fit in two sentences. One C allele was observed among eight called chromosomes from six eligible diploid people, with one of four called copies in North and zero of four in South. The genotype remained unresolved for one person in each study. The reader can reconstruct the estimate, see how much evidence supports the comparison between studies and recognize what another measurement could change.

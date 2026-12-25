@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signed linkage disequilibrium moves the joint solution</title>
+</head>
+<body>
+<noscript><img src="ch08-intersection.png" alt="Signed linkage disequilibrium moves the joint solution" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The discovery estimates count G and T. A reference panel that counts C instead of T supplies a correlation of −0.5.",
+      "The discovery estimates count G and T. A reference panel that counts C instead of T supplies a correlation of −0.5."
+    ],
+    [
+      4,
+      "The blue line satisfies the G equation and the orange line satisfies the T equation. The mismatch places their intersection at (3.33, 2.67).",
+      "The blue line satisfies the G equation and the orange line satisfies the T equation. The mismatch places their intersection at (3.33, 2.67)."
+    ],
+    [
+      8,
+      "Varying the assumed correlation with both marginal estimates fixed traces the joint solution path.",
+      "Varying the assumed correlation with both marginal estimates fixed traces the joint solution path."
+    ],
+    [
+      15,
+      "At zero correlation the equations separate at the two marginal slopes, (2, 1), before moving toward positive correlation.",
+      "At zero correlation the equations separate at the two marginal slopes, (2, 1), before moving toward positive correlation."
+    ],
+    [
+      22,
+      "Counting T in the reference restores the correlation of 0.5. The joint weight for T returns to zero.",
+      "Counting T in the reference restores the correlation of 0.5. The joint weight for T returns to zero."
+    ]
+  ],
+  "alt": [
+    "Each line contains the weights that satisfy one equation. Their intersection satisfies both. The dashed path shows how the solution depends on the assumed correlation. Only the endpoints represent the two allele codings.",
+    "Each line contains the weights that satisfy one equation. Their intersection satisfies both. The dashed path shows how the solution depends on the assumed correlation. Only the endpoints represent the two allele codings."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // The intermediate r values describe sensitivity, not partially flipped genotypes.
+const r=-.5+.5*ease(8,15)+.5*ease(18,22), v=(1-2*r)/(1-r*r), u=2-r*v
+const fmt=n=>n.toFixed(2).replace('-','−')
+const X=x=>46+x*(W-78)/4,Y=y=>H-57-(H-143)*(y+.5)/3.5
+text(20,22,t<=8?'Reference counts C':t>=22?'Reference counts T':'Varying signed LD',16,deep,'left')
+text(W-20,22,'r = '+fmt(r),15,ink,'right')
+for(let i=0;i<=3;i++){
+  line(X(0),Y(i),X(4),Y(i),i?rule:ink,1)
+  text(28,Y(i),i,12)
+}
+for(let i=0;i<=4;i++)text(X(i),H-42,i,12)
+text(W/2,H-17,'G weight (cm per copy)',14)
+text(15,58,'T weight (cm per copy)',13,ink,'left')
+line(X(2+.5*r),Y(-.5),X(2-3*r),Y(3),blue,3)
+const stop=r>0?Math.min(4,1.5/r):4;line(X(0),Y(1),X(stop),Y(1-stop*r),coral,3)
+p.save()
+p.beginPath();p.rect(X(0),Y(3),X(4)-X(0),Y(-.5)-Y(3));p.clip()
+p.beginPath()
+for(let j=0;j<=100;j++){
+  const q=mix(-.5,r,j/100), b=(1-2*q)/(1-q*q)
+  p.lineTo(X(2-q*b),Y(b))
+}
+p.setLineDash([3,5]);p.lineWidth=2;p.strokeStyle=ink;p.stroke();p.restore()
+circle(X(10/3),Y(8/3),6,white,ink)
+circle(X(u),Y(v),8,mark,ink)
+text(W-18,58,'('+u.toFixed(2)+', '+v.toFixed(2)+')',15,ink,'right')
+opacity(ease(23,26),()=>text(X(10/3)-12,Y(8/3),'Mismatch',13,quiet,'right'))
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

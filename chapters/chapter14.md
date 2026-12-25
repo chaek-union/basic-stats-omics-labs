@@ -1,384 +1,623 @@
-# Chapter 14. From GWAS Estimates to Polygenic Scores
+# Chapter 14. Communities and Statistical Evidence in Gene Networks
 
-An allele at one marker is associated with two extra centimeters of adult height per copy. An allele at a neighboring marker is associated with one extra centimeter. A person carries one copy of each. Should we add three centimeters to a prediction of that person’s height?
+Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
 
-The second marker might lie near another gene involved in bone growth. It might also travel through families on the same stretch of chromosome as the first marker. If so, some of what we learn from the second marker may already be in the first. A third possibility is that recruitment brought taller people with similar ancestry into the study.
+Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in Figure 14-1 comes from just one of the possible combinations.
 
-In Figure 14-1, a child inherits both markers and a third allele that the study did not measure.
+![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch14_fig01_deletion_choices.png)
 
-![Two markers can travel together through a family](../assets/figures/ch14_fig01_shared_segment_v2.png)
+**Figure 14-1. One choice from each deletion.** (a) Each dashed outline marks the genes lost in one family. The geneticist nominates the amber genes. (b) Three recorded interactions connect their products. Choosing one gene from each interval would allow 12 different triples.
 
-**Figure 14-1. Two markers can travel together through a family.** (a) The circle and square mark the two measured sites on a chromosome segment. The blue diamond marks an unmeasured allele that could influence height. The child inherits the segment intact from one parent. Only the copy from that parent is shown. (b) At marker 1, the two chromosomes together carry zero, one or two copies of G.
+<iframe src="../assets/animations/ch14-bio-candidate-search.html" title="Choosing candidates before and after looking at a network" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Chapter 11 used six people and two markers to find a direction of genetic variation. Giving those same people heights changes the question. We can now ask how much each marker tells us about a measured trait, both on its own and after we know the other genotype.
-
----
-
-## What Does a GWAS Estimate?
-
-A **genome-wide association study** (GWAS) examines associations between genetic variants and a trait across the genome. In a common design, investigators fit a separate regression for each variant, keeping the phenotype and a set of adjustment variables fixed. The resulting summary statistics give one row per variant. A row usually names two alleles and reports an estimated coefficient, its standard error and a P value.
-
-If both analyses use exactly the same participants, a person’s height stays fixed as we move from one row of the results file to the next. What changes is the set of people who share a genotype with that person.
-
-### Which Allele Does the Column Count?
-
-The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in Figure 14-1(b) show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
-
-In Table 14-1, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 11. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
-
-**Table 14-1. The same six simulated heights can be grouped by either marker.**
-
-| Person | G copies at marker 1 | T copies at marker 2 | Height (cm) |
-|---|---:|---:|---:|
-| A | 0 | 0 | 159 |
-| B | 0 | 1 | 161 |
-| C | 1 | 0 | 163 |
-| D | 1 | 2 | 161 |
-| E | 2 | 1 | 163 |
-| F | 2 | 2 | 165 |
-
-People C and D both have one G. Their heights differ by two centimeters. Even if we knew the average height for every genotype, we would still have variation among people to explain.
-
-### A Parameter, an Estimator, and an Estimate
-
-Let X denote the G count and Y the height in centimeters. The additive **linear regression** model specifies a mean height at each count, E(Y | X) = α + βX. The intercept α is the mean at zero copies. The slope β is the difference in means for one more copy. The model treats the steps from zero to one and from one to two as equal. An individual measurement can fall above or below that mean.
-
-The population slope β is a parameter. A rule for calculating a slope from a sample is an estimator. The number that rule gives for the six people in the table is an **estimate**, written β̂. A column named BETA or Estimate generally contains that last quantity. Drawing another sample can change it even if the population slope stays the same.
-
-Suppose each of six independent measurements falls 1 cm above or below its population mean of 160 + 2X cm, with equal probability. With two people at each G count there are 64 equally likely patterns of deviations. Figure 14-2 shows why the middle slope occurs more often than either extreme.
-
-![A single population slope gives a distribution of estimates](../assets/figures/ch14_fig02_sampling_v2.png)
-
-**Figure 14-2. A single population slope gives a distribution of estimates.** Each dot represents one of the 64 possible samples. The true slope is 2 cm per copy. The 24 samples in the middle have equal average deviations at zero and two copies. Changing either height at one copy leaves the slope unchanged.
-
-A comparison across people cannot tell us how tall person C would have grown with one more G. Relatives may share environments, and a measured marker can accompany a different variant that affects growth.
-
-### How the Line Is Fitted
-
-For any proposed line, subtract its prediction from each observed height. Least squares chooses the line that minimizes the sum of those squared residuals. At a fixed slope, moving the line up or down until the residuals sum to zero gives the best intercept. The line then goes through the two sample means, one copy and 162 cm.
-
-Write x = X − 1 and y = Y − 162. The residual at slope b is y − bx. Expanding the sum of squares gives Σy² − 2bΣxy + b²Σx². In Table 14-1 the centered heights are −3, −1, 1, −1, 1 and 3. The products with the centered G counts are 3, 1, 0, 0, 1 and 3. They sum to 8, and Σx² = 4.
-
-The expression becomes 22 − 16b + 4b² = 6 + 4(b − 2)². Its smallest value is 6 at b = 2. More generally the minimizing slope is β̂ = Σxy / Σx², provided the allele count varies. The fitted intercept is 162 − 2 × 1 = 160 cm. The three fitted heights are 160, 162 and 164 cm.
-
-The vertical gaps in Figure 14-3(a) contribute to a single point on the curve in Figure 14-3(b).
-
-![The residual sum of squares is smallest at 2 cm per G](../assets/figures/ch14_fig03_least_squares_v2.png)
-
-**Figure 14-3. The residual sum of squares is smallest at 2 cm per G.** (a) Each participant lies 1 cm above or below the fitted line. (b) The six squared distances sum to 6 cm² at the fitted slope and 22 cm² at zero.
-
-### Two Slopes From the Same Heights
-
-Now sort the same observations by T count, Z. People A and C form the zero group, B and E the one group, and D and F the two group. Their mean heights are 161, 162 and 163 cm. With z = Z − 1, the products zy sum to 4 and Σz² = 4. The slope is 1 cm per T. In Figure 14-4, locate B and D. They have the same height but move into different groups when we count T.
-
-![Regrouping the same six people changes the slope](../assets/figures/ch14_fig04_marker_slopes_v2.png)
-
-**Figure 14-4. Regrouping the same six people changes the slope.** Letters identify participants in Table 14-1. Open diamonds mark the mean heights along each fitted line. (a) The two outer means differ by 4 cm for G. (b) They differ by 2 cm for T. Both lines pass through 162 cm at one copy.
-
-Each slope is a **marginal effect** with respect to the other marker. Each fit leaves the neighboring genotype out. Both lines pass through the same center. Summing their slopes treats the two estimates as if each measured a separate contribution.
-
-<iframe src="../assets/animations/ch14-person-paths.html" title="Six paths between genotype groups" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
-
-![Six paths between genotype groups](../assets/animations/ch14-person-paths.png)
+![Choosing candidates before and after looking at a network](../assets/animations/ch14-bio-candidate-search.png)
 
 </iframe>
 
-A and F stay in their original groups. B and D each move one group higher, while C and E each move one group lower. Every height stays fixed.
+The three deletions contain two, three and two genes, giving 2 × 3 × 2 = 12 possible triples. Fixing one gene per interval gives a single test. Trying different genes lets a search discard incomplete triangles, so a fair comparison gives the control sets the same freedom.
 
-### How Much Could the Estimate Vary?
-
-At marker 1 the six residuals are −1, 1, 1, −1, −1 and 1 cm. We fitted an intercept and a slope. Dividing the residual sum of squares by the four remaining degrees of freedom gives 6/4 = 1.5 cm². With independent errors of constant variance and a correctly specified mean, the estimated **standard error** of the slope is √(1.5/4) ≈ 0.61 cm per copy. The second 4 is the spread Σx² of the genotypes. With less spread, the same noise would leave the slope less certain.
-
-For a test of β = 0, the t statistic is 2/0.612 ≈ 3.27. Under normally distributed errors the two-sided P value from a t distribution with four degrees of freedom is about 0.031. The corresponding 95% interval is 2 ± 2.776 × 0.612, or about 0.30 to 3.70 cm per copy. This interval describes uncertainty in the slope. Predicting one person’s height also requires accounting for variation around the line.
-
-For T, the residual sum of squares is 18 cm². The genotype spread is still 4, so the standard error is √[(18/4)/4] ≈ 1.06 cm per copy. The corresponding 95% interval runs from −1.94 to 3.94 cm per copy. The estimates in Figure 14-5 differ in precision even though the two fits use exactly the same people.
-
-![The smaller slope also has a wider confidence interval](../assets/figures/ch14_fig05_intervals_v2.png)
-
-**Figure 14-5. The smaller slope also has a wider confidence interval.** The symbols show the estimates for G and T. Horizontal lines give separate 95% confidence intervals under the normal error model. The interval for T spans zero.
-
-For T the t statistic is 1/1.061 ≈ 0.94 and the two-sided P value is about 0.399.
-
-At a nominal cutoff of 0.05, one million valid continuous null tests would yield about 50,000 positives on average. A conventional threshold for common variants is 5 × 10⁻⁸. The first marker falls far short of that standard. The sign and units of an estimate, its precision and the evidence needed to select it in a genome scan answer different questions.
+Both stories are hypothetical. Real deletions can span many genes, and a database offers uneven coverage of their products. Even before the search begins, some genes have many more ways to complete a triangle than others.
 
 ---
 
-## What Changes When the Model Includes Other Variables?
+## What Connects Two Genes?
 
-Suppose one study center recruits older participants and the other recruits younger adults. Age at measurement can matter for standing height. If allele frequencies also differ between centers, the unadjusted slope can reflect the recruitment pattern. A comparison at similar ages and within centers addresses a different question.
+A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in Figure 14-2 first as a protein measurement and then as an RNA measurement.
 
-Consider twelve people with heights given by 160 + X + 4C cm, where C identifies the study center. At G counts of zero, one and two, center 0 recruits three, two and one people, respectively. Center 1 recruits one, two and three. As the G count rises, the share from the taller center grows from one quarter to three quarters. The pooled means are 161, 163 and 165 cm. Within either center the slope is only 1 cm per G.
+![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch14_fig02_molecular_evidence.png)
 
-### Several Predictors or Several Outcomes?
+**Figure 14-2. Two observations can give the same drawing.** (a) Proteins A and B occur in the same purified complex. (b) Both transcripts occur in one tissue sample. A single sample gives no information about whether their abundances rise and fall together across donors.
 
-A **multivariable regression** has several predictors. For example, a model for one outcome can use E(Y | X, age, center) = α + βX + γ age + δ center, with center coded 0 or 1. The fitted β compares expected heights at the same age and center. The model assumes a common slope across both centers. It is still a linear regression.
+<iframe src="../assets/animations/ch14-bio-two-assays.html" title="Tracing a protein pair and a transcript pair back to their assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-A **multivariate regression** models several outcomes jointly. A study of standing height and sitting height might estimate a pair of slopes for G and allow the remaining variation in the two heights to be correlated. A joint test can ask whether both slopes are zero. Regressing standing height on both G and T still gives a single outcome. The distinction depends on which side of the equation contains several variables ([Hidalgo & Goodman 2013, American Journal of Public Health](https://doi.org/10.2105/AJPH.2012.300897)).
-
-### What Remains After Adjustment?
-
-To calculate the adjusted slope by least squares, first fit height to the adjustment variables alone, including an intercept. Keep each person’s residual height. Fit the allele count to the same variables and keep the residual count. The slope of residual height on residual count is the genotype coefficient in the full model. Removing the age and center averages from height alone would leave the original genotype spread in the denominator.
-
-For the twelve people recruited at two centers, the mean G counts are 2/3 and 4/3. Figure 14-6 shows what happens when we adjust height alone and when we center both variables within each study center.
-
-![Centering both variables recovers the within-center slope](../assets/figures/ch14_fig06_adjustment_v2.png)
-
-**Figure 14-6. Centering both variables recovers the within-center slope.** (a) The pooled mean rises twice as fast as either center mean. (b) Removing center means from height alone leaves a genotype sum of squares of 8 and a slope of 5/6. (c) Centering both variables reduces that sum to 20/3 and gives a slope of 1 cm per copy. In panels b and c, larger symbols represent more people at the same coordinates.
-
-Chapter 11 showed how ancestry differences can create an association through recruitment. Principal component scores can enter as additional covariates ([Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847)). Their success depends on the structure they capture. If the genotype is completely determined by center, no residual genotype variation remains to estimate a separate slope. Related participants can also have correlated errors. A mixed model can account for a covariance pattern estimated from genome-wide relatedness.
-
-A GWAS can therefore adjust for many covariates and still report marginal effects with respect to other variants. The word “adjusted” is only informative when we know what the model included.
-
-### Centimeters, Standard Deviations, and Log Odds
-
-Rescaling the phenotype changes the coefficient. Dividing centered heights by a reference standard deviation of 8 cm turns 2 cm per copy into 0.25 standard deviations per copy. Reversing the counted allele changes X to 2 − X. The fitted line 160 + 2X becomes 164 − 2(2 − X). Both expressions predict exactly the same height.
-
-For a binary outcome, **logistic regression** models the logarithm of the odds. If p is the probability of an event, the odds are p/(1 − p). A slope of 0.20 on the natural log scale gives an odds ratio of exp(0.20) ≈ 1.22 per copy at fixed covariates. Starting from p = 0.10, multiplying the odds 1/9 by 1.22 gives a probability near 0.119. Starting from 0.50 gives about 0.550. The same coefficient produces different probability changes.
-
-The probability change in Figure 14-7 is the difference between the two probabilities, expressed in percentage points.
-
-![A fixed odds ratio produces the largest probability changes near the middle](../assets/figures/ch14_fig07_odds_v2.png)
-
-**Figure 14-7. A fixed odds ratio produces the largest probability changes near the middle.** The two marks show the gains from starting probabilities of 0.10 and 0.50 for a log odds increase of 0.20. The gains shrink toward zero at both ends.
-
-A binary trait alone does not establish the scale. A linear model fitted to a zero or one outcome has a different interpretation. The study methods and column definitions tell us whether a file reports a slope, a log odds ratio or an odds ratio.
-
----
-
-## Why Does the Second Marker Predict Height?
-
-Person F carries both G and T on each chromosome copy. Person A carries neither. Those two people alone account for the entire positive sum of products between the centered genotype columns. How much of the T slope could come from the tendency of G and T to occur together?
-
-Figure 14-8 shows how each row of Table 14-1 can arise from two chromosome copies.
-
-![The six people carry twelve copies of the chromosome segment](../assets/figures/ch14_fig08_six_pairs_v2.png)
-
-**Figure 14-8. The six people carry twelve copies of the chromosome segment.** The circles show marker 1 and the squares show marker 2. Counting G and T across each pair gives the two dosage columns. Only A and F differ from the mean of one copy at both sites.
-
-A parent with GT on one chromosome and AC on the other can pass on G without T if a crossover occurs between the two sites.
-
-<iframe src="../assets/animations/ch14-exchange.html" title="A crossover separates two marker alleles" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
-
-![A crossover separates two marker alleles](../assets/animations/ch14-exchange.png)
+![Tracing a protein pair and a transcript pair back to their assays](../assets/animations/ch14-bio-two-assays.png)
 
 </iframe>
 
-Two of the four chromatids exchange segments. The other two retain the parental combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers.
+A protein identification comes from peptide evidence in a preparation. A transcript detection comes from sequence reads in a sample. Evidence for both transcripts in one tissue still leaves open whether the proteins occur in one complex.
 
-### Counting Pairs on Chromosomes
+### From an Assay to an Edge
 
-**Linkage disequilibrium** (LD) describes an association between alleles at different loci in a population. A calculation on haplotypes asks whether G and T occur on the same chromosome copy more often than their individual frequencies would predict. Suppose the other alleles are A at marker 1 and C at marker 2. The two letters in GT describe one chromosome across two sites.
+A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
 
-Each person in our example is homozygous at one or both markers. That makes the pair of haplotypes unambiguous. Person B has zero G and one T, so the two chromosomes carry AC and AT. Person D has one G and two T, giving AT and GT. Across all six people the counts are four AC, two AT, two GC and four GT.
+Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. Figure 14-3 shows how a prey protein and a background protein can enter the same preparation by different routes.
 
-Each counted allele occurs on 6/12 chromosomes. Under independence the expected frequency of GT is 0.5 × 0.5 = 0.25. We observe 4/12 = 1/3. The excess frequency D = p(GT) − p(G)p(T) is 1/12. The correlation r divides D by √[p(G)(1 − p(G))p(T)(1 − p(T))]. Here the denominator is 1/4, so r = 1/3 and r² = 1/9.
+![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch14_fig03_bait_partners.png)
 
-A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Chapter 8 describes the additional information needed to infer phase in that situation.
+**Figure 14-3. A prey protein can reach the bait through a linker.** (a) In this possible arrangement, L separates bait A from prey B. Protein X sticks to the purification matrix. (b) Mass spectrometry detects A, L, B and X in the bait preparation. The bead control also yields X. The two protein lists alone cannot establish the order of the subunits.
 
-Figure 14-9 shows both possible arrangements of the same four alleles.
+<iframe src="../assets/animations/ch14-bio-bait-capture.html" title="Recovering an indirect partner with a tagged bait" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![One G and one T can occur together or apart](../assets/figures/ch14_fig09_phase_v2.png)
-
-**Figure 14-9. One G and one T can occur together or apart.** This person is outside the six-person sample. The two arrangements give the same unphased genotypes. The upper pair contributes one GT chromosome to a haplotype count. The lower pair contributes none.
-
-### Counting Pairs of Dosages
-
-With one row per person we can calculate a correlation without resolving phase. The centered columns in Table 14-1 are x = (−1, −1, 0, 0, 1, 1) and z = (−1, 0, −1, 1, 0, 1). Their correlation is Σxz / √(Σx² × Σz²) = 2/√(4 × 4) = 0.5. Squaring gives 0.25. A fitted line using one count explains a quarter of the sample variation in the other count.
-
-How can the same genotypes give 1/9 and 1/4? A dosage adds the indicators on two chromosomes. Multiplying two dosages gives four products. Two pair alleles on the same chromosome and two reach across the pair. If chromosomes pair independently from one population, the cross-chromosome covariances vanish in expectation. Both the covariance and each variance double, leaving the population correlation unchanged. In six people, the pairing need not reflect that expectation.
-
-Trace each dashed link in Figure 14-10 from the first marker to the second.
-
-![A dosage product pairs alleles in four ways](../assets/figures/ch14_fig10_dosage_products_v2.png)
-
-**Figure 14-10. A dosage product pairs alleles in four ways.** Both diagrams show person F. The dashed lines link sites on the same chromosome copy at left and on opposite copies at right. Each link contributes one to the uncentered product if its endpoints are G and T.
-
-Centering each allele indicator at 0.5 and summing over all six people gives 1 from the same-copy pairs and 1 from the opposite-copy pairs. Together they account for the numerator of 2 in the dosage correlation.
-
-The next regression uses the six rows of people. Its input is the signed dosage correlation 0.5. Changing the counted allele at one marker reverses the sign of r and leaves r² unchanged. The squared value alone cannot tell us which direction to adjust a coefficient.
-
-### What Does T Add Once We Know G?
-
-Fit both counts in one model. For centered heights write the prediction as u x + v z. The least squares residual must have zero product sum with each predictor. Multiplying by x and summing gives 8 = 4u + 2v. Multiplying by z gives 4 = 2u + 4v. After dividing each equation by four, the two marginal slopes appear on the left.
-
-2 = u + 0.5v
-
-1 = 0.5u + v
-
-Subtracting half the first equation from the second leaves 0 = 0.75v. The **conditional effect** of T is therefore 0 cm per copy in this fit, and that of G is 2. Equivalently, the part of z left after accounting for x is z − 0.5x. Its product sum with height is 4 − 0.5 × 8 = 0.
-
-For the person in the opening question, the joint prediction relative to zero copies at both sites is 2 × 1 + 0 × 1 = 2 cm. Adding the marginal slopes would give 3 cm. The difference arises because T partly predicts G. Even the joint fit leaves open whether G itself affects growth or tags an unmeasured variant.
-
-If T carries information about height beyond G, people with more T copies than their G count predicts might also be taller. Figure 14-11 puts this comparison on the horizontal axis.
-
-![The part of T dosage unexplained by G has a flat association with height](../assets/figures/ch14_fig11_conditional_v2.png)
-
-**Figure 14-11. The part of T dosage unexplained by G has a flat association with height.** Each point represents one person. The horizontal position measures the difference between the observed and predicted T counts. The fitted line stays at the sample mean of 162 cm even though the two extreme heights belong to people with different residual counts.
-
-### When Two Markers Give Nearly the Same Information
-
-For predictors with equal sums of squares and correlation r, the same elimination divides by 1 − r². At r = 0.99, that denominator is only 0.0199. A small change in one marginal estimate can then move the joint coefficients in opposite directions. At r = 1, identical centered columns tell us only their combined coefficient. Many pairs of weights predict the same heights.
-
-In Figure 14-12 we increase the second marginal estimate by 0.02 cm per copy while keeping the first fixed.
-
-![A small change in one marginal estimate can move two joint weights in opposite directions](../assets/figures/ch14_fig12_instability_v2.png)
-
-**Figure 14-12. A small change in one marginal estimate can move two joint weights in opposite directions.** The T weight changes by 0.02/(1 − r²) and the G weight by −r times that amount. At r = 0.99 the changes are about +1.005 and −0.995 cm per copy. Their sum is only about 0.010.
-
-Real GWAS data can also contain several distinguishable signals in one region. In a study of about 5.4 million people, [Yengo et al. 2022, Nature](https://doi.org/10.1038/s41586-022-05275-y) identified 12,111 height-associated variants in 7,209 genomic segments. The number of regions and the number of signals differ. Automatically keeping just one variant in each region can discard information.
-
----
-
-## How Should a Prediction Use Uncertain Slopes?
-
-A weight that fits a discovery sample closely may fit the next sample poorly. This can happen even at markers with little LD. In a scan of noisy estimates, the ones selected for their large magnitudes tend to include unusually large sampling errors. With correlated markers there is a second difficulty. A small change in the data can shift weight from one neighbor to another.
-
-**Shrinkage** pulls estimates toward a reference value, often zero. Accepting some bias can reduce variation across training samples enough to improve predictions. The target is the error in new people. The smallest residual sum of squares in the discovery sample favors the unpenalized fit by construction.
-
-Figure 14-13 uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the mean squared error is (2a − 2)² + 2a².
-
-![A biased estimate can have a smaller mean squared error](../assets/figures/ch14_fig13_bias_variance_v2.png)
-
-**Figure 14-13. A biased estimate can have a smaller mean squared error.** Multiplying all five estimates by the same factor reduces the variance as the factor falls from one. Squared bias increases. Their sum reaches 4/3 cm² at a multiplier of two thirds for a one-copy contrast.
-
-### What Is Being Penalized?
-
-For the two centered predictors, use half the sum of squared errors divided by four, the common predictor sum of squares. Call this loss L. Expanding the square and collecting terms gives
-
-L(u, v) = 22/8 − 2u − v + (u² + uv + v²)/2.
-
-The middle terms come from the two marginal slopes. The product uv comes from LD between the predictors. With independent columns that product would disappear. We keep it in both fits that follow.
-
-The divisor fixes the scale of the penalty parameter λ. We use the same centered counts throughout and leave the intercept unpenalized. In a genome-wide fit, differences in allele frequency give markers very different spreads. Standardizing each column before a fit penalizes effects per standard deviation of genotype. A score using raw allele counts then requires conversion of those weights back to the per-copy scale and a corresponding adjustment to the intercept.
-
-For a fixed G weight u, the loss is smallest at v = 1 − 0.5u. Thus the best T weight is 1 when G is absent from the model and zero when u = 2. The same cross product explains both results.
-
-### Why Ridge Gives Weight to Both Markers
-
-Squaring each weight charges a disproportionately steep cost on a single large weight, so spreading the signal across two correlated markers becomes cheaper than loading it all onto one. **Ridge regression** adds λ(u² + v²)/2 to L. Each coefficient now contributes an extra λ times its own value to the derivative. The two equations become (1 + λ)u + 0.5v = 2 and 0.5u + (1 + λ)v = 1. At λ = 0.5 the solution is u = 1.25 and v = 0.25. Substitution gives 1.875 + 0.125 = 2 and 0.625 + 0.375 = 1.
-
-One weight has grown from zero. The squared penalty makes a large coefficient costly. A correlated neighbor can take some weight while preserving much of the fit. The total squared length falls from 4 to 1.25² + 0.25² = 1.625. Shrinkage of the vector can therefore coexist with an increase in one coordinate.
-
-### How a Lasso Weight Reaches Zero
-
-Charging a flat fee per unit of weight instead of a squared fee leaves a sharp threshold at zero, so a marker whose extra predictive gain falls short of that entry fee receives an exact zero weight. The least absolute shrinkage and selection operator, or **lasso**, adds λ(|u| + |v|) to L. At zero the absolute value has a corner. Moving either way costs λ per unit at the start. A small improvement in fit can be too weak to justify moving at all.
-
-Set v = 0 and suppose u is positive. Balancing the slope of the loss against the penalty gives u = 2 − λ. At λ = 0.5 this gives u = 1.5. The initial gain per unit from increasing v is 1 − 0.5 × 1.5 = 0.25. It falls below the penalty of 0.5. Moving v in the negative direction also increases the objective. The solution is (1.5, 0).
-
-For 0 ≤ λ ≤ 2, the initial gain for v is λ/2, so v stays at zero. At λ = 2 the first weight reaches zero too. Figure 14-14 follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
-
-![Ridge and lasso take different paths from the same joint fit](../assets/figures/ch14_fig14_penalty_paths_v2.png)
-
-**Figure 14-14. Ridge and lasso take different paths from the same joint fit.** (a) Each ellipse joins pairs of weights with equal unpenalized loss. Both paths start at the minimum, (2, 0). The symbols mark the solutions at λ = 0.5. (b) As the penalty grows, the ridge weight for T rises and then falls. The lasso weight for T stays at zero. Coefficients are in centimeters per copy.
-
-With nearly interchangeable predictors, a small change in the sample can change which marker the lasso retains. A zero weight says how the prediction rule uses the available information. It provides no test of biological function.
-
-<iframe src="../assets/animations/ch14-corner.html" title="A minimum at the corner of the lasso penalty" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
-
-![A minimum at the corner of the lasso penalty](../assets/animations/ch14-corner.png)
+![Recovering an indirect partner with a tagged bait](../assets/animations/ch14-bio-bait-capture.png)
 
 </iframe>
 
-With u fixed at 1.5, the best value of v without a penalty is 0.25. Once λ reaches 0.25, the minimum stays at zero. This calculation holds u fixed to isolate the effect of the corner.
+A protein that contacts an intermediate subunit can travel with the tagged bait throughout purification. Recovery of that protein supports an association even when the two proteins never touch.
 
-### Working With Published Summary Statistics
+The experiment has a direction, from bait to recovered protein. A graph of complex membership can treat the pair as unordered. In contrast, a graph of transcriptional regulation needs to preserve which gene encodes the regulator and which gene is the target.
 
-The two equations suggest a way to work without each participant’s height. For standardized predictors measured in the same sample, the marginal slopes give the predictor–outcome products after scaling. A matrix of signed correlations supplies the products between predictors. Diagonal entries are one. Off-diagonal entries describe LD. If covariates were removed, these quantities must refer to compatible residualized variables.
+### Correlation Across Donors
 
-An external reference panel can approximate the missing LD matrix. Its allele coding must agree with the discovery file, and its correlations must represent the discovery population reasonably well. Different sample sizes across markers, imputation errors and ancestry differences can all weaken this approximation.
+For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
 
-Suppose the reference panel counts C while the association file counts T. The correlation changes from 0.5 to −0.5, yet its square stays at 0.25. Keeping the original marginal slopes gives the incompatible equations u − 0.5v = 2 and −0.5u + v = 1. Their solution is u = 10/3 and v = 8/3. Recoding C as T in the reference panel restores the joint estimates of 2 and 0.
+A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. Figure 14-4 pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
 
-<iframe src="../assets/animations/ch14-intersection.html" title="Signed linkage disequilibrium moves the joint solution" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
+![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch14_fig04_donor_expression.png)
 
-![Signed linkage disequilibrium moves the joint solution](../assets/animations/ch14-intersection.png)
+**Figure 14-4. Cell composition can change both RNA measurements.** (a) Each point pairs the two measurements from one donor. (b) In a separate example, each neuron contributes one copy of each RNA and the other cells contribute none. The sample with three neurons contains three times as much of each RNA as the sample with one neuron.
 
-</iframe>
+<iframe src="../assets/animations/ch14-bio-expression-cutoff.html" title="Converting a correlation into an edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Each line contains the weights that satisfy one equation. Their intersection satisfies both. The dashed path shows how the solution depends on the assumed correlation. Only the endpoints represent the two allele codings.
-
-[Mak et al. 2017, Genetic Epidemiology](https://doi.org/10.1002/gepi.22050) developed lassosum, which uses penalized regression with summary statistics and a reference panel. The two-marker calculation illustrates the L1 penalty in that family of methods. Implementations also specify how to regularize the estimated LD matrix. A different approach, PRS-CS, uses a Bayesian model with continuous shrinkage priors and estimates posterior weights using local LD ([Ge et al. 2019, Nature Communications](https://doi.org/10.1038/s41467-019-09718-5)). The choice of method determines whether weights commonly reach exactly zero.
-
----
-
-## From a Weight File to One Person’s Score
-
-A **polygenic score** is a weighted sum of allele dosages across variants. For disease susceptibility the term **polygenic risk score** (PRS) is common. Each scoring row must specify the variant, the allele to count and a signed weight. A discovery GWAS estimates associations. A scoring method selects or modifies weights. A target genotype file supplies the counts for each new person.
-
-Apply the two sets of weights from Figure 14-14 to the genotypes in Table 14-1. People C and D each carry one G. Their T counts differ by two. Does that difference matter for the prediction in Figure 14-15?
-
-![Two prediction rules can agree for one genotype and disagree for another](../assets/figures/ch14_fig15_predictions_v2.png)
-
-**Figure 14-15. Two prediction rules can agree for one genotype and disagree for another.** The vertical axis measures predicted height relative to a person with neither allele. Letters locate the six people on the ridge predictions. The other combinations have no observations in Table 14-1. (a) At zero G copies, only ridge responds to T. (b) At one G, ridge gives C and D scores of 1.25 and 1.75 cm. Lasso gives both 1.50 cm. (c) With two copies of each allele, both scores reach 3 cm.
-
-The agreement at one copy of each allele is especially easy to miss. Ridge gives 1.25 + 0.25 = 1.50 cm and lasso gives 1.50 + 0 = 1.50 cm. The two rules make different predictions for four of the six people in Table 14-1.
-
-The disease score in Table 14-2 uses a different set of sites and a different unit.
-
-### Which Copies Enter the Sum?
-
-The three weights in Table 14-2 are on the natural log odds scale. The variant names stand for distinct, already matched sites. In a real file, matching requires consistent genomic coordinates, reference assembly and strand. At an A/T or C/G site, a strand reversal can leave the same pair of letters. Frequency information can sometimes resolve the direction. A site with unresolved orientation should be excluded.
-
-Reading both strands in Figure 14-16 shows why allele letters alone can leave the orientation unresolved.
-
-![A strand change can preserve the same allele pair](../assets/figures/ch14_fig16_strand_v2.png)
-
-**Figure 14-16. A strand change can preserve the same allele pair.** At left, each DNA duplex shows one possible allele at an A/T site. The opposite strand exchanges the two alleles while preserving the set of letters. At right, each chromosome carries G at a separate A/G site. The score counts A, so this genotype contributes zero copies.
-
-**Table 14-2. Each contribution uses the allele named by the scoring file.**
-
-| Site | Counted allele | Target genotype | Copies | Weight | Contribution |
-|---|---|---|---:|---:|---:|
-| 1 | G | `G/G` | 2 | 0.20 | 0.40 |
-| 2 | C | `C/T` | 1 | −0.10 | −0.10 |
-| 3 | A | `G/G` | 0 | 0.30 | 0.00 |
-
-Let Gⱼ count copies of the specified allele at site j and wⱼ be its weight. The score is ΣwⱼGⱼ = 0.20 × 2 − 0.10 × 1 + 0.30 × 0 = 0.30. At site 3 the file might report two copies of G. The count for A is then 2 − 2 = 0. Using the G count directly would raise the score to 0.90. A missing genotype would leave the count unknown. Replacing a missing call with zero would silently assign a particular genotype.
-
-### What Would a Change of Reference Do?
-
-At site 2, counting T instead of C and reversing the sign gives +0.10 × (2 − G₂) in place of −0.10 × G₂. The new contribution exceeds the old one by 0.20 for every diploid person with a complete call. Rankings stay fixed, but an intercept fitted to the old scores would need to decrease by 0.20. Allele conventions matter even for a heterozygote whose count is one either way.
-
-<iframe src="../assets/animations/ch14-recode.html" title="Changing the counted allele and the intercept" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
-
-![Changing the counted allele and the intercept](../assets/animations/ch14-recode.png)
+![Converting a correlation into an edge](../assets/animations/ch14-bio-expression-cutoff.png)
 
 </iframe>
 
-The three paths remain parallel. Counting T adds 0.20 to every score. Decreasing the intercept by 0.20 restores each fitted log odds, including the value for the heterozygote.
+The two centered expression values for a donor can have opposite signs. Such a donor reduces the sum of products. Moving the threshold across the final correlation changes the graph while every donor measurement stays fixed.
 
-A score S of 0.30 has no percent sign. If a fitted model specifies log odds = α + S, two people whose scores differ by 0.30 have an odds ratio of exp(0.30) ≈ 1.35 at equal values of other predictors. In a new cohort we may need a different slope for S as well as a different intercept. A case–control sampling fraction by itself cannot supply the population baseline risk.
+Four donors give a fragile estimate. In bulk cortex, both transcripts might rise with the proportion of neurons in the sample. A strong correlation across donors can coexist with little association within neurons. Measurements within a cell type address a different question.
 
-Standardizing a score also changes the scale. With reference mean 0.10 and standard deviation 0.20, this person’s standardized score is (0.30 − 0.10)/0.20 = 1. That places the person one standard deviation above the reference mean. It gives no absolute probability of disease.
+### Counting Joint Occurrences
+
+With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in Figure 14-5 contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
+
+![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch14_fig05_joint_detections.png)
+
+**Figure 14-5. Seven specimens enter the Jaccard denominator.** (a) Each column represents one specimen. A plus sign marks a detection. (b) The dark overlap contains four specimens. Adding the two outer regions gives seven specimens with at least one detection.
+
+<iframe src="../assets/animations/ch14-bio-joint-detections.html" title="Counting each specimen once in a Jaccard similarity" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting each specimen once in a Jaccard similarity](../assets/animations/ch14-bio-joint-detections.png)
+
+</iframe>
+
+Specimen 1 contains both genes and enters the numerator and denominator once each. Specimen 5 contains A alone and enters only the denominator. Specimen 8 contains neither gene and contributes to neither count.
+
+Independence at those marginal frequencies predicts 10 × 0.6 × 0.5 = 3 joint detections on average. Observing four leaves a separate question about sampling variation. Even strong excess overlap could reflect variation in sequencing depth.
+
+In comparative genomics the units may be species. Two gene families that tend to be retained or lost together may participate in the same process. Related species inherit much of their gene content from a common ancestor. Counting each genome as an independent evolutionary experiment would overstate the evidence.
+
+### Reading an Interaction Record
+
+A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. Table 14-1 distinguishes resources by the records that an investigator can retrieve.
+
+**Table 14-1. Sources of evidence for a connection between two gene products.**
+
+| Resource | Evidence to inspect | Question before counting an edge |
+|---|---|---|
+| [BioGRID](https://thebiogrid.org/) | Curated physical and genetic interactions | Did a combined perturbation change a phenotype, or did an assay recover the proteins together? |
+| [IntAct](https://www.ebi.ac.uk/intact/) | Molecular interactions with experimental methods and participants | Did the assay support direct contact or membership in a larger complex? |
+| [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
+| [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
+
+The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. Figure 14-6 illustrates one way a functional association can arise from a shared pathway.
+
+![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch14_fig06_pathway_partners.png)
+
+**Figure 14-6. Enzymes at different steps can share a function.** (a) Enzyme A produces M1. Enzyme X converts M1 to M2, the substrate for enzyme B. (b) A pathway annotation can support a functional association between A and B even when they never touch.
+
+<iframe src="../assets/animations/ch14-bio-evidence-channels.html" title="Distinguishing genomic co-occurrence from co-mention" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Distinguishing genomic co-occurrence from co-mention](../assets/animations/ch14-bio-evidence-channels.png)
+
+</iframe>
+
+A comparative genomic analysis can find two gene families in the same species. Text mining can find both names in a paper. Each observation provides a reason to investigate a functional link. Direct binding requires different evidence.
+
+A reproducible extraction identifies the species, database release, evidence channels, confidence threshold and identifier mapping. If pathway annotations helped build the graph, finding the same annotations concentrated among neighbors provides little independent validation.
 
 ---
 
-## How Well Does the Score Travel?
+## Which Protein Connects the Two Groups?
 
-The discovery sample supplies the association estimates. A validation sample can guide the choice of penalty or variant threshold. Once that choice is fixed, a separate test sample estimates performance. If the same outcomes guide tuning and evaluation, a lucky setting can look better than it will in new people. Close relatives split across samples can inflate apparent performance as well.
+Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. Figure 14-7 shows which interactions survive when the geneticist keeps just her three candidates.
 
-Which penalty would we choose from the training errors alone? Figure 14-17 shows how the decision changes when we use the validation sample instead.
+![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch14_fig07_candidate_map.png)
 
-![Validation selects a different penalty from training](../assets/figures/ch14_fig17_validation_v2.png)
+**Figure 14-7. The candidate triangle in its reference map.** (a) The eight interactions include CX and XD, which connect the two triangles. (b) Keeping only edges between the three candidates removes the link from C to X.
 
-**Figure 14-17. Validation selects a different penalty from training.** The training and validation lines connect the three candidate settings. The smallest training error occurs at zero. Validation selects 0.5, with a mean squared error of 8 cm². The single test result for this setting is 11 cm². All three samples are simulated.
+<iframe src="../assets/animations/ch14-constructing.html" title="Building a network from an interaction list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### What Does the Score Add?
+![Building a network from an interaction list](../assets/animations/ch14-constructing.png)
 
-For height, compare predictions from a baseline model with predictions after adding the score. Suppose both models were fixed before testing. In the same test set, their sums of squared errors are 900 and 810 cm². If the total squared deviation from the test mean is 1,500 cm², the two values of R² = 1 − error sum/total sum are 0.40 and 0.46. The gain is 90/1,500 = 0.06, or six percentage points. Relative to the error left by the baseline, the reduction is 90/900 = 10%.
+</iframe>
 
-For disease, ranking and probability require separate checks. The area under the receiver operating characteristic curve measures how often a case ranks above a control, counting a tie as half. **Calibration** asks whether observed event frequencies agree with predicted probabilities over a specified period. Increasing the intercept of every prediction can preserve all rankings while overstating every probability.
+Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.
 
-### A Marker That Loses Its Neighbor
+### Counting Neighbors
 
-In the height study by Yengo and colleagues, the 12,111 variants accounted for about 40% of height variation in out-of-sample analyses of European ancestry populations and roughly 10–20% in the other ancestry groups studied. Those figures describe particular samples, predictors and study designs. Allele frequencies, LD, discovery sample composition and the environments in which people grow can all affect prediction.
+The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
 
-Return to the two markers. Suppose the conditional height difference stays at 2 cm per G and zero per T, with equal genotype variances. If the dosage correlation falls from 0.5 to 0.1 in another population, the expected marginal T slope falls from 1 to 0.2 cm per copy. A score built around T would lose information even though the relationship between G and height had stayed exactly the same. The centimeter we first attributed to T depended on which chromosomes carried it.
+A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. Figure 14-8 tracks row C across the matrix and bar totals to show how the two sums differ.
 
-In Figure 14-18, both populations have 20 copies of T among 40 chromosomes, but fewer of those copies accompany G in the second population.
+![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch14_fig08_degree_strength.png)
 
-![The same allele frequencies can conceal different amounts of LD](../assets/figures/ch14_fig18_tagging_v2.png)
+**Figure 14-8. Two sums over the same neighbors.** (a) Filled squares represent ones and open squares represent zeros. The three amber tiles in row C give its degree. (b) Each neighbor contributes one to degree. Its contribution to strength is the weight of the corresponding edge. The final pair of bars gives the totals.
 
-**Figure 14-18. The same allele frequencies can conceal different amounts of LD.** Each number counts chromosome copies carrying the indicated haplotype. Of the 20 copies with T, 15 carry G in the first population and 11 in the second. Under random pairing the expected population dosage correlations are 0.5 and 0.1, respectively.
+<iframe src="../assets/animations/ch14-row.html" title="Reading the adjacency row for C" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-What, then, should we predict for a person with one G and one T? In the original six people, the joint fit gives a difference of 2 cm from a person with neither allele. Ridge at λ = 0.5 gives 1.50 cm, as does the lasso at that setting. The two penalties agree for this genotype but assign different weights to T. For a person with two T copies and no G, they predict 0.50 cm and zero, respectively. To decide which prediction to use, we need observations from people like those we hope to predict.
+![Reading the adjacency row for C](../assets/animations/ch14-row.png)
+
+</iframe>
+
+A binary matrix gives one vote to every retained neighbor. In the weighted row the same three neighbors make unequal contributions to the sum.
+
+A directed graph keeps separate counts of incoming and outgoing edges. If A regulates both B and C and receives a signal from X, A has out-degree two and in-degree one in this three-edge graph. Even for an undirected graph the reference set matters. Restricting the graph to A, B and C removes CX and reduces the degree of C to two. Using that reduced degree to match controls would let the outcome of the search determine the matching variable.
+
+### Short Paths Through a Protein
+
+A **centrality** measure assigns a score to a node according to its position. Degree centrality divides the degree by the number of possible neighbors. C scores 3/6 and X scores 2/6. A different ranking emerges if the question concerns travel between the two triangles.
+
+In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
+
+For **betweenness centrality**, which measures how often a protein acts as an unavoidable bridge between other pairs, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
+
+Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in Figure 14-9.
+
+![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch14_fig09_protein_paths.png)
+
+**Figure 14-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree counts neighbors out of six. Betweenness counts shortest-path contributions out of fifteen pairs. A, B, E and F have zero betweenness.
+
+<iframe src="../assets/animations/ch14-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting the paths through X](../assets/animations/ch14-paths.png)
+
+</iframe>
+
+Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.
+
+The calculation treats all edges as equally traversable. A high confidence score signals stronger evidence. Using it directly as a path length would penalize the best supported edges. Any conversion to distance requires a reason to believe that adding those distances has a biological interpretation.
+
+### A Missing Interaction
+
+Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. Figure 14-10 traces the two routes while keeping the positions of all seven proteins fixed.
+
+![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch14_fig10_shortcut.png)
+
+**Figure 14-10. A shortcut bypasses a protein without removing either of its edges.** (a) The shortest path from A to E follows AC, CX, XD and DE. (b) Adding CD shortens that path by one step. Thick lines trace the shortest route in each map.
+
+<iframe src="../assets/animations/ch14-shortcut.html" title="Adding a shortcut between C and D" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Adding a shortcut between C and D](../assets/animations/ch14-shortcut.png)
+
+</iframe>
+
+A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.
+
+---
+
+## Where Does a Community End?
+
+The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in Figure 14-11 describe the same eight edges.
+
+![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch14_fig11_component_partition.png)
+
+**Figure 14-11. One component can contain several communities.** (a) Every protein can reach every other protein. (b) One possible partition keeps each triangle together and assigns X to a group of its own. Both links to X cross group boundaries.
+
+<iframe src="../assets/animations/ch14-component.html" title="Finding one component and two dense groups" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Finding one component and two dense groups](../assets/animations/ch14-component.png)
+
+</iframe>
+
+Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.
+
+### Local Triangles and Global Density
+
+Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
+
+Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. Figure 14-12 separates the edges that define the neighborhood from the edge that closes a triangle.
+
+![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch14_fig12_local_closure.png)
+
+**Figure 14-12. Closure among the neighbors of C.** (a) Solid lines from C identify its neighbors. The thick line joins A and B. Dashed lines mark the two missing neighbor pairs. (b) Repeating the calculation at each protein yields three distinct clustering coefficients.
+
+<iframe src="../assets/animations/ch14-triangles.html" title="Testing whether neighbors are linked" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Testing whether neighbors are linked](../assets/animations/ch14-triangles.png)
+
+</iframe>
+
+The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.
+
+### A Baseline That Accounts for Degree
+
+High-degree proteins have many chances to connect within any group, so a raw count of internal edges cannot by itself distinguish a true community from a cluster of hubs. **Modularity** compares the observed fraction of internal edges with an expectation based on the degrees. Let m be the total number of edges. For group g, let L(g) count its internal edges and K(g) sum the full degrees of its members. Every internal edge contributes twice to K(g), and each edge leaving the group contributes once.
+
+Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
+
+The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in Figure 14-13.
+
+![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch14_fig13_edge_ends.png)
+
+**Figure 14-13. From edge ends to the modularity baseline.** (a) Small circles mark the two ends of each edge. ABC owns six ends on internal edges and one on CX, all shown in amber. (b) Each triangle contributes a positive difference between the observed fraction and the baseline. X contributes a small negative difference.
+
+<iframe src="../assets/animations/ch14-ends.html" title="Comparing internal edges with a degree baseline" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing internal edges with a degree baseline](../assets/animations/ch14-ends.png)
+
+</iframe>
+
+Each endpoint occupies one position on each axis of the square. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
+
+### Which Group Gains From X?
+
+Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
+
+Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. Figure 14-14 shows how much of the new internal edge the baseline accounts for.
+
+![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch14_fig14_move_gain.png)
+
+**Figure 14-14. Two equally good moves for X.** (a) Both moves add one internal edge and raise the degree baseline. (b) The difference between those two changes raises modularity by 2/128 in either direction.
+
+<iframe src="../assets/animations/ch14-moving.html" title="Moving X across a community boundary" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Moving X across a community boundary](../assets/animations/ch14-moving.png)
+
+</iframe>
+
+Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.
+
+### How a Search Finds a Partition
+
+Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. Figure 14-15 follows the eight edges through one aggregation step.
+
+![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch14_fig15_aggregation.png)
+
+**Figure 14-15. Aggregation preserves the total edge weight.** (a) Grouping X with ABC leaves only XD between groups. (b) Each loop carries the weight of all edges inside its group. The link between the two new nodes carries the weight of XD.
+
+<iframe src="../assets/animations/ch14-merging.html" title="Following a sequence of local merges" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a sequence of local merges](../assets/animations/ch14-merging.png)
+
+</iframe>
+
+The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.
+
+A move can leave the former community disconnected. Leiden adds a refinement step inside communities before aggregation ([Traag et al. 2019, Scientific Reports](https://doi.org/10.1038/s41598-019-41695-z)). The algorithm and its objective are separate choices. Both methods can optimize modularity, and implementations may offer other objectives.
+
+Multiplying the squared term in each contribution by a resolution parameter changes the cost of large groups. Higher values generally favor smaller communities. At a fixed resolution, changing the order of visits can still change the assignment of X. Across repeated fits, the fraction of runs in which A and X occur together describes the stability of that particular grouping. A biological name for the module requires separate evidence.
+
+---
+
+## Why Do Some Proteins Have So Many Partners?
+
+If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in Figure 14-16, changing which pairs the assay can detect changes the ranking of C.
+
+![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch14_fig16_bait_coverage.png)
+
+**Figure 14-16. How uneven coverage can produce an apparent hub.** (a) Suppose an assay detects only the pairs involving bait C. The other eligible proteins remain on the map. (b) With all eight pairs visible, D has as many partners as C. The underlying interactions were the same throughout.
+
+<iframe src="../assets/animations/ch14-opportunities.html" title="Following a protein across repeated assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a protein across repeated assays](../assets/animations/ch14-opportunities.png)
+
+</iframe>
+
+The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.
+
+### Independent Edges and a Typical Degree
+
+In the Erdős–Rényi model G(n, p), each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
+
+A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. Figure 14-17 compares the degree distributions of the two small graphs with the distribution for the larger graph.
+
+![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch14_fig17_random_degree.png)
+
+**Figure 14-17. Degree probabilities under random edge placement.** (a) For a given protein, independent edges give a binomial count. Sampling eight of the 21 pairs without replacement gives a hypergeometric count because six pairs involve that protein. (b) The binomial probabilities for 1,001 proteins with edge probability 0.004 concentrate near four. The plot shows degrees through 12.
+
+<iframe src="../assets/animations/ch14-draws.html" title="Sampling edges with and without a fixed total" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling edges with and without a fixed total](../assets/animations/ch14-draws.png)
+
+</iframe>
+
+Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.
+
+In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical protein has about four partners, with a standard deviation close to two. A degree of forty would be extraordinary. To see whether highly connected proteins occur systematically, count how many proteins have each degree k and divide by the total number of proteins. Include the proteins with no detected partner if the assay could have observed them.
+
+### A Tail With No Characteristic Scale
+
+Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
+
+Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. Empty bins disappear on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in Figure 14-18 cover very different distances on an ordinary degree axis.
+
+![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch14_fig18_power_tail.png)
+
+**Figure 14-18. The same power law on two scales.** (a) Each point gives the probability at an integer degree relative to the probability at degree five. (b) Taking logarithms of degree and probability makes both eightfold drops visible. Dividing by the probability at degree 100 sets the last point at zero on the vertical axis.
+
+<iframe src="../assets/animations/ch14-doubling.html" title="Comparing two kinds of tail decay" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing two kinds of tail decay](../assets/animations/ch14-doubling.png)
+
+</iframe>
+
+For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.
+
+A **scale-free network** has a degree distribution with power-law scaling over the relevant range. Its existence cannot be established from the two degree values in the seven-protein example. In larger data, estimate the cutoff and exponent for integer degrees, simulate from the fitted model and refit to assess goodness of fit. Compare alternatives such as a lognormal or a power law with an upper cutoff on the same support. A few apparent hubs give little information about which tail fits.
+
+### Growth and Preferential Attachment
+
+Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. Figure 14-19 shows why the probability at X also changes when C gains a neighbor.
+
+![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch14_fig19_attachment.png)
+
+**Figure 14-19. One new edge changes the next draw.** (a) The thick line marks the new edge CY between C and the incoming protein Y. (b) The fractions above the bars give the probability of receiving the next edge before CY (blue) and after CY (amber). The denominator counts all edge ends, increasing from 16 to 18. C gains one end and X keeps its original two.
+
+<iframe src="../assets/animations/ch14-growth.html" title="Sampling one end of an existing edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling one end of an existing edge](../assets/animations/ch14-growth.png)
+
+</iframe>
+
+Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.
+
+This reinforcement is **preferential attachment**. In the Barabási–Albert model, growth with linear preferential attachment produces a power-law degree distribution in the large-network limit ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)). The choice of partner is random in this model too. Randomness describes the generation of the graph. Scale-free describes a property of its degree distribution. An uneven publication history can also concentrate recorded links around familiar proteins.
+
+---
+
+## How Surprising Is a Triangle?
+
+Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. Figure 14-20 gives one triple from the reference map for each possible value of T.
+
+![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch14_fig20_triple_statistic.png)
+
+**Figure 14-20. Four possible outcomes for three candidates.** (a) AXE contains no linked pair. ABE retains only AB. (b) CXD contains two linked pairs and ABC contains all three. The statistic counts only edges between selected proteins.
+
+<iframe src="../assets/animations/ch14-statistic.html" title="Scoring a candidate set" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Scoring a candidate set](../assets/animations/ch14-statistic.png)
+
+</iframe>
+
+Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.
+
+### Moving the Labels
+
+Hold the map fixed. Under an unrestricted **permutation test**, the three candidate labels can occupy any three of the seven positions with equal probability. There are 7 × 6 × 5 ordered draws. Each set occurs in six orders, leaving 35 distinct sets. Only ABC and DEF have three edges. The exact upper tail is 2/35, about 0.057.
+
+Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
+
+Suppose instead that the discovery process favored proteins with many known partners. Match the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. Figure 14-21 follows the 35 possible sets through the matching step.
+
+![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch14_fig21_matched_triples.png)
+
+**Figure 14-21. Degree matching changes the set of eligible triples.** (a) Count how many members of each triple have degree three in the full graph. The middle bar selects the triples matching ABC. (b) Count internal edges in these 20 triples. Two still form triangles.
+
+<iframe src="../assets/animations/ch14-permutations.html" title="Counting every placement of three labels" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting every placement of three labels](../assets/animations/ch14-permutations.png)
+
+</iframe>
+
+The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.
+
+### Moving the Edges
+
+Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of getting all three specified edges in G(7, 8) is (8/21) × (7/20) × (6/19), about 0.042. After one required pair is included, there are seven places left among twenty pairs. After two, six places remain among nineteen.
+
+Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
+
+Figure 14-22 shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
+
+![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch14_fig22_triangle_nulls.png)
+
+**Figure 14-22. Four reference populations give four probabilities for the same triangle.** (a) For zero through three edges, unrestricted triples have counts 4, 24, 5 and 2 out of 35. Degree-matched triples have counts 0, 14, 4 and 2 out of 20. (b) Fixing eight edges gives counts 43,758, 95,472, 55,692 and 8,568 out of 203,490. Fixing all seven degrees gives 51, 273, 130 and 6 out of 460. Each series sums to one after division by its own denominator.
+
+<iframe src="../assets/animations/ch14-constrained.html" title="Conditioning on three required interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Conditioning on three required interactions](../assets/animations/ch14-constrained.png)
+
+</iframe>
+
+Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.
+
+### Rewiring a Larger Graph
+
+Enumeration soon becomes impractical. A double-edge swap can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in Figure 14-23 each touch exactly one thick edge before and after the swap.
+
+![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch14_fig23_edge_swap.png)
+
+**Figure 14-23. A double-edge swap changes partners.** (a) The thick edges AB and EF each close a triangle. (b) The new edges AE and BF give each of the four endpoints one new partner. Neither triangle survives.
+
+<iframe src="../assets/animations/ch14-swap.html" title="Preserving degrees in a double-edge swap" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Preserving degrees in a double-edge swap](../assets/animations/ch14-swap.png)
+
+</iframe>
+
+The new links use precisely the four ends freed by removing AB and EF. Each protein keeps the same degree while both triangles open.
+
+For a simple graph, choose two edges and a proposed reconnection symmetrically. Reject self-loops and duplicate edges, retaining the current graph on rejection. Successive graphs can remain similar for many swaps. Check whether chains from different starting graphs explore similar ranges of the statistic, and assess dependence before interpreting a simulation error. A fixed number of swaps alone offers no guarantee of uniform sampling.
+
+If the question concerns community structure, define T as the modularity returned by a specified search. Run the same search on each randomized graph, including the resolution choices and the number of restarts. A score maximized on the observed graph has an advantage over a score computed for one fixed partition of a random graph.
+
+On seven proteins we can check every partition. Start with A in one group. Place B either with A or in a new group. At each subsequent step, place the next protein in any existing group or start one new group. This rule lists each partition once because the first member of each group fixes its place in the list.
+
+The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the maximization on each of the 460 graphs with the same degrees. Ninety tie the observed maximum and ten exceed it. The exact upper tail for community structure is therefore 100/460, about 0.217. On these same graphs the specified triangle gave 6/460. The two results can coexist because a graph can have well-separated groups without putting A, B and C together.
+
+### How Many Draws Represent the Tail?
+
+Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. Figure 14-24 separates the simulated outcomes from the uncertainty in their frequency.
+
+![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch14_fig24_simulation_error.png)
+
+**Figure 14-24. Counting rare outcomes and estimating simulation error.** (a) Each dot represents one of 999 simulated draws. The 56 amber dots mark triangles and the 943 blue dots mark other outcomes. The dots are sorted by outcome. (b) At an estimated probability of 0.057, the amber point gives the approximate standard error for 999 independent draws.
+
+<iframe src="../assets/animations/ch14-simulation.html" title="Watching a Monte Carlo estimate settle" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Watching a Monte Carlo estimate settle](../assets/animations/ch14-simulation.png)
+
+</iframe>
+
+The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.
+
+An approximate standard error for the simulated fraction is √[0.057 × 0.943/999], about 0.007. More draws reduce this uncertainty. They cannot repair a reference population in which all genes are equally likely candidates when only well-covered genes could have been discovered.
+
+### Resampling the Measurements
+
+A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. Figure 14-25 shows which paired measurements change their influence in this draw.
+
+![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch14_fig25_donor_bootstrap.png)
+
+**Figure 14-25. A bootstrap draw can change an edge call.** (a) Each point carries a donor number. The four original profiles fall below the correlation threshold of 0.85. (b) Donor 2 appears twice at the same coordinates and donor 3 drops out. The larger point represents both copies. The new correlation exceeds the threshold.
+
+<iframe src="../assets/animations/ch14-donors.html" title="Resampling paired donor measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Resampling paired donor measurements](../assets/animations/ch14-donors.png)
+
+</iframe>
+
+Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.
+
+In a study with many donors, resample whole donor profiles, keeping the two genes and all other measurements from each donor together. Rebuild the graph, call communities again and count how often two genes fall in the same community. This avoids comparing arbitrary community numbers across fits. With very small samples some draws can have zero variance, making correlation undefined. Report how often that occurs and how those draws enter the denominator.
+
+Here we can count every ordered draw. Each of four positions has four choices, so there are 4 × 4 × 4 × 4 = 256 equally likely resamples. Four repeat a single donor throughout. Among the other 252, the edge appears in 142 and disappears in 110 at the 0.85 cutoff. Its bootstrap frequency conditional on a defined correlation is 142/252, about 56%.
+
+Shuffling one gene’s donor labels breaks the pairing and can test for association if the labels are exchangeable. Resampling whole profiles preserves the pairing and estimates stability. If each donor provided several tissues, keep the donor as a block and respect the tissue design. A high bootstrap frequency can reproduce a stable artifact of cell composition.
+
+---
+
+## What Did the Genetic Studies Randomize?
+
+A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
+
+The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. Figure 14-26 illustrates how the same three genes can come from two different sampling procedures.
+
+![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch14_fig26_selection_units.png)
+
+**Figure 14-26. A list of three genes can hide a search across intervals.** (a) A geneticist supplies A, B and C as a fixed list. (b) In a hypothetical alternative, three intervals offer two, three and two genes. Taking one gene from each gives 12 combinations. The highlighted genes form just one of them.
+
+<iframe src="../assets/animations/ch14-controls.html" title="Choosing what a control can change" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Choosing what a control can change](../assets/animations/ch14-controls.png)
+
+</iframe>
+
+A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.
+
+### Expanding a List of Candidate Proteins
+
+[Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
+
+The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in Figure 14-27 shows how much of a reference map two seeds can bring into the analysis.
+
+![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch14_fig27_seed_expansion.png)
+
+**Figure 14-27. Two seeds can recruit the same neighbor.** (a) The amber seeds A and B have five distinct first neighbors in blue. The white node G lies two steps from A. The dashed box lists X separately because it has no database record and cannot be placed on the map. (b) Keeping the seeds and their first neighbors excludes G. The shared neighbor C enters only once.
+
+<iframe src="../assets/animations/ch14-bio-seed-expansion.html" title="Merging neighbors across four candidate lists" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Merging neighbors across four candidate lists](../assets/animations/ch14-bio-seed-expansion.png)
+
+</iframe>
+
+In a second example, suppose protein J appears in none of four candidate lists but interacts with one seed from each list. It enters all four expanded networks. Merging records by protein identifier then leaves one node with four incident edges. This example illustrates the expansion used to build AXAS-PPI.
+
+Expanding a seed list favors proteins that can be reached from many seeds. The equal-count comparison and a comparison matched for seed degree ask different questions. The value 0.61 describes a partition of the expanded network. It gives neither the probability of a chance result nor the number of independent disease mechanisms.
+
+### Searching Across Copy Number Variants
+
+A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
+
+NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In Figure 14-28 the investigator searches both sets of intervals before comparing the two winning triples.
+
+![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch14_fig28_interval_search.png)
+
+**Figure 14-28. The control intervals undergo the same search.** (a) In this simplified example of the NETBAG search, the amber genes form the best triple found under a limit of one gene per interval. Thicker edges indicate stronger phenotype associations. (b) Matching the gene counts gives the control search the same number of possible triples. Its winner supplies one comparison score.
+
+<iframe src="../assets/animations/ch14-bio-greedy-search.html" title="Repeating a constrained gene search from seven starting points" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Repeating a constrained gene search from seven starting points](../assets/animations/ch14-bio-greedy-search.png)
+
+</iframe>
+
+In this simplified search the score is the sum of pair weights. With D and E selected, F adds 3 + 4 points and C adds 1 + 1. The search keeps F. Starting elsewhere can produce a higher score. The weights and scoring rule here illustrate the search and differ from those in NETBAG.
+
+A size-specific probability compares winners at a given size. The investigators also compared the smallest such probability across sizes with the smallest values from randomized searches. This second comparison accounts for the freedom to choose cluster size. It changes the evidence available to the second geneticist at the lab meeting.
+
+### Matching the Opportunity for a Strong Link
+
+[Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
+
+These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. Figure 14-29 makes the quantities held fixed in the two NETBAG+ comparisons explicit.
+
+![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch14_fig29_matched_controls.png)
+
+**Figure 14-29. Two controls preserve different properties.** (a) Gene A and a possible replacement R have equal mean scores in this example, although their individual scores differ. (b) Swapping physical interaction partners preserves the degree of every protein. Each still has one partner.
+
+<iframe src="../assets/animations/ch14-bio-two-controls.html" title="Matching connection strengths and swapping physical interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Matching connection strengths and swapping physical interactions](../assets/animations/ch14-bio-two-controls.png)
+
+</iframe>
+
+In the phenotype network a replacement gene can match the average weight of a candidate even when individual scores differ. In the physical network a swap keeps each protein’s degree fixed. The two procedures preserve different quantities in the NETBAG+ study.
+
+### Rebuilding a Network in Developing Cortex
+
+[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. Figure 14-30 follows the same seed across two sets of tissue samples.
+
+![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch14_fig30_cortical_windows.png)
+
+**Figure 14-30. A seed can have different partners in different windows.** (a) Each dot represents a tissue sample in a hypothetical study. The blue window combines periods 1 and 2 in region 1. The amber window combines periods 2 and 3 in region 2. White cells lie outside both windows. (b) The seed S retains partner A in both windows. B crosses the threshold only in the first window and C only in the second.
+
+<iframe src="../assets/animations/ch14-bio-developmental-windows.html" title="Recalculating coexpression in two developmental windows" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Recalculating coexpression in two developmental windows](../assets/animations/ch14-bio-developmental-windows.png)
+
+</iframe>
+
+Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
+
+For permutation tests they drew sets of nine replacement seeds, weighting genes by the chance of observing recurrent *de novo* loss-of-function mutations. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
+
+### The Triangle at the Lab Meeting
+
+Table 14-2 puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
+
+**Table 14-2. Reference populations for different questions about a network.**
+
+| Question | What stays fixed | What changes |
+|---|---|---|
+| Do nominated genes cluster on this map? | Interactions and list size | Candidate labels within eligible genes |
+| Does the map have unusual structure given the degrees? | Nodes and their degrees | Partners, followed by a fresh community search |
+| Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
+| Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
+
+Figure 14-31 compares the first geneticist’s question with the limiting case of an unrestricted search.
+
+![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch14_fig31_search_maximum.png)
+
+**Figure 14-31. The effect of reporting the best triple.** (a) A uniformly chosen triple has four possible edge counts. (b) A search over every triple on the same map always returns a maximum of three. A search restricted to particular intervals would need its own reference distribution.
+
+<iframe src="../assets/animations/ch14-search.html" title="Comparing a prespecified triple with a search" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing a prespecified triple with a search](../assets/animations/ch14-search.png)
+
+</iframe>
+
+A complete search on this particular graph must find a triangle because both triangles are already present. An independently nominated triple has only two favorable placements out of thirty-five.
+
+The first geneticist chose the three genes before examining the edges. If all seven proteins were equally eligible, two of 35 triples would be at least as connected. For the second geneticist, a control must allow the same choice among genes within each deletion. Even among the 12 combinations allowed by the deletions, two form triangles. Searching all 12 guarantees that he can show one.
+
+A useful next observation would come from outside the search. For example, an independent study could ask whether the three proteins occur in one complex in the relevant neurons at the developmental stage implicated by expression. The original triangle would then have served a precise purpose. It identified a molecular relationship that another experiment could test.

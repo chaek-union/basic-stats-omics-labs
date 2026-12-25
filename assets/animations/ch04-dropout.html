@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Losing the same number of calls in two cohorts</title>
+</head>
+<body>
+<noscript><img src="ch04-dropout.png" alt="Losing the same number of calls in two cohorts" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Both copies of this simulated cohort start with 100 people. A pair of dots represents one person. Blue marks C and red marks T.",
+      "Both copies of this simulated cohort start with 100 people. A pair of dots represents one person. Blue marks C and red marks T."
+    ],
+    [
+      6,
+      "Each missing T/C call removes one C. Each missing T/T call removes none.",
+      "Each missing T/C call removes one C. Each missing T/T call removes none."
+    ],
+    [
+      12,
+      "The number of called chromosomes falls at the same rate in both cohorts.",
+      "The number of called chromosomes falls at the same rate in both cohorts."
+    ],
+    [
+      19,
+      "The C count keeps falling only where heterozygotes are lost.",
+      "The C count keeps falling only where heterozygotes are lost."
+    ],
+    [
+      25,
+      "Both cohorts retain 91 people. The difference of nine C copies explains the gap in frequency.",
+      "Both cohorts retain 91 people. The difference of nine C copies explains the gap in frequency."
+    ]
+  ],
+  "alt": [
+    "Nine missing heterozygotes and nine missing reference homozygotes lead to opposite shifts in C frequency.",
+    "Nine missing heterozygotes and nine missing reference homozygotes lead to opposite shifts in C frequency."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const cohort=[...Array(81).fill('TT'),...Array(18).fill('TC'),'CC']
+    const lost=Math.floor(9*ease(3,24))
+    for(const [i,g] of ['TC','TT'].entries()){
+      p.save()
+      p.translate(narrow?11:20+i*354,narrow?8+304*i:16)
+      const gone=cohort.map((s,j)=>s===g&&j<cohort.indexOf(g)+lost)
+      const called=cohort.filter((_,j)=>!gone[j])
+      const ac=called.join('').split('C').length-1, an=called.length*2
+      text(164,18,'Missing '+g[0]+'/'+g[1]+' calls',16,deep)
+      dotLabel(45,33,coral,'T');dotLabel(105,33,blue,'C');text(229,33,'×  Missing call',12)
+      cohort.forEach((pair,j)=>{
+        const x=43+27*(j%10),y=52+18*Math.floor(j/10)
+        if(gone[j]){
+          line(x-5,y-5,x+5,y+5,quiet)
+          line(x-5,y+5,x+5,y-5,quiet)
+        }else{
+          box(x-12,y-7,24,14,white,6)
+          for(let q=0;q<2;q++)circle(x-5+10*q,y,4,pair[q]==='T'?coral:blue)
+        }
+      })
+      text(164,242,called.length+' people    ·    '+ac+' C copies of '+an,14)
+      text(164,272,'C frequency   '+(100*ac/an).toFixed(1)+'%',19,deep)
+      p.restore()
+    }
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

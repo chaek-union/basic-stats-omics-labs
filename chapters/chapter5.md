@@ -1,300 +1,334 @@
-# Chapter 5. Inferring Transcription Factor Activity From Gene Expression
+# Chapter 5. Genotype Likelihoods and Quality Metrics in the Variant Call Format
 
-A cytokine reaches a cell, a signaling cascade modifies a transcription factor, and the protein accumulates in the nucleus. Within an hour, dozens of genes change expression. The messenger RNA (mRNA) encoding the transcription factor barely changes. Which RNA measurement best captures the response (Figure 5-1)?
+At a T-to-C variant, one sample has six reads supporting T and four supporting C. Another has thirty-five reads supporting T and one supporting C. Both samples contain evidence of C. Why might the first receive a heterozygous call and the second a homozygous reference call (Figure 5-1)? If a caller also reports a quality score for the site, how could that score be high even when a third person's genotype remains unknown?
 
-![Two RNA measurements after a cytokine signal](../assets/figures/ch05_fig01_signal_v2.png)
+![C reads at the same site in two samples](../assets/figures/ch05_fig01_read_stacks_v2.png)
 
-**Figure 5-1. Two RNA measurements after a cytokine signal.** A signaling cascade modifies an existing transcription factor (TF). More of the protein reaches the nucleus, where it can activate a target gene. The target RNA can increase while the RNA encoding the TF changes little.
+**Figure 5-1. C reads at the same site in two samples.** Each line represents one read. The first sample has six T and four C observations. The second has one C among 36 reads, shown in three stacks of twelve. The order of reads within a sample is arbitrary.
 
-A **transcription factor** (TF) is a protein that regulates transcription through interactions with DNA and other proteins. A measurement of its own transcript tells us how much of one input to protein synthesis is present. Its downstream targets can tell us something about what the protein has done. Reading this second signal requires a model of which genes respond, in which direction, and against what background.
+The answers depend on what the numbers describe. A base call concerns one sequenced molecule. A genotype call combines evidence from a sample. A site-level decision can combine information from many samples. Each level has its own alternatives and its own sources of error.
 
 ---
 
-## From a Tube of RNA to a Column of Numbers
+## The Anatomy of a Variant Record
 
-Transcription produces RNA from a DNA template. The amount of a particular RNA in a cell depends on synthesis and removal. A pulse of transcription can leave a long-lived RNA abundant well after production has stopped. A change in RNA degradation can also change abundance while transcription stays constant. Assigning a measured change to a transcription factor therefore requires evidence from more than one transcript.
+Read across one variant record from left to right. The first fields describe a genomic site, while the later fields describe the evidence contributed by individual samples.
 
-<iframe src="../assets/animations/ch05-rna-pulse.html" title="Two RNA pools after the same transcription pulse" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
+The reference and alternate bases establish the allele order. FORMAT specifies a common order for reading the sample fields. At this same site the two sample columns can report different genotypes.
 
-![Two RNA pools after the same transcription pulse](../assets/animations/ch05-rna-pulse.png)
+### The Site and the Samples
+
+The **Variant Call Format** (VCF) provided a common representation for sequence variation and sample genotypes across studies ([Danecek et al. 2011, Bioinformatics](https://doi.org/10.1093/bioinformatics/btr330)). The first fields locate a record and identify its reference and alternate sequences. QUAL summarizes confidence in the assertion about variation at the site. FILTER records the outcome of site filters. INFO holds annotations about the record (Figure 5-2).
+
+![One record contains two calls](../assets/figures/ch05_fig02_record_scope_v2.png)
+
+**Figure 5-2. One record contains two calls.** The site annotations apply to both samples. A dot in QUAL means the score is unavailable for this record. FORMAT supplies a key for reading each sample in the same order. In this excerpt the first sample carries C and the second has a reference call.
+
+FORMAT defines the order and identities of the fields in the sample columns that follow. A sample with a genotype of 0/1 carries one copy of the reference and one copy of the first alternate allele. Another person can have a genotype of 0/0 in the same record. Their evidence differs even though the site-level QUAL and FILTER are shared.
+
+### Why the Header Matters
+
+The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) uses the Number declaration to describe how many values a field stores. Number=A means one per alternate allele, Number=R includes the reference, and Number=G means one per possible genotype. Table 5-1 shows the consequences for a diploid site with reference T and two alternate alleles C and G.
+
+**Table 5-1. The number of values depends on the object described by the field.**
+
+| Example | Scope | Number | Order or meaning |
+|---|---|---|---|
+| AC | INFO | A | C count, G count |
+| AN | INFO | 1 | Total called allele copies |
+| AD | FORMAT | R | Read depths assigned to T, C and G |
+| PL | FORMAT | G | TT, TC, CC, TG, CG, GG |
+| DP | FORMAT | 1 | Depth for this sample under the caller's rules |
+| DP | INFO | 1 | Site depth under the caller's aggregation rules |
+
+With three alleles there are three homozygotes and three unordered heterozygotes. More generally, a diploid locus with k alleles admits k(k + 1)/2 unordered genotypes. The ordering of PL follows the genotype-index convention in the specification. Treating its second position as the evidence for every heterozygote would misread a multiallelic record.
+
+### Tracking One Sample Across Fields
+
+Imagine a record in which the reference is T and the alternate is C. For the first sample the reported genotype (GT) is 0/1, the allele depths (AD) are 6 and 4, the depth (DP) is 10 and the normalized Phred-scaled likelihoods (PL) are 50, 0 and 90. These numbers describe four different objects. GT is a selected genotype. AD counts observations assigned to individual alleles. DP summarizes eligible reads. PL compares possible genotypes.
+
+For a second sample at the same site, suppose the two allele depths are 35 and 1 and GT is 0/0. The row can now carry an alternate allele count (AC) of one and an allele number (AN) of four if these are the only calls. Among called chromosome copies, the C frequency is 1/4 = 0.25. Among reads, the C fraction is (4 + 1)/(10 + 36) = 5/46 ≈ 0.109. The deeper sample contributes 36 reads but only two chromosomes. A site annotation summarizing genotypes cannot be reconstructed by simply adding the sample depths (Figure 5-3).
+
+![The two samples contribute different numbers of reads but equal numbers of copies](../assets/figures/ch05_fig03_copy_counts_v2.png)
+
+**Figure 5-3. The two samples contribute different numbers of reads but equal numbers of copies.** The caller assigns one diploid genotype to each sample. Four C observations in the first sample support one called C copy. The single C observation in the second sample contributes no called C copy.
+
+In this small example the allele depths sum to DP. Some callers count reads in DP that they cannot assign confidently to one allele in AD. Definitions in the file header and the caller documentation determine whether equality is expected. An apparent discrepancy can reflect a difference in eligibility rules.
+
+### Ordering the Genotypes at a Multiallelic Site
+
+For diploid allele indices i ≤ j, first list pairs whose larger index is zero, then pairs whose larger index is one, and so on. The block for j contains j + 1 possibilities. There are 1 + 2 + … + j = j(j + 1)/2 earlier positions. The zero-based index of i/j is therefore j(j + 1)/2 + i (Figure 5-4).
+
+![The six entries of a diploid PL vector](../assets/figures/ch05_fig04_genotype_order_v2.png)
+
+**Figure 5-4. The six entries of a diploid PL vector.** Reading each column from top to bottom pairs the larger allele index with each permissible smaller one. C/G occupies the fifth slot, at index 4. Here j is the larger allele index. Each slot refers to one genotype.
+
+<iframe src="../assets/animations/ch05-pl-order.html" title="Adding G to the diploid genotype list" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+
+![Adding G to the diploid genotype list](../assets/animations/ch05-pl-order.png)
 
 </iframe>
 
-A late sample can contain abundant RNA even when both genes have stopped producing it. The sequencing library captures fragments of the molecules still present at collection.
+When G enters the record, the existing T and C pairs stay in place while the three new pairs occupy consecutive positions at the end of the list.
 
-### What an RNA Sequencing Count Measures
-
-In a typical bulk RNA sequencing experiment, RNA molecules from a specimen contribute fragments to a sequencing library. Sequencing produces short reads that can be assigned to genes or transcripts using their sequences. A gene count is the number of assigned units under a specified counting rule. The same read may match multiple isoforms. In paired-end sequencing, two reads can come from a single fragment (Figure 5-2).
-
-![Two reads can describe one fragment](../assets/figures/ch05_fig02_fragment_v2.png)
-
-**Figure 5-2. Two reads can describe one fragment.** The reads start at opposite ends of a single library fragment. Both map to the same transcript in this example. Counting the pair once preserves the fragment as the unit of observation.
-
-Suppose a gene accounts for 100 of one million assigned fragments in one library and 200 of two million in another. The raw count doubled. The share of the library stayed at one in ten thousand. The counts per million are (100 / 1,000,000) × 1,000,000 = 100 in the first library and (200 / 2,000,000) × 1,000,000 = 100 in the second. This simple comparison explains why sequencing depth matters. A few very abundant transcripts can also change the denominator for every other gene. More elaborate normalizations estimate scale from the behavior of many genes.
-
-Within a gene, length is often similar across samples. Across genes, a long transcript can yield more fragments per molecule than a short one. Comparing two conditions for the same gene and comparing two different genes in one sample require different interpretations of a large count.
-
-### From Counts to a Response Variable
-
-A gene-by-sample matrix has a column for each specimen. A contrast summarizes a biological comparison (such as treated versus control) by condensing several sample columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty (Figure 5-3).
-
-![The same mean can hide very different replicates](../assets/figures/ch05_fig03_replicates_v2.png)
-
-**Figure 5-3. The same mean can hide very different replicates.** Circles mark individual measurements and diamonds mark their means. The two possible treated pairs have the same midpoint of 40, but one spans 8 units and the other spans 78.
-
-In many analyses a count model estimates the change and its uncertainty together. The comparison might then use estimated log fold changes or signed test statistics. A signed statistic gives relatively less influence to an imprecise change of the same magnitude. A zero count also makes an unmodified log ratio undefined. Adding an arbitrary constant can dominate changes at low counts, so the choice of response belongs in the definition of an activity score.
+With T, C and G indexed 0, 1 and 2, the genotype C/G has i = 1 and j = 2. It occupies index 4, the fifth position in Table 5-1. Its evidence competes with T/G and G/G as well as the genotypes that contain no G. Dropping the G allele changes the set of competing explanations. It also changes what information must be preserved or combined when a record is split.
 
 ---
 
-## Where a Transcriptional Response Comes From
+## Probability and Likelihood Use the Same Model
 
-An RNA measurement captures molecules that have accumulated by the time of sampling. How can two cells with the same amount of a TF produce different amounts of its target RNA?
+A proposed genotype predicts the reads we might observe. Once we have observed the reads, we can hold them fixed and compare the predictions of several genotypes.
 
-### Binding, Regulation, and the Time of Measurement
+A heterozygote predicts a mixture of T and C observations. Suppose the result is six T and four C reads. Keeping these counts fixed lets us compare the three possible genotypes.
 
-A binding site may be inaccessible in one cell type and exposed in another. A bound factor may require a coactivator to recruit the transcriptional machinery. Two cells with identical concentrations of a TF can therefore transcribe different genes. Conversely, different signaling pathways can converge on the same downstream response (Figure 5-4).
+### A Read as a Random Observation
 
-![A binding site can be exposed in only one cell type](../assets/figures/ch05_fig04_access_v2.png)
+Consider a deliberately simplified two-allele model. Every informative read comes from one independent DNA molecule and reports either T or C. With probability 0.01 the reported allele is switched to the other one. Both chromosome copies are equally likely to be sampled and neither maps more readily than the other. These assumptions make the probability of observing C equal to 0.01 under T/T, 0.5 under T/C and 0.99 under C/C. Each genotype therefore predicts a different distribution of C counts in ten reads (Figure 5-5).
 
-**Figure 5-4. A binding site can be exposed in only one cell type.** The same segment of DNA lies against a nucleosome in one cell and between nucleosomes in the other. At the exposed site a TF can bind and, with a coactivator, help recruit RNA polymerase.
+![Three predictions for ten reads](../assets/figures/ch05_fig05_count_profiles_v2.png)
 
-For a target transcript, the change in abundance over a short interval is approximately the amount synthesized minus the amount degraded. A long-lived transcript can remain abundant after synthesis slows. The measured RNA profile integrates past transcription over a time window that varies among genes. This is one reason why a TF activity score from RNA can lag behind a phosphorylation measurement of the same protein.
+**Figure 5-5. Three predictions for ten reads.** Each point gives the probability of a count under one proposed genotype. On the logarithmic scale, 1e-4 denotes 0.0001. The vertical guide fixes the observation at four C reads. The two homozygotes place almost all their mass near opposite ends of the count axis.
 
-### From One Target to a Regulon
+A heterozygote can produce four C reads among ten because the chromosome sampled by each read varies. The expected count is five. The standard deviation of a binomial count is √[np(1 − p)], about 1.58 at n = 10 and p = 0.5. Four and six both lie close to the expectation. Requiring exactly half the reads to support each allele would discard many ordinary heterozygotes.
 
-A **regulon** is a set of genes assigned to a common regulator. A positive regulatory edge means that more activity of the regulator is expected to increase transcription of the target in the modeled context. A negative edge means that the regulator represses the target. A rise in an activated target and a fall in a repressed target can thus support the same biological conclusion (Figure 5-5).
+### One Read With Unequal Quality
 
-![A regulator can drive two targets in opposite directions](../assets/figures/ch05_fig05_regulon_v2.png)
+The equal-error model is useful for learning how counts translate into likelihoods. A likelihood ratio compares how many times more probable the same reads are under one candidate genotype than under another. Now suppose two reads report C. One has switching probability 0.01 and the other 0.001. Under T/T the probability of these two observations is 0.01 × 0.001 = 0.00001, assuming independence. Under T/C either chromosome can be sampled. For an individual read with error probability e, the chance of reporting C is 0.5e + 0.5(1 − e) = 0.5. For the pair it is 0.25.
 
-**Figure 5-5. A regulator can drive two targets in opposite directions.** An arrow marks activation of A and a blunt end marks repression of C. With higher TF activity, more RNA from A and less from C both support the same inference.
+The likelihood ratio favoring T/C over T/T is therefore 25,000. Had both reads been of the lower quality, the ratio would have been 2,500. The alternate depth is two in either case. These likelihood ratios compare just two hypotheses. C/C is a further possibility that would explain both reads well (Figure 5-6).
 
-In a bulk tissue, cell abundance supplies another explanation. A tumor sample enriched in lymphocytes can contain more transcripts from lymphocyte-specific targets even when regulation inside each lymphocyte is unchanged. The distinction between activity per cell and abundance of the responding population matters before any statistical calculation begins.
+![Two C observations with different error probabilities](../assets/figures/ch05_fig06_error_weight_v3.png)
 
----
+**Figure 5-6. Two C observations with different error probabilities.** (a) With two C reads (AD = 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
 
-## How Evidence Becomes a Regulatory Network
+The model assigns every base error to the other allele. In a four-base model with errors equally distributed among the three wrong bases, a particular wrong base has probability e/3. Mapping uncertainty, molecular damage and alignment around an indel can alter these probabilities further. The meaning assigned to e has to match the observation being modeled.
 
-A TF can bind near a gene without changing its transcription. The reverse is possible too. Changing TF activity can affect a gene through another regulator. What evidence would distinguish these explanations?
+### The Probability of Four Observations in Ten
 
-### Four Ways to Nominate a Target
+One particular ordering of four C reads and six T reads has probability p⁴(1 − p)⁶. There are 10!/(4! × 6!) = 210 ways to choose the four C positions among ten. Thus the probability of the count is 210p⁴(1 − p)⁶. With p = 0.5 this gives 210/1,024 ≈ 0.205. If the sample really is T/C, this is the probability of observing precisely four C reads under the model (Figure 5-7).
 
-Early regulatory maps brought together individual experiments that tested particular TF–gene pairs. Genome-wide assays and computational inference expanded the number of candidate relationships. The evidence supplied by these approaches differs. Chromatin immunoprecipitation followed by sequencing (ChIP-seq) locates DNA fragments associated with a protein. A motif search finds sequences compatible with binding. Expression data can identify genes that covary with a regulator. A targeted perturbation tests whether expression changes following altered regulator function, although part of the response may be indirect (Figure 5-6).
+![All 210 ways to place four C reads among ten](../assets/figures/ch05_fig07_orders_v2.png)
 
-![Two paths can explain a perturbation response](../assets/figures/ch05_fig06_evidence_v2.png)
+**Figure 5-7. All 210 ways to place four C reads among ten.** Each narrow column represents one ordering, read from top to bottom. Amber marks the four C positions and pale blue marks the six T positions. The groups separate orderings by the position of the first C.
 
-**Figure 5-6. Two paths can explain a perturbation response.** A change in TF activity can affect a target directly or through an intermediate regulator. A motif and a ChIP-seq signal near the target help assess the direct path. Covariation and a response to perturbation alone cannot distinguish the paths.
+Now hold the observations fixed and compare all three genotypes. This use of the same expression gives a **genotype likelihood**. In Table 5-2 each row substitutes the C probability implied by one genotype. Only the proposed genotype varies.
 
-The study underlying [DoRothEA](https://saezlab.github.io/dorothea/) compared curated interactions, binding data, motif predictions and networks inferred from expression. A central question was whether a given set of targets could recover the regulator that had been perturbed in independent experiments ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)). This changed how a network could be evaluated. A longer list of targets was useful only to the extent that it improved inference in the intended setting.
+**Table 5-2. Six T reads and four C reads favor a heterozygote under a symmetric two-allele error model.**
 
-### Confidence and Direction Answer Different Questions
-
-The original collection grouped TF–target evidence into confidence levels A through E. Well-supported interactions received higher confidence. An edge supported only by computational predictions could fall in E. The letters describe evidence behind the edge. They do not encode the direction of regulation or a measured fold change. An A-level repressor edge can carry a negative sign.
-
-Restricting a network to the strongest evidence can leave only a handful of measured targets for a poorly studied regulator. Expanding the network adds information when the new targets respond coherently. It can dilute the signal when an interaction is inactive in the tissue being studied. Reporting both the evidence levels and the number of observed targets makes these cases distinguishable.
-
-Consider a hypothetical factor with eight A targets and four B targets. The original study sought the most stringent evidence cutoff that still supplied at least ten targets. A alone supplies eight. Including B brings the count to twelve, and B becomes the confidence level of the assembled regulon. The eight individual A edges retain their original ratings. The minimum of ten was a choice in the construction of that resource ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)) (Figure 5-7).
-
-![Adding level B edges keeps the original A ratings intact](../assets/figures/ch05_fig07_confidence_v2.png)
-
-**Figure 5-7. Adding level B edges keeps the original A ratings intact.** Each spoke connects the TF to one target. Eight A edges fall short of the ten-target minimum. Including all four B edges brings the total to twelve, giving the regulon level B.
-
----
-
-## What a Signed Expression Pattern Measures
-
-Imagine a factor that activates one gene and represses another. If the first rises by one unit and the second falls by one, their mean change is zero. Their directions together suggest a coherent response.
-
-<iframe src="../assets/animations/ch05-sign-reflection.html" title="Reflecting the response of a repressed target" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
-
-![Reflecting the response of a repressed target](../assets/animations/ch05-sign-reflection.png)
-
-</iframe>
-
-Multiplying the second change by −1 reflects it across zero. Both targets now contribute +1 to the signed average.
-
-If both edges are entered as activating, the two observed changes cancel in a signed score as well. [Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118) found that factors capable of both activation and repression were harder to recover than factors with a single mode of action in several collections of targets, including those based on binding data. A binding experiment can correctly identify both targets while leaving their opposite responses unresolved.
-
-### Defining a Contrast
-
-Suppose expression rises from 20 to 40 normalized units in treated cells. The fold change is 40/20 = 2 and the log₂ fold change is 1. A fall from 40 to 20 gives −1. The log scale makes equal proportional changes in opposite directions comparable. Reversing the definition of treated and control reverses every sign in the contrast.
-
-In Table 5-1, y is the log₂ fold change of each gene. The network weight x is 1 for activation, −1 for repression and 0 for a gene without an edge to this TF in the chosen network. A zero describes the information available to the model. It does not prove biological independence.
-
-**Table 5-1. Opposite changes in activated and repressed targets support the same regulator.**
-
-| Gene | Weight x | Change y | Product xy |
+| Proposed genotype | Probability of C | Likelihood of the count | Relative PL |
 |---|---:|---:|---:|
-| A | 1 | 2 | 2 |
-| B | 1 | 1 | 1 |
-| C | −1 | −2 | 2 |
-| D | −1 | −1 | 1 |
-| E | 0 | 1 | 0 |
-| F | 0 | −1 | 0 |
+| T/T | 0.01 | 1.98 × 10⁻⁶ | 50 |
+| T/C | 0.50 | 0.205 | 0 |
+| C/C | 0.99 | 2.02 × 10⁻¹⁰ | 90 |
 
-The four target changes average (2 + 1 − 2 − 1) / 4 = 0. After weighting, the same four genes give (2 + 1 + 2 + 1) / 4 = 1.5 (Figure 5-8). Including E and F in the denominator would answer a different question. Neither gene belongs to this regulon.
+The ratio of the first two likelihoods is about 1 to 104,000. The factor 210 cancels because the same observations are being compared. The number 0.205 is not a 20.5% probability that the person is heterozygous. The three likelihoods do not have to sum to one.
 
-![Four targets agree after their signs are applied](../assets/figures/ch05_fig08_contributions_v3.png)
+### When the Order of the Reads Matters
 
-**Figure 5-8. Four targets agree after their signs are applied.** (a) Paired bars compare each gene's observed log₂ fold change y against its signed contribution xy from Table 5-1: A and B keep their values, C and D flip sign, and unassigned genes E and F become zero. (b) Across regulon targets A–D, the unsigned mean cancels to 0.0 whereas the signed mean reaches +1.5.
+Why did we multiply by 210 in Table 5-2? If the observation is an unordered count, any four of the ten reads could be the C observations. With equal switching probabilities all these assignments have the same probability. If the observation instead records which read carried which base, only one ordering is being evaluated. The two likelihoods differ by a factor of 210 that is the same for all three genotypes. Normalizing them therefore gives identical PL values.
 
-### The Direction of the Regression
+<iframe src="../assets/animations/ch05-read-swap.html" title="Exchanging two bases while keeping the read qualities fixed" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-In a conventional expression analysis one might fix a gene and ask how its abundance depends on treatment across patients. Here we fix a regulator and ask whether genes with different regulatory weights have different responses. The six observations in Table 5-1 are genes. The single slope summarizes a pattern across them. That change of observational unit determines what the residuals mean.
-
-Imagine placing each gene on a graph with network weight on the horizontal axis and expression change on the vertical axis. The two activated genes have horizontal coordinate 1 and average height 1.5. The repressed pair has coordinate −1 and average height −1.5. The background pair lies at zero with mean zero. A rising line passes through all three group means even though none of the individual measurements sits exactly on it.
-
-### How a Regression Estimates Activity
-
-In a **linear regression**, a straight line approximates the measured response y from a predictor x as an intercept a plus a slope b times x. Here each point is a gene: the intercept sets a fitted background level, and the slope estimates how much expression changes per unit of network weight. Fitting the model means choosing the line that passes closest to the measured genes; each point on that line is a **fitted value**, and the leftover gap e between the measured gene and the line is the **residual**, so y = a + bx + e.
-
-Least squares minimizes the sum of squared residuals. For a fixed slope, the residuals average to zero at the best intercept, so a equals the mean of y minus b times the mean of x. Subtracting the means from both variables reduces the problem to a line through the origin. The best slope equals the sum of the products of centered x and y divided by the sum of squared centered x values. The numerator measures whether the variables move together. The denominator accounts for the scale and spread of x.
-
-Both means in Table 5-1 are zero. The products sum to 6, and the squared weights sum to 4. Thus b = 6 / 4 = 1.5. The intercept is zero and the expected changes are 1.5, 1.5, −1.5, −1.5, 0 and 0. This agreement with the signed target average depends on the balanced weights. When activated targets greatly outnumber repressed targets, centering and the choice of background matter.
-
-Figure 5-9 follows each gene from its network weight to its fitted response. The two background genes contribute to the residual variation even though their weights are zero.
-
-![A gene can influence the residual variance without moving the slope](../assets/figures/ch05_fig09_fit_v2.png)
-
-**Figure 5-9. A gene can influence the residual variance without moving the slope.** Each circle is one gene. Diamonds mark the predictions at the three weights. The vertical distances from E and F to the line are the largest, yet both genes sit at the mean weight.
-
-### Deriving the Least-Squares Slope
-
-To choose a single best line across all six genes, least squares scores every candidate line by its total squared mismatch, the sum of squared residuals. Squaring prevents positive and negative misses from canceling out and penalizes large errors more strongly than small ones. Let x̄ and ȳ be the sample means. For any slope b write the fitted value as a + bxᵢ. Increasing the intercept a moves every prediction up by the same amount. If the residuals have a positive mean, shifting the line up by that mean reduces the sum of squares. The best intercept must make their sum zero, which gives a = ȳ − bx̄.
-
-After substitution the residual becomes (yᵢ − ȳ) − b(xᵢ − x̄). Define Sxx as the sum of squared centered x values, Syy as the corresponding sum for y, and Sxy as the sum of their centered products. Expanding and collecting the squares gives
-
-S(b) = Syy − 2b Sxy + b² Sxx.
-
-For Table 5-1 this is 12 − 12b + 4b². Completing the square gives 3 + 4(b − 1.5)². The minimum is 3 and occurs at b = 1.5. In general, differentiating gives −2 Sxy + 2b Sxx. Equating the slope of this loss to zero gives b = Sxy/Sxx whenever Sxx is positive. If every gene has the same weight, Sxx is zero. No comparison among weights is possible, however many genes we observed (Figure 5-10).
-
-![The least-squares line lies between two equally poor fits](../assets/figures/ch05_fig10_loss_v3.png)
-
-**Figure 5-10. The least-squares line lies between two equally poor fits.** (a) Three candidate slopes through the origin overlaid on the six genes from Table 5-1: a flat line (b = 0) and an overly steep line (b = 3.0) both miss the targets badly, whereas b = 1.5 passes through the group means. (b) The sum of squared residuals S(b) = 3 + 4(b − 1.5)² equals 12 at slopes 0 and 3 and reaches its minimum of 3 at b = 1.5.
-
-### Why the Slope Has a Sampling Distribution
-
-Suppose the underlying mean response is α + βxᵢ and the observed value is that mean plus an error εᵢ. Imagine repeating the experiment with the same network. Different measurements give different fitted slopes. Substituting this model into the slope formula gives
-
-b = β + Σᵢ[(xᵢ − x̄)εᵢ] / Sxx.
-
-This expression separates two sources of precision. Less noise reduces the numerator. More spread among the predictor values increases the denominator. Adding background genes at the mean of x leaves Sxx unchanged in this balanced example. These genes can help estimate noise without directly sharpening the contrast between positive and negative targets.
-
-### Why Two Degrees of Freedom Disappear
-
-After fitting a line, the residuals obey two constraints. Their sum is zero because the intercept was fitted. Their weighted sum with weights xᵢ is zero because the slope was fitted. The second condition follows by differentiating the total squared error with respect to b. With six genes and two independent constraints, only four residual directions are free to vary. In symbols, Σᵢeᵢ = 0 and Σᵢxᵢeᵢ = 0.
-
-<iframe src="../assets/animations/ch05-residual-balance.html" title="Four independent choices among six residuals" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
-
-![Four independent choices among six residuals](../assets/animations/ch05-residual-balance.png)
+![Exchanging two bases while keeping the read qualities fixed](../assets/animations/ch05-read-swap.png)
 
 </iframe>
 
-Denoting the residuals of the six genes by A through F, the weighted sum requires A + B = C + D, so C = A + B − D. The ordinary sum then fixes F = −2(A + B) − E. Choosing A, B, D and E determines the entire set.
+Moving the C observation from the less reliable read to the more reliable one keeps allele depths fixed while changing the assignment probability under T/T.
 
-A **degree of freedom** counts how many independent values are still free to vary after model constraints lock the rest in place. Here six genes supply six residuals, but fitting an intercept and a slope ties two of them down, leaving four independent directions of noise. Under independent errors with common variance, fitting two coefficients absorbs two directions of noise along with the signal. Dividing the residual sum of squares by four estimates the original variance in this example. Dividing by six would systematically underestimate it.
+Take a pair of reads with switching probabilities 0.01 and 0.001. Under T/T, observing C on the first and T on the second has probability 0.01 × 0.999 = 0.00999. Exchanging the bases gives 0.99 × 0.001 = 0.00099.
 
-### From the Slope to a t Statistic
+A list of ten observations with their individual error probabilities then carries information beyond the count. Collapsing it to AD can discard precisely the distinction needed to evaluate a proposed genotype.
 
-Two TFs can have the same slope even when their targets differ greatly in consistency. The four target residuals in Table 5-1 have magnitude 0.5. The two background residuals have magnitude 1. The sum of squared residuals is therefore 3. Estimating two coefficients uses two degrees of freedom, leaving 6 − 2 = 4. The estimated residual variance is 3/4.
+### Why a Single Discordant Read Can Fit T/T
 
-A **standard error** measures how much an estimate would vary across repeated experiments under the model; a wide standard error means the slope is uncertain. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing the estimated slope by its standard error turns it into a dimensionless signal-to-noise ratio, the **t statistic**: 1.5 / 0.433 ≈ 3.46. Doubling every y doubles both the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 therefore measures consistency relative to noise rather than a 3.46-fold increase in TF abundance (Figure 5-11).
+For 35 T reads and one C read the likelihood under T/T is 36 × 0.01 × 0.99³⁵, about 0.253. Under T/C it is 36 × 0.5³⁶, about 5.24 × 10⁻¹⁰. Observing one C read is quite plausible at this depth even for T/T under the assumed error rate. The same C read would carry different weight if its base quality were unusually high or if nearby sequence made its alignment uncertain (Figure 5-8).
 
-![The slope and its uncertainty change together](../assets/figures/ch05_fig11_scale_v3.png)
+![One discordant read at depth 36](../assets/figures/ch05_fig08_discordant_read_v2.png)
 
-**Figure 5-11. The slope and its uncertainty change together.** (a) Fitted slopes and ±1 standard error intervals for the original responses (1.50 ± 0.433) and for doubled responses (3.00 ± 0.866). (b) Dividing slope by standard error yields the same t statistic of 3.46 in both conditions because the scale factor cancels.
+**Figure 5-8. One discordant read at depth 36.** Under T/T the observed count falls close to the peak. Under T/C the peak is at 18. The guide marks the same observation in both distributions.
 
-The univariate linear model in [decoupleR](https://bioc-release.r-universe.dev/decoupleR/doc/manual.html) uses the slope t statistic as its activity score. DoRothEA supplies the relationships. The inference method determines how those relationships become numbers.
-
-### Where Student’s t Distribution Comes From
-
-If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal because its numerator is a weighted sum of normal errors. In practice, however, σ is unknown and must be estimated from the same few genes. When the residuals happen by chance to look unusually tight, the estimated denominator shrinks and the ratio spikes, producing heavier tails than a normal bell curve, especially when few residual degrees of freedom remain.
-
-The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the errors onto the fitted line and onto the perpendicular residual directions separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
-
-Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. Write Z = (b − β) / (σ / √Sxx) and Q = Σᵢeᵢ² / σ². For the six genes, t = Z / √(Q / 4). With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70 (Figure 5-12).
-
-![Estimating the error scale gives heavier tails](../assets/figures/ch05_fig12_tails_v2.png)
-
-**Figure 5-12. Estimating the error scale gives heavier tails.** The solid curve shows the t distribution with four degrees of freedom. The dashed curve shows the standard normal density. Each shaded tail beyond ±2.776 contains 2.5% of the t distribution.
-
-Genes can share upstream signals or measurement errors. Their residuals may then be correlated, violating the calculation above. A slope statistic can still rank candidate regulators, but a reference t distribution may give misleading tail probabilities. Replicated treatment contrasts and independent perturbations supply evidence that a gene-level fit alone cannot provide.
+One specified read must switch and the other 35 must report T. Any of the 36 reads can be the one reporting C. Summing those mutually exclusive outcomes gives a probability near one quarter under T/T.
 
 ---
 
-## Alternative Readings of the Same Regulon
+## From Evidence to a Confidence Score
 
-A very large response in one gene can dominate a signed average. Another regulator may share that gene. Ranking responses addresses the influence of magnitude. Fitting both regulators addresses the attribution of a shared response.
+A likelihood ratio expresses how much more readily one genotype could produce the data than another. To assign a probability that a call is wrong, we need to specify what else could have generated the data.
 
-### Rank Enrichment and VIPER
+At a biallelic diploid site three genotypes can explain the reads. The best likelihood has the smallest normalized PL. The gap expresses relative support on a transformed scale.
 
-A few exceptionally large expression changes can dominate products of weights and changes. To resist single-gene outliers, a rank-based method replaces raw fold changes with each gene's position in the sorted list and asks whether a regulator's targets cluster unusually often near the expected extremes. If the most induced gene jumps from a fourfold to a fortyfold increase while keeping first place, its log₂ change rises from 2 to about 5.32 while its rank stays the same (Figure 5-13).
+### Why Genomics Uses Logarithms
 
-![The highest response can grow without changing the order](../assets/figures/ch05_fig13_ranks_v3.png)
+A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add, turning products of tiny per-read probabilities into manageable sums and compressing orders of magnitude onto one scale.
 
-**Figure 5-13. The highest response can grow without changing the order.** (a) Log₂ fold changes of the six genes from Table 5-1 when gene A is fourfold (2.00) versus fortyfold (5.32), with all other genes unchanged. (b) Descending ranks match exactly across both profiles (1, 2.5, 2.5, 4.5, 4.5, 6), preserving both gene A's top rank and the ties between B/E and D/F.
+The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for Table 5-2 are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
 
-VIPER, short for Virtual Inference of Protein-activity by Enriched Regulon analysis, uses an analytic rank-based enrichment statistic. Its signed component rewards activated targets near the induced end and repressed targets near the opposite end. It can also use information about enrichment at either extreme when the regulatory direction is uncertain. Confidence weights modulate how much individual targets contribute ([Alvarez et al. 2016, Nature Genetics](https://doi.org/10.1038/ng.3593)). A large score depends on the network and on which genes were ranked. Removing weakly expressed genes changes the reference population.
+<iframe src="../assets/animations/ch05-pl-scan.html" title="Comparing genotype support as the C count changes" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-### Shared Targets and Multiple Regression
-
-Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x, which depends only on the sum b₁ + b₂. Because any split with the same total produces the exact same prediction for every gene, the separate contributions are unidentifiable: for the six genes, (1.5, 0), (0.75, 0.75) and (0, 1.5) all reproduce the fitted line, and no amount of algebra can separate the two activities from these data (Figure 5-14).
-
-![Many pairs of slopes give the same fitted responses](../assets/figures/ch05_fig14_nonidentifiability_v3.png)
-
-**Figure 5-14. Many pairs of slopes give the same fitted responses.** (a) Stacked contributions of regulator A (b₁) and regulator B (b₂) for three pairs, (1.5, 0), (0.75, 0.75) and (0, 1.5), all summing to the same combined slope of 1.5. (b) All equivalent pairs lie along the diagonal ridge b₁ + b₂ = 1.5, leaving every gene's predicted response unchanged.
-
-With nearly identical weights, a small number of unique targets can determine which TF receives the larger coefficient. This instability is **multicollinearity**. A separate regression for each TF can assign high scores to both. A joint model asks how much unique information remains after accounting for the other regulator. Comparing the two results can reveal how much of the interpretation rests on shared genes.
-
-### How Much Information Is Unique to a Regulator?
-
-Suppose one regulator's weights can be predicted from the weights of a second. Regress the first weight vector on the second with an intercept. The residual vector contains the part unique to the first predictor in this linear comparison. Remove the second predictor's contribution from the response in the same way. The slope between the two residual vectors is the first regulator's coefficient in the joint model.
-
-If the second predictor explains 90% of the first predictor's centered sum of squares (R² = 0.90), only the remaining 10% (1 − R² = 0.10) is unique information available to estimate its separate effect. Because that effective predictor spread shrinks tenfold, with the same residual noise the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10 ≈ 3.16. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients (Figure 5-15).
-
-![Shared target weights reduce precision](../assets/figures/ch05_fig15_precision_v3.png)
-
-**Figure 5-15. Shared target weights reduce precision.** (a) Partition of regulator A's predictor variation into the fraction shared with B (R²) and the unique fraction remaining for A (1 − R²) at 0%, 50% and 90% overlap. (b) Standard error multiplier 1 / √(1 − R²) rises from 1.00× at 0% overlap to 1.41× at 50% and 3.16× at 90% for the same noise and predictor scale.
-
-<iframe src="../assets/animations/ch05-projection.html" title="The part of a regulatory profile that distinguishes two factors" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
-
-![The part of a regulatory profile that distinguishes two factors](../assets/animations/ch05-projection.png)
+![Comparing genotype support as the C count changes](../assets/animations/ch05-pl-scan.png)
 
 </iframe>
 
-The length of the perpendicular segment measures how much of profile A remains after accounting for B. For profiles of unit length, a segment of length 0.32 leaves about 10% of the original variation because 0.32² ≈ 0.10.
+At every count, the best-supported genotype sits at the top of the plot with PL equal to zero. At four C reads, the two homozygotes lie 50 and 90 units below T/C.
+
+### Reading the Likelihood Scale Backward
+
+For T/T in Table 5-2 the relative likelihood is about 1.98 × 10⁻⁶ divided by 0.205, or 9.65 × 10⁻⁶. Taking −10 log₁₀ gives about 50.2. For T/C the ratio is one, giving zero. An entry rounded to 50 therefore represents evidence roughly one hundred thousandth as large as that of the best genotype. Each increase of ten PL units divides the relative likelihood by ten.
+
+To recover an approximate relative likelihood, raise ten to the power −PL/10. The three values 50, 0 and 90 give relative weights 0.00001, 1 and 0.000000001. Their common absolute scale has been discarded. If all three genotypes were assigned equal prior probability and the caller used exactly this likelihood model, dividing each weight by their sum would give approximate posterior probabilities. Different genotype frequencies would change that calculation (Figure 5-9).
+
+![The distance between genotypes on the PL scale](../assets/figures/ch05_fig09_phred_ruler_v2.png)
+
+**Figure 5-9. The distance between genotypes on the PL scale.** Each interval of ten PL units corresponds to a tenfold loss of relative support. The first gap spans five such intervals. Rounding makes the weights on the lower scale approximate.
+
+### Why GQ and QUAL Can Disagree
+
+**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in Table 5-2 is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact posterior error probability are distinct quantities.
+
+For a variant record, QUAL addresses confidence that variation is present at the site. One strongly supported alternate genotype can provide compelling evidence that the site varies even when another sample contributes only one read. Suppose a caller reports a high QUAL for such a site. A sample with strong support for 0/0 can also have high GQ there. In Figure 5-2 the caller supplies no QUAL, so we cannot assess site confidence from that field. Site-level PASS means that the applied site filters passed. A dot in FILTER means filters were not applied. Neither value certifies every genotype in the record.
+
+### The Role of Prior Allele Frequency
+
+A **posterior probability** answers the reverse question, how probable a genotype is given the observations and the assumed model. Multiply each likelihood by its prior genotype probability and divide by the sum of all three products. Before observing reads, an alternate frequency of 0.001 under random pairing gives prior probabilities of 0.998001, 0.001998 and 0.000001 for T/T, T/C and C/C (Figure 5-10).
+
+![Population frequency changes the odds supplied to the caller](../assets/figures/ch05_fig10_frequency_v2.png)
+
+**Figure 5-10. Population frequency changes the odds supplied to the caller.** Under random pairing the prior odds for T/C against T/T rise with C frequency. Multiplication by the likelihood ratio for four C reads in ten shifts the curve upward. At a frequency of 0.001 the posterior odds are about 208 to one. Both axes are logarithmic.
+
+For a C frequency f, the prior odds of T/C against T/T are 2f(1 − f)/(1 − f)² = 2f/(1 − f). Using the unrounded likelihoods in Table 5-2 gives posterior odds for T/C against T/T of approximately 104,000 × 0.001998/0.998001, or about 208 to one. The data still favor the heterozygote, but the odds differ substantially from the likelihood ratio. The prior must be appropriate for the population and the question. An inherited-variant prior applied uncritically to a search for new mutations can favor the wrong explanation.
+
+### A Posterior Decision Can Change With the Population
+
+Odds express the ratio of one genotype's probability to another's, so posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (Figure 5-11).
+
+![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch05_fig11_odds_shift_v3.png)
+
+**Figure 5-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 shifts both priors upward by two orders of magnitude on the logarithmic odds scale, moving an equal prior from 1:1 to 100:1 while moving a rare prior from 1:1,000 to 1:10. (b) Expressed as posterior probability P(T/C | data), the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
+
+A prior estimated from a population poorly matched to the individual can bias the result. Using observations twice can also make the evidence appear stronger than it is. A prior taken from a data set that already includes the person's reads may depend on the evidence being evaluated. A joint population model must account for this dependence.
+
+### What a Haplotype-Based Caller Adds
+
+A fixed one-percent switching rate cannot capture the evidence in a real alignment. A base quality concerns whether a base was read correctly. A mapping quality concerns whether a read belongs at that location. A high-quality base on a misplaced read can support an incorrect variant. Neighboring insertions and deletions can change the alignment of several bases together.
+
+A haplotype-based caller evaluates plausible local sequences. A pair hidden Markov model sums probabilities across possible paths of aligned bases, insertions and deletions. A path with a plausible gap may explain several apparent mismatches at once. For a diploid genotype the read likelihood can then average the two candidate haplotype likelihoods before evidence is combined across reads. Two samples with identical allele depths can consequently have different PL values. The arithmetic in Table 5-2 explains the scale and comparison without claiming to reconstruct a production caller from AD alone (Figure 5-12).
+
+![Two routes through one alignment grid](../assets/figures/ch05_fig12_path_lattice_v2.png)
+
+**Figure 5-12. Two routes through one alignment grid.** Read from the lower left to the upper right. A diagonal step uses one base from each sequence. A vertical step consumes only a read base and a horizontal step only a haplotype base. The detour and the diagonal route reach the same coordinates.
+
+### Adding Across Alignments and Multiplying Across Molecules
+
+Intuitively, if one read can align to a candidate haplotype in two mutually exclusive ways, both alignments contribute supporting evidence for that haplotype, so their probabilities add rather than compete. Suppose one candidate haplotype allows two mutually exclusive alignment paths for a read with joint probabilities of path and observed read equal to 0.006 and 0.004. If those are the only paths, their sum gives a read likelihood of 0.010. Taking only the better path would give 0.006. A competing haplotype with one plausible path of probability 0.008 would win by the best-path rule but lose by the sum (Figure 5-13).
+
+![Summing over paths reverses the ranking of the haplotypes](../assets/figures/ch05_fig13_path_sums_v3.png)
+
+**Figure 5-13. Summing over paths reverses the ranking of the haplotypes.** (a) Stacked contributions show how Haplotype A combines two mutually exclusive alignment paths (0.006 + 0.004 = 0.010), whereas Haplotype B has a single path (0.008). (b) Comparing scoring rules on the same scale shows that Haplotype B leads under the best-path rule (0.008 versus 0.006), whereas Haplotype A leads once all paths are summed (0.010 versus 0.008).
+
+The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities weighted by the probabilities of transitions and observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
+
+There are three distinct operations. Alternative alignment paths for the same read contribute by addition. Alternative parental copies for the same read contribute a weighted average. Conditionally independent molecules contribute by multiplication. Two reads copied from the same starting molecule can violate that last assumption, creating an impression of stronger evidence than the original DNA supports.
 
 ---
 
-## When Activity Scores Separate Cell Types
+## Quality Metrics Describe Different Failure Modes
 
-A regulator can appear more active in a tissue sample simply because cells that express its targets are more abundant there. Cell identity is part of the interpretation (Figure 5-16).
+Two sites can have the same depth and differ sharply in reliability. Evidence confined to one strand or one end of a read raises a question that the total count cannot answer.
 
-![Cell composition changes the amount of target RNA in bulk](../assets/figures/ch05_fig16_mixture_v2.png)
+### Depth and Allele Balance
 
-**Figure 5-16. Cell composition changes the amount of target RNA in bulk.** Blue cells are lymphocytes. They account for two of eight cells in sample 1 and six of eight in sample 2. If only lymphocytes express the target and each makes the same contribution, the pooled amount triples.
+**Allele balance** (AB) for a biallelic heterozygote is often the alternate depth divided by the sum of the reference and alternate depths. The six and four reads give 0.4. Under the simple binomial model the standard deviation of the fraction is √[0.25/n]. It is about 0.158 at depth 10 and 0.05 at depth 100. A balance of 0.4 is about 0.63 standard deviations below the mean at depth 10 and two standard deviations below it at depth 100 (Figure 5-14).
 
-### A Benchmark With and Without a Known Answer
+![The spread of allele balance narrows as depth increases](../assets/figures/ch05_fig14_balance_band_v2.png)
 
-In perturbation experiments the identity of the manipulated regulator provides a partial answer key. In a heterogeneous sample of blood cells and a cultured cell line, activities are unknown. A different question is whether cells with the same independently assigned type group together. A benchmark spanning 13 single-cell protocols found that DoRothEA-derived activity profiles produced purer cell clusters than TF expression alone in that comparison ([Holland et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-1949-z)).
+**Figure 5-14. The spread of allele balance narrows as depth increases.** The shaded region extends one standard deviation on either side of 0.5 under equal sampling. An observed balance of 0.4 lies inside the band at depth 10 and outside it at depth 100.
 
-Cluster purity is the fraction of observations assigned to the majority class within each cluster, aggregated across clusters. A cluster containing eight B cells and two T cells has purity 8 / 10 = 0.8. Splitting every cell into its own cluster gives perfect purity, so comparisons need a common clustering design. A score that recovers cell identity can still misidentify which upstream protein was perturbed.
+AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
 
-<iframe src="../assets/animations/ch05-partition.html" title="Changing cluster boundaries around the same ten cells" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
+A family can help evaluate where a filter begins to discard plausible calls. In 149 exome trios, [Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3) tracked two groups as they tightened filters. A heterozygous child with one heterozygous parent provided evidence of transmission. A heterozygous child with two parents called homozygous reference gave an apparent violation of ordinary inheritance. Some violations could be genuine new mutations. The useful part of the comparison was a range of settings where many apparent violations disappeared while most apparent transmissions survived.
 
-![Changing cluster boundaries around the same ten cells](../assets/animations/ch05-partition.png)
+### Strand Bias as a Contingency Table
+
+Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
+
+Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
+
+A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
+
+For each possible count k of forward alternate reads, choose k positions from the fourteen forward reads and the other 8 − k from the six reverse reads. The observed count is the rightmost point in Figure 5-15.
+
+![Three strand allocations enter the exact test](../assets/figures/ch05_fig15_strand_tail_v2.png)
+
+**Figure 5-15. Three strand allocations enter the exact test.** Each arrow represents a read in its alignment orientation. All eight alternate reads point forward. The distribution on the right holds the strand and allele totals fixed. The highlighted outcomes have probabilities no greater than the observed one.
+
+<iframe src="../assets/animations/ch05-strand-margins.html" title="Redistributing eight alternate labels across fixed strands" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+
+![Redistributing eight alternate labels across fixed strands](../assets/animations/ch05-strand-margins.png)
 
 </iframe>
 
-The ten cells keep their original labels throughout. Purity rises from 0.8 to 1 as the clusters split. Comparing two activity scores therefore requires keeping the cell labels and the clustering procedure fixed.
+Each exchange of one alternate label with one reference label changes the strand counts within the two allele groups while preserving both margins.
 
-### The Unit of Evidence
+### Mapping and Read Position
 
-The usual reference distribution for a regression t statistic assumes independent errors with common variance and, for an exact small-sample test, normally distributed errors. Genes from the same pathway can violate those assumptions. A t statistic can remain a useful summary of agreement while its nominal probability exaggerates the evidence.
+A site-level root-mean-square mapping quality (MQ) squares individual values, averages them and takes the square root. It summarizes the mapping evidence across reads. MQRankSum asks a different question, whether alternate-supporting reads tend to map less confidently than reference-supporting reads. ReadPosRankSum compares where the alleles fall within reads. Alternate observations concentrated near read ends can indicate a technical problem (Figure 5-16).
 
-For a comparison of patients, a patient supplies a biological replicate. Thousands of target genes or cells from one person cannot supply thousands of independent patient responses. Evidence for a treatment effect comes from reproducible changes across the appropriate biological units (Figure 5-17).
+![Read position can distinguish two sets of observations with identical counts](../assets/figures/ch05_fig16_read_ends_v2.png)
 
-![Cells from the same patient share a biological source](../assets/figures/ch05_fig17_replication_v2.png)
+**Figure 5-16. Read position can distinguish two sets of observations with identical counts.** Each stack contains four T and three C observations in this example. The vertical line marks the same genomic position in each stack. In the first stack the alternate observations lie near read ends. In the second they lie near the middle. Read lengths and offsets show possible placements.
 
-**Figure 5-17. Cells from the same patient share a biological source.** Each diamond summarizes four cells from one patient. The dashed line connects the three observations used for comparison. A comparison across patients uses those summaries as independent observations when the patients were sampled independently.
+A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. With exchangeable labels, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
 
-A defensible interpretation names the contrast, the responding cells, the target coverage and the alternatives left open by shared regulation.
+### A Small Rank-Sum Calculation
+
+Replacing raw quality scores with their ordered ranks (1 through 5) tests whether one allele's reads systematically sit near the low end of the scale without assuming a bell-shaped distribution. Suppose two alternate-supporting reads have mapping qualities 10 and 20, while three reference-supporting reads have values 30, 40 and 50. The alternate values occupy ranks 1 and 2 among the five observations, so their rank sum is 3. Under random assignment of the two labels, each rank has probability 2/5 of receiving an alternate label. The expected sum is (2/5)(1 + 2 + 3 + 4 + 5) = 6.
+
+There are ten equally likely ways to choose two ranks. Only one pair has sum 3 and one pair has the symmetric extreme of 9. An exact two-sided comparison based on distance from 6 gives 2/10 = 0.2. Both alternate reads have lower mapping quality than every reference read, yet only five observations are available. A standardized statistic reported by a caller can differ from this exact calculation, particularly with tied ranks or a small sample (Figure 5-17).
+
+![The ten possible pairs of alternate ranks](../assets/figures/ch05_fig17_rank_pairs_v2.png)
+
+**Figure 5-17. The ten possible pairs of alternate ranks.** The five mapping qualities give the ordered ranks on the left. Here C marks an alternate read and T a reference read. Each point on the right represents a pair of those ranks. Only the pairs (1, 2) and (4, 5) lie three units from the expected sum of six.
+
+<iframe src="../assets/animations/ch05-rank-walk.html" title="Enumerating all ten pairs of alternate ranks" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+
+![Enumerating all ten pairs of alternate ranks](../assets/animations/ch05-rank-walk.png)
+
+</iframe>
+
+Each pair maps to its rank sum on the horizontal axis. Different pairs can reach the same sum, so each assignment contributes a separate point.
+
+Depth asks how much evidence accumulated. The rank comparison asks whether evidence for different alleles came from systematically different kinds of reads. Increasing depth can make a persistent technical difference more evident.
+
+### Quality Relative to Depth
+
+A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to nonreference samples. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
+
+For the two samples with depths 10 and 36, only the first has a nonreference call. If the caller supplied QUAL and counted all ten reads from that sample, QD would equal QUAL/10. The missing QUAL in Figure 5-2 prevents a numerical calculation. Using QUAL/46 would include 36 reads from the sample called 0/0.
+
+---
+
+## How a Family Changes the Interpretation of a Call
+
+The same ambiguous reads in a child can lead to different conclusions depending on the genotypes of the parents. Inheritance supplies information beyond the sequence of the child (Figure 5-18).
+
+![A missing parental call changes the interpretation of a trio](../assets/figures/ch05_fig18_trio_calls_v2.png)
+
+**Figure 5-18. A missing parental call changes the interpretation of a trio.** The two upper circles represent the parents. The child has the same heterozygous call throughout. One carrier parent permits ordinary transmission. Two reference calls suggest a possible new mutation. Withholding a weak reference call leaves transmission unresolved.
+
+Consider the middle trio. How much evidence supports each parental reference call?
+
+### A Candidate New Mutation
+
+A child has a high-quality heterozygous call. One parent has 30 reference reads and the other has one. A genotype table might list both parents as 0/0. Under equal sampling the probability that a heterozygous parent produces only reference reads in n independent draws is (1/2)ⁿ. It is 0.5 at depth one and 1/1,073,741,824 at depth thirty. The two parental calls therefore supply very different evidence for an apparent *de novo* event (Figure 5-19).
+
+![A heterozygous parent can appear to carry only T](../assets/figures/ch05_fig19_parental_depth_v2.png)
+
+**Figure 5-19. A heterozygous parent can appear to carry only T.** Each independent read halves the probability that every observation so far is T. On the left, the curve soon looks flat. The logarithmic scale on the right shows the continued decrease to less than one in a billion at depth thirty.
+
+A family-based study evaluated depth, genotype quality, allele balance and population frequency against the number of candidate variants retained. Additional restrictions on rarity and predicted impact reduced the most common candidate count from three to one per exome trio in that analysis ([Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3)). The number of surviving candidates measures the burden of follow-up. It does not measure how many true events were lost.
+
+In the exome comparison, a genotype quality of at least 20 and a heterozygote allele balance between 0.2 and 0.8 retained 98.6% of the presumed transmissions. The investigators observed a similar trade-off in 36 additional exome trios. That 98.6% measures how often the filters preserved apparent transmissions, a proxy for inherited variants. A correctly called new mutation in a child of two homozygous reference parents would enter the other group. Estimating how many new mutations a filter misses would require a separate set of independently established events.
+
+### A Missing Call Is an Unresolved Question
+
+A stringent filter can remove an unreliable genotype while leaving other samples intact. It can also reduce the denominator of a frequency estimate and change which families are informative. If uncertainty is concentrated in one sequencing batch or one allele, those losses can bias a comparison. In this family, withholding the second parent’s call reduces the number of called parental chromosome copies from four to two. The child still carries C. With only one read from the second parent, we cannot tell whether that parent also carries C.

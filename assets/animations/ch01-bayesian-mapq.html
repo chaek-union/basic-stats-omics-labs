@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How paralog-specific variants shift Bayesian mapping quality</title>
+</head>
+<body>
+<noscript><img src="ch01-bayesian-mapq.png" alt="How paralog-specific variants shift Bayesian mapping quality" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "A 150-base read of flawless Q40 bases matches both Copy A and Copy B with zero mismatches, leaving an exact score tie.",
+      "A 150-base read of flawless Q40 bases matches both Copy A and Copy B with zero mismatches, leaving an exact score tie."
+    ],
+    [
+      6,
+      "With identical likelihoods at both copies, Copy A and Copy B each hold 50% posterior probability and the aligner assigns MAPQ = 0.",
+      "With identical likelihoods at both copies, Copy A and Copy B each hold 50% posterior probability and the aligner assigns MAPQ = 0."
+    ],
+    [
+      12,
+      "One paralog-specific mismatch against Copy B opens a 5-point BWA-MEM score gap, pushing Copy A posterior to 99.97% and MAPQ to 18.",
+      "One paralog-specific mismatch against Copy B opens a 5-point BWA-MEM score gap, pushing Copy A posterior to 99.97% and MAPQ to 18."
+    ],
+    [
+      18,
+      "Two paralog-specific mismatches create a 10-point score gap and raise BWA-MEM MAPQ to 37.",
+      "Two paralog-specific mismatches create a 10-point score gap and raise BWA-MEM MAPQ to 37."
+    ],
+    [
+      24,
+      "Four distinguishing variants open a 20-point score gap, saturating the aligner ceiling at MAPQ = 60.",
+      "Four distinguishing variants open a 20-point score gap, saturating the aligner ceiling at MAPQ = 60."
+    ]
+  ],
+  "alt": [
+    "Left panel aligns a 150-base Q40 read to Copy A and Copy B as paralog-specific mismatches increase from 0 to 4. Right panel shows Copy A posterior probability jumping from 0.50 to >0.9997 and BWA-MEM MAPQ climbing from 0 to 18, 37, and 60.",
+    "Left panel aligns a 150-base Q40 read to Copy A and Copy B as paralog-specific mismatches increase from 0 to 4. Right panel shows Copy A posterior probability jumping from 0.50 to >0.9997 and BWA-MEM MAPQ climbing from 0 to 18, 37, and 60."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Animate Bayesian posterior & BWA-MEM MAPQ for a Q40 150-bp read vs Copy A and Copy B across 0, 1, 2, 4 PSVs.
+    // Timeline stages: 0-11s -> 0 PSVs (tie); 11-17s -> 1 PSV; 17-23s -> 2 PSVs; 23-30s -> 4 PSVs.
+    const amber='#d99b26'
+    const stages=[
+      {psv:0, pA:0.50, mapq:0, gap:0},
+      {psv:1, pA:0.9997, mapq:18, gap:5},
+      {psv:2, pA:1.0, mapq:37, gap:10},
+      {psv:4, pA:1.0, mapq:60, gap:20}
+    ]
+    let si=0
+    if(t>=23)si=3
+    else if(t>=17)si=2
+    else if(t>=11)si=1
+    const st=stages[si]
+    // Smooth interpolation within transitions
+    const tr1=ease(11,13), tr2=ease(17,19), tr3=ease(23,25)
+    const dispMapq=Math.round(mix(mix(mix(0,18,tr1),37,tr2),60,tr3))
+    const dispPA=mix(mix(0.50,0.9997,tr1),1.0,tr2)
+
+    panel(0,'Q40 read vs two paralogs',()=>{
+      // Top read bar
+      text(22,64,'150-bp read  (all bases Q40, P(0 err) = 98.5%)',11.5,deep,'left')
+      box(22,76,284,22,blue,5)
+      text(164,87,'Read sequence (score vs A = 150)',11.5,white)
+
+      // Copy A bar
+      text(22,124,'Copy A  (primary locus)',11.5,ink,'left')
+      box(22,135,284,20,'#dcece9',4)
+      text(164,145,'0 mismatches  ·  score = 150',11,deep)
+
+      // Copy B bar with PSV mismatch markers
+      text(22,178,'Copy B  (paralog locus)',11.5,ink,'left')
+      box(22,189,284,20,'#f6efe2',4)
+      const psvXs=[74,132,196,254]
+      for(let k=0;k<st.psv;k++){
+        box(psvXs[k]-8,189,16,20,coral,3)
+        text(psvXs[k],199,'×',12,white,'center',700)
+      }
+      text(164,222,st.psv+' PSV mismatch'+(st.psv===1?'':'es')+'  ·  sub = '+(150-st.gap),11.5,st.psv?coral:quiet)
+      footer(st.psv===0?'Exact score tie: score − sub = 0':'Score gap: score − sub = '+st.gap,st.psv===0?coral:deep)
+    })
+
+    panel(1,'Posterior & BWA-MEM MAPQ',()=>{
+      // Top horizontal posterior bars (Copy A vs Copy B)
+      const bx=78, bw=210
+      text(22,66,'Posterior probability  P(locus | read)',12,ink,'left')
+      // Copy A bar
+      text(70,92,'Copy A',11.5,deep,'right')
+      box(bx,82,bw,19,soft,4)
+      box(bx,82,bw*dispPA,19,deep,4)
+      text(bx+bw+6,92,dispPA>0.9999?'>99.99%':(dispPA*100).toFixed(dispPA>0.99?2:0)+'%',10.5,deep,'left')
+      // Copy B bar
+      const dispPB=1-dispPA
+      text(70,118,'Copy B',11.5,coral,'right')
+      box(bx,108,bw,19,soft,4)
+      if(dispPB>0.005)box(bx,108,Math.max(4,bw*dispPB),19,coral,4)
+      text(bx+bw+6,118,dispPB<0.0001?'<0.01%':(dispPB*100).toFixed(dispPB<0.01?2:0)+'%',10.5,coral,'left')
+
+      // Lower MAPQ gauge bar (0..60)
+      line(22,146,306,146,rule,1)
+      text(22,164,'BWA-MEM MAPQ  (clamped 0 to 60)',12,ink,'left')
+      const mx=26, mw=274, my=184
+      box(mx,my,mw,24,soft,5)
+      if(dispMapq>0)box(mx,my,mw*(dispMapq/60),24,dispMapq>=30?deep:amber,5)
+      for(const v of [0,15,30,45,60]){
+        const tx=mx+mw*(v/60)
+        line(tx,my+24,tx,my+29,quiet,1)
+        text(tx,my+38,v,10.5,quiet)
+      }
+      footer('MAPQ = '+dispMapq+(dispMapq===0?'  (unusable blind spot)':dispMapq===60?'  (unique ceiling)':'  (partial uniqueness)'),
+             dispMapq===0?coral:dispMapq>=30?deep:amber)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting each specimen once in a Jaccard similarity</title>
+</head>
+<body>
+<noscript><img src="ch14-bio-joint-detections.png" alt="Counting each specimen once in a Jaccard similarity" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. A plus sign marks a detection. Each column represents one specimen.",
+      "Simulated data. A plus sign marks a detection. Each column represents one specimen."
+    ],
+    [
+      5,
+      "A appears in six specimens and B in five. The first specimen contributes to both counts.",
+      "A appears in six specimens and B in five. The first specimen contributes to both counts."
+    ],
+    [
+      10,
+      "Four specimens have two plus signs. These four make up the intersection.",
+      "Four specimens have two plus signs. These four make up the intersection."
+    ],
+    [
+      16,
+      "Two more have A alone and one has B alone. Together with the intersection they form the union.",
+      "Two more have A alone and one has B alone. Together with the intersection they form the union."
+    ],
+    [
+      23,
+      "Specimens 8, 9 and 10 contain neither gene. The ratio uses the seven specimens with at least one detection.",
+      "Specimens 8, 9 and 10 contain neither gene. The ratio uses the seven specimens with at least one detection."
+    ]
+  ],
+  "alt": [
+    "Ten specimens sort into four with both genes, two with A alone, one with B alone and three with neither. Jaccard similarity equals four divided by seven.",
+    "Ten specimens sort into four with both genes, two with A alone, one with B alone and three with neither. Jaccard similarity equals four divided by seven."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const A=[1,1,1,1,1,1,0,0,0,0],B=[1,1,1,1,0,0,1,0,0,0]
+    const both=A.map((v,i)=>v*B[i]), either=A.map((v,i)=>v||B[i])
+    const sum=a=>a.reduce((x,y)=>x+y,0)
+    const group=A.map((v,i)=>both[i]?0:v?1:B[i]?2:3)
+    const start=[8,14,17,21],colors=[deep,jade,blue,quiet]
+    panel(0,'Detections by specimen',()=>{
+      text(174,63,'Specimen number',13,quiet)
+      for(let i=0;i<10;i++){
+        const x=57+26*i,c=group[i]
+        const g=ease(start[c],start[c]+2)
+        opacity(.19*g,()=>box(x-12,81,24,121,colors[c],5))
+        text(x,97,i+1,13)
+        ;[A,B].forEach((arr,j)=>{
+          const d=ease(.25*i+j,.25*i+j+1.2)
+          opacity(d,()=>{
+            circle(x,139+39*j,10,arr[i]?[jade,blue][j]:white,arr[i]?white:rule,1)
+            text(x,139+39*j,arr[i]?'+':'−',14,arr[i]?white:quiet)
+          })
+        })
+        opacity(g,()=>box(x-9,212,18,5,colors[c],2))
+      }
+      text(25,139,'A',16,deep);text(25,178,'B',16,blue)
+      footer(t<5?'Two genes in ten specimens':'A in '+sum(A)+' specimens, B in '+sum(B))
+    })
+    panel(1,'Membership of the two sets',()=>{
+      const names=['Both','A only','B only','Neither']
+      for(let c=0;c<4;c++){
+        const y=76+43*c
+        text(24,y,names[c],14,colors[c],'left')
+        line(94,y+19,286,y+19,rule,1)
+        let n=0
+        for(let i=0;i<10;i++)if(group[i]===c){
+          const g=ease(start[c]+.62*n,start[c]+2+.62*n)
+          const X=mix(290,113+36*n,g)
+          opacity(g,()=>{
+            circle(X,y,13,c===3?white:colors[c],colors[c])
+            text(X,y,i+1,13,c===3?quiet:white)
+          })
+          n++
+        }
+        opacity(ease(start[c]+3,start[c]+4),()=>text(276,y,n,15,ink))
+      }
+      opacity(ease(19,22),()=>{
+        line(297,59,297,180,deep,2)
+        for(let y of [59,180])line(288,y,297,y,deep,2)
+      })
+      footer(t<12?'Sort the specimen numbers':t<19?'Intersection = '+sum(both):'Jaccard = '+sum(both)+' / '+sum(either)+' ≈ '+(sum(both)/sum(either)).toFixed(2))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withholding a donor before learning the regulon</title>
+</head>
+<body>
+<noscript><img src="ch18-held-out-donor.png" alt="Withholding a donor before learning the regulon" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each circle represents one cell in a hypothetical study. The number identifies it within a donor.",
+      "Each circle represents one cell in a hypothetical study. The number identifies it within a donor."
+    ],
+    [
+      4,
+      "Holding out one cell per donor puts all three donors on both sides. A donor-specific signal can persist in the test set.",
+      "Holding out one cell per donor puts all three donors on both sides. A donor-specific signal can persist in the test set."
+    ],
+    [
+      7,
+      "Changing the allocation before fitting keeps every cell from donors 1 and 2 in training.",
+      "Changing the allocation before fitting keeps every cell from donors 1 and 2 in training."
+    ],
+    [
+      15,
+      "Reserving all cells from donor 3 for testing requires learning the regulon again using only the training cells.",
+      "Reserving all cells from donor 3 for testing requires learning the regulon again using only the training cells."
+    ],
+    [
+      21,
+      "Freezing the target list before scoring donor 3 tests whether the program recurs in an unseen donor.",
+      "Freezing the target list before scoring donor 3 tests whether the program recurs in an unseen donor."
+    ]
+  ],
+  "alt": [
+    "Cells from three donors start on both sides. All cells from donor 3 move to the test set and all other cells to training.",
+    "Cells from three donors start on both sides. All cells from donor 3 move to the test set and all other cells to training."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Compare two assignments of the same cells without suggesting cohort sizes.
+
+const coords=narrow?[[22,84],[22,380]]:[[36,96],[398,96]]
+for(let h=0;h<2;h++){
+ const [x,y]=coords[h]
+ box(x-8,y-26,316,197,white,10)
+ text(x,y-48,h?'Test cells':'Training cells',17,deep,'left')
+ for(let a=0;a<3;a++){
+   const right=h&&!narrow
+   text(x+(right?292:9),y+20+a*56,'Donor '+(a+1),13,quiet,right?'right':'left')
+   line(x+(right?8:79),y+20+a*56,x+(right?221:286),y+20+a*56,rule)
+ }
+}
+for(let a=0;a<3;a++)for(let i=0;i<4;i++){
+ const dest=a===2?1:0, initial=i===3?1:0
+ const [x,y]=coords[initial], [X,Y]=coords[dest]
+ const f=ease(7+2*a,16+2*a)
+ const px=mix(x+(initial&&!narrow?35:103)+53*i,X+(dest&&!narrow?35:103)+53*i,f)
+ const py=mix(y,Y,f)+20+a*56
+ const col=[jade,violet,blue][a]
+ circle(px,py,16,col,ink,1.1);circle(px-2,py,7,white)
+ text(px-2,py,i+1,11,ink)
+}
+text(W/2,H-35,t<7?'Shared donors   3':t<20?'Reassigning whole donors':'Shared donors   0',16,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

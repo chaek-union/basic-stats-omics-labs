@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When a reference peak falls below the reporting threshold</title>
+</head>
+<body>
+<noscript><img src="ch02-peptide-signal.png" alt="When a reference peak falls below the reporting threshold" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The autosampler draws five aliquots of the same pool in sequence for peptide AGLQVK.",
+      "The autosampler draws five aliquots of the same pool in sequence for peptide AGLQVK."
+    ],
+    [
+      6,
+      "The peptide elutes at the same time in the second run, but the instrument records a smaller peak.",
+      "The peptide elutes at the same time in the second run, but the instrument records a smaller peak."
+    ],
+    [
+      11,
+      "In this simulation, the software reports a height only if the peak reaches 40 units.",
+      "In this simulation, the software reports a height only if the peak reaches 40 units."
+    ],
+    [
+      16,
+      "The fourth peak falls below the threshold. The software leaves that entry missing.",
+      "The fourth peak falls below the threshold. The software leaves that entry missing."
+    ],
+    [
+      21,
+      "The fifth peak is smaller still. The reference digest contains the peptide in every injection.",
+      "The fifth peak is smaller still. The reference digest contains the peptide in every injection."
+    ],
+    [
+      26,
+      "Signal drift across injections can create missing entries even when the protein is present.",
+      "Signal drift across injections can create missing entries even when the protein is present."
+    ]
+  ],
+  "alt": [
+    "Five injections of one pooled digest produce progressively smaller peaks for AGLQVK. Three meet the simulated reporting threshold of 40 units. The last two entries are missing.",
+    "Five injections of one pooled digest produce progressively smaller peaks for AGLQVK. Three meet the simulated reporting threshold of 40 units. The last two entries are missing."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Five acquisition windows share a retention-time scale and one reporting rule.
+    const heights=[82,65,49,33,21],cut=40
+    const left=narrow?39:75,step=(W-left-22)/5
+    const X=i=>left+step*(i+.5)
+    const base=narrow?363:218,scale=narrow?1.86:1.17
+    const Y=h=>base-scale*h
+    const vialY=narrow?113:78
+    const active=Math.min(4,Math.max(0,Math.floor((t-1)/5)))
+    const progress=i=>ease(1+i*5,4.7+i*5)
+    box(8,8,W-16,H-16,white,12)
+    text(24,29,'AGLQVK in one pooled digest',16,deep,'left')
+    text(narrow?24:W-25,narrow?53:29,'Simulated LC–MS injections',12,quiet,narrow?'left':'right')
+    line(X(0),vialY,X(4),vialY,rule,2)
+    heights.forEach((h,i)=>{
+      const x=X(i),f=progress(i),shown=ease(4.7+i*5,5.4+i*5)
+      if(i===active&&t<26)circle(x,vialY,21,mark)
+      box(x-10,vialY-11,20,26,quiet,4);box(x-8,vialY-9,16,22,white,3)
+      box(x-7,vialY-4+5*f,14,16-5*f,blue,2)
+      box(x-12,vialY-15,24,6,ink,2)
+      text(x,vialY+2,i+1,12,ink)
+      if(i)line(x-step*.5,Y(88),x-step*.5,base,rule,1,[2,4])
+      const color=h>=cut?deep:coral
+      const width=step*.45
+      p.beginPath()
+      for(let j=0;j<=100*f;j++){
+        const z=(j-50)/12.5
+        p.lineTo(x+z*width/4,Y(h*Math.exp(-.5*z*z)))
+      }
+      p.strokeStyle=color;p.lineWidth=2.6;p.stroke()
+      opacity(shown,()=>{
+        const ok=h>=cut
+        const y=narrow?457:280
+        box(x-width,y-14,2*width,28,ok?'#e4f1ee':'#fff0ed',5)
+        text(x,y,ok?h:'NA',15,ok?deep:'#a34430')
+        if(!ok)circle(x,Y(h),3.4,white,coral,1.8)
+      })
+    })
+    // The autosampler visits a fresh aliquot of the pool before each run.
+    const run=heights.reduce((a,h,i)=>i?a+ease(i*5,i*5+.9):a,0)
+    const nx=X(run),ny=vialY-28-7*Math.sin(Math.PI*(run%1))
+    opacity(1-ease(25,26),()=>{
+      line(nx,ny,nx,ny+21,ink,2)
+      box(nx-4,ny-7,8,13,quiet,2)
+    })
+    line(left,base,W-20,base,quiet,1)
+    line(left,Y(88),left,base,quiet,1)
+    for(const h of [0,cut,80])text(left-7,Y(h),h,12,quiet,'right')
+    line(left,Y(cut),W-20,Y(cut),coral,1.5,[4,4])
+    text(narrow?22:16,narrow?160:104,'Signal',12,quiet,'left')
+    text(W/2,base+20,'Retention time within each injection',13,quiet)
+    text(W/2,narrow?421:256,'Reported peak height',12,quiet)
+    const n=heights.filter((h,i)=>h<cut&&progress(i)===1).length
+    if(narrow){
+      line(36,515,68,515,coral,1.5,[4,4]);text(78,515,'Reporting threshold at '+cut+' units',13,quiet,'left')
+      box(23,546,W-46,45,'#edf6f4',7)
+      text(W/2,568,n?'Missing values   ·   '+n:'All aliquots contain AGLQVK',14,deep)
+    }else{
+      line(W-189,104,W-160,104,coral,1.5,[4,4])
+      text(W-26,104,'Threshold at '+cut+' units',12,quiet,'right')
+      text(W/2,307,'NA means the peak fell below the threshold.',12,quiet)
+    }
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

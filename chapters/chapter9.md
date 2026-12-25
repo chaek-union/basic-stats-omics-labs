@@ -1,334 +1,204 @@
-# Chapter 9. Genotype Likelihoods and Quality Metrics in the Variant Call Format
+# Chapter 9. Quantile–Quantile Plots and Calibration in Common- and Rare-Variant GWAS
 
-At a T-to-C variant, one sample has six reads supporting T and four supporting C. Another has thirty-five reads supporting T and one supporting C. Both samples contain evidence of C. Why might the first receive a heterozygous call and the second a homozygous reference call (Figure 9-1)? If a caller also reports a quality score for the site, how could that score be high even when a third person's genotype remains unknown?
+Two genome-wide association scans finish on the same afternoon. In both studies, the median test statistic across all tested genetic markers is roughly 50% larger than expected under no association, and thousands of markers climb sharply above the diagonal on a diagnostic plot. One scan is a well-controlled analysis of human height in roughly 133,000 participants whose broad upward shift comes from thousands of genuine small-effect variants distributed across the genome ([Yang et al. 2011, European Journal of Human Genetics](https://doi.org/10.1038/ejhg.2011.39)). The other scan suffers from uncorrected ancestry mismatch between cases and controls or from broken asymptotic p-values at rare alleles in an imbalanced biobank cohort, turning pure noise into apparent genome-wide discoveries. Both scans show inflated p-values, yet one should be published and the other must be fixed before a single locus is interpreted.
 
-![C reads at the same site in two samples](../assets/figures/ch09_fig01_read_stacks_v2.png)
+In a **genome-wide association study** (GWAS), every tested variant yields a test statistic and a **p-value** summarizing how extreme the observed genotype–phenotype association would appear if the variant carried no true effect. As developed in Chapter 8, marginal regression estimates can be distorted by ancestry differences or correlated cohorts even before multiple-testing thresholds are applied. Evaluating a scan therefore requires checking **calibration**, the agreement between reported tail probabilities and observed test-statistic frequencies under the **null hypothesis** of no genetic effect.
 
-**Figure 9-1. C reads at the same site in two samples.** Each line represents one read. The first sample has six T and four C observations. The second has one C among 36 reads, shown in three stacks of twelve. The order of reads within a sample is arbitrary.
-
-The answers depend on what the numbers describe. A base call concerns one sequenced molecule. A genotype call combines evidence from a sample. A site-level decision can combine information from many samples. Each level has its own alternatives and its own sources of error.
+The standard visual diagnostic for scan-wide calibration is the **quantile–quantile plot** (QQ plot), which sorts all observed test statistics or transformed p-values from smallest to largest and pairs each rank against the value expected when every marker is null. Reading a QQ plot properly is not as simple as checking whether the points hug a 45-degree line. Common-variant scans of highly polygenic traits lift naturally above the diagonal as sample sizes grow into the hundreds of thousands, whereas rare-variant exome scans fail in the opposite way: discrete allele counts and skewed case–control ratios cause ordinary Gaussian score tests to explode in the extreme tail while leaving the median almost untouched. Distinguishing true polygenic signal, population confounding, and rare-variant numerical breakdown requires connecting order statistics, linkage disequilibrium, saddlepoint tail approximations, and gene-level collapsing tests.
 
 ---
 
-## The Anatomy of a Variant Record
+## Uniform Null P-Values and Order Statistics
 
-Read across one variant record from left to right. The first fields describe a genomic site, while the later fields describe the evidence contributed by individual samples.
+Before reading a genome-wide scan of millions of variants, start with ten independent null markers. If a genetic variant has zero effect on a trait and the test statistic is continuous and properly calibrated, its p-value behaves like a single random draw from the Uniform(0, 1) distribution. Every interval of width 0.10—whether between 0.00 and 0.10 or between 0.50 and 0.60—holds an equal 10% chance of catching that p-value.
 
-The reference and alternate bases establish the allele order. FORMAT specifies a common order for reading the sample fields. At this same site the two sample columns can report different genotypes.
+Suppose a small experiment tests m = 10 null markers and sorts the resulting p-values from smallest to largest: p_(1) ≤ p_(2) ≤ ... ≤ p_(10). Sorting a random sample in ascending order produces an **order statistic** at each rank position i. Even when every individual draw is uniformly spread over [0, 1], the sorted values do not spread evenly across the endpoints zero and one; instead, m independent uniform draws partition the interval [0, 1] into m + 1 random gaps whose average length is 1 / (m + 1). The exact expected value of the ith smallest null p-value is therefore E[U_(i)] = i / (m + 1).
 
-### The Site and the Samples
+For m = 10 null markers, the ten expected plotting positions are 1/11 = 0.0909, 2/11 = 0.1818, through 10/11 = 0.9091. Some GWAS scripts plot expected positions at (i − 0.5) / m (giving 0.05 through 0.95 for m = 10); for genome-wide scans with m = 10,000 or m = 1,000,000 markers, both conventions agree tightly except at the single smallest rank. On a linear probability axis, however, the interesting associations—p-values of 10⁻⁴, 10⁻⁶, or 10⁻⁸—all collapse invisibly against zero. Geneticists therefore plot expected versus observed −log₁₀(p) so that each factor-of-ten drop in p-value adds one full horizontal and vertical unit. Under this transformation, the expected median p-value of 0.50 sits near −log₁₀(0.50) = 0.301, while the smallest expected value among m = 10 null markers sits at −log₁₀(1/11) = 1.041 (Figure 9-1(a)).
 
-The **Variant Call Format** (VCF) provided a common representation for sequence variation and sample genotypes across studies ([Danecek et al. 2011, Bioinformatics](https://doi.org/10.1093/bioinformatics/btr330)). The first fields locate a record and identify its reference and alternate sequences. QUAL summarizes confidence in the assertion about variation at the site. FILTER records the outcome of site filters. INFO holds annotations about the record (Figure 9-2).
+Even under a pure null model, random sampling causes observed points to wander around the diagonal. The exact null distribution of the ith order statistic U_(i) among m independent Uniform(0, 1) draws is Beta(i, m + 1 − i). Taking the 2.5th and 97.5th percentiles of Beta(i, m + 1 − i) and applying −log₁₀ yields pointwise 95% confidence bounds at every rank. For the smallest of ten null p-values, U_(1) follows Beta(1, 10), whose 95% interval spans p from 0.00253 to 0.3085—or −log₁₀(p) from 0.511 to 2.597. Scaling the exact same construction to m = 10,000 independent null markers stretches the expected horizontal axis to −log₁₀(1/10,001) = 4.000, while the 95% pointwise envelope stays tightly pinched below expected −log₁₀(p) = 1.5 and flares into a wide funnel at the upper-right corner (Figure 9-1(b)).
 
-![One record contains two calls](../assets/figures/ch09_fig02_record_scope_v2.png)
+![Sorted null p-values on linear and negative log-ten scales with Beta confidence envelopes](../assets/figures/ch09_fig01_uniform_order_qq.png)
 
-**Figure 9-2. One record contains two calls.** The site annotations apply to both samples. A dot in QUAL means the score is unavailable for this record. FORMAT supplies a key for reading each sample in the same order. In this excerpt the first sample carries C and the second has a reference call.
+**Figure 9-1. Null p-value order statistics form a widening confidence funnel on the negative log-ten scale.** (a) Ten sorted null p-values plotted against expected rank positions i / 11 with exact Beta(i, 11 − i) 95% intervals. (b) Ten thousand independent null markers transformed to expected versus observed −log₁₀(p), showing the tight lower-left bulk and the widening upper-right 95% pointwise confidence band.
 
-FORMAT defines the order and identities of the fields in the sample columns that follow. A sample with a genotype of 0/1 carries one copy of the reference and one copy of the first alternate allele. Another person can have a genotype of 0/0 in the same record. Their evidence differs even though the site-level QUAL and FILTER are shared.
+<iframe src="../assets/animations/ch09-qq-order-funnel.html" title="Uniform order statistics forming a QQ confidence funnel" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### Why the Header Matters
-
-The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) uses the Number declaration to describe how many values a field stores. Number=A means one per alternate allele, Number=R includes the reference, and Number=G means one per possible genotype. Table 9-1 shows the consequences for a diploid site with reference T and two alternate alleles C and G.
-
-**Table 9-1. The number of values depends on the object described by the field.**
-
-| Example | Scope | Number | Order or meaning |
-|---|---|---|---|
-| AC | INFO | A | C count, G count |
-| AN | INFO | 1 | Total called allele copies |
-| AD | FORMAT | R | Read depths assigned to T, C and G |
-| PL | FORMAT | G | TT, TC, CC, TG, CG, GG |
-| DP | FORMAT | 1 | Depth for this sample under the caller's rules |
-| DP | INFO | 1 | Site depth under the caller's aggregation rules |
-
-With three alleles there are three homozygotes and three unordered heterozygotes. More generally, a diploid locus with k alleles admits k(k + 1)/2 unordered genotypes. The ordering of PL follows the genotype-index convention in the specification. Treating its second position as the evidence for every heterozygote would misread a multiallelic record.
-
-### Tracking One Sample Across Fields
-
-Imagine a record in which the reference is T and the alternate is C. For the first sample the reported genotype (GT) is 0/1, the allele depths (AD) are 6 and 4, the depth (DP) is 10 and the normalized Phred-scaled likelihoods (PL) are 50, 0 and 90. These numbers describe four different objects. GT is a selected genotype. AD counts observations assigned to individual alleles. DP summarizes eligible reads. PL compares possible genotypes.
-
-For a second sample at the same site, suppose the two allele depths are 35 and 1 and GT is 0/0. The row can now carry an alternate allele count (AC) of one and an allele number (AN) of four if these are the only calls. Among called chromosome copies, the C frequency is 1/4 = 0.25. Among reads, the C fraction is (4 + 1)/(10 + 36) = 5/46 ≈ 0.109. The deeper sample contributes 36 reads but only two chromosomes. A site annotation summarizing genotypes cannot be reconstructed by simply adding the sample depths (Figure 9-3).
-
-![The two samples contribute different numbers of reads but equal numbers of copies](../assets/figures/ch09_fig03_copy_counts_v2.png)
-
-**Figure 9-3. The two samples contribute different numbers of reads but equal numbers of copies.** The caller assigns one diploid genotype to each sample. Four C observations in the first sample support one called C copy. The single C observation in the second sample contributes no called C copy.
-
-In this small example the allele depths sum to DP. Some callers count reads in DP that they cannot assign confidently to one allele in AD. Definitions in the file header and the caller documentation determine whether equality is expected. An apparent discrepancy can reflect a difference in eligibility rules.
-
-### Ordering the Genotypes at a Multiallelic Site
-
-For diploid allele indices i ≤ j, first list pairs whose larger index is zero, then pairs whose larger index is one, and so on. The block for j contains j + 1 possibilities. There are 1 + 2 + … + j = j(j + 1)/2 earlier positions. The zero-based index of i/j is therefore j(j + 1)/2 + i (Figure 9-4).
-
-![The six entries of a diploid PL vector](../assets/figures/ch09_fig04_genotype_order_v2.png)
-
-**Figure 9-4. The six entries of a diploid PL vector.** Reading each column from top to bottom pairs the larger allele index with each permissible smaller one. C/G occupies the fifth slot, at index 4. Here j is the larger allele index. Each slot refers to one genotype.
-
-<iframe src="../assets/animations/ch09-pl-order.html" title="Adding G to the diploid genotype list" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Adding G to the diploid genotype list](../assets/animations/ch09-pl-order.png)
+![Ten null uniform draws sorted into order statistics, log-transformed, and scaled to ten thousand markers with a Beta confidence funnel](../assets/animations/ch09-qq-order-funnel.png)
 
 </iframe>
 
-When G enters the record, the existing T and C pairs stay in place while the three new pairs occupy consecutive positions at the end of the list.
+Ten random uniform p-values sort into ascending order statistics that align near expected positions i / 11. Transforming both axes to −log₁₀(p) stretches tiny probabilities toward the upper right, and expanding to ten thousand null markers reveals the widening Beta pointwise 95% confidence funnel around the diagonal.
 
-With T, C and G indexed 0, 1 and 2, the genotype C/G has i = 1 and j = 2. It occupies index 4, the fifth position in Table 9-1. Its evidence competes with T/G and G/G as well as the genotypes that contain no G. Dropping the G allele changes the set of competing explanations. It also changes what information must be preserved or combined when a record is split.
+This geometry explains a frequent misinterpretation among beginners. A single point floating slightly above the diagonal near expected −log₁₀(p) = 4.0 does not prove systematic inflation, because the smallest order statistic naturally varies by more than a full log₁₀ unit in either direction. Notice also that the pointwise Beta envelope assumes independent markers; when nearby variants sit in strong **linkage disequilibrium** (LD), blocks of correlated SNPs move up or down together, making local vertical clusters even more variable than independent draws predict.
+
+### Reading Common-Variant QQ Patterns
+
+Once the null diagonal and pointwise Beta band are established, a common-variant GWAS QQ plot separates four recurring diagnostic regimes. Figure 9-2 illustrates all four patterns on the same base set of m = 10,000 simulated 1-degree-of-freedom χ² statistics so that every departure from the diagonal can be traced directly to its underlying statistical mechanism.
+
+In a calibrated null scan (Figure 9-2(a)), observed points track the diagonal across the entire range from expected −log₁₀(p) = 0 to 4.0 and remain inside the 95% confidence envelope. Here the empirical median χ² equals 0.455, matching the theoretical null median closely. Such a plot confirms that test statistics are neither systematically inflated nor overly conservative, although it also indicates that no locus reached strong statistical evidence in the scan.
+
+Early lift across the bulk of the distribution signals a global departure from the null model (Figure 9-2(b)). When every test statistic is multiplied by a constant inflation factor of 1.38—mimicking uncorrected **population stratification**, batch-specific genotyping error, or unmodeled cryptic relatedness among participants—the curve pulls cleanly above the diagonal before expected −log₁₀(p) even reaches 0.5. By expected −log₁₀(p) = 4.0, pure noise reaches observed −log₁₀(p) > 5.5. Adding ancestry principal components ([Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847)) or fitting a linear mixed model with a genetic relatedness matrix removes this global lift whenever ancestry or family structure is the cause.
+
+A sharp upward turn confined mainly to the upper-right tail indicates genuine associated loci superimposed on a well-calibrated null background (Figure 9-2(c)). Here 99.4% of the 10,000 markers remain strictly null while 60 causal markers carry real effects. The bulk of the curve hugs the diagonal past expected −log₁₀(p) = 2.0 before peeling sharply upward, sending 26 markers past the conventional common-variant genome-wide threshold of p = 5 × 10⁻⁸ (−log₁₀(p) = 7.30) up to a peak of 13.66. In real human complex traits with tens of thousands of causal variants, however, the distinction between early lift and tail-only lift blurs because polygenic signal raises intermediate ranks too—a subtlety addressed in the next two sections.
+
+Finally, a curve sagging systematically below the diagonal indicates deflation (Figure 9-2(d)), illustrated by scaling every χ² by 0.84. Deflation occurs when an analysis over-corrects test statistics—for example, by applying genomic control twice, including too many correlated covariates that absorb trait variance, or testing a binary trait with an overly conservative exact test on small samples. Deflation does not create false positives, yet it hides real biological signals by pushing genuine loci back toward the null.
+
+![Four common-variant GWAS QQ regimes across ten thousand markers](../assets/figures/ch09_fig02_common_qq_regimes.png)
+
+**Figure 9-2. Common-variant QQ shapes separate calibrated nulls, global confounding, tail-concentrated loci, and deflation.** All four panels share ten thousand base 1-df χ² statistics with the dashed diagonal and shaded 95% pointwise Beta envelope; the horizontal dotted line marks genome-wide significance at p = 5 × 10⁻⁸ (−log₁₀(p) = 7.30). (a) Calibrated null scan (λ_GC = 1.00). (b) Early-lift global inflation from multiplicative confounding (λ_GC = 1.38). (c) Tail-only lift from 60 true loci superimposed on a calibrated null bulk (λ_GC = 1.01, 26 hits beyond 5 × 10⁻⁸). (d) Over-corrected deflation sagging below the diagonal (λ_GC = 0.84).
 
 ---
 
-## Probability and Likelihood Use the Same Model
+## Genomic Inflation Factor and Polygenic Inheritance
 
-A proposed genotype predicts the reads we might observe. Once we have observed the reads, we can hold them fixed and compare the predictions of several genotypes.
+Visual inspection of a QQ plot is paired almost universally with a single summary number: the **genomic inflation factor**, written λ_GC ([Devlin & Roeder 1999, Biometrics](https://doi.org/10.1111/j.0006-341X.1999.00997.x)). Under the null hypothesis, a standard 1-degree-of-freedom GWAS Wald or score statistic Z follows a standard normal distribution, so its square χ² = Z² follows a chi-squared distribution with one degree of freedom. The exact median of a χ²₁ random variable occurs at p = 0.50, where the two-sided standard normal quantile is Φ⁻¹(0.75) = 0.6745 and its square is 0.6745² = 0.454936, commonly rounded to 0.4549.
 
-A heterozygote predicts a mixture of T and C observations. Suppose the result is six T and four C reads. Keeping these counts fixed lets us compare the three possible genotypes.
+Dividing the observed median χ² across all tested markers by this theoretical null median defines λ_GC = median(χ²_obs) / 0.4549. Equivalently, if a summary file supplies only p-values, convert the median observed p-value into a 1-df χ² quantile and divide by 0.4549. In Figure 9-2, the calibrated null yields λ_GC = 1.001, the confounded scan yields λ_GC = 1.381, the sparse tail-only scan yields λ_GC = 1.013, and the over-corrected scan yields λ_GC = 0.840. Because the median ignores the top 50% of extreme values, λ_GC resists distortion from a handful of massive Mendelian or HLA peaks.
 
-### A Read as a Random Observation
+For a decade after genomic control was introduced, analysts treated any λ_GC substantially above 1.05 as evidence of population stratification and routinely divided every marker's χ² by λ_GC to force the median back to 1.00. That rule broke down once GWAS sample sizes surpassed 100,000 participants. In a landmark analysis of polygenic inheritance, the GIANT consortium scan of human height (~133,000 individuals) produced λ_GC = 1.55 despite careful ancestry adjustment—a value matching the theoretical prediction of 1.32 to 1.59 for a trait governed by thousands of small-effect loci in linkage disequilibrium with common SNPs ([Yang et al. 2011, European Journal of Human Genetics](https://doi.org/10.1038/ejhg.2011.39)).
 
-Consider a deliberately simplified two-allele model. Every informative read comes from one independent DNA molecule and reports either T or C. With probability 0.01 the reported allele is switched to the other one. Both chromosome copies are equally likely to be sampled and neither maps more readily than the other. These assumptions make the probability of observing C equal to 0.01 under T/T, 0.5 under T/C and 0.99 under C/C. Each genotype therefore predicts a different distribution of C counts in ten reads (Figure 9-5).
+Why does genuine biology inflate the median test statistic across the entire genome? Suppose a complex trait has SNP heritability h²_g spread across thousands of causal variants. Because human chromosomes are inherited in LD blocks spanning tens to hundreds of kilobases, a randomly chosen common marker—even one sitting far from the nearest top peak—often tags small fractions of several causal variants on the same chromosome. As sample size N grows, each variant's expected squared z-score increases linearly with N times the tagged heritability. Even at the 50th percentile of the genome, non-zero LD with causal loci nudges χ² above 0.4549, lifting λ_GC steadily with N. Applying blind genomic control by dividing every χ² by 1.55 in a well-controlled polygenic study shrinks true test statistics by 35%, discarding genuine discoveries and distorting downstream genetic correlation estimates. Separating confounding from polygenic signal therefore requires looking beyond the median to how χ² varies with each variant's linkage disequilibrium neighborhood.
 
-![Three predictions for ten reads](../assets/figures/ch09_fig05_count_profiles_v2.png)
+### Separating Confounding From Polygenicity With LD Score Regression
 
-**Figure 9-5. Three predictions for ten reads.** Each point gives the probability of a count under one proposed genotype. On the logarithmic scale, 1e-4 denotes 0.0001. The vertical guide fixes the observation at four C reads. The two homozygotes place almost all their mass near opposite ends of the count axis.
+Imagine walking through a crowded neighborhood trying to estimate whether a local signal spreads along social connections or affects every house uniformly regardless of connectivity. A variant's **LD score**, denoted ℓ_j = Σ_k r²_jk summed over all variants k in a surrounding window (typically 1 centiMorgan), measures how many neighboring variants marker j tags through squared allele-dosage correlation r². A variant sitting in a dense, long-range LD block carries a large LD score (say ℓ_j = 180) and therefore tags many nearby causal sites by proxy; a variant in a recombination hotspot carries a small LD score (say ℓ_j = 10) and tags few neighbors.
 
-A heterozygote can produce four C reads among ten because the chromosome sampled by each read varies. The expected count is five. The standard deviation of a binomial count is √[np(1 − p)], about 1.58 at n = 10 and p = 0.5. Four and six both lie close to the expectation. Requiring exactly half the reads to support each allele would discard many ordinary heterozygotes.
+Under polygenic inheritance without confounding, variants with higher LD scores tag more causal heritability on average and therefore display systematically larger GWAS χ² statistics. Under pure population stratification or cryptic relatedness, by contrast, ancestry mismatch shifts allele frequencies across the genome without systematically favoring high-LD blocks over low-LD regions, raising χ² by a roughly constant offset regardless of ℓ_j. **LD score regression** (LDSC) exploits this geometric difference by regressing observed χ²_j statistics on reference-panel LD scores ℓ_j ([Bulik-Sullivan et al. 2015, Nature Genetics](https://doi.org/10.1038/ng.3211)):
 
-### One Read With Unequal Quality
+E[χ²_j | ℓ_j] = 1 + N a + (N h²_g / M) ℓ_j.
 
-The equal-error model is useful for learning how counts translate into likelihoods. A likelihood ratio compares how many times more probable the same reads are under one candidate genotype than under another. Now suppose two reads report C. One has switching probability 0.01 and the other 0.001. Under T/T the probability of these two observations is 0.01 × 0.001 = 0.00001, assuming independence. Under T/C either chromosome can be sampled. For an individual read with error probability e, the chance of reporting C is 0.5e + 0.5(1 − e) = 0.5. For the pair it is 0.25.
+Here N is sample size, M is the number of common markers, h²_g is SNP heritability, and a measures the per-marker variance contribution of confounding biases such as ancestry stratification or cryptic relatedness. Two quantities drop directly out of this straight line. The slope (N h²_g / M) captures true polygenic signal proportional to heritability, whereas the intercept (1 + N a) estimates what mean χ² would equal at ℓ_j = 0—where a hypothetical variant tags zero neighboring causal sites. An intercept near 1.00 indicates minimal confounding even when mean χ² and λ_GC are large; an intercept far above 1.00 exposes global bias.
 
-The likelihood ratio favoring T/C over T/T is therefore 25,000. Had both reads been of the lower quality, the ratio would have been 2,500. The alternate depth is two in either case. These likelihood ratios compare just two hypotheses. C/C is a further possibility that would explain both reads well (Figure 9-6).
+To express what fraction of the total excess χ² above 1 comes from confounding rather than polygenicity, analysts compute the **attenuation ratio**, defined as (intercept − 1) / (mean χ² − 1). Table 9-1 contrasts two constructed five-bin GWAS scenarios designed to share the exact same genome-wide mean χ² = 1.521 alongside two landmark published cohorts. In the polygenic scenario, mean χ² climbs steadily from 1.078 in the lowest LD-score bin (ℓ = 10) to 2.069 in the highest bin (ℓ = 180), yielding an intercept of 1.020, a positive slope of 0.0058 per LD-score unit, and an attenuation ratio of 0.038—meaning over 96% of excess χ² reflects polygenicity. In the confounded scenario, every LD-score bin sits flat at 1.521, yielding an intercept of 1.521, a slope of zero, and an attenuation ratio of 1.000 (Figure 9-3).
 
-![Two C observations with different error probabilities](../assets/figures/ch09_fig06_error_weight_v3.png)
+**Table 9-1. LD score regression separates polygenic signal from confounding at identical mean chi-squared.**
 
-**Figure 9-6. Two C observations with different error probabilities.** (a) With two C reads (AD = 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
+| Scenario or study | Mean χ² | LDSC intercept | LDSC slope | Attenuation ratio | Primary driver |
+|---|---|---|---|---|---|
+| Worked polygenic bins (ℓ = 10 to 180) | 1.521 | 1.020 | 0.0058 | 0.038 | Polygenic heritability across LD blocks |
+| Worked stratified bins (ℓ = 10 to 180) | 1.521 | 1.521 | 0.0000 | 1.000 | Uncorrected population stratification |
+| PGC schizophrenia (~70,000 Europeans) | 1.613 | 1.070 | Positive | 0.114 | Predominantly polygenic (~89% of excess) |
+| UK Biobank 23 traits (BOLT-LMM, n = 459,327) | > 1.50 | Near 1.00 | Positive | 0.082 | Predominantly polygenic (~92% of excess) |
 
-The model assigns every base error to the other allele. In a four-base model with errors equally distributed among the three wrong bases, a particular wrong base has probability e/3. Mapping uncertainty, molecular damage and alignment around an indel can alter these probabilities further. The meaning assigned to e has to match the observation being modeled.
+Published large-scale cohorts confirm this separation cleanly. In the Psychiatric Genomics Consortium schizophrenia GWAS (~70,000 European participants), genome-wide mean χ² reached 1.613, yet the LDSC intercept was only 1.07, giving an attenuation ratio of (1.07 − 1) / (1.613 − 1) = 0.114 and showing that roughly 89% of the inflation arose from genuine polygenic architecture rather than stratification ([Bulik-Sullivan et al. 2015, Nature Genetics](https://doi.org/10.1038/ng.3211)). Similarly, mixed-model association across 23 complex traits in 459,327 UK Biobank participants using BOLT-LMM achieved a mean attenuation ratio of 0.082 ([Loh et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0144-6)), demonstrating that well-controlled biobank scans retain small LDSC intercepts even when λ_GC far exceeds one.
 
-### The Probability of Four Observations in Ten
+![LD score regression separating polygenicity from stratification at equal mean chi-squared](../assets/figures/ch09_fig03_ldsc_separation.png)
 
-One particular ordering of four C reads and six T reads has probability p⁴(1 − p)⁶. There are 10!/(4! × 6!) = 210 ways to choose the four C positions among ten. Thus the probability of the count is 210p⁴(1 − p)⁶. With p = 0.5 this gives 210/1,024 ≈ 0.205. If the sample really is T/C, this is the probability of observing precisely four C reads under the model (Figure 9-7).
+**Figure 9-3. LD score regression separates polygenic heritability from confounding at the same genome-wide mean χ².** (a) Binned mean χ² plotted against reference LD score ℓ_j for two scenarios sharing mean χ² = 1.521: pure polygenicity climbs steeply from intercept 1.020, whereas pure stratification stays flat at intercept 1.521. (b) Attenuation ratios comparing the two worked scenarios with published PGC schizophrenia (0.114) and UK Biobank BOLT-LMM 23-trait mean (0.082) benchmarks.
 
-![All 210 ways to place four C reads among ten](../assets/figures/ch09_fig07_orders_v2.png)
+<iframe src="../assets/animations/ch09-ldsc-tilt.html" title="Rotating the LD score regression line at fixed mean chi-squared" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**Figure 9-7. All 210 ways to place four C reads among ten.** Each narrow column represents one ordering, read from top to bottom. Amber marks the four C positions and pale blue marks the six T positions. The groups separate orderings by the position of the first C.
-
-Now hold the observations fixed and compare all three genotypes. This use of the same expression gives a **genotype likelihood**. In Table 9-2 each row substitutes the C probability implied by one genotype. Only the proposed genotype varies.
-
-**Table 9-2. Six T reads and four C reads favor a heterozygote under a symmetric two-allele error model.**
-
-| Proposed genotype | Probability of C | Likelihood of the count | Relative PL |
-|---|---:|---:|---:|
-| T/T | 0.01 | 1.98 × 10⁻⁶ | 50 |
-| T/C | 0.50 | 0.205 | 0 |
-| C/C | 0.99 | 2.02 × 10⁻¹⁰ | 90 |
-
-The ratio of the first two likelihoods is about 1 to 104,000. The factor 210 cancels because the same observations are being compared. The number 0.205 is not a 20.5% probability that the person is heterozygous. The three likelihoods do not have to sum to one.
-
-### When the Order of the Reads Matters
-
-Why did we multiply by 210 in Table 9-2? If the observation is an unordered count, any four of the ten reads could be the C observations. With equal switching probabilities all these assignments have the same probability. If the observation instead records which read carried which base, only one ordering is being evaluated. The two likelihoods differ by a factor of 210 that is the same for all three genotypes. Normalizing them therefore gives identical PL values.
-
-<iframe src="../assets/animations/ch09-read-swap.html" title="Exchanging two bases while keeping the read qualities fixed" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Exchanging two bases while keeping the read qualities fixed](../assets/animations/ch09-read-swap.png)
+![Five LD-score bins rotating around fixed mean chi-squared 1.521 from flat stratification to steep polygenicity as the intercept falls from 1.521 to 1.020](../assets/animations/ch09-ldsc-tilt.png)
 
 </iframe>
 
-Moving the C observation from the less reliable read to the more reliable one keeps allele depths fixed while changing the assignment probability under T/T.
+Across all five LD-score bins, the grand mean χ² stays locked at 1.521 while the fitted regression line pivots from a flat stratification line (intercept 1.521, attenuation ratio 1.00) to a rising polygenic slope (intercept 1.020, attenuation ratio 0.04). The intercept separates confounding from heritability even when λ_GC cannot.
 
-Take a pair of reads with switching probabilities 0.01 and 0.001. Under T/T, observing C on the first and T on the second has probability 0.01 × 0.999 = 0.00999. Exchanging the bases gives 0.99 × 0.001 = 0.00099.
-
-A list of ten observations with their individual error probabilities then carries information beyond the count. Collapsing it to AD can discard precisely the distinction needed to evaluate a proposed genotype.
-
-### Why a Single Discordant Read Can Fit T/T
-
-For 35 T reads and one C read the likelihood under T/T is 36 × 0.01 × 0.99³⁵, about 0.253. Under T/C it is 36 × 0.5³⁶, about 5.24 × 10⁻¹⁰. Observing one C read is quite plausible at this depth even for T/T under the assumed error rate. The same C read would carry different weight if its base quality were unusually high or if nearby sequence made its alignment uncertain (Figure 9-8).
-
-![One discordant read at depth 36](../assets/figures/ch09_fig08_discordant_read_v2.png)
-
-**Figure 9-8. One discordant read at depth 36.** Under T/T the observed count falls close to the peak. Under T/C the peak is at 18. The guide marks the same observation in both distributions.
-
-One specified read must switch and the other 35 must report T. Any of the 36 reads can be the one reporting C. Summing those mutually exclusive outcomes gives a probability near one quarter under T/T.
+When modest residual stratification remains—say an LDSC intercept of 1.12—scaling χ² statistics by the LDSC intercept rather than by λ_GC removes the estimated confounding component without erasing polygenic signal. Note one boundary condition: standard LDSC assumes common variants (typically **minor allele frequency** above 1%) matched to an ancestry-appropriate LD reference panel. It does not diagnose rare-variant calibration failures caused by sparse counts or imbalanced case–control ratios.
 
 ---
 
-## From Evidence to a Confidence Score
+## Rare-Variant Calibration and Case–Control Imbalance
 
-A likelihood ratio expresses how much more readily one genotype could produce the data than another. To assign a probability that a call is wrong, we need to specify what else could have generated the data.
+Moving from common SNPs (MAF ≥ 1%) to rare sequencing variants (MAF < 0.1%) changes the behavior of QQ plots fundamentally. First, genome-wide multiple-testing thresholds tighten: the classic 5 × 10⁻⁸ cutoff was derived for common European genotyping arrays, and null simulations of sequenced UK10K genomes show that keeping 5 × 10⁻⁸ when testing millions of low-frequency and rare variants produces substantial false-positive excess ([Fadista et al. 2016, European Journal of Human Genetics](https://doi.org/10.1038/ejhg.2015.269)). Second, and far more dramatic on a QQ plot, rare allele counts are discrete and heavily skewed whenever a biobank phenotype has far fewer cases than controls.
 
-At a biallelic diploid site three genotypes can explain the reads. The best likelihood has the smallest normalized PL. The gap expresses relative support on a transformed scale.
+Consider a concrete biobank cohort of N = 20,000 unrelated individuals containing 200 cases and 19,800 controls—a 1:99 case–control ratio (prevalence μ = 0.01) typical of individual ICD-10 disease codes in population biobanks. Test a single rare heterozygous variant with minor allele count MAC = 20 (MAF = 20 / 40,000 = 0.0005). Under the null hypothesis of zero genetic effect, the number of cases carrying this variant, X, follows a Hypergeometric(20,000, 200, 20) distribution closely approximated by Binomial(20, 0.01), with mean E[X] = 0.20 and standard deviation SD(X) = 0.445.
 
-### Why Genomics Uses Logarithms
+Suppose by chance X = 3 cases carry the variant. Standard GWAS logistic score tests form the centered score T = Σ g̃_i (Y_i − μ_i) = 3 − 0.20 = 2.80 and divide by its null standard deviation 0.445 to obtain Z = 6.296. Treating Z as standard normal produces a one-sided p-value of 1.53 × 10⁻¹⁰ (two-sided p = 3.06 × 10⁻¹⁰)—clearing the 5 × 10⁻⁸ genome-wide threshold by more than two orders of magnitude! Yet the exact hypergeometric upper-tail probability P(X ≥ 3) is 9.91 × 10⁻⁴ (binomial 1.00 × 10⁻³), more than three million times larger than the Gaussian score approximation. Why did the normal bell curve fail so catastrophically? Because X cannot drop below zero (T ≥ −0.20) while its positive tail stretches up to X = 20; the true null distribution is sharply right-skewed rather than symmetric, so fitting a symmetric bell curve using only the mean and variance grossly underestimates right-tail probabilities.
 
-A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add, turning products of tiny per-read probabilities into manageable sums and compressing orders of magnitude onto one scale.
+To compute accurate rare-variant tail probabilities at biobank scale without enumerating exact discrete tables at every covariate-adjusted locus, modern GWAS methods such as SAIGE replace the Gaussian tail with the **saddlepoint approximation** (SPA) ([Zhou et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0184-y); [Zhou et al. 2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01178-w)). Think of a normal approximation as summarizing a skewed mountain solely by its center and width, whereas SPA traces the exact slope and curvature of the entire probability tail. Mathematically, SPA operates on the **cumulant generating function** (CGF) of the binary score statistic T, which encodes every moment—mean, variance, skewness, and kurtosis—in one compact sum over all N participants:
 
-The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for Table 9-2 are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
+K(t) = Σ_i log(1 − μ_i + μ_i exp(g̃_i t)).
 
-<iframe src="../assets/animations/ch09-pl-scan.html" title="Comparing genotype support as the C count changes" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+To evaluate the upper tail at an observed score q, SAIGE triggers SPA whenever the standard score statistic exceeds SPAcutoff = 2 (|Z| > 2), solves K′(ζ̂) = q by Newton–Raphson to locate the unique saddlepoint ζ̂, computes curvature K″(ζ̂), and applies the Lugannani–Rice tail formula:
 
-![Comparing genotype support as the C count changes](../assets/animations/ch09-pl-scan.png)
+w = sign(ζ̂) √(2(ζ̂ q − K(ζ̂))),  v = ζ̂ √(K″(ζ̂)),  Z_SPA = w + (1 / w) log(v / w),  p_SPA = 1 − Φ(Z_SPA).
+
+Applying this exact binary SPA equation to our X = 3 example (q = 2.80) produces one-sided p_SPA = 3.09 × 10⁻⁴ (two-sided 6.18 × 10⁻⁴), staying within a small factor of the exact hypergeometric probability 9.91 × 10⁻⁴ rather than missing by six orders of magnitude (Figure 9-4(a)). Across m = 10,000 completely null rare variants (MAC = 20, 1:99 case–control ratio), the normal score test produces a severe vertical explosion in the upper-right QQ tail reaching −log₁₀(p) = 16.89 with nine false genome-wide significant hits below 5 × 10⁻⁸, whereas SAIGE binary SPA pulls every single point cleanly back onto the 95% null band with a maximum −log₁₀(p) of 4.62 and zero false genome-wide hits (Figure 9-4(b)).
+
+![Normal approximation breakdown versus saddlepoint approximation on imbalanced rare-variant counts](../assets/figures/ch09_fig04_rare_spa_calibration.png)
+
+**Figure 9-4. Case–control imbalance inflates Gaussian rare-variant tails while saddlepoint approximation restores calibration.** (a) One-sided null tail probabilities for X = 1 to 6 carrier cases at MAC = 20 in 20,000 participants (200 cases, 19,800 controls): the normal score approximation drops six orders of magnitude below the exact hypergeometric tail at X = 3, whereas the binary Lugannani–Rice SPA closely tracks the exact tail. (b) QQ plot of 10,000 simulated null rare variants under the same 1:99 ratio: the normal score test reaches −log₁₀(p) = 16.89 with nine false hits past 5 × 10⁻⁸, whereas SPA (`SPAcutoff = 2`) caps at 4.62 inside the 95% null funnel.
+
+<iframe src="../assets/animations/ch09-spa-tail-fix.html" title="Case-control imbalance inflating rare-variant tails and SPA restoration" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![As case prevalence falls from 50 percent to 1 percent at MAC 20, exact counts skew sharply away from the Gaussian curve while SPA tracks the true tail and restores QQ calibration](../assets/animations/ch09-spa-tail-fix.png)
 
 </iframe>
 
-At every count, the best-supported genotype sits at the top of the plot with PL equal to zero. At four C reads, the two homozygotes lie 50 and 90 units below T/C.
+Lowering case prevalence from 50% (1:1) to 1% (1:99) at MAC = 20 compresses the null distribution against zero and stretches its positive tail. The symmetric normal approximation understates tail probabilities by orders of magnitude, inflating rare-variant QQ tails until binary SPA tracks the skewed cumulant generating function back onto the diagonal.
 
-### Reading the Likelihood Scale Backward
-
-For T/T in Table 9-2 the relative likelihood is about 1.98 × 10⁻⁶ divided by 0.205, or 9.65 × 10⁻⁶. Taking −10 log₁₀ gives about 50.2. For T/C the ratio is one, giving zero. An entry rounded to 50 therefore represents evidence roughly one hundred thousandth as large as that of the best genotype. Each increase of ten PL units divides the relative likelihood by ten.
-
-To recover an approximate relative likelihood, raise ten to the power −PL/10. The three values 50, 0 and 90 give relative weights 0.00001, 1 and 0.000000001. Their common absolute scale has been discarded. If all three genotypes were assigned equal prior probability and the caller used exactly this likelihood model, dividing each weight by their sum would give approximate posterior probabilities. Different genotype frequencies would change that calculation (Figure 9-9).
-
-![The distance between genotypes on the PL scale](../assets/figures/ch09_fig09_phred_ruler_v2.png)
-
-**Figure 9-9. The distance between genotypes on the PL scale.** Each interval of ten PL units corresponds to a tenfold loss of relative support. The first gap spans five such intervals. Rounding makes the weights on the lower scale approximate.
-
-### Why GQ and QUAL Can Disagree
-
-**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in Table 9-2 is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact posterior error probability are distinct quantities.
-
-For a variant record, QUAL addresses confidence that variation is present at the site. One strongly supported alternate genotype can provide compelling evidence that the site varies even when another sample contributes only one read. Suppose a caller reports a high QUAL for such a site. A sample with strong support for 0/0 can also have high GQ there. In Figure 9-2 the caller supplies no QUAL, so we cannot assess site confidence from that field. Site-level PASS means that the applied site filters passed. A dot in FILTER means filters were not applied. Neither value certifies every genotype in the record.
-
-### The Role of Prior Allele Frequency
-
-A **posterior probability** answers the reverse question, how probable a genotype is given the observations and the assumed model. Multiply each likelihood by its prior genotype probability and divide by the sum of all three products. Before observing reads, an alternate frequency of 0.001 under random pairing gives prior probabilities of 0.998001, 0.001998 and 0.000001 for T/T, T/C and C/C (Figure 9-10).
-
-![Population frequency changes the odds supplied to the caller](../assets/figures/ch09_fig10_frequency_v2.png)
-
-**Figure 9-10. Population frequency changes the odds supplied to the caller.** Under random pairing the prior odds for T/C against T/T rise with C frequency. Multiplication by the likelihood ratio for four C reads in ten shifts the curve upward. At a frequency of 0.001 the posterior odds are about 208 to one. Both axes are logarithmic.
-
-For a C frequency f, the prior odds of T/C against T/T are 2f(1 − f)/(1 − f)² = 2f/(1 − f). Using the unrounded likelihoods in Table 9-2 gives posterior odds for T/C against T/T of approximately 104,000 × 0.001998/0.998001, or about 208 to one. The data still favor the heterozygote, but the odds differ substantially from the likelihood ratio. The prior must be appropriate for the population and the question. An inherited-variant prior applied uncritically to a search for new mutations can favor the wrong explanation.
-
-### A Posterior Decision Can Change With the Population
-
-Odds express the ratio of one genotype's probability to another's, so posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (Figure 9-11).
-
-![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch09_fig11_odds_shift_v3.png)
-
-**Figure 9-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 shifts both priors upward by two orders of magnitude on the logarithmic odds scale, moving an equal prior from 1:1 to 100:1 while moving a rare prior from 1:1,000 to 1:10. (b) Expressed as posterior probability P(T/C | data), the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
-
-A prior estimated from a population poorly matched to the individual can bias the result. Using observations twice can also make the evidence appear stronger than it is. A prior taken from a data set that already includes the person's reads may depend on the evidence being evaluated. A joint population model must account for this dependence.
-
-### What a Haplotype-Based Caller Adds
-
-A fixed one-percent switching rate cannot capture the evidence in a real alignment. A base quality concerns whether a base was read correctly. A mapping quality concerns whether a read belongs at that location. A high-quality base on a misplaced read can support an incorrect variant. Neighboring insertions and deletions can change the alignment of several bases together.
-
-A haplotype-based caller evaluates plausible local sequences. A pair hidden Markov model sums probabilities across possible paths of aligned bases, insertions and deletions. A path with a plausible gap may explain several apparent mismatches at once. For a diploid genotype the read likelihood can then average the two candidate haplotype likelihoods before evidence is combined across reads. Two samples with identical allele depths can consequently have different PL values. The arithmetic in Table 9-2 explains the scale and comparison without claiming to reconstruct a production caller from AD alone (Figure 9-12).
-
-![Two routes through one alignment grid](../assets/figures/ch09_fig12_path_lattice_v2.png)
-
-**Figure 9-12. Two routes through one alignment grid.** Read from the lower left to the upper right. A diagonal step uses one base from each sequence. A vertical step consumes only a read base and a horizontal step only a haplotype base. The detour and the diagonal route reach the same coordinates.
-
-### Adding Across Alignments and Multiplying Across Molecules
-
-Intuitively, if one read can align to a candidate haplotype in two mutually exclusive ways, both alignments contribute supporting evidence for that haplotype, so their probabilities add rather than compete. Suppose one candidate haplotype allows two mutually exclusive alignment paths for a read with joint probabilities of path and observed read equal to 0.006 and 0.004. If those are the only paths, their sum gives a read likelihood of 0.010. Taking only the better path would give 0.006. A competing haplotype with one plausible path of probability 0.008 would win by the best-path rule but lose by the sum (Figure 9-13).
-
-![Summing over paths reverses the ranking of the haplotypes](../assets/figures/ch09_fig13_path_sums_v3.png)
-
-**Figure 9-13. Summing over paths reverses the ranking of the haplotypes.** (a) Stacked contributions show how Haplotype A combines two mutually exclusive alignment paths (0.006 + 0.004 = 0.010), whereas Haplotype B has a single path (0.008). (b) Comparing scoring rules on the same scale shows that Haplotype B leads under the best-path rule (0.008 versus 0.006), whereas Haplotype A leads once all paths are summed (0.010 versus 0.008).
-
-The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities weighted by the probabilities of transitions and observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
-
-There are three distinct operations. Alternative alignment paths for the same read contribute by addition. Alternative parental copies for the same read contribute a weighted average. Conditionally independent molecules contribute by multiplication. Two reads copied from the same starting molecule can violate that last assumption, creating an impression of stronger evidence than the original DNA supports.
+Notice one subtle consequence for interpreting rare-variant QQ plots: even after SPA fixes tail inflation, the lower-left portion of a rare-variant QQ plot often appears slightly deflated or step-like because discrete counts (X = 0, 1, 2) can take only a handful of distinct p-values, and median λ_GC can sit well below 1.00 when most null variants have zero carrier cases. Evaluating rare-variant calibration therefore requires stratifying QQ plots by minor allele count or frequency rather than trusting a single pooled λ_GC across all variants.
 
 ---
 
-## Quality Metrics Describe Different Failure Modes
+## Gene-Based Collapsing and Rare-Variant Weighting
 
-Two sites can have the same depth and differ sharply in reliability. Evidence confined to one strand or one end of a read raises a question that the total count cannot answer.
+Even when single-variant SPA tests are perfectly calibrated, individual rare alleles carry almost no statistical power on their own. Consider a singleton loss-of-function mutation present in only one person out of 200,000 sequenced exomes: no single-marker test can ever reach exome-wide significance from one carrier. As Chapter 10 will examine for de novo and inherited rare coding alleles, rare-variant association studies solve this sparsity problem by aggregating qualifying variants within each gene or functional domain into a unified gene-based set test ([Povysil et al. 2019, Nature Reviews Genetics](https://doi.org/10.1038/s41576-019-0177-4)).
 
-### Depth and Allele Balance
+Two design choices govern how individual alleles enter a gene-level statistic before any p-value is calculated: collapsing ultra-rare sites and weighting rarer alleles more heavily than less rare alleles. In biobank whole-exome studies such as UK Biobank, over 80% of coding variants appear in ten or fewer chromosome copies across hundreds of thousands of people. Testing every ultra-rare variant separately inside a gene's score covariance matrix wastes memory and introduces numerical instability from near-zero variances.
 
-**Allele balance** (AB) for a biallelic heterozygote is often the alternate depth divided by the sum of the reference and alternate depths. The six and four reads give 0.4. Under the simple binomial model the standard deviation of the fraction is √[0.25/n]. It is about 0.158 at depth 10 and 0.05 at depth 100. A balance of 0.4 is about 0.63 standard deviations below the mean at depth 10 and two standard deviations below it at depth 100 (Figure 9-14).
+SAIGE-GENE+ handles ultra-rare sparsity directly through an explicit collapsing rule controlled by `MACCutoff_to_CollapseUltraRare = 10` ([Zhou et al. 2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01178-w)). Within each gene, functional annotation class, and MAF cutoff mask, every variant with MAC ≤ 10 is collapsed into a single ultra-rare pseudo-marker by taking each individual's maximum allele dosage across the collapsed sites:
 
-![The spread of allele balance narrows as depth increases](../assets/figures/ch09_fig14_balance_band_v2.png)
+G_UR(i, m) = max_(j ∈ UR_m) G_ij.
 
-**Figure 9-14. The spread of allele balance narrows as depth increases.** The shaded region extends one standard deviation on either side of 0.5 under equal sampling. An observed balance of 0.4 lies inside the band at depth 10 and outside it at depth 100.
+Taking the per-sample maximum rather than an unbounded sum prevents one person carrying two linked ultra-rare alleles on the same haplotype from dominating the pseudo-marker, while keeping the collapsed dosage on the same [0, 2] scale as a single biallelic variant so binary SPA applies directly.
 
-AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
+For variants above the ultra-rare cutoff (and for the collapsed marker itself), rare-variant tests do not treat an allele at MAF = 0.05% identically to an allele at MAF = 1% or 5%. Under **purifying selection**, variants that severely disrupt protein function are kept at very low frequencies in the population, whereas variants reaching higher frequencies are enriched for benign changes. Both `SKAT` and `SAIGE-GENE+` formalize this evolutionary prior with the Beta density weight w_j = Beta(MAF_j; 1, 25) = 25 × (1 − MAF_j)²⁴ ([Lee et al. 2012, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2012.06.007); [Zhou et al. 2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01178-w)).
 
-A family can help evaluate where a filter begins to discard plausible calls. In 149 exome trios, [Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3) tracked two groups as they tightened filters. A heterozygous child with one heterozygous parent provided evidence of transmission. A heterozygous child with two parents called homozygous reference gave an apparent violation of ordinary inheritance. Some violations could be genuine new mutations. The useful part of the comparison was a range of settings where many apparent violations disappeared while most apparent transmissions survived.
+Evaluating 25 × (1 − MAF)²⁴ across five allele frequencies shows how sharply this curve focuses statistical weight on rare variation: at MAF = 0.0005 the weight equals 24.70; at MAF = 0.002 it is 23.83; at MAF = 0.01 it drops to 19.64; at MAF = 0.05 it falls to 7.30; and at MAF = 0.10 it plunges to 1.99—more than twelvefold lower than at MAF = 0.0005. Because these weights scale each variant's score contribution and enter the score variance-covariance matrix quadratically as w_j w_k, a rare protein-truncating allele exerts dramatically stronger leverage on the gene test than a borderline low-frequency missense variant.
 
-### Strand Bias as a Contingency Table
+### Burden, SKAT, and SKAT-O Across Effect Directions
 
-Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
+Once qualifying variants in a gene have been collapsed (MAC ≤ 10) and weighted by Beta(MAF; 1, 25), an analyst must decide how to combine the weighted variant scores S_1, S_2, ..., S_p into a single gene-level test statistic. Two classic statistical philosophies reflect two distinct biological architectures of coding mutations.
 
-Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
+A **burden test** adds the signed weighted scores first and squares the sum: Q_Burden = (Σ_j w_j S_j)². Think of a burden test as pouring every variant's directional evidence into one shared bucket. If every qualifying mutation in the gene pushes disease risk in the same direction—as happens when premature stop codons and frameshifts all abolish protein function (haploinsufficiency)—their positive scores reinforce one another cleanly, concentrating all statistical power into a single 1-degree-of-freedom test. If half of the missense variants in the gene increase risk (gain of function) while the other half protect against disease (loss of function), however, positive and negative terms cancel inside the sum and the burden test loses almost all power.
 
-A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
+The **sequence kernel association test** (SKAT) takes the opposite strategy: it squares each weighted variant score individually before summing, Q_SKAT = Σ_j w_j² S_j². Squaring first eliminates sign cancellation so risk-increasing and protective alleles both add positive evidence to Q_SKAT. That robustness comes at a modest statistical cost when all variants truly share one direction, because SKAT spreads its power across multiple degrees of freedom rather than focusing on a single signed sum.
 
-For each possible count k of forward alternate reads, choose k positions from the fourteen forward reads and the other 8 − k from the six reverse reads. The observed count is the rightmost point in Figure 9-15.
+Because investigators rarely know in advance whether a gene's missense alleles act in one direction or in opposite directions, **SKAT-O** unifies both tests into a single adaptive family indexed by a correlation weight ρ ∈ [0, 1] ([Lee et al. 2012, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2012.06.007)):
 
-![Three strand allocations enter the exact test](../assets/figures/ch09_fig15_strand_tail_v2.png)
+Q_ρ = (1 − ρ) Q_SKAT + ρ Q_Burden.
 
-**Figure 9-15. Three strand allocations enter the exact test.** Each arrow represents a read in its alignment orientation. All eight alternate reads point forward. The distribution on the right holds the strand and allele totals fixed. The highlighted outcomes have probabilities no greater than the observed one.
+Setting ρ = 0 recovers pure SKAT, whereas setting ρ = 1 recovers the pure burden test. In both `SKAT` (`method = "optimal.adj"`) and `SAIGE-GENE+`, the software evaluates Q_ρ across the verified seven-point grid ρ ∈ {0, 0.01, 0.04, 0.09, 0.25, 0.5, 1}, identifies the minimum p-value across the grid, and computes one calibrated gene-level p-value accounting for searching over all seven ρ values.
 
-<iframe src="../assets/animations/ch09-strand-margins.html" title="Redistributing eight alternate labels across fixed strands" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+A ten-variant worked example makes the trade-off concrete. Suppose ten equally weighted independent variants in a gene have standardized score magnitudes 2.2, 1.9, 1.7, 1.5, 1.4, 1.3, 1.1, 0.9, 0.8, and 0.6. When all ten variants act in the same risk-increasing direction, Q_SKAT = 20.26 yields p = 0.0269, whereas Q_Burden = 179.56 yields p = 2.26 × 10⁻⁵—more than a thousand times more significant because all ten positive signals reinforce along one axis. Now flip the signs of five alternate variants (2.2, −1.9, 1.7, −1.5, 1.4, −1.3, 1.1, −0.9, 0.8, −0.6) to model mixed gain- and loss-of-function missense alleles. Because squaring ignores signs, Q_SKAT stays completely unchanged at 20.26 (p = 0.0269), whereas Q_Burden collapses from 179.56 down to 1.00 (p = 0.752)! Across the seven-point ρ grid, SKAT-O automatically tracks the strongest regime—preferring ρ = 1 under uniform effects and ρ = 0 under opposing effects—without forcing the analyst to guess the biology beforehand.
 
-![Redistributing eight alternate labels across fixed strands](../assets/animations/ch09-strand-margins.png)
+### Cauchy Combination and Exome-Wide Calibration
 
-</iframe>
+In practice, an exome-wide rare-variant study tests more than one variant mask per gene. An ultra-rare predicted loss-of-function (pLoF) mask at MAF ≤ 0.0001 maximizes specificity when truncations drive disease, whereas adding damaging missense variants or raising the cutoff to MAF ≤ 0.001 or MAF ≤ 0.01 rescues power when missense alleles contribute. Testing six overlapping annotation-by-MAF masks for every gene creates a multiple-testing problem with strongly correlated p-values: the variants inside MAF ≤ 0.0001 are a literal subset of MAF ≤ 0.001 and MAF ≤ 0.01, so naive Bonferroni division by six is needlessly conservative while taking the raw minimum p-value inflates the gene-level QQ plot.
 
-Each exchange of one alternate label with one reference label changes the strand counts within the two allele groups while preserving both margins.
+To combine arbitrarily correlated p-values without requiring permutation or estimating the exact correlation matrix across masks, `SAIGE-GENE+` applies the **Cauchy combination test** (ACAT / CCT) ([Liu et al. 2019, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2019.01.002); [Zhou et al. 2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01178-w)). The intuition rests on the unusually heavy tails of the standard Cauchy distribution. When each mask p-value p_i is mapped onto the real line through the tangent transformation tan((0.5 − p_i)π), tiny p-values shoot to massive positive numbers (for p_i < 10⁻¹⁶, tan((0.5 − p_i)π) ≈ 1 / (π p_i)), while null p-values near 0.5 map near zero. Because the extreme tail of a weighted sum of heavy-tailed Cauchy random variables is dominated by its largest summand—even when the components are strongly correlated—the upper tail of the combined statistic remains remarkably close to a single standard Cauchy tail under almost any correlation structure:
 
-### Mapping and Read Position
+T_CCT = Σ w_i tan((0.5 − p_i)π) summed over masks i = 1, ..., L,  with  p_CCT = 0.5 − arctan(T_CCT) / π ≈ 1 / (π T_CCT) for large T_CCT,
 
-A site-level root-mean-square mapping quality (MQ) squares individual values, averages them and takes the square root. It summarizes the mapping evidence across reads. MQRankSum asks a different question, whether alternate-supporting reads tend to map less confidently than reference-supporting reads. ReadPosRankSum compares where the alleles fall within reads. Alternate observations concentrated near read ends can indicate a technical problem (Figure 9-16).
+with weights normalized to Σ w_i = 1 (default uniform w_i = 1 / L). Because tan(−0.5π) = −∞ would distort the sum if any mask returned an exact p_i = 1, the `SAIGE` implementation (`CCT_modified.R`) includes an explicit safeguard returning min(1, L × min_i p_i) whenever any component equals one.
 
-![Read position can distinguish two sets of observations with identical counts](../assets/figures/ch09_fig16_read_ends_v2.png)
+Table 9-2 demonstrates this exact six-mask calculation for two contrasting genes tested against the standard exome-wide Bonferroni threshold of 2.5 × 10⁻⁶ (0.05 / 20,000 protein-coding genes, −log₁₀(p) = 5.60). In Gene A, seven ultra-rare pLoF variants (MAC ≤ 10) collapse into one ultra-rare marker yielding p = 6.2 × 10⁻⁷ at MAF ≤ 0.0001; adding broader missense and MAF ≤ 0.01 masks dilutes the signal down to p = 0.082. Despite four masks failing to reach exome-wide significance on their own, the three strongest masks dominate T_CCT = 133,554.4, producing a single calibrated Cauchy-combined p-value of 2.38 × 10⁻⁶ that clears the 2.5 × 10⁻⁶ exome-wide threshold. In the synonymous negative-control gene, all six masks lie between 0.38 and 0.81, yielding T_CCT = −0.365 and p_CCT = 0.611 squarely in the middle of the null distribution (Figure 9-5).
 
-**Figure 9-16. Read position can distinguish two sets of observations with identical counts.** Each stack contains four T and three C observations in this example. The vertical line marks the same genomic position in each stack. In the first stack the alternate observations lie near read ends. In the second they lie near the middle. Read lengths and offsets show possible placements.
+**Table 9-2. Combining six correlated annotation-by-MAF masks with the Cauchy combination test.**
 
-A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. With exchangeable labels, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
+| Variant mask | Collapsed ultra-rare sites (MAC ≤ 10) | Gene A mask p-value | Gene A Cauchy term w_i tan((0.5 − p_i)π) | Synonymous control p-value |
+|---|---|---|---|---|
+| pLoF (MAF ≤ 0.0001) | 7 | 6.2 × 10⁻⁷ | 85,567.2 | 0.61 |
+| pLoF (MAF ≤ 0.001) | 7 | 1.8 × 10⁻⁶ | 29,473.1 | 0.44 |
+| pLoF (MAF ≤ 0.01) | 7 | 4.5 × 10⁻⁵ | 1,178.9 | 0.73 |
+| pLoF + missense (MAF ≤ 0.0001) | 14 | 3.1 × 10⁻⁶ | 17,113.4 | 0.38 |
+| pLoF + missense (MAF ≤ 0.001) | 14 | 2.4 × 10⁻⁴ | 221.0 | 0.52 |
+| pLoF + missense (MAF ≤ 0.01) | 14 | 8.2 × 10⁻² | 0.6 | 0.81 |
+| Cauchy combined (CCT) | — | 2.38 × 10⁻⁶ | T_CCT = 133,554.4 | 0.611 |
 
-### A Small Rank-Sum Calculation
+![Rare-variant weighting, SKAT-O rho grid, and Cauchy mask combination across six masks](../assets/figures/ch09_fig05_rare_set_pipeline.png)
 
-Replacing raw quality scores with their ordered ranks (1 through 5) tests whether one allele's reads systematically sit near the low end of the scale without assuming a bell-shaped distribution. Suppose two alternate-supporting reads have mapping qualities 10 and 20, while three reference-supporting reads have values 30, 40 and 50. The alternate values occupy ranks 1 and 2 among the five observations, so their rank sum is 3. Under random assignment of the two labels, each rank has probability 2/5 of receiving an alternate label. The expected sum is (2/5)(1 + 2 + 3 + 4 + 5) = 6.
-
-There are ten equally likely ways to choose two ranks. Only one pair has sum 3 and one pair has the symmetric extreme of 9. An exact two-sided comparison based on distance from 6 gives 2/10 = 0.2. Both alternate reads have lower mapping quality than every reference read, yet only five observations are available. A standardized statistic reported by a caller can differ from this exact calculation, particularly with tied ranks or a small sample (Figure 9-17).
-
-![The ten possible pairs of alternate ranks](../assets/figures/ch09_fig17_rank_pairs_v2.png)
-
-**Figure 9-17. The ten possible pairs of alternate ranks.** The five mapping qualities give the ordered ranks on the left. Here C marks an alternate read and T a reference read. Each point on the right represents a pair of those ranks. Only the pairs (1, 2) and (4, 5) lie three units from the expected sum of six.
-
-<iframe src="../assets/animations/ch09-rank-walk.html" title="Enumerating all ten pairs of alternate ranks" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Enumerating all ten pairs of alternate ranks](../assets/animations/ch09-rank-walk.png)
-
-</iframe>
-
-Each pair maps to its rank sum on the horizontal axis. Different pairs can reach the same sum, so each assignment contributes a separate point.
-
-Depth asks how much evidence accumulated. The rank comparison asks whether evidence for different alleles came from systematically different kinds of reads. Increasing depth can make a persistent technical difference more evident.
-
-### Quality Relative to Depth
-
-A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to nonreference samples. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
-
-For the two samples with depths 10 and 36, only the first has a nonreference call. If the caller supplied QUAL and counted all ten reads from that sample, QD would equal QUAL/10. The missing QUAL in Figure 9-2 prevents a numerical calculation. Using QUAL/46 would include 36 reads from the sample called 0/0.
+**Figure 9-5. Gene-based rare-variant tests combine Beta weighting, adaptive SKAT-O directionality, and Cauchy mask aggregation.** (a) Beta(MAF; 1, 25) weight curve dropping twelvefold from MAF = 0.0005 (weight 24.70) to MAF = 0.10 (weight 1.99), with the ultra-rare MAC ≤ 10 collapsing region shaded at left. (b) Exact −log₁₀(p) across the seven-point SKAT-O ρ grid {0, 0.01, 0.04, 0.09, 0.25, 0.5, 1} for ten variants acting uniformly in one direction (peaking at ρ = 1 burden, p = 2.26 × 10⁻⁵) versus mixed opposing directions (peaking at ρ = 0 SKAT, p = 0.0269 while burden collapses to p = 0.752). (c) Six correlated masks for Gene A combined via ACAT/CCT into p_CCT = 2.38 × 10⁻⁶ above the dashed 2.5 × 10⁻⁶ exome-wide cutoff, contrasted with a synonymous negative-control gene (p_CCT = 0.611).
 
 ---
 
-## How a Family Changes the Interpretation of a Call
+## Biobank Calibration Benchmarks and Limits of Interpretation
 
-The same ambiguous reads in a child can lead to different conclusions depending on the genotypes of the parents. Inheritance supplies information beyond the sequence of the child (Figure 9-18).
+Large population exome scans demonstrate how these calibration tools work together at scale. Across 166,955 UK Biobank whole-exome sequencing participants analyzed with SAIGE-GENE+, collapsing ultra-rare variants at MAC ≤ 10, applying Beta(MAF; 1, 25) weights, guarding imbalanced binary traits with SPA (`SPAcutoff = 2`), and aggregating masks with Cauchy combination kept gene-based QQ plots tightly calibrated across quantitative and imbalanced binary phenotypes while identifying associations beyond the 2.5 × 10⁻⁶ exome-wide threshold ([Zhou et al. 2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01178-w)). At an even larger scale, the Genebass resource evaluated single-variant and gene-based Burden, SKAT, and SKAT-O tests across 394,841 UK Biobank exomes and thousands of phenotypes, relying on systematic λ_GC checks, trait-level and MAF-stratified QQ inspection, and synonymous-variant control masks to flag poorly calibrated traits before releasing summary statistics ([Karczewski et al. 2022, Cell Genomics](https://doi.org/10.1016/j.xgen.2022.100168)).
 
-![A missing parental call changes the interpretation of a trio](../assets/figures/ch09_fig18_trio_calls_v2.png)
+Synonymous coding variants provide an indispensable empirical calibration gate in rare-variant exome studies. Because most synonymous substitutions do not alter amino acid sequence, a gene-based QQ plot restricted to synonymous variants should track the null diagonal closely even in traits with strong polygenic architecture. If the synonymous QQ plot lifts sharply above the 95% confidence band—whether from unmodeled fine-scale population stratification in ultra-rare variants, differential sequencing coverage between cases and controls, or broken asymptotic tail approximations—then apparent pLoF and missense hits in the same scan cannot be trusted until the underlying confounding or test-statistic error is corrected.
 
-**Figure 9-18. A missing parental call changes the interpretation of a trio.** The two upper circles represent the parents. The child has the same heterozygous call throughout. One carrier parent permits ordinary transmission. Two reference calls suggest a possible new mutation. Withholding a weak reference call leaves transmission unresolved.
-
-Consider the middle trio. How much evidence supports each parental reference call?
-
-### A Candidate New Mutation
-
-A child has a high-quality heterozygous call. One parent has 30 reference reads and the other has one. A genotype table might list both parents as 0/0. Under equal sampling the probability that a heterozygous parent produces only reference reads in n independent draws is (1/2)ⁿ. It is 0.5 at depth one and 1/1,073,741,824 at depth thirty. The two parental calls therefore supply very different evidence for an apparent *de novo* event (Figure 9-19).
-
-![A heterozygous parent can appear to carry only T](../assets/figures/ch09_fig19_parental_depth_v2.png)
-
-**Figure 9-19. A heterozygous parent can appear to carry only T.** Each independent read halves the probability that every observation so far is T. On the left, the curve soon looks flat. The logarithmic scale on the right shows the continued decrease to less than one in a billion at depth thirty.
-
-A family-based study evaluated depth, genotype quality, allele balance and population frequency against the number of candidate variants retained. Additional restrictions on rarity and predicted impact reduced the most common candidate count from three to one per exome trio in that analysis ([Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3)). The number of surviving candidates measures the burden of follow-up. It does not measure how many true events were lost.
-
-In the exome comparison, a genotype quality of at least 20 and a heterozygote allele balance between 0.2 and 0.8 retained 98.6% of the presumed transmissions. The investigators observed a similar trade-off in 36 additional exome trios. That 98.6% measures how often the filters preserved apparent transmissions, a proxy for inherited variants. A correctly called new mutation in a child of two homozygous reference parents would enter the other group. Estimating how many new mutations a filter misses would require a separate set of independently established events.
-
-### A Missing Call Is an Unresolved Question
-
-A stringent filter can remove an unreliable genotype while leaving other samples intact. It can also reduce the denominator of a frequency estimate and change which families are informative. If uncertainty is concentrated in one sequencing batch or one allele, those losses can bias a comparison. In this family, withholding the second parent’s call reduces the number of called parental chromosome copies from four to two. The child still carries C. With only one read from the second parent, we cannot tell whether that parent also carries C.
+Every calibration diagnostic also carries clear limits of interpretation. First, a clean QQ plot with λ_GC = 1.00 and an LDSC intercept of 1.00 checks average behavior across tens of thousands of tests; it cannot detect a genotyping or calling artifact restricted to three genes or a handful of poorly mapped segmental duplications, nor does it guarantee that the study has sufficient sample size or statistical power to detect true biological effects. Second, LDSC intercepts assume a well-matched reference LD panel and common variants; applying European LD scores to admixed cohorts or rare sequencing variants produces biased slopes and intercepts. Third, rare-variant calibration degrades rapidly when total case counts fall very low (for example, fewer than 50 to 100 cases) or when cumulative gene allele counts drop below minimum burden thresholds (`minGroupMAC_in_BurdenTest = 5`), even with SPA enabled. Good statistical practice therefore pairs global QQ diagnostics with MAF-stratified checks, synonymous negative controls, LDSC attenuation ratios for common variants, and locus-level variant quality audits before translating any genome-wide or exome-wide p-value into biological inference.

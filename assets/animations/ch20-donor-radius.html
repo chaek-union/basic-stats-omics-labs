@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expanding the search for donors around tumor U</title>
+</head>
+<body>
+<noscript><img src="ch20-donor-radius.png" alt="Expanding the search for donors around tumor U" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated tumors from Table 3-1. U has a measured X and an unknown Y. The search uses X alone.",
+      "Simulated tumors from Table 3-1. U has a measured X and an unknown Y. The search uses X alone."
+    ],
+    [
+      4,
+      "At a distance of 0.4, A and B enter together. Their measured Y values average to 1.",
+      "At a distance of 0.4, A and B enter together. Their measured Y values average to 1."
+    ],
+    [
+      9,
+      "C enters at a distance of 1.6. Its Y of 2 pulls the estimate up to 4/3.",
+      "C enters at a distance of 1.6. Its Y of 2 pulls the estimate up to 4/3."
+    ],
+    [
+      15,
+      "The search crosses a long gap. No new tumor enters, so the estimate stays put.",
+      "The search crosses a long gap. No new tumor enters, so the estimate stays put."
+    ],
+    [
+      20,
+      "D contributes the first high Y. The four donors now give a mean of 3.",
+      "D contributes the first high Y. The four donors now give a mean of 3."
+    ],
+    [
+      26,
+      "E and F enter together. All six tumors now contribute, giving the same estimate as ignoring X entirely.",
+      "E and F enter together. All six tumors now contribute, giving the same estimate as ignoring X entirely."
+    ]
+  ],
+  "alt": [
+    "A growing interval centered at X of 0.4 first admits A and B together, then C, D and finally E and F. The mean of their Y values changes in steps.",
+    "A growing interval centered at X of 0.4 first admits A and B together, then C, D and finally E and F. The mean of their Y values changes in steps."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const tumors=[[0,0],[0,2],[2,2],[8,8],[10,8],[10,10]]
+    const u=.4
+    const radius=.4*ease(0,4)+1.2*ease(6,9)+6*ease(10,20)+2*ease(22,26)
+    const admitted=x=>Math.abs(x-u)<=radius+1e-7
+    const ids=tumors.map(([x],i)=>admitted(x)?i:-1).filter(i=>i>=0)
+    const mean=set=>set.reduce((s,i)=>s+tumors[i][1],0)/set.length
+    const X=x=>43+24*x, Y=y=>220-14*y
+    panel(0,'Search on protein X',()=>{
+      const lo=X(Math.max(-.6,u-radius)),hi=X(u+radius)
+      box(lo,63,hi-lo,167,'#dbefec')
+      line(29,230,302,230,quiet,1)
+      for(let i=0;i<=10;i+=2)text(X(i),241,i,11,quiet)
+      line(X(u),65,X(u),225,deep,1.5,[3,3])
+      text(X(u),55,'U',12,deep)
+      text(295,55,'Measured Y',12,quiet,'right')
+      tumors.forEach(([x,y],i)=>{
+        const active=admitted(x)
+        circle(X(x),Y(y),5.5,active?mark:white,ink)
+        text(X(x)+(i<2?-12:12),Y(y),'ABCDEF'[i],12)
+      })
+      footer('Distance limit   '+radius.toFixed(2))
+    })
+    panel(1,'Mean of the admitted Y values',()=>{
+      const xx=r=>42+r*26, yy=v=>211-26*v
+      for(let i=0;i<=5;i++){
+        line(42,yy(i),302,yy(i),rule,1)
+        text(28,yy(i),i,12,quiet)
+        text(xx(i*2),225,i*2,11,quiet)
+      }
+      text(174,240,'Distance limit',11,quiet)
+      const steps=[.4,1.6,7.6,9.6]
+      let last
+      for(const [j,r] of steps.entries()){
+        if(r>radius+1e-7)break
+        const v=mean(tumors.flatMap(([x],i)=>Math.abs(x-u)<=r+1e-7?[i]:[]))
+        if(j)line(xx(r),yy(last),xx(r),yy(v),quiet,1,[3,3])
+        line(xx(r),yy(v),xx(Math.min(radius,steps[j+1]??10)),yy(v),deep,3)
+        circle(xx(r),yy(v),4,mark,ink,1)
+        text(xx(r),yy(v)-15,['A, B','C','D','E, F'][j],12)
+        last=v
+      }
+      if(ids.length)circle(xx(radius),yy(mean(ids)),6,mark,ink)
+      footer(ids.length?ids.length+' donors     Mean Y = '+round(mean(ids),2):'No donors yet')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

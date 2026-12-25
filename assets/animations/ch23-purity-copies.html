@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting B copies in a mixture of tumor and normal cells</title>
+</head>
+<body>
+<noscript><img src="ch23-purity-copies.png" alt="Counting B copies in a mixture of tumor and normal cells" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "두 모의 검체에서 세포 100개 중 종양세포는 60개다. 각 원은 세포 하나이며 안의 막대가 A와 B 사본이다.",
+      "Simulated specimens. Of 100 cells, 60 are tumor cells. Each circle represents one cell and its bars represent allele copies."
+    ],
+    [
+      6,
+      "정상세포 40개가 각각 A 하나와 B 하나를 기여한다.",
+      "The 40 normal cells each contribute one A copy and one B copy."
+    ],
+    [
+      12,
+      "첫 번째 검체의 종양세포마다 A가 두 개씩 있다. 전체 200개 사본 중 B는 40개다.",
+      "Each tumor cell in the first specimen supplies two A copies. B accounts for 40 of 200 copies."
+    ],
+    [
+      19,
+      "두 번째 검체에서는 종양세포마다 A가 하나뿐이다. B 사본 수는 같아도 전체 사본 수가 140개로 줄어든다.",
+      "In the second specimen each tumor cell supplies only one A. The B count stays fixed, but the total falls to 140."
+    ],
+    [
+      26,
+      "두 검체의 종양세포 비율은 같다. B의 분율은 세포 수가 아니라 그 세포들이 기여한 사본 수로 계산한다.",
+      "Tumor purity is the same in both specimens. The B fraction weights each cell by the DNA copies it contributes."
+    ]
+  ],
+  "alt": [
+    "두 모의 검체에서 정상세포 40개가 B 사본 40개를 기여한다. 종양세포마다 A가 두 개면 40/200, 하나면 40/140이다.",
+    "Forty B copies come from normal cells in each specimen. The B fraction rises from 40/200 to 40/140 when the tumor contributes fewer A copies."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    for(let j=0;j<2;j++)panel(j,j?L('종양의 결실  (1, 0)','Tumor deletion  (1, 0)'):L('종양의 두 A 사본  (2, 0)','Two A copies in tumor  (2, 0)'),()=>{
+      const copies=2-j, normals=40, tumors=60
+      const start=j?17:10
+      const total=normals*2+tumors*copies
+      for(let k=0;k<100;k++){
+        const row=Math.floor(k/10),x=25+16.7*(k%10), y=63+18*row
+        const normal=k<normals
+        const a=normal?ease(4+.55*row,5+.55*row):ease(start+.8*(row-4),start+1+.8*(row-4))
+        circle(x,y,7.1,normal?'#e7f6f1':'#f1f0f9',normal?'#8dbfb2':'#bfb4ce',.8)
+        opacity(.10+.9*a,()=>{
+          const two=normal||copies===2
+          line(x-(two?2.3:0),y-3,x-(two?2.3:0),y+3,blue,2.7)
+          if(two)line(x+2.3,y-3,x+2.3,y+3,normal?jade:blue,2.7)
+        })
+      }
+      line(18,126,187,126,rule,1)
+      text(251,69,L('정상 40개','40 normal'),13)
+      opacity(ease(6,8),()=>{
+        dotLabel(210,90,blue,'A  ×  40')
+        dotLabel(210,110,jade,'B  ×  40')
+      })
+      text(251,154,L('종양 60개','60 tumor'),13)
+      opacity(ease(start+4,start+6),()=>{
+        dotLabel(210,177,blue,'A  ×  '+tumors*copies)
+        dotLabel(210,197,jade,'B  ×  0')
+      })
+      footer(t<start+6?L('종양 순도 60%','Tumor purity 60%'):'B   '+normals+' / '+total+'   ≈   '+round(100*normals/total)+'%')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

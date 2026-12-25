@@ -1,314 +1,384 @@
-# Chapter 8. From Individual Genotypes to Population Allele Frequencies
+# Chapter 8. From GWAS Estimates to Polygenic Scores
 
-Thirty-six sequencing reads cover one position in a person's genome. Thirty-five support T and one supports C. The genotype call is T/T. How much does this person contribute to the denominator of a population allele frequency (Figure 8-1)?
+An allele at one marker is associated with two extra centimeters of adult height per copy. An allele at a neighboring marker is associated with one extra centimeter. A person carries one copy of each. Should we add three centimeters to a prediction of that person’s height?
 
-![One site, two kinds of evidence](../assets/figures/ch08_fig01_pileup_v2.png)
+The second marker might lie near another gene involved in bone growth. It might also travel through families on the same stretch of chromosome as the first marker. If so, some of what we learn from the second marker may already be in the first. A third possibility is that recruitment brought taller people with similar ancestry into the study.
 
-**Figure 8-1. One site, two kinds of evidence.** Each short track represents one read covering the locus. The single C observation contributes to read depth. Both inherited copies in the T/T call carry T.
+In Figure 8-1, a child inherits both markers and a third allele that the study did not measure.
 
-For an ordinary diploid autosomal locus with a complete call, the answer is two. The reads repeatedly sample DNA fragments from copies of the chromosome. The population frequency counts the chromosome copies inferred to be present. The distinction between repeated observations and inherited copies gives a biological interpretation to the structure of a Hail MatrixTable.
+![Two markers can travel together through a family](../assets/figures/ch08_fig01_shared_segment_v2.png)
 
----
+**Figure 8-1. Two markers can travel together through a family.** (a) The circle and square mark the two measured sites on a chromosome segment. The blue diamond marks an unmeasured allele that could influence height. The child inherits the segment intact from one parent. Only the copy from that parent is shown. (b) At marker 1, the two chromosomes together carry zero, one or two copies of G.
 
-## What a Sequencing Study Samples
-
-Consider a blood sample taken to study inherited variation. Most nucleated cells in the sample carry the same two inherited copies of an ordinary autosomal locus. Fragmenting DNA from many such cells produces many fragments overlapping that locus. Sequencing observes the fragments. The population study aims to learn about inherited copies across people. An observation can be plentiful at one level and scarce at the other.
-
-### From a Read to a Genotype
-
-A sequencing read is a string of base calls from a fragment. An alignment proposes where that string belongs on a reference genome. At a site where some reads show T and others show C, the analyst must decide whether the difference is inherited variation, a technical error or another biological phenomenon. The matched molecules supporting an allele and the confidence of their alignments both matter.
-
-For an ordinary diploid person with two possible alleles, the inherited genotype has three possibilities, T/T, T/C and C/C. A simple model expects almost all T reads for T/T, roughly equal numbers for T/C and almost all C for C/C. These are predictions with variation. With just two independent reads, even a true heterozygote gives two T observations with probability (1/2) × (1/2) = 1/4 under equal sampling. A genotype caller compares the observed evidence across the competing predictions (Figure 8-2).
-
-![Two reads from a heterozygote](../assets/figures/ch08_fig02_draws_v2.png)
-
-**Figure 8-2. Two reads from a heterozygote.** Each branch represents an equally likely choice of homolog. Of the four ordered outcomes, only the upper path yields two T reads.
-
-### Why Depth Cannot Substitute for Cohort Size
-
-Picture two studies with a total of 1,000 reads at a locus. One sequences a single person deeply. The other obtains ten reads for each of 100 unrelated people. In the first study the genotype might be almost certain, yet it still describes only two inherited chromosome copies. In the second, the evidence per person is weaker but up to 200 inherited copies contribute to a frequency estimate. Treating 1,000 reads as 1,000 independent population observations would assign the same precision to both designs (Figure 8-3).
-
-![A fixed budget of 1,000 reads](../assets/figures/ch08_fig03_allocation_v2.png)
-
-**Figure 8-3. A fixed budget of 1,000 reads.** Each blue pair represents one person’s inherited copies. The strokes around the single pair show how a deep sample repeatedly measures the same two chromosomes. Ten reads per person can cover 100 pairs, provided all 100 genotypes can be called.
-
-The distinction extends to repeated specimens. Two samples from one person may help resolve a questionable genotype. Counting both as independent members of a population gives that person twice the weight. A sample table and a pedigree can be as important for interpreting a frequency as the variant table itself.
+Chapter 7 used six people and two markers to find a direction of genetic variation. Giving those same people heights changes the question. We can now ask how much each marker tells us about a measured trait, both on its own and after we know the other genotype.
 
 ---
 
-## A Genetic Observation Has Two Coordinates
+## What Does a GWAS Estimate?
 
-One coordinate identifies a variant and the other identifies a sample. The distinction determines whether a question concerns a site, a person or a particular genotype call (Figure 8-4).
+A **genome-wide association study** (GWAS) examines associations between genetic variants and a trait across the genome. In a common design, investigators fit a separate regression for each variant, keeping the phenotype and a set of adjustment variables fixed. The resulting summary statistics give one row per variant. A row usually names two alleles and reports an estimated coefficient, its standard error and a P value.
 
-![One entry in a genotype matrix](../assets/figures/ch08_fig04_intersection_v2.png)
+If both analyses use exactly the same participants, a person’s height stays fixed as we move from one row of the results file to the next. What changes is the set of people who share a genotype with that person.
 
-**Figure 8-4. One entry in a genotype matrix.** The highlighted row spans five samples. The highlighted column follows B across three variants. Their intersection contains the T/C call for B. The other rows show positions only.
+### Which Allele Does the Column Count?
 
-### The Row Identifies a Variant
+The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in Figure 8-1(b) show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
 
-A **locus** identifies a genomic position on a specified reference assembly. An **allele** is one of the sequence alternatives at that locus. For a single-nucleotide variant at which the reference is T and the alternate is C, the ordered list of alleles is [T, C]. Index 0 refers to T and index 1 to C. A different row with the list [A, T] assigns T index 1. The indices belong to the row.
+In Table 8-1, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 7. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
 
-A coordinate alone can identify several records, for instance when two different alternate bases have been reported separately. Hail commonly keys variant rows by locus and alleles together. A genome assembly is part of that identification. Matching records across studies also requires a consistent representation of the alleles, especially for insertions and deletions that can be aligned at several equivalent positions.
+**Table 8-1. The same six simulated heights can be grouped by either marker.**
 
-### The Column Identifies a Sample
+| Person | G copies at marker 1 | T copies at marker 2 | Height (cm) |
+|---|---:|---:|---:|
+| A | 0 | 0 | 159 |
+| B | 0 | 1 | 161 |
+| C | 1 | 0 | 163 |
+| D | 1 | 2 | 161 |
+| E | 2 | 1 | 163 |
+| F | 2 | 2 | 165 |
 
-A sample identifier tells us which biological specimen provided the sequence. A column can carry annotations such as population label, family relationship or sequencing batch. In a cohort with one germline sample per person, a column often corresponds to one individual. Paired tumor and normal specimens illustrate why this correspondence must be established before counting people.
+People C and D both have one G. Their heights differ by two centimeters. Even if we knew the average height for every genotype, we would still have variation among people to explain.
 
-The choice of columns can change before anyone looks at a particular locus. In the study describing an early release of the Genome Aggregation Database (gnomAD), researchers assembled exome data from 199,558 people. Their released exome set represented 125,748 people after checks that included sequence quality, close relationships and eligibility for data release ([Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7)). Even if every retained sample yielded a genotype at a diploid autosomal site, the largest possible denominator in that exome set would be 2 × 125,748 = 251,496. Each missing diploid call would reduce it by two.
+### A Parameter, an Estimator, and an Estimate
 
-### The Entry Connects the Two
+Let X denote the G count and Y the height in centimeters. The additive **linear regression** model specifies a mean height at each count, E(Y | X) = α + βX. The intercept α is the mean at zero copies. The slope β is the difference in means for one more copy. The model treats the steps from zero to one and from one to two as equal. An individual measurement can fall above or below that mean.
 
-A **genotype** describes the alleles assigned to one sample at one locus. Hail's [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html) can store several fields in the entry at that intersection. The genotype field GT, read depth DP, allelic depths AD, Phred-scaled genotype likelihoods PL and genotype quality GQ all refer to this particular sample and variant. Table 8-1 places each measurement at its natural level.
+The population slope β is a parameter. A rule for calculating a slope from a sample is an estimator. The number that rule gives for the six people in the table is an **estimate**, written β̂. A column named BETA or Estimate generally contains that last quantity. Drawing another sample can change it even if the population slope stays the same.
 
-**Table 8-1. The scope of a field determines which observations share its value.**
+Suppose each of six independent measurements falls 1 cm above or below its population mean of 160 + 2X cm, with equal probability. With two people at each G count there are 64 equally likely patterns of deviations. Figure 8-2 shows why the middle slope occurs more often than either extreme.
 
-| Scope | Example | Biological or analytical meaning |
-|---|---|---|
-| Global | Cohort release | Provenance shared by the data set |
-| Row | Locus, alleles, site filters, imported INFO | One variant record across samples |
-| Column | Sample identifier, family, batch | One specimen across loci |
-| Entry | GT, AD, DP, GQ, PL | Evidence and call for one specimen at one site |
+![A single population slope gives a distribution of estimates](../assets/figures/ch08_fig02_sampling_v2.png)
 
-A single low-quality genotype is an entry-level problem. A region that maps ambiguously across all samples may produce a row-level problem. A specimen with poor coverage across the genome raises a column-level concern. Removing a row because one entry is uncertain discards every other person's information at the same locus.
+**Figure 8-2. A single population slope gives a distribution of estimates.** Each dot represents one of the 64 possible samples. The true slope is 2 cm per copy. The 24 samples in the middle have equal average deviations at zero and two copies. Changing either height at one copy leaves the slope unchanged.
 
-### Following a Single Measurement Through the Matrix
+A comparison across people cannot tell us how tall person C would have grown with one more G. Relatives may share environments, and a measured marker can accompany a different variant that affects growth.
 
-Imagine a rectangle with three variant rows and five sample columns. There are fifteen possible entries. To estimate how common one allele is, hold its row fixed and move across columns. To measure the fraction of loci with a call for one specimen, hold its column fixed and move down rows. Both operations can count defined genotypes, yet their denominators are different.
+### How the Line Is Fitted
 
-<iframe src="../assets/animations/ch08-scan.html" title="Scanning a variant row and a sample column" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+For any proposed line, subtract its prediction from each observed height. Least squares chooses the line that minimizes the sum of those squared residuals. At a fixed slope, moving the line up or down until the residuals sum to zero gives the best intercept. The line then goes through the two sample means, one copy and 162 cm.
 
-![Scanning a variant row and a sample column](../assets/animations/ch08-scan.png)
+Write x = X − 1 and y = Y − 162. The residual at slope b is y − bx. Expanding the sum of squares gives Σy² − 2bΣxy + b²Σx². In Table 8-1 the centered heights are −3, −1, 1, −1, 1 and 3. The products with the centered G counts are 3, 1, 0, 0, 1 and 3. They sum to 8, and Σx² = 4.
+
+The expression becomes 22 − 16b + 4b² = 6 + 4(b − 2)². Its smallest value is 6 at b = 2. More generally the minimizing slope is β̂ = Σxy / Σx², provided the allele count varies. The fitted intercept is 162 − 2 × 1 = 160 cm. The three fitted heights are 160, 162 and 164 cm.
+
+The vertical gaps in Figure 8-3(a) contribute to a single point on the curve in Figure 8-3(b).
+
+![The residual sum of squares is smallest at 2 cm per G](../assets/figures/ch08_fig03_least_squares_v2.png)
+
+**Figure 8-3. The residual sum of squares is smallest at 2 cm per G.** (a) Each participant lies 1 cm above or below the fitted line. (b) The six squared distances sum to 6 cm² at the fitted slope and 22 cm² at zero.
+
+### Two Slopes From the Same Heights
+
+Now sort the same observations by T count, Z. People A and C form the zero group, B and E the one group, and D and F the two group. Their mean heights are 161, 162 and 163 cm. With z = Z − 1, the products zy sum to 4 and Σz² = 4. The slope is 1 cm per T. In Figure 8-4, locate B and D. They have the same height but move into different groups when we count T.
+
+![Regrouping the same six people changes the slope](../assets/figures/ch08_fig04_marker_slopes_v2.png)
+
+**Figure 8-4. Regrouping the same six people changes the slope.** Letters identify participants in Table 8-1. Open diamonds mark the mean heights along each fitted line. (a) The two outer means differ by 4 cm for G. (b) They differ by 2 cm for T. Both lines pass through 162 cm at one copy.
+
+Each slope is a **marginal effect** with respect to the other marker. Each fit leaves the neighboring genotype out. Both lines pass through the same center. Summing their slopes treats the two estimates as if each measured a separate contribution.
+
+<iframe src="../assets/animations/ch08-person-paths.html" title="Six paths between genotype groups" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
+
+![Six paths between genotype groups](../assets/animations/ch08-person-paths.png)
 
 </iframe>
 
-At the intersection, B has a genotype of 0/1. That entry counts once in each scan. The row has five eligible samples, while the column has three positions to check.
+A and F stay in their original groups. B and D each move one group higher, while C and E each move one group lower. Every height stays fixed.
 
-A row can keep its original annotations after some columns have been excluded. Suppose the original row stores an allele count calculated for all five samples. Removing one sample changes the entries available to a fresh calculation. An imported number is still the historical value unless it has been recomputed. A reliable report specifies the input cohort, the subset and the counting rule for each summary.
+### How Much Could the Estimate Vary?
 
-The distinction also explains why the same field name can be misleading. A depth associated with a sample and variant is a property of one entry. A depth attached to the row may pool observations from many people using different read filters. Neither number counts inherited allele copies.
+At marker 1 the six residuals are −1, 1, 1, −1, −1 and 1 cm. We fitted an intercept and a slope. Dividing the residual sum of squares by the four remaining degrees of freedom gives 6/4 = 1.5 cm². With independent errors of constant variance and a correctly specified mean, the estimated **standard error** of the slope is √(1.5/4) ≈ 0.61 cm per copy. The second 4 is the spread Σx² of the genotypes. With less spread, the same noise would leave the slope less certain.
+
+For a test of β = 0, the t statistic is 2/0.612 ≈ 3.27. Under normally distributed errors the two-sided P value from a t distribution with four degrees of freedom is about 0.031. The corresponding 95% interval is 2 ± 2.776 × 0.612, or about 0.30 to 3.70 cm per copy. This interval describes uncertainty in the slope. Predicting one person’s height also requires accounting for variation around the line.
+
+For T, the residual sum of squares is 18 cm². The genotype spread is still 4, so the standard error is √[(18/4)/4] ≈ 1.06 cm per copy. The corresponding 95% interval runs from −1.94 to 3.94 cm per copy. The estimates in Figure 8-5 differ in precision even though the two fits use exactly the same people.
+
+![The smaller slope also has a wider confidence interval](../assets/figures/ch08_fig05_intervals_v2.png)
+
+**Figure 8-5. The smaller slope also has a wider confidence interval.** The symbols show the estimates for G and T. Horizontal lines give separate 95% confidence intervals under the normal error model. The interval for T spans zero.
+
+For T the t statistic is 1/1.061 ≈ 0.94 and the two-sided P value is about 0.399.
+
+At a nominal cutoff of 0.05, one million valid continuous null tests would yield about 50,000 positives on average. A conventional threshold for common variants is 5 × 10⁻⁸. The first marker falls far short of that standard. The sign and units of an estimate, its precision and the evidence needed to select it in a genome scan answer different questions.
 
 ---
 
-## Counting Copies Across One Row
+## What Changes When the Model Includes Other Variables?
 
-At one locus each called genotype contributes a number of allele copies. How many of those copies belong in the numerator, and how many in the denominator?
+Suppose one study center recruits older participants and the other recruits younger adults. Age at measurement can matter for standing height. If allele frequencies also differ between centers, the unadjusted slope can reflect the recruitment pattern. A comparison at similar ages and within centers addresses a different question.
 
-The two indices differ in a heterozygote. One homolog carries T and the other carries C. This entry contributes one to the alternate count and two to the allele number.
+Consider twelve people with heights given by 160 + X + 4C cm, where C identifies the study center. At G counts of zero, one and two, center 0 recruits three, two and one people, respectively. Center 1 recruits one, two and three. As the G count rises, the share from the taller center grows from one quarter to three quarters. The pooled means are 161, 163 and 165 cm. Within either center the slope is only 1 cm per G.
 
-### Reading the Allele Indices
+### Several Predictors or Several Outcomes?
 
-Table 8-2 describes five hypothetical samples at a T-to-C variant. The first number in the allelic depth field AD counts reads assigned to T and the second counts reads assigned to C. In this small example their sum equals DP. Real callers can use different rules for assigning and counting reads.
+A **multivariable regression** has several predictors. For example, a model for one outcome can use E(Y | X, age, center) = α + βX + γ age + δ center, with center coded 0 or 1. The fitted β compares expected heights at the same age and center. The model assumes a common slope across both centers. It is still a linear regression.
 
-**Table 8-2. Five samples supply four complete diploid genotypes.**
+A **multivariate regression** models several outcomes jointly. A study of standing height and sitting height might estimate a pair of slopes for G and allow the remaining variation in the two heights to be correlated. A joint test can ask whether both slopes are zero. Regressing standing height on both G and T still gives a single outcome. The distinction depends on which side of the equation contains several variables ([Hidalgo & Goodman 2013, American Journal of Public Health](https://doi.org/10.2105/AJPH.2012.300897)).
 
-| Sample | GT | AD for T, C | DP | C copies | Called copies |
+### What Remains After Adjustment?
+
+To calculate the adjusted slope by least squares, first fit height to the adjustment variables alone, including an intercept. Keep each person’s residual height. Fit the allele count to the same variables and keep the residual count. The slope of residual height on residual count is the genotype coefficient in the full model. Removing the age and center averages from height alone would leave the original genotype spread in the denominator.
+
+For the twelve people recruited at two centers, the mean G counts are 2/3 and 4/3. Figure 8-6 shows what happens when we adjust height alone and when we center both variables within each study center.
+
+![Centering both variables recovers the within-center slope](../assets/figures/ch08_fig06_adjustment_v2.png)
+
+**Figure 8-6. Centering both variables recovers the within-center slope.** (a) The pooled mean rises twice as fast as either center mean. (b) Removing center means from height alone leaves a genotype sum of squares of 8 and a slope of 5/6. (c) Centering both variables reduces that sum to 20/3 and gives a slope of 1 cm per copy. In panels b and c, larger symbols represent more people at the same coordinates.
+
+Chapter 7 showed how ancestry differences can create an association through recruitment. Principal component scores can enter as additional covariates ([Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847)). Their success depends on the structure they capture. If the genotype is completely determined by center, no residual genotype variation remains to estimate a separate slope. Related participants can also have correlated errors. A mixed model can account for a covariance pattern estimated from genome-wide relatedness.
+
+A GWAS can therefore adjust for many covariates and still report marginal effects with respect to other variants. The word “adjusted” is only informative when we know what the model included.
+
+### Centimeters, Standard Deviations, and Log Odds
+
+Rescaling the phenotype changes the coefficient. Dividing centered heights by a reference standard deviation of 8 cm turns 2 cm per copy into 0.25 standard deviations per copy. Reversing the counted allele changes X to 2 − X. The fitted line 160 + 2X becomes 164 − 2(2 − X). Both expressions predict exactly the same height.
+
+For a binary outcome, **logistic regression** models the logarithm of the odds. If p is the probability of an event, the odds are p/(1 − p). A slope of 0.20 on the natural log scale gives an odds ratio of exp(0.20) ≈ 1.22 per copy at fixed covariates. Starting from p = 0.10, multiplying the odds 1/9 by 1.22 gives a probability near 0.119. Starting from 0.50 gives about 0.550. The same coefficient produces different probability changes.
+
+The probability change in Figure 8-7 is the difference between the two probabilities, expressed in percentage points.
+
+![A fixed odds ratio produces the largest probability changes near the middle](../assets/figures/ch08_fig07_odds_v2.png)
+
+**Figure 8-7. A fixed odds ratio produces the largest probability changes near the middle.** The two marks show the gains from starting probabilities of 0.10 and 0.50 for a log odds increase of 0.20. The gains shrink toward zero at both ends.
+
+A binary trait alone does not establish the scale. A linear model fitted to a zero or one outcome has a different interpretation. The study methods and column definitions tell us whether a file reports a slope, a log odds ratio or an odds ratio.
+
+---
+
+## Why Does the Second Marker Predict Height?
+
+Person F carries both G and T on each chromosome copy. Person A carries neither. Those two people alone account for the entire positive sum of products between the centered genotype columns. How much of the T slope could come from the tendency of G and T to occur together?
+
+Figure 8-8 shows how each row of Table 8-1 can arise from two chromosome copies.
+
+![The six people carry twelve copies of the chromosome segment](../assets/figures/ch08_fig08_six_pairs_v2.png)
+
+**Figure 8-8. The six people carry twelve copies of the chromosome segment.** The circles show marker 1 and the squares show marker 2. Counting G and T across each pair gives the two dosage columns. Only A and F differ from the mean of one copy at both sites.
+
+A parent with GT on one chromosome and AC on the other can pass on G without T if a crossover occurs between the two sites.
+
+<iframe src="../assets/animations/ch08-exchange.html" title="A crossover separates two marker alleles" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
+
+![A crossover separates two marker alleles](../assets/animations/ch08-exchange.png)
+
+</iframe>
+
+Two of the four chromatids exchange segments. The other two retain the parental combinations. Over generations, transmission of recombinant chromosomes can weaken the association between markers.
+
+### Counting Pairs on Chromosomes
+
+**Linkage disequilibrium** (LD) describes an association between alleles at different loci in a population. A calculation on haplotypes asks whether G and T occur on the same chromosome copy more often than their individual frequencies would predict. Suppose the other alleles are A at marker 1 and C at marker 2. The two letters in GT describe one chromosome across two sites.
+
+Each person in our example is homozygous at one or both markers. That makes the pair of haplotypes unambiguous. Person B has zero G and one T, so the two chromosomes carry AC and AT. Person D has one G and two T, giving AT and GT. Across all six people the counts are four AC, two AT, two GC and four GT.
+
+Each counted allele occurs on 6/12 chromosomes. Under independence the expected frequency of GT is 0.5 × 0.5 = 0.25. We observe 4/12 = 1/3. The excess frequency D = p(GT) − p(G)p(T) is 1/12. The correlation r divides D by √[p(G)(1 − p(G))p(T)(1 − p(T))]. Here the denominator is 1/4, so r = 1/3 and r² = 1/9.
+
+A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Chapter 4 describes the additional information needed to infer phase in that situation.
+
+Figure 8-9 shows both possible arrangements of the same four alleles.
+
+![One G and one T can occur together or apart](../assets/figures/ch08_fig09_phase_v2.png)
+
+**Figure 8-9. One G and one T can occur together or apart.** This person is outside the six-person sample. The two arrangements give the same unphased genotypes. The upper pair contributes one GT chromosome to a haplotype count. The lower pair contributes none.
+
+### Counting Pairs of Dosages
+
+With one row per person we can calculate a correlation without resolving phase. The centered columns in Table 8-1 are x = (−1, −1, 0, 0, 1, 1) and z = (−1, 0, −1, 1, 0, 1). Their correlation is Σxz / √(Σx² × Σz²) = 2/√(4 × 4) = 0.5. Squaring gives 0.25. A fitted line using one count explains a quarter of the sample variation in the other count.
+
+How can the same genotypes give 1/9 and 1/4? A dosage adds the indicators on two chromosomes. Multiplying two dosages gives four products. Two pair alleles on the same chromosome and two reach across the pair. If chromosomes pair independently from one population, the cross-chromosome covariances vanish in expectation. Both the covariance and each variance double, leaving the population correlation unchanged. In six people, the pairing need not reflect that expectation.
+
+Trace each dashed link in Figure 8-10 from the first marker to the second.
+
+![A dosage product pairs alleles in four ways](../assets/figures/ch08_fig10_dosage_products_v2.png)
+
+**Figure 8-10. A dosage product pairs alleles in four ways.** Both diagrams show person F. The dashed lines link sites on the same chromosome copy at left and on opposite copies at right. Each link contributes one to the uncentered product if its endpoints are G and T.
+
+Centering each allele indicator at 0.5 and summing over all six people gives 1 from the same-copy pairs and 1 from the opposite-copy pairs. Together they account for the numerator of 2 in the dosage correlation.
+
+The next regression uses the six rows of people. Its input is the signed dosage correlation 0.5. Changing the counted allele at one marker reverses the sign of r and leaves r² unchanged. The squared value alone cannot tell us which direction to adjust a coefficient.
+
+### What Does T Add Once We Know G?
+
+Fit both counts in one model. For centered heights write the prediction as u x + v z. The least squares residual must have zero product sum with each predictor. Multiplying by x and summing gives 8 = 4u + 2v. Multiplying by z gives 4 = 2u + 4v. After dividing each equation by four, the two marginal slopes appear on the left.
+
+2 = u + 0.5v
+
+1 = 0.5u + v
+
+Subtracting half the first equation from the second leaves 0 = 0.75v. The **conditional effect** of T is therefore 0 cm per copy in this fit, and that of G is 2. Equivalently, the part of z left after accounting for x is z − 0.5x. Its product sum with height is 4 − 0.5 × 8 = 0.
+
+For the person in the opening question, the joint prediction relative to zero copies at both sites is 2 × 1 + 0 × 1 = 2 cm. Adding the marginal slopes would give 3 cm. The difference arises because T partly predicts G. Even the joint fit leaves open whether G itself affects growth or tags an unmeasured variant.
+
+If T carries information about height beyond G, people with more T copies than their G count predicts might also be taller. Figure 8-11 puts this comparison on the horizontal axis.
+
+![The part of T dosage unexplained by G has a flat association with height](../assets/figures/ch08_fig11_conditional_v2.png)
+
+**Figure 8-11. The part of T dosage unexplained by G has a flat association with height.** Each point represents one person. The horizontal position measures the difference between the observed and predicted T counts. The fitted line stays at the sample mean of 162 cm even though the two extreme heights belong to people with different residual counts.
+
+### When Two Markers Give Nearly the Same Information
+
+For predictors with equal sums of squares and correlation r, the same elimination divides by 1 − r². At r = 0.99, that denominator is only 0.0199. A small change in one marginal estimate can then move the joint coefficients in opposite directions. At r = 1, identical centered columns tell us only their combined coefficient. Many pairs of weights predict the same heights.
+
+In Figure 8-12 we increase the second marginal estimate by 0.02 cm per copy while keeping the first fixed.
+
+![A small change in one marginal estimate can move two joint weights in opposite directions](../assets/figures/ch08_fig12_instability_v2.png)
+
+**Figure 8-12. A small change in one marginal estimate can move two joint weights in opposite directions.** The T weight changes by 0.02/(1 − r²) and the G weight by −r times that amount. At r = 0.99 the changes are about +1.005 and −0.995 cm per copy. Their sum is only about 0.010.
+
+Real GWAS data can also contain several distinguishable signals in one region. In a study of about 5.4 million people, [Yengo et al. 2022, Nature](https://doi.org/10.1038/s41586-022-05275-y) identified 12,111 height-associated variants in 7,209 genomic segments. The number of regions and the number of signals differ. Automatically keeping just one variant in each region can discard information.
+
+---
+
+## How Should a Prediction Use Uncertain Slopes?
+
+A weight that fits a discovery sample closely may fit the next sample poorly. This can happen even at markers with little LD. In a scan of noisy estimates, the ones selected for their large magnitudes tend to include unusually large sampling errors. With correlated markers there is a second difficulty. A small change in the data can shift weight from one neighbor to another.
+
+**Shrinkage** pulls estimates toward a reference value, often zero. Accepting some bias can reduce variation across training samples enough to improve predictions. The target is the error in new people. The smallest residual sum of squares in the discovery sample favors the unpenalized fit by construction.
+
+Figure 8-13 uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the mean squared error is (2a − 2)² + 2a².
+
+![A biased estimate can have a smaller mean squared error](../assets/figures/ch08_fig13_bias_variance_v2.png)
+
+**Figure 8-13. A biased estimate can have a smaller mean squared error.** Multiplying all five estimates by the same factor reduces the variance as the factor falls from one. Squared bias increases. Their sum reaches 4/3 cm² at a multiplier of two thirds for a one-copy contrast.
+
+### What Is Being Penalized?
+
+For the two centered predictors, use half the sum of squared errors divided by four, the common predictor sum of squares. Call this loss L. Expanding the square and collecting terms gives
+
+L(u, v) = 22/8 − 2u − v + (u² + uv + v²)/2.
+
+The middle terms come from the two marginal slopes. The product uv comes from LD between the predictors. With independent columns that product would disappear. We keep it in both fits that follow.
+
+The divisor fixes the scale of the penalty parameter λ. We use the same centered counts throughout and leave the intercept unpenalized. In a genome-wide fit, differences in allele frequency give markers very different spreads. Standardizing each column before a fit penalizes effects per standard deviation of genotype. A score using raw allele counts then requires conversion of those weights back to the per-copy scale and a corresponding adjustment to the intercept.
+
+For a fixed G weight u, the loss is smallest at v = 1 − 0.5u. Thus the best T weight is 1 when G is absent from the model and zero when u = 2. The same cross product explains both results.
+
+### Why Ridge Gives Weight to Both Markers
+
+Squaring each weight charges a disproportionately steep cost on a single large weight, so spreading the signal across two correlated markers becomes cheaper than loading it all onto one. **Ridge regression** adds λ(u² + v²)/2 to L. Each coefficient now contributes an extra λ times its own value to the derivative. The two equations become (1 + λ)u + 0.5v = 2 and 0.5u + (1 + λ)v = 1. At λ = 0.5 the solution is u = 1.25 and v = 0.25. Substitution gives 1.875 + 0.125 = 2 and 0.625 + 0.375 = 1.
+
+One weight has grown from zero. The squared penalty makes a large coefficient costly. A correlated neighbor can take some weight while preserving much of the fit. The total squared length falls from 4 to 1.25² + 0.25² = 1.625. Shrinkage of the vector can therefore coexist with an increase in one coordinate.
+
+### How a Lasso Weight Reaches Zero
+
+Charging a flat fee per unit of weight instead of a squared fee leaves a sharp threshold at zero, so a marker whose extra predictive gain falls short of that entry fee receives an exact zero weight. The least absolute shrinkage and selection operator, or **lasso**, adds λ(|u| + |v|) to L. At zero the absolute value has a corner. Moving either way costs λ per unit at the start. A small improvement in fit can be too weak to justify moving at all.
+
+Set v = 0 and suppose u is positive. Balancing the slope of the loss against the penalty gives u = 2 − λ. At λ = 0.5 this gives u = 1.5. The initial gain per unit from increasing v is 1 − 0.5 × 1.5 = 0.25. It falls below the penalty of 0.5. Moving v in the negative direction also increases the objective. The solution is (1.5, 0).
+
+For 0 ≤ λ ≤ 2, the initial gain for v is λ/2, so v stays at zero. At λ = 2 the first weight reaches zero too. Figure 8-14 follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
+
+![Ridge and lasso take different paths from the same joint fit](../assets/figures/ch08_fig14_penalty_paths_v2.png)
+
+**Figure 8-14. Ridge and lasso take different paths from the same joint fit.** (a) Each ellipse joins pairs of weights with equal unpenalized loss. Both paths start at the minimum, (2, 0). The symbols mark the solutions at λ = 0.5. (b) As the penalty grows, the ridge weight for T rises and then falls. The lasso weight for T stays at zero. Coefficients are in centimeters per copy.
+
+With nearly interchangeable predictors, a small change in the sample can change which marker the lasso retains. A zero weight says how the prediction rule uses the available information. It provides no test of biological function.
+
+<iframe src="../assets/animations/ch08-corner.html" title="A minimum at the corner of the lasso penalty" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
+
+![A minimum at the corner of the lasso penalty](../assets/animations/ch08-corner.png)
+
+</iframe>
+
+With u fixed at 1.5, the best value of v without a penalty is 0.25. Once λ reaches 0.25, the minimum stays at zero. This calculation holds u fixed to isolate the effect of the corner.
+
+### Working With Published Summary Statistics
+
+The two equations suggest a way to work without each participant’s height. For standardized predictors measured in the same sample, the marginal slopes give the predictor–outcome products after scaling. A matrix of signed correlations supplies the products between predictors. Diagonal entries are one. Off-diagonal entries describe LD. If covariates were removed, these quantities must refer to compatible residualized variables.
+
+An external reference panel can approximate the missing LD matrix. Its allele coding must agree with the discovery file, and its correlations must represent the discovery population reasonably well. Different sample sizes across markers, imputation errors and ancestry differences can all weaken this approximation.
+
+Suppose the reference panel counts C while the association file counts T. The correlation changes from 0.5 to −0.5, yet its square stays at 0.25. Keeping the original marginal slopes gives the incompatible equations u − 0.5v = 2 and −0.5u + v = 1. Their solution is u = 10/3 and v = 8/3. Recoding C as T in the reference panel restores the joint estimates of 2 and 0.
+
+<iframe src="../assets/animations/ch08-intersection.html" title="Signed linkage disequilibrium moves the joint solution" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
+
+![Signed linkage disequilibrium moves the joint solution](../assets/animations/ch08-intersection.png)
+
+</iframe>
+
+Each line contains the weights that satisfy one equation. Their intersection satisfies both. The dashed path shows how the solution depends on the assumed correlation. Only the endpoints represent the two allele codings.
+
+[Mak et al. 2017, Genetic Epidemiology](https://doi.org/10.1002/gepi.22050) developed lassosum, which uses penalized regression with summary statistics and a reference panel. The two-marker calculation illustrates the L1 penalty in that family of methods. Implementations also specify how to regularize the estimated LD matrix. A different approach, PRS-CS, uses a Bayesian model with continuous shrinkage priors and estimates posterior weights using local LD ([Ge et al. 2019, Nature Communications](https://doi.org/10.1038/s41467-019-09718-5)). The choice of method determines whether weights commonly reach exactly zero.
+
+---
+
+## From a Weight File to One Person’s Score
+
+A **polygenic score** is a weighted sum of allele dosages across variants. For disease susceptibility the term **polygenic risk score** (PRS) is common. Each scoring row must specify the variant, the allele to count and a signed weight. A discovery GWAS estimates associations. A scoring method selects or modifies weights. A target genotype file supplies the counts for each new person.
+
+Apply the two sets of weights from Figure 8-14 to the genotypes in Table 8-1. People C and D each carry one G. Their T counts differ by two. Does that difference matter for the prediction in Figure 8-15?
+
+![Two prediction rules can agree for one genotype and disagree for another](../assets/figures/ch08_fig15_predictions_v2.png)
+
+**Figure 8-15. Two prediction rules can agree for one genotype and disagree for another.** The vertical axis measures predicted height relative to a person with neither allele. Letters locate the six people on the ridge predictions. The other combinations have no observations in Table 8-1. (a) At zero G copies, only ridge responds to T. (b) At one G, ridge gives C and D scores of 1.25 and 1.75 cm. Lasso gives both 1.50 cm. (c) With two copies of each allele, both scores reach 3 cm.
+
+The agreement at one copy of each allele is especially easy to miss. Ridge gives 1.25 + 0.25 = 1.50 cm and lasso gives 1.50 + 0 = 1.50 cm. The two rules make different predictions for four of the six people in Table 8-1.
+
+The disease score in Table 8-2 uses a different set of sites and a different unit.
+
+### Which Copies Enter the Sum?
+
+The three weights in Table 8-2 are on the natural log odds scale. The variant names stand for distinct, already matched sites. In a real file, matching requires consistent genomic coordinates, reference assembly and strand. At an A/T or C/G site, a strand reversal can leave the same pair of letters. Frequency information can sometimes resolve the direction. A site with unresolved orientation should be excluded.
+
+Reading both strands in Figure 8-16 shows why allele letters alone can leave the orientation unresolved.
+
+![A strand change can preserve the same allele pair](../assets/figures/ch08_fig16_strand_v2.png)
+
+**Figure 8-16. A strand change can preserve the same allele pair.** At left, each DNA duplex shows one possible allele at an A/T site. The opposite strand exchanges the two alleles while preserving the set of letters. At right, each chromosome carries G at a separate A/G site. The score counts A, so this genotype contributes zero copies.
+
+**Table 8-2. Each contribution uses the allele named by the scoring file.**
+
+| Site | Counted allele | Target genotype | Copies | Weight | Contribution |
 |---|---|---|---:|---:|---:|
-| A | 0/0 | 35, 1 | 36 | 0 | 2 |
-| B | 0/1 | 9, 11 | 20 | 1 | 2 |
-| C | 0/1 | 6, 4 | 10 | 1 | 2 |
-| D | 1/1 | 0, 12 | 12 | 2 | 2 |
-| E | ./. | 1, 0 | 1 | Unknown | 0 |
+| 1 | G | `G/G` | 2 | 0.20 | 0.40 |
+| 2 | C | `C/T` | 1 | −0.10 | −0.10 |
+| 3 | A | `G/G` | 0 | 0.30 | 0.00 |
 
-Figure 8-5 compares the read evidence with the calls. A genotype of 0/1 contributes one reference and one alternate copy. The slash indicates that the order of the two chromosomes is unspecified. The missing value for E leaves both copies unassigned. Replacing it with 0/0 would assert that E had two reference copies despite insufficient evidence.
+Let Gⱼ count copies of the specified allele at site j and wⱼ be its weight. The score is ΣwⱼGⱼ = 0.20 × 2 − 0.10 × 1 + 0.30 × 0 = 0.30. At site 3 the file might report two copies of G. The count for A is then 2 − 2 = 0. Using the G count directly would raise the score to 0.90. A missing genotype would leave the count unknown. Replacing a missing call with zero would silently assign a particular genotype.
 
-![Read support and called copies in the same five samples](../assets/figures/ch08_fig05_evidence_v2.png)
+### What Would a Change of Reference Do?
 
-**Figure 8-5. Read support and called copies in the same five samples.** One mark on the left represents one read. The paired marks on the right show the genotype. E has a T read but no assigned copies.
+At site 2, counting T instead of C and reversing the sign gives +0.10 × (2 − G₂) in place of −0.10 × G₂. The new contribution exceeds the old one by 0.20 for every diploid person with a complete call. Rankings stay fixed, but an intercept fitted to the old scores would need to decrease by 0.20. Allele conventions matter even for a heterozygote whose count is one either way.
 
-### Three Fractions From the Same Data
+<iframe src="../assets/animations/ch08-recode.html" title="Changing the counted allele and the intercept" loading="lazy" style="display:block;width:100%;height:435px;margin:1.5em 0 1em;border:0">
 
-The **allele count** (AC) for C is 0 + 1 + 1 + 2 = 4. The **allele number** (AN) is the sum of called chromosome copies, 2 + 2 + 2 + 2 = 8. The **allele frequency** (AF) is AC/AN = 4/8 = 0.5. Both the reference and alternate allele have frequency one half in these called samples.
-
-Three of the four people with genotypes carry at least one C, giving a carrier proportion of 3/4 = 75% when both heterozygotes and alternate homozygotes are counted. Among reads in the four called samples, the fraction supporting C is (1 + 11 + 4 + 12)/(36 + 20 + 10 + 12) = 28/78 ≈ 35.9%.
-
-<iframe src="../assets/animations/ch08-recount.html" title="How the weight of each sample changes" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![How the weight of each sample changes](../assets/animations/ch08-recount.png)
+![Changing the counted allele and the intercept](../assets/animations/ch08-recode.png)
 
 </iframe>
 
-Sample A supplies nearly half the reads. Its share falls to a quarter when the unit changes to a chromosome copy. Counting carriers also changes how we treat D, whose two C copies belong to one person.
+The three paths remain parallel. Counting T adds 0.20 to every score. Decreasing the intercept by 0.20 restores each fitted log odds, including the value for the heterozygote.
 
-A second cohort makes the difference more apparent. Among 20 people, 16 have T/T, three have T/C and one has C/C. Four people carry C. They contribute five copies among 40, so the carrier proportion is 4/20 = 20% and the allele frequency is 5/40 = 12.5%. Either quantity can be scientifically useful, provided its denominator is explicit (Figure 8-6).
+A score S of 0.30 has no percent sign. If a fitted model specifies log odds = α + S, two people whose scores differ by 0.30 have an odds ratio of exp(0.30) ≈ 1.35 at equal values of other predictors. In a new cohort we may need a different slope for S as well as a different intercept. A case–control sampling fraction by itself cannot supply the population baseline risk.
 
-![Five copies distributed among four carriers](../assets/figures/ch08_fig06_carriers_v2.png)
-
-**Figure 8-6. Five copies distributed among four carriers.** Each pair represents one of 20 people. The three T/C pairs and the single C/C pair account for all five C copies.
-
-### Ploidy and the Denominator
-
-**Ploidy** is the number of chromosome copies represented at a locus. A called haploid genotype contributes one copy. A missing diploid genotype contributes zero called copies. At a locus with two called diploid and three called haploid samples, AN is 2 × 2 + 3 = 7. Multiplying the total number of samples by two would give 10. The chromosome, region and the way ploidy was encoded therefore matter for sex chromosome analyses (Figure 8-7).
-
-![Seven chromosomes from five calls](../assets/figures/ch08_fig07_ploidy_v2.png)
-
-**Figure 8-7. Seven chromosomes from five calls.** Two samples each supply a pair. The remaining three each supply one chromosome. Every genotype shown is complete.
+Standardizing a score also changes the scale. With reference mean 0.10 and standard deviation 0.20, this person’s standardized score is (0.30 − 0.10)/0.20 = 1. That places the person one standard deviation above the reference mean. It gives no absolute probability of disease.
 
 ---
 
-## Why the Same Allele Has Two Array Indices
+## How Well Does the Score Travel?
 
-Consider a site with a reference allele and two alternatives. The second alternative occupies the third position in a list that includes the reference and the second position in a list that omits it.
+The discovery sample supplies the association estimates. A validation sample can guide the choice of penalty or variant threshold. Once that choice is fixed, a separate test sample estimates performance. If the same outcomes guide tuning and evaluation, a lucky setting can look better than it will in new people. Close relatives split across samples can inflate apparent performance as well.
 
-<iframe src="../assets/animations/ch08-reindex.html" title="Tracing G through two VCF fields" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+Which penalty would we choose from the training errors alone? Figure 8-17 shows how the decision changes when we use the validation sample instead.
 
-![Tracing G through two VCF fields](../assets/animations/ch08-reindex.png)
+![Validation selects a different penalty from training](../assets/figures/ch08_fig17_validation_v2.png)
 
-</iframe>
+**Figure 8-17. Validation selects a different penalty from training.** The training and validation lines connect the three candidate settings. The smallest training error occurs at zero. Validation selects 0.5, with a mean squared error of 8 cm². The single test result for this setting is 11 cm². All three samples are simulated.
 
-An array index has meaning only in relation to its allele list. Following G from one list to the other keeps its identity fixed as its index changes.
+### What Does the Score Add?
 
-### The VCF Convention
+For height, compare predictions from a baseline model with predictions after adding the score. Suppose both models were fixed before testing. In the same test set, their sums of squared errors are 900 and 810 cm². If the total squared deviation from the test mean is 1,500 cm², the two values of R² = 1 − error sum/total sum are 0.40 and 0.46. The gain is 90/1,500 = 0.06, or six percentage points. Relative to the error left by the baseline, the reduction is 90/900 = 10%.
 
-The Variant Call Format (VCF) can store row annotations about alternate alleles without a slot for the reference. For a row with alleles [T, C, G], an INFO field with Number=A has two entries. The first describes C and the second describes G. An entry field such as AD with Number=R has three entries, including T (Figure 8-8).
+For disease, ranking and probability require separate checks. The area under the receiver operating characteristic curve measures how often a case ranks above a control, counting a tie as half. **Calibration** asks whether observed event frequencies agree with predicted probabilities over a specified period. Increasing the intercept of every prediction can preserve all rankings while overstating every probability.
 
-![The position of an allele depends on the field](../assets/figures/ch08_fig08_indices_v3.png)
+### A Marker That Loses Its Neighbor
 
-**Figure 8-8. The position of an allele depends on the field.** Contiguous array slots align all-allele AD (Number=R, indices 0–2) above alternate-only AC (Number=A, indices 0–1), with reference T omitted in AC. Arrows track C and G as their indices shift down by one, while genotype 1/2 reads C and G from the full list and increments both AC entries.
+In the height study by Yengo and colleagues, the 12,111 variants accounted for about 40% of height variation in out-of-sample analyses of European ancestry populations and roughly 10–20% in the other ancestry groups studied. Those figures describe particular samples, predictors and study designs. Allele frequencies, LD, discovery sample composition and the environments in which people grow can all affect prediction.
 
-For the same row, a genotype 1/2 consists of C and G. It contributes one copy to each alternate count. Describing it merely as a nonreference genotype discards which alleles it contains. Splitting the row into two biallelic records can be convenient, but the transformed genotypes and allele-specific fields must retain the intended meaning.
+Return to the two markers. Suppose the conditional height difference stays at 2 cm per G and zero per T, with equal genotype variances. If the dosage correlation falls from 0.5 to 0.1 in another population, the expected marginal T slope falls from 1 to 0.2 cm per copy. A score built around T would lose information even though the relationship between G and height had stayed exactly the same. The centimeter we first attributed to T depended on which chromosomes carried it.
 
-### Imported and Recomputed Frequencies
+In Figure 8-18, both populations have 20 copies of T among 40 chromosomes, but fewer of those copies accompany G in the second population.
 
-Hail's [variant quality control summaries](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.variant_qc) include the reference in their AC and AF arrays. With Table 8-2, the imported alternate-only AC array would be [4] if calculated from these calls. The newly calculated all-allele AC array is [4, 4]. The first alternate sits at index 0 in the imported alternate-only array and at index 1 in the all-allele array. Indexing starts at zero in both cases.
+![The same allele frequencies can conceal different amounts of LD](../assets/figures/ch08_fig18_tagging_v2.png)
 
-These arrays can have different origins as well as different layouts. Restrict Table 8-2 to A and B. The new C count is 1 and AN is 4, so its frequency is 0.25. The recomputed array of frequencies is [0.75, 0.25]. Choosing the first entry would report the frequency of T. That mistake was invisible in the full set of calls because the two alleles were equally frequent. The original INFO annotation can still describe the full cohort. If the original frequency was estimated using genotype likelihoods, it may also differ from a simple count ratio even before subsetting. The VCF header and calling method establish how the author calculated that field (Figure 8-9).
+**Figure 8-18. The same allele frequencies can conceal different amounts of LD.** Each number counts chromosome copies carrying the indicated haplotype. Of the 20 copies with T, 15 carry G in the first population and 11 in the second. Under random pairing the expected population dosage correlations are 0.5 and 0.1, respectively.
 
-![Subsetting exposes an indexing error](../assets/figures/ch08_fig09_subset_v3.png)
-
-**Figure 8-9. Subsetting exposes an indexing error.** (a) Recomputed T and C frequencies tie at 0.50 in the full cohort (A–D) but separate to 0.75 and 0.25 in subset A–B. (b) In subset A–B, reading index 1 gives the recomputed C frequency (0.25), whereas keeping the unupdated INFO field reports 0.50 and reading index 0 reports T (0.75).
-
-### Missing Calls Can Change the Estimand
-
-The **call rate** is the proportion of eligible samples with a genotype under the stated missingness rules. It is 4/5 in Table 8-2. If low depth affects all genotypes equally, fewer calls reduce precision. If reads carrying an alternate insertion are harder to align, missingness can depend on genotype. The observed frequency then describes the subset that could be called, and increasing the cohort size can leave the bias in place.
-
-An entry removed by a filter and an entry retained with a missing genotype can also behave differently in aggregations. A denominator defined over surviving entries may omit the filtered observations altogether. A denominator defined over all eligible samples retains them. Two reported call rates can therefore differ even when they count exactly the same successful genotypes.
-
-### When Missing Genotypes Distort a Frequency
-
-Suppose a simulated cohort contains 81 T/T, 18 T/C and one C/C individual. The true count of C is 20 among 200 chromosome copies. If nine T/C calls fail and all other genotypes remain, the called samples contain 20 − 9 = 11 copies of C among 200 − 18 = 182 chromosomes. The frequency falls to 11/182 ≈ 6.0%. The call rate is still 91%. The error is directional because failures disproportionately removed chromosomes carrying C.
-
-<iframe src="../assets/animations/ch08-dropout.html" title="Losing the same number of calls in two cohorts" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![Losing the same number of calls in two cohorts](../assets/animations/ch08-dropout.png)
-
-</iframe>
-
-Every cross removes two chromosomes from the count. The effect on the numerator depends on which pair disappeared.
-
-If nine T/T genotypes had failed instead, the call rate and denominator would be identical, but the frequency would be 20/182 ≈ 11.0% (Figure 8-10). A call-rate threshold alone cannot distinguish these mechanisms. Comparing read support, mapping quality and missingness across batches or allele classes can reveal where the assumption of representative calls is doubtful.
-
-![A common call rate can hide opposite biases](../assets/figures/ch08_fig10_failures_v3.png)
-
-**Figure 8-10. A common call rate can hide opposite biases.** (a) Starting from 100 people (20 C copies in 200 alleles, 10.0%), losing nine T/T calls raises the frequency to 20/182 (11.0%), whereas losing nine T/C calls lowers it to 11/182 (6.0%) at the same 91% call rate. (b) Tracking each step from zero to nine missing diploid calls shows the two paths diverging from 10.0%.
-
----
-
-## From a Sample Estimate to a Population Claim
-
-A count describes the sampled chromosomes exactly if all calls are correct. Applying it to an unsampled person introduces a new source of uncertainty.
-
- The four C copies among eight called chromosomes give an exact description of this sample. How precisely do they locate the frequency in the population?
-
-### Why the Observed Frequency Maximizes a Likelihood
-
-Write n for the number of called chromosomes and x for the count of C. A likelihood fixes the observed data (here 4 C copies in 8 draws) and asks how probable those data would be under each candidate population frequency p. Under independent sampling from a common frequency p, each particular arrangement of the x copies has probability given by x factors of p and n − x factors of 1 − p. The number of arrangements depends on n and x but stays fixed when we compare candidate frequencies.
-
-Ignoring this constant, the log likelihood is x log p + (n − x) log(1 − p). Its slope is x/p − (n − x)/(1 − p). Setting the slope to zero gives x(1 − p) = p(n − x), which reduces to x = np. Thus the estimate is x/n. When x is zero or n, the maximum lies at the corresponding endpoint (Figure 8-11).
-
-![One observed count and many candidate frequencies](../assets/figures/ch08_fig11_likelihood_v3.png)
-
-**Figure 8-11. One observed count and many candidate frequencies.** (a) Exact binomial probabilities of observing 4 C copies in 8 draws at three candidate frequencies: 8.7% at p = 0.25 or 0.75 versus 27.3% at p = 0.50. (b) The continuous relative likelihood L(p)/L(0.5) compares every candidate frequency to the peak at 0.50, where p = 0.25 and 0.75 both stand at 0.32.
-
-The same ratio has two interpretations. It exactly describes the called chromosomes. As a claim about a larger population it estimates an unknown parameter under a sampling model. Deep sequencing can improve the first description while leaving the representativeness of the people unchanged.
-
-### Sampling Variation
-
-Under independent draws from a population with alternate frequency p, each chromosome contributes a zero or a one, so repeated small cohorts will fluctuate by chance around the true frequency. The count has expectation AN × p and variance AN × p(1 − p). Dividing the count by AN gives a frequency whose standard error is √[p(1 − p)/AN]. With eight independent copies and a frequency near one half, this is √(0.25/8) ≈ 0.177. Four alternate copies out of eight give only a rough estimate of a population frequency (Figure 8-12).
-
-![One population frequency and nine possible counts](../assets/figures/ch08_fig12_sampling_v2.png)
-
-**Figure 8-12. One population frequency and nine possible counts.** Each point gives the probability of one count in eight independent draws when the population frequency is one half. Counts on opposite sides of four are equally likely.
-
-Observing zero copies makes a direct plug-in standard error vanish. Yet the population allele could be rare. If p = 0.01, the chance of zero occurrences in 100 independent chromosomes is 0.99 raised to 100, about 0.366. Closely related individuals share chromosome segments, so even a large nominal denominator may carry less independent information than that model assumes.
-
-### An Upper Bound When the Count Is Zero
-
-How large could the frequency plausibly be if no copies occurred in 100 independent observations? Observing zero copies does not prove that an allele is absent; instead it places an upper limit on how common the allele could be while still plausibly going unseen. At frequency p the probability of zero is (1 − p) raised to 100. Find the value for which this chance is 0.05. Taking logarithms gives 100 log(1 − p) = log 0.05, so the one-sided 95% upper confidence limit is 1 − exp[(log 0.05)/100] ≈ 0.0295.
-
-For small p, log(1 − p) is close to −p. Replacing the logarithm with this approximation gives −log(0.05)/n, about 3/n. This explains the **rule of three** for zero observed events. A frequency of 3% is near the limit in 100 chromosomes. For 10,000 independent chromosomes the analogous limit is about 0.03%. Both tables could display an AF of zero.
-
-A confidence limit describes the performance of a repeated sampling procedure. The calculation assumes the allele would have been detected in a called chromosome. If detection is poor, nonobservation is less informative than this model implies.
-
-To see the effect of imperfect detection, suppose each true alternate copy is recognized with probability 0.8, independently, and there are no false positives. Missed copies are counted as reference in this example. A random chromosome now yields a detected alternate with probability 0.8p. The same zero-count calculation limits 0.8p to about 0.0295, so the upper limit for p is about 0.0295/0.8 = 0.0369. The limit is wider because some copies could escape detection (Figure 8-13). This calculation requires a known sensitivity. The zero count alone cannot estimate both p and sensitivity.
-
-![A missed copy can widen the upper limit](../assets/figures/ch08_fig13_detection_v2.png)
-
-**Figure 8-13. A missed copy can widen the upper limit.** Each curve gives the probability of zero detections in 100 independent draws. Its crossing with the 5% line determines the one-sided 95% upper limit.
-
-### Expected Genotype Frequencies
-
-When two inherited alleles are drawn independently from the same allele pool with frequencies p and 1 − p (like two independent draws from a well-mixed gene pool), a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
-
-At p = 0.125 the expected proportion carrying C is 1 − 0.875², or about 23.4%. The observed 20% in the twenty-person example need not match that expectation exactly. A difference between observed and expected counts can reflect sampling, population structure, relatedness or genotype error. The comparison becomes useful only in relation to a specified population and sampling design (Figure 8-14).
-
-![Two ways to inherit one C](../assets/figures/ch08_fig14_pairing_v2.png)
-
-**Figure 8-14. Two ways to inherit one C.** Width and height represent independent draws. The two T/C regions include both orders of inheritance. The small C/C corner also contributes to the carrier probability.
-
-### Why Pooling Populations Can Change Heterozygosity
-
-Consider two equally represented populations with C frequencies of 0.1 and 0.9. Because people pair within their own group rather than randomly across the merged pool, pooling distinct subpopulations always produces fewer heterozygotes than the pooled allele frequency would predict (a classic population-structure effect). Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (Figure 8-15).
-
-![The effect of changing who pairs with whom](../assets/figures/ch08_fig15_pooling_v2.png)
-
-**Figure 8-15. The effect of changing who pairs with whom.** The chord averages the two within-population expectations. The curve gives the expectation under random pairing at each frequency. Their separation at the midpoint measures the effect of pooling.
-
-The gap comes from changing the pairing model. Averaging frequencies before applying the nonlinear expression 2p(1 − p) gives a different answer from averaging the two expected genotype proportions. A deficit of heterozygotes in pooled samples can arise without any individual genotype being incorrect.
-
----
-
-## What Disappears When a Matrix Becomes a Frequency Table?
-
-A frequency table retains the sum of the allele counts. The assignment of those copies to people and chromosomes can matter even when the sum stays fixed (Figure 8-16).
-
-![Two assignments with identical row totals](../assets/figures/ch08_fig16_identity_v3.png)
-
-**Figure 8-16. Two assignments with identical row totals.** Genotype tiles mark carriers (one alternate copy) across four people (P1–P4) at two sites, with each row summing to Site AC = 1. (a) Both alternate copies fall in one carrier (P1). (b) The same row sums occur when the two copies fall in two separate carriers (P1 and P2).
-
-### Two Variants in One Gene
-
-Suppose two sites each have one alternate copy among four people. Both copies could belong to one person or to two different people. Separate row totals cannot decide. Retaining the sample identifiers lets us identify a double heterozygote. Even then, unphased 0/1 calls at both sites leave two possible configurations.
-
-**Phase** specifies which alleles occur on the same chromosome copy. Variants in *cis* lie on the same copy, whereas variants in *trans* lie on opposite copies. A vertical bar between genotype indices records a phased call. Comparing allele order between two sites also requires compatible phase information, such as a shared phase set (Figure 8-17).
-
-![Two chromosome arrangements for the same person](../assets/figures/ch08_fig17_phase_v2.png)
-
-**Figure 8-17. Two chromosome arrangements for the same person.** Each track represents one chromosome copy. The two lowercase alleles share a track in cis and occupy different tracks in trans. Both arrangements give two unphased heterozygous calls.
-
-### Inferring Phase With Conditional Probabilities
-
-Label the reference alleles at two positions A and B and the alternate alleles a and b. A double heterozygote can carry AB with ab or Ab with aB. Suppose the four haplotype frequencies in a simulated reference population are 0.70, 0.10, 0.10 and 0.10 for AB, ab, Ab and aB respectively. Random pairing gives probability 2 × 0.70 × 0.10 = 0.14 for the first configuration and 2 × 0.10 × 0.10 = 0.02 for the second.
-
-After conditioning on a double heterozygote, only those two compatible configurations remain, so rescaling their probabilities to sum to one gives the conditional probability of each phase. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. Both alternate alleles would then travel on the same chromosome. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
-
-The two compatible pairs occupy 16% of the pairing space (Figure 8-18). The cis pair accounts for 14 of those 16 percentage points.
-
-![The compatible part of the haplotype distribution](../assets/figures/ch08_fig18_haplotypes_v2.png)
-
-**Figure 8-18. The compatible part of the haplotype distribution.** Each axis partitions a draw by haplotype frequency. The colored regions include both orders of the cis pair and both orders of the trans pair. Only these four regions enter the conditional probability.
-
-<iframe src="../assets/animations/ch08-spanning.html" title="Testing phase with one spanning read" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![Testing phase with one spanning read](../assets/animations/ch08-spanning.png)
-
-</iframe>
-
-When one accurately aligned read contains both a and b from a single chromosome and both bases are correct, it directly supports the cis arrangement.
-
-### Recovering Phase From a Reference Population
-
-A study of 125,748 exomes from the Genome Aggregation Database (gnomAD) used the joint distribution of genotypes to infer how often pairs of alleles travel together ([Guo et al. 2024, Nature Genetics](https://doi.org/10.1038/s41588-023-01608-3)). A **haplotype** is a set of alleles carried together on one chromosome. Individuals with unambiguous configurations inform haplotype frequencies. For ambiguous pairs, expectation maximization alternates between weighting the compatible configurations under the current frequencies and updating the frequencies using those weighted counts.
-
-Parental transmission provided an independent check in families. The reported 95.8% accuracy applied to the evaluated unique pairs that could be assigned under the study's criteria. Intermediate scores were left unresolved. Including unassignable pairs in the denominator would answer a different question about the fraction of all pairs that could be resolved correctly.
-
-The distinction reaches back to the first sample with 36 reads. A row summary answers how common an allele is among called chromosomes. The entries preserve who carries it. The reads and their likelihoods tell us how much confidence to place in each genotype before those copies are counted.
+What, then, should we predict for a person with one G and one T? In the original six people, the joint fit gives a difference of 2 cm from a person with neither allele. Ridge at λ = 0.5 gives 1.50 cm, as does the lasso at that setting. The two penalties agree for this genotype but assign different weights to T. For a person with two T copies and no G, they predict 0.50 cm and zero, respectively. To decide which prediction to use, we need observations from people like those we hope to predict.

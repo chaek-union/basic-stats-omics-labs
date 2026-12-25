@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two iterations of k-means on six tumor specimens</title>
+</head>
+<body>
+<noscript><img src="ch20-moving-centroids.png" alt="Two iterations of k-means on six tumor specimens" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 자료의 점 하나는 종양 하나다. 두 단백질의 측정값이 점의 좌표이며 십자 표시는 A와 B에서 출발하는 중심이다.",
+      "Simulated data. Each point is a tumor measured for two proteins. Crosses mark the initial centers at A and B."
+    ],
+    [
+      4,
+      "가까운 중심에 배정하면 A만 첫 군집에 속한다. 다른 다섯 종양은 B에 더 가깝다.",
+      "Each tumor joins its closer center. A stands alone while the other five lie closer to B."
+    ],
+    [
+      8,
+      "다섯 종양의 평균은 (6, 6)이다. 두 번째 중심을 그곳으로 옮기면 군집 내 제곱합이 감소한다.",
+      "The second center moves to the mean of its five tumors at (6, 6), lowering the within-cluster sum of squares."
+    ],
+    [
+      14,
+      "중심을 고정하고 거리를 다시 잰다. B와 C는 이제 첫 중심에 더 가깝다.",
+      "With the centers held fixed, distance recomputation places B and C closer to the first center."
+    ],
+    [
+      19,
+      "두 중심이 새로 배정된 세 종양의 평균으로 이동한다.",
+      "Each center moves to the mean of the three tumors now assigned to it."
+    ],
+    [
+      25,
+      "배정이 더는 바뀌지 않는다. 여섯 거리의 제곱을 더하면 32/3이다.",
+      "Assignments no longer change. The six squared distances sum to 32/3."
+    ]
+  ],
+  "alt": [
+    "모의 종양 여섯 개에서 A와 B를 초기 중심으로 정한다. B와 C가 A의 군집으로 옮겨가면 두 군집의 중심이 각각 세 종양의 평균으로 이동한다.",
+    "Six simulated tumor measurements stay fixed while two cluster centers move. B and C join A, leaving D, E and F in the second cluster."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const points=[[0,0],[0,2],[2,2],[8,8],[10,8],[10,10]]
+    const d2=([x,y],[X,Y])=>(x-X)**2+(y-Y)**2
+    const assign=cs=>points.map(v=>+(d2(v,cs[1])<d2(v,cs[0])))
+    const means=ids=>[0,1].map(g=>[0,1].map(k=>{
+      const rows=points.filter((_,i)=>ids[i]===g)
+      return rows.reduce((z,r)=>z+r[k],0)/rows.length
+    }))
+    const first=points.slice(0,2), m0=assign(first), second=means(m0), m1=assign(second), final=means(m1)
+    const centers=first.map((v,i)=>v.map((q,j)=>mix(mix(q,second[i][j],ease(8,13)),final[i][j],ease(19,24))))
+    const ids=m0.map((g,i)=>t<14+i*1.2?g:m1[i])
+    const colors=[blue,jade]
+    const loss=cs=>cs.reduce((s,c,i)=>s+d2(points[i],c),0)
+    const cost=loss(ids.map(id=>centers[id]))
+    const X=x=>65+x*17.5,Y=y=>235-y*17.5
+    panel(0,L('종양별 단백질 측정값','Protein levels by tumor'),()=>{
+      for(let k=0;k<=10;k+=2){
+        line(X(k),Y(0),X(k),Y(10),soft,1);line(X(0),Y(k),X(10),Y(k),soft,1)
+        text(X(k),254,k,11,quiet);text(42,Y(k),k,11,quiet)
+      }
+      line(X(0),Y(0),X(10),Y(0),quiet);line(X(0),Y(10),X(0),Y(0),quiet)
+      text(154,275,L('단백질 X','Protein X'),13)
+      p.save();p.translate(19,144);p.rotate(-Math.PI/2);text(0,0,L('단백질 Y','Protein Y'),13);p.restore()
+      points.forEach(([x,y],i)=>{
+        const [a,b]=centers[ids[i]]
+        const z=ease(3+i*.45,4+i*.45)
+        line(X(x),Y(y),X(mix(x,a,z)),Y(mix(y,b,z)),colors[ids[i]],1.8,[3,3])
+      })
+      points.forEach(([x,y],i)=>{
+        const c=colors[ids[i]]
+        circle(X(x),Y(y),7.5,t>3+i*.45?c:rule,white,1.2)
+        text(X(x)+[15,-4,13,-18,15,15][i],Y(y)+[0,-18,-9,-7,0,0][i],String.fromCharCode(65+i),13,ink,'left')
+      })
+      centers.forEach(([x,y],i)=>{
+        circle(X(x),Y(y),8,mark,colors[i],2);line(X(x)-5,Y(y),X(x)+5,Y(y),ink,2);line(X(x),Y(y)-5,X(x),Y(y)+5,ink,2)
+      })
+    })
+    panel(1,L('중심과 군집 내 제곱합','Centroids and squared distances'),()=>{
+      centers.forEach(([x,y],i)=>{
+        const h=69+46*i
+        dotLabel(24,h,colors[i],L('중심 ','Center ')+(i+1))
+        text(133,h,'('+round(x,2)+', '+round(y,2)+')',14)
+        points.forEach((_,j)=>{
+          const f=ease(3+j*.45,4+j*.45)
+          if(ids[j]===i)opacity(f,()=>text(204+j*19,h,String.fromCharCode(65+j),14,colors[i]))
+        })
+      })
+      line(18,139,310,139,rule,1)
+      text(20,161,L('거리 제곱의 합','Sum of squared distances'),13,quiet,'left')
+      const start=loss(m0.map(id=>first[id]))
+      box(20,183,288,17,soft,2)
+      box(20,183,288*cost/start*ease(6,7),17,deep,2)
+      text(20,219,'0',12,quiet,'left');text(308,219,start,12,quiet,'right')
+      footer(t<7?L('가까운 중심에 배정','Assign to the nearest center'):'WCSS  =  '+(t<24?round(cost,2):'32/3  ≈  '+round(cost,2)))
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

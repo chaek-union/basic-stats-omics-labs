@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanning a variant row and a sample column</title>
+</head>
+<body>
+<noscript><img src="ch04-scan.png" alt="Scanning a variant row and a sample column" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each cell holds a place for one sample at one variant. Only the first row shows genotype values.",
+      "Each cell holds a place for one sample at one variant. Only the first row shows genotype values."
+    ],
+    [
+      6,
+      "The scan follows variant 1 across the cohort. A through D have calls.",
+      "The scan follows variant 1 across the cohort. A through D have calls."
+    ],
+    [
+      12,
+      "E belongs in the denominator for call rate even though its genotype is missing.",
+      "E belongs in the denominator for call rate even though its genotype is missing."
+    ],
+    [
+      19,
+      "Now the scan follows sample B through the three variants.",
+      "Now the scan follows sample B through the three variants."
+    ],
+    [
+      25,
+      "The column has three positions. Computing its call rate would require the two genotypes hidden here.",
+      "The column has three positions. Computing its call rate would require the two genotypes hidden here."
+    ]
+  ],
+  "alt": [
+    "Five samples span variant 1. Sample B spans three variant positions.",
+    "Five samples span variant 1. Sample B spans three variant positions."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const gt=['0/0','0/1','0/1','1/1','./.']
+    const across=ease(2,12), down=ease(16,24)
+    const n=Math.min(5,Math.floor(across*5)), m=Math.floor(down*3)
+    const ox=narrow?0:32, oy=narrow?24:6, cell=narrow?51:65
+    p.translate(ox,oy)
+    const x=i=>67+i*cell, y=i=>87+i*63
+    text(17,16,'Variant',12,quiet,'left')
+    gt.forEach((v,i)=>text(x(i),41,'ABCDE'[i],16))
+    for(let i=0;i<3;i++){
+      text(22,y(i),i+1)
+      gt.forEach((v,j)=>{
+        const visited=(i===0&&j<n)||(j===1&&i<m)
+        box(x(j)-cell/2+2,y(i)-28,cell-4,56,visited?(j===1&&i<m?blue:deep):white,5)
+        if(i===0)text(x(j),y(i),v,16,visited?white:ink)
+        else circle(x(j),y(i),4,visited?white:rule)
+      })
+    }
+    if(t<15) line(x(0)-cell/2+3,58,x(0)-cell/2+3+(cell*5-6)*across,58,mark,5)
+    else line(x(1)-cell/2+2,58,x(1)-cell/2+2,58+184*down,mark,5)
+    text(174,275,'•   Entry whose value is unspecified',13,quiet)
+    p.translate(narrow?0:395,narrow?313:15)
+    for(const [i,v,goal,name,c] of [[0,n,5,'Variant 1',deep],[1,m,3,'Sample B',blue]]){
+      const h=34+132*i
+      text(28,h,name,17,c,'left')
+      for(let k=0;k<goal;k++){
+        const a=49+k*52
+        circle(a,h+47,20,k<v?c:white)
+        text(a,h+47,i?k+1:'ABCDE'[k],14,k<v?white:ink)
+      }
+      text(28,h+90,i?'Variant positions visited   '+m:'Samples visited   '+n+'      Calls   '+gt.slice(0,n).filter(s=>s!=='./.').length,15,ink,'left')
+    }
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

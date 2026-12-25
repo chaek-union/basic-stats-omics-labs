@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allelic copies after loss and whole-genome doubling</title>
+</head>
+<body>
+<noscript><img src="ch23-copy-history.png" alt="Allelic copies after loss and whole-genome doubling" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "같은 구간의 두 부모 유래 사본을 A와 B로 표시한다. 두 세포 모두 처음에는 A와 B가 하나씩 있다.",
+      "A and B mark parental copies of the same region. Both cells start with one of each."
+    ],
+    [
+      5,
+      "첫 번째 세포는 배가 전에 B를 잃는다. 남은 A가 두 배가 돼도 B는 복구되지 않는다.",
+      "The first cell loses B before doubling. When A doubles, the missing B does not return."
+    ],
+    [
+      13,
+      "두 번째 세포에서는 A와 B가 모두 두 배가 된다. 이 구간의 사본은 이제 네 개다.",
+      "In the second cell both A and B double. Four copies now carry this region."
+    ],
+    [
+      20,
+      "배가 뒤 B를 하나 잃어도 B가 하나 더 있다.",
+      "Losing one B after doubling still leaves a second B."
+    ],
+    [
+      25,
+      "같은 소실과 배가가 일어나도 순서에 따라 두 부모의 대립유전자가 모두 존재할 수도, 하나만 존재할 수도 있다.",
+      "The order of events determines whether the region retains both parental alleles."
+    ]
+  ],
+  "alt": [
+    "같은 두 상동염색체에서 출발해 한 사본의 소실과 전장 유전체 배가를 거친다. 순서에 따라 (2, 0) 또는 (2, 1)이 된다.",
+    "Starting from one A and one B, loss before doubling leaves two A copies. Loss after doubling leaves two A copies and one B."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    function chrom(x,y,k,alpha){
+      opacity(alpha,()=>{
+        const c=k?jade:blue
+        p.save();p.translate(x,y)
+        p.lineCap='round'
+        for(const [u,v,w,z] of [[-2,-30,1,-9],[1,2,-2,34]]){
+          line(u,v,w,z,c,13)
+          for(let j=0;j<3;j++){
+            const q=(j+1)/4
+            line(mix(u,w,q)-5,mix(v,z,q),mix(u,w,q)+5,mix(v,z,q)-.8,'#ffffff9c',2+j%2)
+          }
+        }
+        circle(1,-4,4.5,c,ink,1)
+        text(0,54,k?'B':'A',13,c)
+        p.restore()
+      })
+    }
+    for(let i=0;i<2;i++)panel(i,i?L('배가 후 소실','Doubling before loss'):L('소실 후 배가','Loss before doubling'),()=>{
+      const d=i?ease(13,18):ease(9,13), loss=i?ease(19,23):ease(4,8)
+      const xx=164-22*(1-loss*(1-i))-9*d*i
+      const stable=i?'(2, 1)':'(2, 0)'
+      const mid=i?'(2, 2)':'(1, 0)'
+      const steps=i?[d,loss]:[loss,d]
+      const labels=[i?L('유전체 배가','Doubling'):L('B 소실','Loss of B'),i?L('B 소실','Loss of B'):L('유전체 배가','Doubling')]
+      for(let j=0;j<2;j++){
+        const x=112+j*104
+        line(x-26,88,x+26,88,rule,2)
+        line(x-26,88,x-26+52*steps[j],88,deep,2)
+        line(x+20,84,x+26,88,quiet);line(x+20,92,x+26,88,quiet)
+        text(x,65,labels[j],12,steps[j]>0?deep:quiet)
+      }
+      ;['(1, 1)',mid,stable].forEach((v,j)=>{
+        const pos=60+j*104
+        if(j===steps.filter(r=>r===1).length)box(pos-24,77,48,22,mark,6)
+        text(pos,88,v,14,j===0||steps[j-1]===1?ink:quiet)
+      })
+      p.save()
+      p.translate(164,167)
+      p.beginPath(); p.ellipse(0,0,86+18*d,60,0,0,7);p.fillStyle='#f4f9f8';p.fill()
+      p.strokeStyle='#bcd8d3';p.lineWidth=1.5;p.stroke()
+      p.restore()
+      chrom(xx-17*d,161,0,1);chrom(xx+17*d,161,0,d)
+      const bx=186+9*d
+      chrom(bx-17*d+38*loss*(1-i),161,1,i?1:1-loss)
+      if(i)chrom(bx+17*d+38*loss,161,1,d*(1-loss))
+      const ab=i?[1+(d===1),1+(d===1)-(loss===1)]:[1+(d===1),1-(loss===1)]
+      footer(steps.some(x=>x>0&&x<1)?labels[steps.findIndex(x=>x>0&&x<1)]:'A  ×  '+ab[0]+'                 B  ×  '+ab[1])
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

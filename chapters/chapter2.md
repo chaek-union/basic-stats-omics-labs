@@ -1,344 +1,257 @@
-# Chapter 2. Copy Number Signatures and Whole-Genome Doubling in Cancer
+# Chapter 2. Exploratory Data Analysis and Batch Effects in RNA Sequencing and Proteomics
 
-A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (Figure 2-1).
+A protein appears to double in abundance after treatment. Yet within each processing batch, the treated cultures have a lower mean log₂ signal than the controls. Both observations come from the same twelve cultures. Which comparison tells us how the cultures responded?
 
-![A common AB ancestor gives rise to AB or AA.](../assets/figures/ch02_fig01_origins_v2.png)
+In this constructed experiment, each donor contributes one primary cell culture. Six cultures receive a drug and six receive vehicle. The laboratory splits each harvest for bulk RNA sequencing (RNA-seq) and mass spectrometry. It processes the harvests in batches A and B. Four of the six treated cultures enter the second batch (Table 2-1). An instrument that gives stronger signals in B would favor the treated group even if the drug had no effect.
 
-**Figure 2-1. Two histories end with two copies.** The upper lineage retains both parental intervals. In the lower lineage, loss of B leaves only A available for duplication.
+**Table 2-1. The two conditions contribute different numbers of cultures to each batch.**
 
-A record of DNA dosage can therefore conceal an important part of a tumor's history. Recovering that history requires measurements of allele balance, a model of the cells mixed into the specimen and a comparison with the rest of the genome. A change that appears ordinary on one chromosome can provide strong evidence of an earlier loss when viewed across all chromosomes.
+| Batch | Vehicle | Drug |
+|---|---|---|
+| A | A1, A3, A4, A6 | A2, A5 |
+| B | B2, B5 | B1, B3, B4, B6 |
 
----
+A **batch effect** is a systematic difference associated with how samples were processed or measured. The allocation in Table 2-1 makes a batch effect a possible explanation. It supplies no evidence yet that the instrument changed. What would happen if the laboratory exchanged one vehicle sample in A for one drug sample in B before processing? The numbers of donors and measurements would stay the same, but both conditions would experience the same mix of batches.
 
-## What Changes When We Count Intervals?
+<iframe src="../assets/animations/ch02-sample-units.html" title="Counting donors across two assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-In Chapter 1 a mutation was a change in a sequence. One entry of a catalog might count the number of cytosines replaced by thymine in a particular context. A copy number measurement asks how much DNA from an interval is represented in a specimen. Neither a gain nor a loss needs to alter the letters in the copies that remain.
-
-Begin with one interval from each parent. Call these parental intervals A and B. Copy the A interval without changing its sequence. B is still present once but now accounts for only one third of the DNA at this interval.
-
-### Two Chromosome Copies and Many Sequencing Reads
-
-Here A and G denote DNA bases. Imagine an inherited site where one chromosome carries A and the other carries G. A normal cell of this individual has two copies of the interval but only one copy of the G allele. A tissue specimen contains DNA from many cells. The sequencing instrument examines fragments drawn from this pool. Thirty fragments overlapping the site provide thirty observations of the pool. They do not imply thirty chromosome copies in any one cell.
-
-If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (Figure 2-2).
-
-![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch02_fig02_reads_v3.png)
-
-**Figure 2-2. Thirty fragments can come from different numbers of copies.** (a) Each colored track represents one chromosome copy in a cell (AG, AAG and AAGG). (b) Stacked horizontal bars show the expected composition out of 30 sampled reads on a shared axis (15 A, 15 G for both AG and AAGG, versus 20 A, 10 G for AAG). Random samples vary around these expected counts.
-
-### Measuring Depth Against a Reference
-
-Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
-
-If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (Figure 2-3).
-
-![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch02_fig03_libraries_v2.png)
-
-**Figure 2-3. Library size explains part of the difference in depth.** (a) The tumor library contributes more fragments to both windows. (b) After division by library size, the two marks coincide in the first window. The second window retains an excess.
-
-A log₂ ratio of zero means equal relative representation under the chosen normalization. To translate that value into an absolute copy count we must also know the tumor's genome-wide dosage and the contribution of normal cells.
-
----
-
-## From Chromosome Counts to Allele-Specific Segments
-
-A chromosome count can reveal an extra chromosome. A sequence measurement can sometimes reveal which parental copy was gained and how far the gain extends.
-
-At a heterozygous site in the matched normal specimen, call the parental alleles A and B. An extra copy changes the tumor dosage to three. A B fraction near one third supports gain of A under pure, unbiased sampling.
-
-### What Is Being Counted?
-
-A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (Figure 2-4).
-
-![Two copy profiles rise from two to three over different spans.](../assets/figures/ch02_fig04_extent_v3.png)
-
-**Figure 2-4. A gain can cover part or all of a chromosome.** Both panels share a chromosome-position axis and a diploid baseline at two copies. (a) A focal gain creates two internal boundaries where copy number jumps from two to three and back. (b) A whole-chromosome gain elevates the entire chromosome to three copies with no internal boundaries.
-
-Microscopy made it possible to recognize abnormal chromosome numbers and large rearrangements. Arrays of probes distributed across the genome brought smaller dosage changes into view. At inherited heterozygous sites, arrays and sequencing also distinguish the two alleles. The combination reveals events that leave total DNA abundance unchanged.
-
-### The Two Numbers Behind a Segment
-
-A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (Figure 2-5).
-
-![AAB and ABB have opposite major alleles and B fractions of one third and two thirds.](../assets/figures/ch02_fig05_alleles_v2.png)
-
-**Figure 2-5. The identity of the major allele can switch.** (a) A and B keep their parental labels. Both gains produce the same major and minor counts. (b) In a pure sample the B fraction falls below one half after a gain of A and rises above it after a gain of B.
-
-**Loss of heterozygosity** (LOH) occurs when a tumor lineage loses one of the two distinguishable alleles at positions that were heterozygous in the normal tissue. At total copy number two, a state of (2, 0) represents copy-neutral LOH relative to a diploid baseline. The remaining allele is present twice. If that allele contains an inactivating mutation in a tumor suppressor, both remaining copies may carry the mutation.
-
-Table 2-1 shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
-
-**Table 2-1. Parental copy counts distinguish states with identical total dosage.**
-
-| State | A copies | B copies | Total | B fraction in pure tumor |
-|---|---:|---:|---:|---:|
-| Balanced diploid | 1 | 1 | 2 | 1/2 |
-| Loss of B | 1 | 0 | 1 | 0 |
-| Loss of B followed by duplication | 2 | 0 | 2 | 0 |
-| Gain of A | 2 | 1 | 3 | 1/3 |
-| Balanced doubling | 2 | 2 | 4 | 1/2 |
-| Unequal gain | 3 | 1 | 4 | 1/4 |
-
-### Where a Segment Begins and Ends
-
-A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the underlying copy number is constant, because sequence composition, alignment ambiguity and random sampling all add measurement noise. If an algorithm scored segmentations solely by how closely the fitted flat lines match the individual windows, placing a boundary between every pair of windows would give zero error while mistaking random noise for biology. A **change-point** model therefore adds a penalty, an entry fee charged for each new boundary, so a split is accepted only when the reduction in squared error exceeds that fee.
-
-Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 leaves residuals of −0.6, −0.4, +0.4 and +0.6, giving a sum of squared errors of 1.04. Splitting after the second window gives fitted means of 1.1 and 2.1, shrinking every residual to ±0.1 and lowering the total squared error to 0.04, an improvement of 1.00. With a penalty of 0.2 per boundary, the split costs 0.04 + 0.2 = 0.24, well below 1.04, so the algorithm keeps the boundary. At a penalty of 1.2 the split cost rises to 1.24, exceeding 1.04, so the single unbroken segment wins. This simple model shows how a statistical choice can change the number and lengths of the segments later counted as biological evidence.
-
-<iframe src="../assets/animations/ch02-moving-cut.html" title="Moving a boundary through four genomic windows" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Moving a boundary through four genomic windows](../assets/animations/ch02-moving-cut.png)
+![Counting donors across two assays](../assets/animations/ch02-sample-units.png)
 
 </iframe>
 
-The vertical bars mark the residuals between the four observations and the fitted segment means. As the penalty rises, the lowest penalized split cost approaches and then surpasses the unsplit cost of 1.04. The fitted line returns to the four-window mean of 1.6 once splitting costs more than keeping one segment.
+The first control specimen enters both assays. Two reads come from one library fragment, and two injections draw on one digest. The study still has six independent donors per group.
 
-### Choosing a Boundary by Comparing All Possible Splits
-
-For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (Figure 2-6).
-
-![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch02_fig06_splits_v3.png)
-
-**Figure 2-6. The middle boundary gives the smallest error.** (a) The dashed line marks the single-segment mean (1.6), while the two fitted segment means (1.1 and 2.1) leave four residuals of magnitude 0.1 (sum of squared errors 0.04). (b) Unpenalized stems compare total squared error across the three candidate cuts (0.56, 0.04 and 0.56) against the unsplit dashed line (1.04); on the winning cut after window 2, adding a 0.2 penalty gives 0.24 (keeping the split) whereas adding a 1.2 penalty gives 1.24 (favoring one segment).
-
-Why can one boundary explain so much variation? Writing each window's difference from the four-window mean as its residual from its own segment mean plus the shift between that segment mean and the four-window mean separates within-segment noise from between-segment jump. Squaring and summing makes the cross terms vanish because residuals around each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
-
-When a chromosome has thousands of windows rather than four, checking every possible set of boundaries one by one would require an astronomically large number of combinations. Instead, segmentation algorithms solve the chromosome from left to right and save the cheapest total cost already found for each shorter prefix, so earlier work is never repeated. Formally, let C(i, j) be the best constant-mean squared error for windows i through j, and let F(i) be the stored minimum penalized cost for the prefix ending at i. If the final segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Comparing all choices of i with the unbroken cost C(1, j) and saving the smallest value as F(j) guarantees the exact global optimum without testing every combination from scratch. This reuse of saved subproblem solutions is **dynamic programming**. The example assumes a common noise scale across windows, whereas real genomic windows can differ in reliability.
-
-One way to test the choice of penalty is to measure the same tumors twice. A pan-cancer evaluation compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). The investigators varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. Because the patients stayed the same within each comparison, a shift in the inferred signature could arise directly from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
+**Exploratory data analysis** (EDA) uses plots, numerical summaries and the experimental record to find patterns and alternative explanations for them. A useful starting point is a sample sheet with a unique harvest ID linking the assays. Before examining a single gene, match those IDs to the columns of the count matrix and to the protein measurements. A join by file order can silently attach a drug label to the wrong culture.
 
 ---
 
-## Inferring Absolute Copies From Relative Measurements
+## What a Sequencing Report Measures
 
-A sequencer samples DNA molecules from the entire specimen. To turn a relative measurement into a number of copies per cancer cell, we need a scale and a model of the mixture of cells.
+A1 has a high fraction of uniquely mapped reads. B6 has a lower fraction. Could a change in RNA quality account for the difference? The answer depends on where reads disappear between sequencing and counting.
 
-A useful first question is whether a cell that contributes twice as much DNA should have twice the weight. The answer depends on whether we are counting cells or sampling molecules.
+[MultiQC](https://docs.seqera.io/multiqc/reports) collects results from other programs. Its General Statistics table depends on the logs and settings available for that run. A blank cell can mean that a log was missing. A sample name can refer to a mate file, a library or a merged sample. For paired-end data, two files can describe the same set of fragments. Check the sample names and the reporting unit before adding counts.
 
-### A Mixture of Tumor and Normal Cells
+Table 2-2 follows one library through common reports. In FastQC, the number of sequences measures depth. FASTQ base qualities refer to the confidence in individual base calls. STAR evaluates how reads align to a reference genome. A counting program then asks whether an alignment supports a particular annotated feature. Each row suggests an observation that could distinguish explanations for an unusual value.
 
-**Tumor purity** ρ is the proportion of cells in the specimen that belong to the tumor in a simple two-population model. Suppose all tumor cells carry C copies of a segment, including b copies of the B allele. Each normal cell is diploid with one B copy. Across the mixture the expected total per cell is ρC + 2(1 − ρ). The expected B count is ρb + (1 − ρ).
+**Table 2-2. RNA-seq quality measures refer to different stages and denominators.**
 
-The **B-allele frequency** (BAF) at an informative heterozygous site is the fraction of measured alleles assigned to B. With unbiased sampling, its expected value is the mixed B count divided by the mixed total. In symbols, E(BAF) = [ρb + (1 − ρ)] / [ρC + 2(1 − ρ)]. A tumor with complete loss of B can therefore show an appreciable B fraction in a tissue specimen.
+| Report | Measurement | Comparison to make |
+|---|---|---|
+| FastQC | Total sequences and read length per file | Compare mates and check whether trimming shortened one run. |
+| FastQC | Base quality by cycle and adapter content by position | Look for a late fall in quality or a rise in adapter sequence from short inserts. |
+| FastQC | GC content and overrepresented sequences | Compare the distribution of guanine plus cytosine (GC) fractions with peer libraries and identify abundant sequences. |
+| FastQC | Estimated duplication of read sequences | Check depth and expression of abundant transcripts before blaming amplification. |
+| STAR | Unique, multiple and failed alignments relative to input | Distinguish repetitive sequence from reads that fail because too little sequence aligns. |
+| featureCounts | Assigned fraction of units in the counting summary | Inspect losses to ambiguity, multiple alignments and lack of overlap with annotated features. |
+| RSeQC | Coverage along scaled transcripts and inferred strand orientation | Compare coverage near the two ends and check the expected strand convention. |
 
-Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (Figure 2-7).
+The adapter profile gives the fraction of reads in which the program has detected an adapter by each position. A sharp rise late in a read can occur when the sequencer reads past a short insert. A second peak in the GC distribution warrants identifying the sequences that contribute to it. For example, residual ribosomal RNA can consume much of a library while providing little information about messenger RNA abundance.
 
-![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch02_fig07_mixture_v3.png)
+A Phred quality of 30 corresponds to an estimated base error probability of 10⁻³. A median of 30 at a particular cycle can coexist with many poor calls in the lower tail. In a library dominated by a few abundant transcripts, independent fragments can also yield identical sequences. The [FastQC duplication estimate](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/3%20Analysis%20Modules/8%20Duplicate%20Sequences.html) alone cannot identify which reads came from repeated amplification of the same molecule.
 
-**Figure 2-7. Normal cells supply every B copy in both mixtures.** The solid curve and sky circle track a single-copy deletion A (1, 0), while the dashed curve and amber diamond track two-copy LOH AA (2, 0). At 60% purity the vertical dotted guide separates their expected B fractions into 0.286 (2/7) and 0.20 because the two tumor states contribute different numbers of A copies to the denominator.
+Suppose the [STAR log](https://docs.seqera.io/multiqc/modules/star) reports 20 million input pairs and 16 million uniquely mapped pairs. The unique fraction is 80%. If only those 16 million pairs reach [featureCounts](https://docs.seqera.io/multiqc/modules/featurecounts) and it assigns 12 million fragments, its assignment rate is 75%. The yield relative to the original input is 60%. The multiplication works here because the second denominator is exactly the first numerator. With a different input file or a change from pairs to individual reads, that identity fails.
 
-### Evaluating the Mixture With Actual Cell Counts
+In a stranded protocol the orientation of a fragment tells the counter which DNA strand produced the transcript. A library can align well but lose many assignments if the counting convention reverses that orientation. Compare the two orientation fractions in the RSeQC strand report with the library protocol before interpreting the assignment rate.
 
-One hundred cells at 60% purity contain 60 tumor cells and 40 normal cells. If the tumor state is (2, 0), the tumor contributes 120 copies of A and none of B. Normal cells contribute 40 copies of each. The B fraction is 40/(120 + 80) = 0.2. If the tumor state is (1, 0), the same 40 B copies sit among 140 total copies. That is why a deletion can yield a higher measured B fraction than copy-neutral loss of heterozygosity.
+An RNA molecule can contribute fewer reads near its 5′ end even when its remaining sequence aligns perfectly. Suppose the molecule breaks before selection with oligo(dT). The fragment bearing the poly(A) tail can bind the capture reagent. Upstream fragments lack that tail (Figure 2-1).
 
-A tempting shortcut is to average the two cell populations' allele fractions with weights 0.6 and 0.4. For the deletion this gives 0.6 × 0 + 0.4 × 0.5 = 0.2. It fails because a normal cell contributes twice as many copies of the interval as a tumor cell. Sequencing samples DNA molecules. To calculate their proportions we must first count the molecules supplied by each population.
+![Intact and broken transcripts during poly(A) selection](../assets/figures/ch02_fig01_rna_coverage.png)
 
-<iframe src="../assets/animations/ch02-purity-copies.html" title="Counting B copies in a mixture of tumor and normal cells" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+**Figure 2-1. A break before poly(A) selection changes which sequence reaches the library.** (a) An intact transcript carries its upstream sequence through capture. (b) The tail-bearing fragment survives selection after a break. The drawing places one break at a fixed position. In a sample, breaks at different positions across molecules can produce a gradual decline in coverage toward the 5′ end.
 
-![Counting B copies in a mixture of tumor and normal cells](../assets/animations/ch02-purity-copies.png)
+<iframe src="../assets/animations/ch02-rna-coverage.html" title="How RNA degradation can shift coverage toward the 3′ end" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-</iframe>
-
-In both specimens the forty normal cells provide the same forty B copies. The tumor contribution to the denominator changes. Deleting one copy per tumor cell raises the measured B fraction even though no tumor cell carries B.
-
-### Why Sequencing Depth Can Miss a Doubling
-
-If an entire genome doubles, a segment doubles along with it. In a sequencing library with a fixed number of reads, the segment can occupy exactly the same fraction of the library as before. At balanced sites the allele fraction also remains one half. Thus a fully balanced diploid genome and a fully balanced tetraploid genome can be indistinguishable from normalized depth and allele ratios alone.
-
-In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome copies per tumor cell across the whole genome (2 for a diploid genome and 4 for an intact tetraploid genome). If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
-
-R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
-
-For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (Figure 2-8).
-
-![Doubling the segment together with the genome moves a point along the diagonal. Local loss moves it below the diagonal.](../assets/figures/ch02_fig08_depth_v2.png)
-
-**Figure 2-8. Balanced doubling leaves normalized depth unchanged.** Each point represents a pure tumor. The diagonal connects states whose local copy number equals the genome average. A segment with two copies falls below that line in a tetraploid genome.
-
-### What a Likelihood Contributes
-
-If n informative reads cover a heterozygous site and the predicted B fraction is q, a binomial model assigns an expected B count nq and variance nq(1 − q). With 100 reads and q = 0.2 the expected count is 20 and its standard deviation is 4. Twenty B reads strongly favor a fraction near 0.2 over 0.5. With five reads and one B observation, the observed fraction is also 0.2 but the evidence is much weaker.
-
-A segment combines information from many sites and windows. Systematic mapping bias or a mixture of tumor subclones can generate more variation than the binomial model predicts. A model that allows this extra variability gives less weight to isolated deviations. A fractional estimated copy number can reflect a mixture of integer states in different cells.
-
-### Quantifying Evidence for Two Copy States
-
-To quantify how much better one biological hypothesis explains the same sequencing reads than a rival hypothesis, analysts take the natural logarithm of the ratio of their two likelihoods, called the log likelihood ratio. A value of zero means the reads support both models equally, positive values favor the numerator model, and each additional independent read simply adds its own log contribution rather than multiplying tiny probabilities together. For 20 B reads among 100, comparing a balanced model with q = 0.5 against a loss model with q = 0.2 cancels the shared number of read orderings and gives
-
-20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
-
-With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (Figure 2-9).
-
-![The peak narrows at 100 reads, but two loss models remain much closer than loss and balance.](../assets/figures/ch02_fig09_likelihood_v2.png)
-
-**Figure 2-9. Read depth changes the strength of the evidence.** (a) Each likelihood is divided by its own maximum. Both peak at 0.2. (b) Holding the observed fraction at 0.2, each additional group of five reads adds more evidence against balance than against the deletion model.
-
-The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site, known as folding the allele frequency via min(f, 1 − f), avoids requiring parental labels but introduces a systematic downward bias. Even when a site is genuinely balanced at 0.5, random sampling fluctuations above 0.5 are reflected below 0.5 instead of averaging out with downward fluctuations, pulling the mean below one half. A fit to folded data should account for this transformation.
-
-<iframe src="../assets/animations/ch02-folded-reads.html" title="Folding five balanced reads at one half" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Folding five balanced reads at one half](../assets/animations/ch02-folded-reads.png)
+![How RNA degradation can shift coverage toward the 3′ end](../assets/animations/ch02-rna-coverage.png)
 
 </iframe>
 
-With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Letting f denote the observed B fraction, replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the unfolded B fraction but only 0.2 to the folded fraction.
+Three copies of one transcript pass through poly(A) selection. Each break leaves a shorter piece attached to the tail. The aligned reads show how coverage can fall near the 5′ end even when the original molecules had the same length.
 
-### Fitting Purity and Ploidy Together
+A [gene body coverage profile](https://docs.seqera.io/multiqc/modules/rseqc) places transcripts of different lengths on a common 5′ to 3′ scale. A loss of upstream coverage across many genes warrants a check of RNA integrity and handling time. A protocol designed to measure 3′ ends produces a similar pattern by design. Controlled degradation experiments have shown how RNA quality can distort expression estimates after poly(A) selection ([Sigurgeirsson et al. 2014, PLOS ONE](https://doi.org/10.1371/journal.pone.0091851)). Compare like protocols before identifying a failed library.
 
-Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectation is (1 − ρ)/2, giving ρ = 0.6. In a (1, 0) segment the expectation is (1 − ρ)/(2 − ρ). Equating this expression to 0.2 gives ρ = 0.75. Two different combinations of copy state and purity explain the same allele measurement exactly.
+### When a Peptide Goes Missing
 
-Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (Figure 2-10).
+A missing protein intensity raises a different question. Did the digest contain the expected peptide, and could the instrument detect it? In the sequence R–AGLQVK–TFSER–G, trypsin can cleave after the initial arginine, the internal lysine and the next arginine. Cleavage after lysine releases AGLQVK. A **missed cleavage** at that position leaves AGLQVKTFSER. At the same charge, the longer peptide has a higher mass-to-charge ratio (Figure 2-2).
 
-![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch02_fig10_joint_v3.png)
+![Two digestion products of the same protein segment](../assets/figures/ch02_fig02_peptide_detection.png)
 
-**Figure 2-10. Depth can separate two solutions with the same B fraction.** (a) The horizontal dotted line at observed BAF = 0.20 intersects the AA (2, 0) curve at purity 0.60 (amber diamond) and the A (1, 0) deletion curve at purity 0.75 (sky circle), showing that BAF alone cannot separate them. (b) Assuming a mean tumor ploidy of ψ = 2, the two solutions predict distinct relative depths (R = 1.00 versus R = 0.625), allowing read depth to distinguish them under that assumption.
+**Figure 2-2. Cleavage determines which peptide carries the signal.** (a) Cleavage after lysine yields the target peptide AGLQVK. (b) A missed cleavage joins it to TFSER. Only ions containing the target sequence are shown, at equal positive charge and with schematic peak heights. Both products can occur in a digest, and a search restricted to the shorter peptide can miss the longer one.
 
-In an idealized clonal analysis one can compare candidate values of purity and average ploidy across the whole specimen. At each candidate pair, predict relative depth and allele fractions for possible integer copy states. For each segment, assess the agreement between observations and those predictions. A candidate that explains one interval beautifully can fit the other chromosomes poorly because a common purity and a coherent genome-wide average must explain them together.
+For each run, compare the fraction of identified peptides with missed cleavages, the number of peptides identified, the median log₂ intensity and the fraction missing from a common peptide list. A run with many missed cleavages calls for a check of digestion records. A decline in signal with injection order calls for a different control.
 
-If two solutions continue to fit, a sharper numerical optimizer will not create missing information. An independent measurement of DNA content or a credible external estimate of tumor fraction can help distinguish the solutions. Retaining both possibilities reveals which signature assignments depend on this choice.
+Repeated injections of one pooled digest by liquid chromatography coupled to mass spectrometry (LC–MS) hold the material constant. A fall in its signal over the run supports a change in measurement sensitivity. A pool made after digestion cannot diagnose a failure that occurred during digestion of an individual sample. Record the stage at which each control entered the experiment.
+
+<iframe src="../assets/animations/ch02-peptide-signal.html" title="When a reference peak falls below the reporting threshold" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![When a reference peak falls below the reporting threshold](../assets/animations/ch02-peptide-signal.png)
+
+</iframe>
+
+Five injections of the same pooled digest measure one peptide repeatedly. In this simulation, two peaks fall below the reporting threshold. A missing value alone cannot establish that the protein was absent.
+
+A missing intensity carries no measurement of zero abundance. Replacing every missing value with the same low number can make the samples with the most missing peptides cluster together. Compare the score plot for well-observed proteins with the pattern of missingness itself. In a peptide-level analysis, measurements from the same donor share biological variation. Models for mass spectrometry can account for the experimental design and repeated measurements ([Choi et al. 2014, Bioinformatics](https://doi.org/10.1093/bioinformatics/btu305)).
 
 ---
 
-## Whole-Genome Doubling as an Evolutionary Event
+## Which Measurements Follow a Principal Component?
 
-A single division error can change the baseline against which every later gain and loss must be read. Subsequent losses can obscure the original doubling.
+The laboratory extracted RNA on three days. It then distributed the libraries across two processing batches. Extraction day, processing batch and treatment each divide the same twelve cultures in a different way. Which division follows the largest differences in expression?
 
-Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (Figure 2-11).
+For **principal component analysis** (PCA), put samples in rows and measured features in columns. For RNA-seq, begin with genes that have adequate counts, account for library size and composition, and transform the counts to reduce the dependence of variance on the mean. For a separate protein analysis, one might use normalized log₂ intensities for proteins measured in every sample. This restriction favors readily detected proteins. A comparison with a less restrictive feature set can reveal how much the choice matters.
 
-![AAB is reachable from AB and from AABB.](../assets/figures/ch02_fig11_baseline_v2.png)
+Subtract the mean of each feature across samples. A **loading** gives the weight of that feature along an axis. Multiply the centered measurements of one sample by the corresponding weights and add the products to obtain its **principal component score**. The first principal component (PC1) uses the unit direction with greatest sample variance. PC2 finds the greatest remaining variance perpendicular to PC1. Scaling every feature to unit variance first would give a noisy low-variance feature as much initial weight as a variable, well-measured one.
 
-**Figure 2-11. Three copies can follow a gain or a loss.** The upper path gains an A copy from a diploid state. The lower path loses one B after doubling. Both end with two copies of A and one of B.
+To see the calculation, take just two transformed RNA features with means of 10. In this constructed example the two features have equal variance and positive covariance. PC1 adds their centered values and divides by √2. PC2 subtracts the second centered value from the first and divides by √2. For A1 the centered values are about −7.12 and −4.19. Their sum gives a score of −8.00 after division. Reversing both loadings on an axis reverses its scores and preserves every distance.
 
-### From a Diploid Cell to a Tetraploid Lineage
+Table 2-3 joins the scores to the sample sheet. The last column comes from the other half of each harvest. The protein measurement played no part in constructing the RNA axes.
 
-**Whole-genome doubling** (WGD) duplicates the chromosome complement of a cell. A failure to complete cell division after DNA replication is one route to a lineage with twice the original complement. Ordinary DNA replication followed by successful division returns daughter cells to their original ploidy. A doubling event becomes visible in tumor evolution when the extra copies persist in descendants.
+**Table 2-3. Twelve simulated harvests link RNA scores, alignment quality and protein intensity.**
 
-A diploid region (1, 1) becomes (2, 2). A deletion that preceded doubling turns (1, 0) into (2, 0). A cell that subsequently loses one of four copies can end at (2, 1). Successive chromosome gains and losses produce **aneuploidy**, an imbalance in chromosome number. A descendant of a genome-doubled cell may have an average ploidy far below four.
+| ID | Condition | Extraction day | Unique pairs (%) | PC1 | PC2 | Log₂ protein |
+|---|---|---|---|---|---|---|
+| A1 | Vehicle | 1 | 96 | −8 | −2.08 | 7.0 |
+| A2 | Drug | 2 | 93 | −7 | 2.81 | 6.5 |
+| A3 | Vehicle | 3 | 94 | −6 | −0.31 | 7.5 |
+| A4 | Vehicle | 1 | 91 | −5 | −2.42 | 8.5 |
+| A5 | Drug | 2 | 92 | −4 | 2.46 | 7.5 |
+| A6 | Vehicle | 3 | 90 | −3 | −0.65 | 9.0 |
+| B1 | Drug | 1 | 84 | 3 | 2.65 | 12.0 |
+| B2 | Vehicle | 2 | 85 | 4 | −3.46 | 13.5 |
+| B3 | Drug | 3 | 81 | 5 | 1.42 | 12.5 |
+| B4 | Drug | 1 | 82 | 6 | 1.31 | 13.5 |
+| B5 | Vehicle | 2 | 79 | 7 | −1.81 | 14.5 |
+| B6 | Drug | 3 | 78 | 8 | 0.08 | 14.0 |
 
-<iframe src="../assets/animations/ch02-copy-history.html" title="Allelic copies after loss and whole-genome doubling" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+The first axis accounts for 88.7% of the combined variance of the two RNA features. The second accounts for 11.3%. Treatment separates the cultures more clearly on the smaller axis (Figure 2-3). In a larger dataset, inspect further components and the genes with large absolute loadings. A strong contribution from genes with long transcripts could motivate a comparison of gene body coverage across libraries.
 
-![Allelic copies after loss and whole-genome doubling](../assets/animations/ch02-copy-history.png)
+![RNA score map aligned with mapping percentage, PC1 rank and extraction day](../assets/figures/ch02_fig03_score_tracks.png)
 
-</iframe>
+**Figure 2-3. Several sample characteristics follow the same RNA axis.** (a) Each point represents a culture. Fill and the first letter of each label identify batch. Triangles indicate drug exposure. (b) Read down from a culture to find its PC1 rank, the percentage of input pairs that mapped uniquely and its extraction day. The horizontal distances retain the original PC1 scale. A6 and B1 are neighbors in rank despite the wide gap between their scores.
 
-Both histories begin with one copy of each parental allele. Doubling a chromosome that has already lost its partner produces two copies of the surviving allele. A single loss after doubling leaves both parental alleles represented.
+<iframe src="../assets/animations/ch02-pc-overlays.html" title="Linking principal components to sample records" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### A Genome-Wide Criterion
-
-In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They used a cutoff of one half and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
-
-A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
-
-For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (Figure 2-12).
-
-![The qualifying segment spans 60 percent of the genome but represents 20 percent of the segments.](../assets/figures/ch02_fig12_length_v2.png)
-
-**Figure 2-12. The longest segment changes the majority.** The upper scale weights the five intervals by length. The lower scale gives each one equal weight. Only the amber segment has a major copy number of at least two. The dashed midpoint separates the two decisions.
-
-Independent gains can mimic the pattern. The investigators evaluated this alternative by constructing simulated genomes from sampled chromosomes. They also compared targeted sequencing with matched exome data and obtained concordant classifications in 147 of 149 cases. Concordance tests the reproducibility of inference across assays. It cannot directly observe the division in which doubling occurred.
-
-### The Order of Loss and Gain
-
-Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (Figure 2-13).
-
-![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch02_fig13_damage_v3.png)
-
-**Figure 2-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. (a) When the lesion arises before doubling, both descendant copies inherit the inactivation. (b) When doubling occurs first and the lesion arises later on one copy, the second copy retains intact function.
-
----
-
-## Building a Copy Number Signature
-
-How can two tumors share a history of chromosomal instability when the affected chromosomes differ? One comparison describes each segment by its state and length, then counts segments of each kind.
-
-A single 60 Mb segment can dominate the length calculation above. In a catalog it contributes one entry, just as a 10 Mb segment does.
-
-### How Three Measurements Produce 48 Channels
-
-A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). Table 2-2 shows how the possible combinations yield 48 channels.
-
-**Table 2-2. Allelic state restricts which total copy numbers are possible.**
-
-| Segment state | Allowed total copy groups | Length groups | Channels |
-|---|---|---:|---:|
-| Homozygous deletion | 0 | 3 | 3 |
-| LOH with copies remaining | 1, 2, 3–4, 5–8, 9 or more | 5 | 25 |
-| Both alleles present | 2, 3–4, 5–8, 9 or more | 5 | 20 |
-
-The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (Figure 2-14).
-
-![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch02_fig14_channels_v3.png)
-
-**Figure 2-14. Allele retention determines the available channels.** Each rectangular tile represents one channel across the three allelic-state blocks (3 homozygous deletion channels, 25 amber LOH channels and 20 sky both-retained channels, totaling 48). Dark outer frames highlight the two destinations of a 12 Mb segment with total copy number two: LOH (2, 0) and both retained (1, 1). For homozygous deletions the third length tile covers all lengths beyond 1 Mb.
-
-### From Repeated Patterns to a Reference
-
-Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
-
-The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (Figure 2-15).
-
-![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch02_fig15_poisson_v2.png)
-
-**Figure 2-15. Poisson variation depends on the scale of the count.** (a, b) Each point gives the probability of one resampled count. The horizontal scale changes between the two distributions. (c) The standard deviation as a fraction of the mean falls from 50% at four to 10% at 100.
-
-The final reference contained 21 pan-cancer signatures. During curation the investigators found components attributable to excessive segmentation and others that could be approximated by combinations of existing components. A recurrent artifact can survive repeated optimization because the same processing error recurs in many specimens.
-
-### Why Doubling Can Replace a Signature
-
-CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (Figure 2-16).
-
-![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch02_fig16_rebin_v3.png)
-
-**Figure 2-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double from AB to AABB. (b) In the matching both-retained channel tile grid, the highlighted 10–40 Mb tile shifts vertically from 2 copies (CN1-enriched) to 3–4 copies (CN2-enriched). Each genome contributes one segment.
-
-An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
-
-These comparisons address different questions. Doubling every allele count in a computer model holds the segment boundaries fixed. It asks how much of a change in the signature can follow from doubling alone. Separating cells from a sarcoma by DNA content gives a second test in cells that may also have acquired gains and losses. Agreement between the tests supports a proposed transition. A difference would prompt a search for changes beyond simple doubling ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)).
-
----
-
-## Dating a Gain With Mutations on the Duplicated Copy
-
-A gain can leave a second record in the point mutations carried by the gained chromosome. A mutation already present on the copied stretch can be copied with it.
-
-Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (Figure 2-17).
-
-![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch02_fig17_multiplicity_v3.png)
-
-**Figure 2-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site labeled by its origin (Early on A, Early on B and Late on A). (a) Before the gain, Site 1 sits on A and Site 2 sits on B (copies 1, 1, 0). (b) After gaining a second A copy, Site 1 doubles to two copies while the older mutation on B (Site 2) and the newer mutation on one A copy (Site 3) both appear once (copies 2, 1, 1).
-
-### Multiplicity and the Fraction of Variant Reads
-
-A somatic mutation initially occurs on one copy. If that copy doubles, two copies can carry the mutation. The **mutation multiplicity** is the number of mutated copies per cancer cell carrying the event. For a clonal mutation absent from normal cells and present in m copies in every tumor cell, the expected variant allele fraction is ρm / [ρC + 2(1 − ρ)].
-
-In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (Figure 2-18).
-
-![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch02_fig18_dilution_v3.png)
-
-**Figure 2-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, the dashed curve with amber diamonds (m = 2 of 4 copies) has twice the expected variant fraction of the solid curve with sky circles (m = 1 of 4 copies) at every positive purity. The marked points show the mixture at 60% purity (0.375 and 0.1875) and the pure tumor (0.50 and 0.25).
-
-### A Clock With a Changing Number of Copies
-
-Consider an idealized diploid lineage that doubles once and retains all four copies. Suppose mutations arise at the same rate per copy per unit time throughout the history. A clonal mutation acquired on either original copy before doubling appears twice in the final cell. A later mutation appears once. Count each distinct mutated position once when classifying the events by multiplicity.
-
-Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (Figure 2-19).
-
-![Aligned lineages and cumulative mutation opportunities change slope at the same time.](../assets/figures/ch02_fig19_clock_v2.png)
-
-**Figure 2-19. Equal mutation counts can span unequal times.** (a) Two parental copies give rise to four at the vertical guide. (b) With a constant rate per copy, expected cumulative mutations increase twice as fast after doubling. Half the expected events have accrued by two thirds of the elapsed time.
-
-<iframe src="../assets/animations/ch02-copy-clock.html" title="Counting opportunities along chromosome lineages" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Counting opportunities along chromosome lineages](../assets/animations/ch02-copy-clock.png)
+![Linking principal components to sample records](../assets/animations/ch02-pc-overlays.png)
 
 </iframe>
 
-Each tick spans one third of the history, and the number of copies crossing each span sets its contribution to copy time. Four copies in the final span contribute as much copy time as two copies across the first two spans together.
+A1 has 96% uniquely mapped pairs and B6 has 78%. Keeping each culture at its original PC1 coordinate while replacing PC2 with mapping percentage reveals a gradient across the two batches.
 
-Subsequent losses can erase duplicated copies. Low tumor purity can make single-copy events difficult to detect. A late burst of mutation can produce many events in little calendar time. Each breaks a different step of the calculation. More elaborate timing models need to specify which copies could be observed in the final sample.
+How much of the variation along PC1 lies between batches? A **linear regression** of PC1 on a batch indicator predicts the batch means, −5.5 and 5.5. Their difference is 11 score units. The fitted fraction of score variance, R², equals one minus the residual sum of squares divided by the total centered sum of squares. Here R² = 1 − 35/398 = 0.912. The denominator is the variation of PC1 alone. The 88.7% on the plot uses the total variation of both RNA features.
 
-### Molecular Time and Calendar Time
+With unique mapping percentage as the sole predictor, each extra percentage point corresponds to a fitted decrease of 0.943 PC1 units and R² is 0.971. Adding batch to that model raises R² to 0.983. The two predictors carry much of the same information. The data give us no samples from different batches at the same mapping percentage. A comparison that holds mapping fixed relies on extrapolation.
 
-A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As Figure 2-17 illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
+The same comparison can start from the quality measure. Averaging the six library percentages in each batch gives 556/6 = 92.7% in A and 489/6 = 81.5% in B. A1 and B6 differ by 18 percentage points, yet neither sample looks exceptional among its batch mates. Check the reference version, read length and mismatch summaries for the two batches before excluding B6. If a reference version changed, realigning all libraries to a common reference addresses a known difference in measurement.
 
-Changing mutation rates make a fraction of mutations different from a fraction of elapsed years. The two-copy region at the start of this chapter illustrates the value of combining evidence. Depth estimates dosage, allelic imbalance reveals a missing parental contribution, the rest of the genome supplies the ploidy context, and mutation multiplicity helps order the events. Together they can distinguish histories that a total copy number of two leaves unresolved.
+A separate regression of PC2 on condition gives R² = 0.757. This association could reflect a drug response. Check whether it persists within each batch and whether the genes carrying the pattern have a plausible biological connection. A similar separation in the protein assay may also have a shared technical origin if both aliquots experienced the same delay before freezing.
+
+### What Does a Rank Test Detect?
+
+A slope expresses a change in score units. Suppose instead that a laboratory asks whether higher mapping percentages generally accompany lower scores. A **rank** records position in the ordered sample. Spearman correlation is the ordinary Pearson correlation of the ranks of two variables. In Table 2-3 the Pearson correlation between mapping percentage and PC1 is −0.985. The Spearman correlation is −0.972. The inverse ordering persists when the distances between observations disappear.
+
+Extraction day calls for a different comparison. Treating day as a number would ask about a trend with time. Treating it as a factor allows the middle day to differ from both others. A one-way analysis of variance tests equality of the three means. The usual parametric F reference distribution assumes independent, normally distributed errors with the same variance in each group. For a mean comparison with unequal variances, Welch’s analysis of variance allows group-specific variances.
+
+With two independent groups the analogous mean comparison is Welch’s t test. A Wilcoxon rank-sum test instead uses the relative ordering across groups. Paired observations require a comparison that preserves the pairs, such as a paired t test on within-donor differences. The choice depends first on the unit of observation and the quantity of interest.
+
+The **Kruskal–Wallis test** uses ranks pooled across groups. Under the null of identical distributions, independent observations have exchangeable group labels. This nonparametric test requires no normal model for the scores. It can detect differences in mean rank arising from differences in distribution shape. A location interpretation is clearest when the groups have similarly shaped distributions with similar spread.
+
+Order all twelve PC1 scores from smallest to largest. A6 and B1 differ by six score units but occupy adjacent ranks, 6 and 7 (Figure 2-3(b)). The four cultures from extraction day 1 occupy positions 1, 4, 7 and 10. Their sum is 22. The other days have sums of 26 and 30. On the original score scale, the day means are −1, 0 and 1. Each day includes two cultures from each batch.
+
+<iframe src="../assets/animations/ch02-rank-sums.html" title="How PC1 scores become Kruskal–Wallis rank sums" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![How PC1 scores become Kruskal–Wallis rank sums](../assets/animations/ch02-rank-sums.png)
+
+</iframe>
+
+Sample B1 has a PC1 score of 3, which places it at rank 7 among all 12 samples. It keeps that rank when it joins the other three samples from extraction day 1.
+
+The mean rank is (12 + 1)/2 = 6.5, so each day has an expected sum of 4 × 6.5 = 26. For each group, square the difference between the observed and expected sums and divide by its sample size. With no ties, multiplying the total by 12/[N(N + 1)] gives the Kruskal–Wallis statistic for N observations. Here H = 12/(12 × 13) × (16/4 + 0/4 + 16/4) = 0.615. Tied observations receive their average rank and require a correction to the variance of the ranks.
+
+The [usual chi-square approximation](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/kruskal.test.html) with two degrees of freedom gives P = 0.735. With only four cultures per day, we can enumerate the 34,650 ways to assign the twelve ranks to three labeled groups of four. Of these, 26,670 give H at least this large, for an exact P of 0.770 under unrestricted exchangeability. This result leaves considerable uncertainty about day effects. If the experiment assigned days within blocks, permutations must respect those blocks. Repeated injections of a donor cannot be permuted as independent donors.
+
+A screen of five components against ten sample characteristics produces 50 comparisons. Record effect sizes, sample counts and missing entries alongside the plots. For formal screening, specify the family of tests in advance and account for multiplicity, for example with the Benjamini–Hochberg procedure under independence or suitable positive dependence. A variable chosen after inspecting the strongest associations needs independent confirmation.
+
+---
+
+## Why the Protein Contrast Reverses
+
+Return to the protein intensities in Table 2-3. The six vehicle values sum to 60 and the six drug values sum to 66. Their mean log₂ intensities differ by 11 − 10 = 1. On the original scale this corresponds to a ratio of geometric means of 2.
+
+Within A, the two drug values average 7 and the four vehicle values average 8. Within B, the corresponding means are 13 and 14. Each difference is −1, a ratio of 0.5. How can the pooled difference have the opposite sign?
+
+A **covariate** is a variable recorded for an observation and used as a predictor in a model. Let B equal 1 for batch B and 0 for batch A. Let D equal 1 for drug and 0 for vehicle. A regression with these two predictors estimates a common drug difference while allowing a shift between batches. For these data, the fitted mean log₂ intensity is 8 + 6B − D.
+
+The drug group has a larger fraction of samples in B. The difference in fractions is 4/6 − 2/6 = 1/3. The six-unit batch shift therefore contributes 6 × 1/3 = 2 units to the pooled contrast. Adding this contribution to the within-batch difference gives −1 + 2 = 1 (Figure 2-4).
+
+![The protein mean falls from vehicle to drug in both batches but rises after pooling](../assets/figures/ch02_fig04_protein_reversal.png)
+
+**Figure 2-4. Unequal batch composition reverses the protein contrast.** The circles show individual log₂ intensities. Solid lines connect the vehicle and drug means within each batch. The dashed line connects pooled means. Four of the six drug observations come from the higher batch, compared with two of the six vehicle observations. Each line compares groups of independent donors.
+
+<iframe src="../assets/animations/ch02-batch-contrast.html" title="Why the protein contrast changes sign within batches" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Why the protein contrast changes sign within batches](../assets/animations/ch02-batch-contrast.png)
+
+</iframe>
+
+The drug group contains four samples from batch B, where protein abundance is higher. The vehicle group contains only two. Subtracting the fitted batch shift moves all six cultures from B downward, and the solid line connects the adjusted means.
+
+**Adjustment** compares fitted outcomes at common values of the other predictors. For instance, give A and B equal weight in both conditions. The average fitted log₂ intensity becomes (8 + 14)/2 = 11 for vehicle and (7 + 13)/2 = 10 for drug. Any common weighting gives the same contrast here because the two batch-specific differences agree.
+
+How precisely have we estimated the change? Twelve independent cultures and three fitted coefficients leave nine residual degrees of freedom. Under a linear model with independent normal errors of equal variance, the 95% confidence interval for the drug coefficient runs from −2.13 to 0.13 log₂ units. The point estimate has reversed direction, yet the interval includes zero.
+
+Choosing covariates requires a history of the experiment. Processing batch is a plausible source of technical variation. A pretreatment donor characteristic may predict the outcome or influence treatment assignment. A quality measure collected after treatment can lie on the biological path of interest. If treatment changes the abundance of a highly expressed transcript, the fraction of duplicate reads can change as a consequence. Holding duplication fixed could remove part of the response.
+
+Write down the target comparison and the primary adjustment set before looking for significant genes. Use handling records and independent controls to justify additional terms. If RNA integrity is uncertain, compare estimates with and without that measure on the same complete cases, then report how many cultures the restriction removed. A principal component can carry the treatment response itself. Subtracting PC1 or adding every score associated with treatment can erase the variation that motivated the study.
+
+### How a DESeq2 Formula Specifies the Comparison
+
+A gene with twice as many reads in one library may simply have had twice the opportunity to be sampled. Consider a different gene in the same experiment. Let q denote its expected count at a standard library size and composition. A sample-specific **size factor** s scales this quantity to the expected count μ = s × q. DESeq2 commonly estimates relative size factors from the median of gene-wise ratios to a reference constructed from geometric means. If nearly all transcripts change together, relative counts alone cannot establish a global change in RNA per cell. External standards added in proportion to cell number can help address that question.
+
+Suppose q is 80 for vehicle and 40 for drug in A, and 160 for vehicle and 80 for drug in B. For four representative libraries in that order, let s be 1, 2, 0.5 and 2. Their expected counts are 80, 80, 80 and 160. Equal expected counts in the first two libraries conceal a twofold expression difference.
+
+<iframe src="../assets/animations/ch02-count-offset.html" title="How size factors change expected counts for one gene" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![How size factors change expected counts for one gene](../assets/animations/ch02-count-offset.png)
+
+</iframe>
+
+In batch A, both expected counts equal 80. The drug sample has twice the size factor of the vehicle sample. Dividing each model mean by its size factor reveals a drug-to-vehicle ratio of 0.5 in each batch.
+
+Biological replicates from different donors vary more than pure sequencing-depth chance alone predicts. For a given gene, DESeq2 models a count with a negative binomial distribution. Its variance is μ + αμ². The **dispersion** α describes variation beyond Poisson sampling. Dividing by the Poisson variance μ gives 1 + αμ. At α = 0.05, means of 40, 80 and 160 therefore give three, five and nine times the Poisson variance. With μ = 80 and α = 0.05, the variance is 80 + 0.05 × 6,400 = 400. DESeq2 uses information across genes to stabilize dispersion estimation ([Love et al. 2014, Genome Biology](https://doi.org/10.1186/s13059-014-0550-8)). The four expectations above illustrate a model. Estimating its uncertainty requires the observed replicate counts.
+
+For a gene count matrix, supply untransformed integer counts with sample columns in the same order as the metadata rows. Reserve variance-stabilizing or regularized log transformations for analyses such as PCA. Because sequencing depth scales raw counts by a known multiplier rather than an unknown biological effect, its logarithm enters the model with a fixed slope of one. In the fitted count model, log₂ μ equals log₂ s plus the linear predictor on the log₂ scale. The first term is an **offset**. Its coefficient is fixed at one. A batch coefficient, in contrast, must be estimated.
+
+Suppose the fitted dataset is named `dds`. The formula `~ batch + condition` refers to two columns in the sample sheet. Code both as factors and choose A and vehicle as reference levels. An intercept enters by default. In the numerical example the predictor for log₂ q is log₂ 80 + B − D. The batch coefficient is +1 and the drug coefficient is −1. For this additive model, `results(dds, contrast = c("condition", "drug", "vehicle"))` requests drug relative to vehicle. Swapping the last two names reverses the sign. The [DESeq2 guide](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html) describes factor coding and contrasts.
+
+Changing the order of the two additive terms leaves the fitted means unchanged for a full-rank design. The default reported coefficient can change with the last term, so name the comparison explicitly. The scientific question determines which other variables belong in the formula.
+
+- For `~ batch + age + condition`, numeric age in years adds a constant log fold change per year. Entering numbers for unrelated batches would impose an analogous trend with no physical justification.
+- For `~ donor + condition`, a paired experiment must provide within-donor contrasts. In Table 2-3 each donor receives one condition. Giving each donor a separate intercept would absorb the condition difference.
+- For `~ batch * condition`, the asterisk expands to `batch + condition + batch:condition`. With the stated references, the condition coefficient gives the drug effect in A. Add the interaction coefficient to obtain the effect in B. Estimating both effects requires the relevant combinations of batch and condition.
+
+For a prespecified coefficient, a Wald test compares its estimate with zero relative to its standard error. A likelihood ratio test can compare the interaction model with the additive model to ask whether treatment effects differ across batches. Interpret adjusted P values across the genes tested for the stated question. A batch-corrected plot can illustrate structure, but fitting the model to the original counts retains the link between the mean, the variance and the measured libraries.
+
+### When the Experiment Cannot Separate Two Effects
+
+Imagine that all six vehicle cultures entered A and all six drug cultures entered B. The batch indicator and drug indicator would match in every row. This is **complete confounding**. A five-unit difference could come from a batch shift of six and a drug effect of −1. It could equally come from a batch shift of four and a drug effect of +1 (Figure 2-5).
+
+![Allocations of twelve cultures with balanced, unequal and absent overlap between conditions](../assets/figures/ch02_fig05_design_overlap.png)
+
+**Figure 2-5. Overlap determines whether a drug effect can be estimated.** Each symbol represents one donor in batch A or B. The middle design uses the twelve cultures in Table 2-1. The other designs reassign the same numbers of donors to batches. The relative standard error (SE) compares each additive model with the balanced design at the same residual variance. In the last design neither batch contains both conditions.
+
+<iframe src="../assets/animations/ch02-design-rank.html" title="How confounding makes two design columns identical" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![How confounding makes two design columns identical](../assets/animations/ch02-design-rank.png)
+
+</iframe>
+
+In the alternative experiment, every sample in batch B receives treatment. Increasing the fitted batch coefficient by one unit and decreasing the drug coefficient by one unit leaves all twelve predictions unchanged.
+
+How much precision did the original imbalance cost? For the additive protein model, a batch with v vehicle cultures and d drug cultures contributes v × d/(v + d) to the information about the drug effect in units of inverse residual variance. Add the contributions across batches. The balanced design gives 3, and the observed design gives 8/3. Standard errors vary inversely with the square root of that sum, so the observed standard error is √(9/8) ≈ 1.06 times the balanced one. This calculation assumes independent errors with common variance. With complete confounding both contributions are zero.
+
+Each column in the experimental table acts like one independent dial the model can turn, so when two columns become identical the model loses a dial and cannot separate the two effects. The **design matrix** has a row for each sample and a column for each coefficient. Its rank counts linearly independent columns. This use of rank differs from ordering observations in a rank test. In Table 2-1 the intercept, batch and drug columns have rank three. In the alternative design the rank falls to two. Dropping the batch column would give the entire difference to treatment. No new observation would justify that choice.
+
+Inspect the cross-tabulation and the columns from `model.matrix(~ batch + condition, data = samples)` together. For a matrix named `X`, `qr(X)[["rank"]]` gives a numerical rank to compare with `ncol(X)`. A single culture in an otherwise empty combination can restore full rank for the additive model while leaving the separation of the two effects highly dependent on that culture. Check replication and the influence of individual samples as well.
+
+A published experiment illustrates what a shared control can supply. In a reanalysis of growth factor receptor network data, Zhang and colleagues examined batches with separate perturbations of the HER2, EGFR and wild-type KRAS signaling proteins. Each batch also included cells carrying a green fluorescent protein vector. Before adjustment the control profiles separated by batch. After ComBat-seq adjustment the controls clustered together and the perturbations separated from the controls ([Zhang et al. 2020, NAR Genomics and Bioinformatics](https://doi.org/10.1093/nargab/lqaa078)). The shared vector gave each perturbation a local reference. The study could not directly measure how the same perturbation would behave in a batch where it was absent.
+
+The twelve cultures in Table 2-1 supply a stronger comparison for the drug. Both batches contain vehicle and drug cultures, and the estimated protein difference is negative in each. The experiment leaves room for a small increase as well as a substantial decrease. Processing more independent cultures from each condition in both batches would narrow that uncertainty. Reinjecting the same digest would tell us how repeatable the instrument was.

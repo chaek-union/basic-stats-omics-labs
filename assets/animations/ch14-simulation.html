@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watching a Monte Carlo estimate settle</title>
+</head>
+<body>
+<noscript><img src="ch14-simulation.png" alt="Watching a Monte Carlo estimate settle" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Monte Carlo simulation draws whole triples with replacement from the 35 possibilities.",
+      "Monte Carlo simulation draws whole triples with replacement from the 35 possibilities."
+    ],
+    [
+      7,
+      "Each point uses all draws up to that point.",
+      "Each point uses all draws up to that point."
+    ],
+    [
+      14,
+      "The probability estimate includes the observed triangle.",
+      "The probability estimate includes the observed triangle."
+    ],
+    [
+      22,
+      "An exact reference is available only because this example is small.",
+      "An exact reference is available only because this example is small."
+    ]
+  ],
+  "alt": [
+    "Watching a Monte Carlo estimate settle. The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.",
+    "Watching a Monte Carlo estimate settle. The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const V='ABCXDEF', E='AB AC BC CX XD DE DF EF'.split(' ')
+    const xy={A:[38,93],B:[38,195],C:[102,144],X:[164,102],D:[226,144],E:[290,93],F:[290,195]}
+    const pos=k=>xy[k], deg=(v,edges=E)=>edges.filter(e=>e.includes(v)).length
+    const inside=(s,edges=E)=>edges.filter(([a,b])=>s.includes(a)&&s.includes(b))
+    const sum=xs=>xs.reduce((a,b)=>a+b,0)
+    const count=(xs,pred)=>xs.filter(pred).length
+    const pairs=s=>[...s].flatMap((a,i)=>[...s.slice(i+1)].map(b=>a+b))
+    function graph(edges=E,focus='',hot=[],opts={}){
+      const {loc=xy,colors={},alpha=1}=opts
+      for(const e of edges){
+        const [a,b]=e,h=hot.includes(e)||hot.includes(b+a)
+        line(...loc[a],...loc[b],h?deep:'#b6cacb',h?4:2)
+      }
+      if(opts.trace){
+        const s=opts.trace
+        for(let i=1;i<s.length;i++){
+          const [x,y]=loc[s[i-1]], [u,v]=loc[s[i]],r=clamp(opts.progress*(s.length-1)-i+1)
+          if(r>0)line(x,y,mix(x,u,r),mix(y,v,r),coral,4)
+        }
+      }
+      for(const k of V){
+        const [x,y]=loc[k],sel=focus.includes(k)
+        circle(x,y,15,sel?mark:(colors[k]||white),sel?ink:deep,1.8)
+        text(x,y+1,k,14,ink)
+      }
+    }
+    function meter(y,name,val,max,col=jade,label=round(val,3),width=141){
+      text(16,y,name,13,ink,'left')
+      box(104,y-7,width,14,soft,3)
+      if(val>0)box(104,y-7,width*val/max,14,col,3)
+      text(311,y,label,13,ink,'right')
+    }
+    const badge=(x,y,s,on=false,w=46)=>{box(x-w/2,y-13,w,26,on?mark:soft,5);text(x,y+1,s,13)}
+    const tick=(n,a=2,b=26)=>Math.floor(clamp((t-a)/(b-a))*n)
+    function route(a,b,edges=E){
+      const queue=[a],seen=new Set(a)
+      for(const path of queue){
+        const u=path.slice(-1)
+        if(u===b)return path
+        for(const edge of edges)if(edge.includes(u)){
+          const v=edge.replace(u,'')
+          if(!seen.has(v)){seen.add(v);queue.push(path+v)}
+        }
+      }
+      return ''
+    }
+    function score(groups){
+      const L=groups.map(g=>inside(g).length),K=groups.map(g=>sum([...g].map(k=>deg(k))))
+      const obs=sum(L)/E.length,exp=sum(K.map(k=>(k/(2*E.length))**2))
+      return {L,K,obs,exp,q:obs-exp}
+    }
+    const triples=pairs(V).flatMap(pair=>[...V.slice(V.indexOf(pair[1])+1)].map(c=>pair+c))
+    const target=s=>inside(s).length
+    const matched=s=>count([...s],v=>deg(v)===3)===1
+    const colorsFor=gs=>Object.fromEntries(gs.flatMap((g,i)=>[...g].map(k=>[k,['#b6dfd5','#fad0c4','#d3dff2'][i]])))
+
+const rand=motion.seeded(14),n=Math.max(1,Math.floor(999*ease(0,27))),vals=[],history=[]
+let b=0
+for(let i=0;i<n;i++){
+ const s=triples[Math.floor(rand()*35)]
+ if(target(s)===3)b++
+ vals.push((b+1)/(i+2));history.push(s)
+}
+const q=vals[n-1],s=history[n-1]
+panel(0,'Draw '+n+' of 999',()=>{
+  graph(E,s,inside(s));footer(b+' simulated triangles')
+})
+panel(1,'Upper-tail estimate',()=>{
+  const x=i=>48+249*(i+1)/999,y=v=>211-148*v/.25
+  for(const v of [0,.1,.2]){line(48,y(v),297,y(v),rule,1);text(41,y(v),v,11,quiet,'right')}
+  line(48,y(2/35),297,y(2/35),coral,1.6,[5,4])
+  text(287,76,'Exact = 2/35',12,coral,'right')
+  for(let i=20;i<n;i++)line(x(i-1),y(vals[i-1]),x(i),y(vals[i]),deep,1.5)
+  if(n>=20)circle(x(n-1),y(q),4,mark,deep)
+  text(164,229,'Draws from 20 to 999',12)
+  footer('('+b+' + 1) / '+(n+1)+' = '+round(q,3))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return step[1]
+    },
+    alt:({L})=>words.alt
+  })
+})()
+</script>
+</body>
+</html>

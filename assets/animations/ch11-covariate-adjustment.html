@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Separating case mutation excess from father’s age</title>
+</head>
+<body>
+<noscript><img src="ch11-covariate-adjustment.png" alt="Separating case mutation excess from father’s age" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Ignoring paternal age, the six cases average 80 de novo variants and the six siblings average 63, a raw gap of +17.0.",
+      "Ignoring paternal age, the six cases average 80 de novo variants and the six siblings average 63, a raw gap of +17.0."
+    ],
+    [
+      5,
+      "Spreading each trio onto its father’s age separates older case fathers (mean 35 years) from younger sibling fathers (mean 29 years).",
+      "Spreading each trio onto its father’s age separates older case fathers (mean 35 years) from younger sibling fathers (mean 29 years)."
+    ],
+    [
+      11,
+      "Parallel linear fits capture the paternal-age slope of +2.00 de novo variants per year across both groups.",
+      "Parallel linear fits capture the paternal-age slope of +2.00 de novo variants per year across both groups."
+    ],
+    [
+      16,
+      "Comparing the two lines at paternal age 32 measures an adjusted case excess of 74 − 69 = +5.0 variants.",
+      "Comparing the two lines at paternal age 32 measures an adjusted case excess of 74 − 69 = +5.0 variants."
+    ],
+    [
+      21,
+      "Across every overlapping paternal age, the vertical separation remains fixed at +5.0 variants.",
+      "Across every overlapping paternal age, the vertical separation remains fixed at +5.0 variants."
+    ],
+    [
+      26,
+      "Twelve of the seventeen raw excess variants reflect the six-year paternal-age gap; five remain after adjustment.",
+      "Twelve of the seventeen raw excess variants reflect the six-year paternal-age gap; five remain after adjustment."
+    ]
+  ],
+  "alt": [
+    "Twelve trios move from two grouped columns showing raw means of 63 and 80 onto a scatter against paternal age from 23 to 40 years, where parallel lines with slope +2.0 de novo variants per year maintain a vertical case-sibling gap of +5.0.",
+    "Twelve trios move from two grouped columns showing raw means of 63 and 80 onto a scatter against paternal age from 23 to 40 years, where parallel lines with slope +2.0 de novo variants per year maintain a vertical case-sibling gap of +5.0."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Twelve parent-offspring trios: pooled raw gap (+17) -> parallel paternal-age lines (+5).
+    const trios=[
+      {id:'S1',c:0,a:23,y:55},{id:'S2',c:0,a:26,y:51},{id:'S3',c:0,a:28,y:55},
+      {id:'S4',c:0,a:30,y:71},{id:'S5',c:0,a:32,y:75},{id:'S6',c:0,a:35,y:71},
+      {id:'C1',c:1,a:28,y:70},{id:'C2',c:1,a:32,y:64},{id:'C3',c:1,a:35,y:78},
+      {id:'C4',c:1,a:36,y:92},{id:'C5',c:1,a:39,y:90},{id:'C6',c:1,a:40,y:86}
+    ]
+    const spread=ease(5,10)
+    const fitA=ease(11,14)
+    const gapA=ease(16,18)
+    const ageMark=t<21?32:t<26?mix(32,37,ease(21,25)):33.5
+
+    box(8,8,W-16,H-16,white,10)
+    text(22,28,'De novo variants vs father\u2019s age',15,deep,'left')
+    dotLabel(narrow?22:470,narrow?50:28,blue,'Sibling (6)')
+    dotLabel(narrow?132:580,narrow?50:28,coral,'Case (6)')
+
+    const x0=narrow?48:62, x1=W-24
+    const y0=narrow?80:56, y1=narrow?490:248
+    const ax=a=>x0+(a-21)/21*(x1-x0)
+    const ay=y=>y1-(y-45)/55*(y1-y0)
+
+    for(const v of [50,60,70,80,90]){
+      line(x0,ay(v),x1,ay(v),soft,1)
+      text(x0-8,ay(v),String(v),11,quiet,'right')
+    }
+    line(x0,y0,x0,y1,ink,1.4)
+    line(x0,y1,x1,y1,ink,1.4)
+
+    // Raw pooled means (faded after spread)
+    const rawOp=mix(1,0.32,fitA)
+    opacity(rawOp,()=>{
+      line(x0,ay(63),ax(28.5),ay(63),blue,1.6,[4,3])
+      line(x0,ay(80),ax(28.5),ay(80),coral,1.6,[4,3])
+      if(spread<0.6){
+        line(ax(22.6),ay(63),ax(22.6),ay(80),ink,1.8)
+        text(ax(23.0),ay(71.5),'Raw +17',12,ink,'left')
+      }
+    })
+
+    // Parallel joint regression lines: Sib = 5 + 2*a, Case = 10 + 2*a
+    opacity(fitA,()=>{
+      line(ax(22.5),ay(5+2*22.5),ax(36.5),ay(5+2*36.5),blue,2.2)
+      line(ax(27.0),ay(10+2*27.0),ax(41.0),ay(10+2*41.0),coral,2.4)
+    })
+
+    // Fixed-age vertical gap bracket (+5.0)
+    opacity(gapA,()=>{
+      const ys=5+2*ageMark, yc=10+2*ageMark
+      line(ax(ageMark),ay(45),ax(ageMark),ay(ys),rule,1.2,[3,3])
+      line(ax(ageMark),ay(ys),ax(ageMark),ay(yc),deep,3.2)
+      circle(ax(ageMark),ay(ys),4,blue,ink,1)
+      circle(ax(ageMark),ay(yc),4,coral,ink,1)
+      text(ax(ageMark),ay(yc)-(narrow?18:16),'+5.0 at age '+round(ageMark,0),12,deep,'center')
+    })
+
+    // Plot trios moving from grouped columns (27 / 35) to exact paternal ages
+    trios.forEach((tr,idx)=>{
+      const rawX=tr.c?35.5+(idx-8.5)*0.45:26.5+(idx-2.5)*0.45
+      const x=ax(mix(rawX,tr.a,spread))
+      const y=ay(tr.y)
+      circle(x,y,5.5,tr.c?coral:blue,white,1.2)
+      if(spread>0.65)text(x,y+(tr.y>5+2*tr.a+5*tr.c?-12:12),tr.id,10,ink)
+    })
+
+    // X-axis ticks (visible once spread begins)
+    opacity(spread,()=>{
+      for(const a of [25,30,35,40]){
+        text(ax(a),y1+14,String(a),11,quiet)
+      }
+      text((x0+x1)/2,y1+30,'Father\u2019s age at conception (years)',11,quiet)
+    })
+    opacity(1-spread,()=>{
+      text(ax(26.5),y1+15,'Siblings (mean 63)',12,blue)
+      text(ax(35.5),y1+15,'Cases (mean 80)',12,coral)
+    })
+
+    const foot=t<5?(narrow?'Raw gap +17.0 DNVs (80 \u2212 63)':'Unadjusted difference   +17.0 DNVs (80 \u2212 63)')
+      :t<11?(narrow?'Mean age: Case 35 yr \u00b7 Sib 29 yr':'Case fathers average 35 yr   \u00b7   Sibling fathers average 29 yr')
+      :t<16?(narrow?'Slope +2.00 DNVs / paternal yr':'Parallel slope   +2.00 DNVs / year of paternal age')
+      :(narrow?'Adjusted +5.0 \u00b7 Age bias +12.0':'Adjusted gap   +5.0 DNVs   \u00b7   Age confounding   +12.0 DNVs')
+    box(16,H-48,W-32,30,'#edf6f4',7)
+    text(W/2,H-33,foot,narrow?11.5:14,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

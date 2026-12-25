@@ -1,414 +1,578 @@
-# Chapter 10. Combining VCFs in Hail and Interpreting Allele Frequencies
+# Chapter 10. Bayesian Inference and Enrichment Tests
 
-Two teams sequenced three people each. At an autosomal site called L1, the North team reported one copy of a C allele among four called chromosomes. The South team sent a file with no record at L1. A student pooled the six people and reported a frequency of 1/12. A second student kept the original estimate of 1/4. What evidence would settle the disagreement?
+Two families each have a child with a new variant in the same gene. A laboratory studying autism finds a second new variant in the first child, this time in a different gene. Which observation matters more, two events in one child or two families with changes in one gene?
 
-Chapter 8 began with a matrix of genotypes. Here we have to build that matrix. The files come from different studies, the samples occupy different columns and the laboratories may have made different decisions about which sites to report. The arithmetic of an allele frequency takes one division. Most of the scientific work lies in deciding which copies enter that division.
+An enrichment test asks whether a class of variants occurs more often than expected. A laboratory can run the test even after removing every gene name from its records. The result depends on what the laboratory counts as an opportunity for a variant to occur. The background might consist of all detected mutations or of all children examined.
 
-North and South are fictitious study names. The letters A through F identify new samples in a teaching example. Neither study label specifies genetic ancestry.
+Now put the names back. Two events may be surprising in a gene that rarely mutates and quite ordinary in a gene with a large mutation target. Bayesian inference compares how well competing models predict those observations. Combining that evidence with a prior probability gives a probability of association for the gene.
+
+<iframe src="../assets/animations/ch10-regroup.html" title="Following the same three variants from families to genes" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following the same three variants from families to genes](../assets/animations/ch10-regroup.png)
+
+</iframe>
+
+Holding the three events fixed and sorting them by gene separates the two events in the first child while bringing the two families together at gene A.
 
 ---
 
-## What Was Missing From the Second Study?
+## What Enters the Count?
 
-The North team can show us a line of text, complete with a field for each sample. South has no such line. Before interpreting that difference, consider how much information a laboratory can discard when it prepares a file of variant sites.
+A **de novo variant** (DNV) is a sequence change that arose anew in a lineage. In a study of parents and children, investigators usually start with a candidate allele observed in the child and undetected in both parents. The observations come from the tissues sampled. A parent can carry the allele in a small fraction of cells or in germ cells alone. A change that arose after fertilization may occur in only some of the child's cells.
 
-Suppose all three people in South had complete reference calls. They would contribute six chromosomes and no alternate copies. A laboratory reporting only sites with a nonreference call could omit this row.
+### Reading Three Genotypes Together
 
-Suppose instead that none of the three samples had enough coverage for a call. How would the two reports differ if the laboratory listed only sites with a nonreference call?
+At an autosomal site, suppose the child has 15 reads carrying the reference allele and 14 carrying the alternate allele. The mother has 32 reference reads and the father has 31. Now replace the father's 31 reads with a single reference read. The child's evidence for two alleles stays the same. How much evidence remains against transmission from the father?
 
-### The Three Possible Meanings of an Empty Cell
+Suppose the father is heterozygous and each read independently samples either copy with equal probability. The chance that all n reads show the reference allele is (1/2)ⁿ. It is about 4.7 × 10⁻¹⁰ for the father in Figure 10-1(a) and 1/2 for the same father in Figure 10-1(b). These probabilities describe the reads under an assumed genotype. They do not give the probability that the father is heterozygous.
 
-The Variant Call Format (VCF) uses integer indices for the genotype field GT. At a T-to-C site the index 0 refers to T and 1 refers to C. A diploid 0/0 call reports two reference copies. It is a positive assertion about the genotype, with whatever uncertainty accompanied the call. A diploid ./. records a missing genotype. Two allele slots exist in the notation and neither has an assigned allele.
+![Parental coverage changes the evidence for a de novo call](../assets/figures/ch10_fig01_trio_reads_v2.png)
 
-A third situation arises when the entire site is absent from a file. Imagine a laboratory that reports a site only if at least one of its samples carries a nonreference allele. South might have obtained three excellent reference calls. Alternatively, coverage might have failed in every sample. Both histories can produce the same file (Figure 10-1).
+**Figure 10-1. Parental coverage changes the evidence for a de novo call.** (a) Each line represents one read. The colored block marks the allele at the same site in each person. (b) With one paternal read, ordinary transmission remains plausible. (c) A father with germline mosaicism can transmit the allele even when his blood cells lack it. The two sperm illustrate possible genotypes. Their relative frequencies are unknown.
 
-![All reference calls and all missing calls both lead to omission of L1.](../assets/figures/ch10_fig01_lost_row_v3.png)
+Figure 10-1(c) illustrates a limit of sequencing blood more deeply. An early mutation in a precursor of sperm cells can leave the alternate allele in some sperm and absent from blood. This is one form of **germline mosaicism**. The child could inherit the allele from that parent and still meet the study's criteria for a candidate DNV. The trio reads alone cannot establish when the mutation arose or which parent contributed the altered copy.
 
-**Figure 10-1. Two histories lead to the same missing row.** Two rectangular diploid genotype-card tracks compare all-reference calls (`T|T`) with all-missing calls (`?|?`) across D, E and F; a report limited to sites with a nonreference call omits L1 in both cases. Only the upper six solid tiles carry known bases.
+Sample identity, relationships and coverage from Chapter 7 enter the analysis before any counting begins. A site must offer a reasonable chance of detecting the allele in the child and excluding ordinary transmission from either parent. A missing parental call cannot establish absence.
 
-These three observations have different consequences. An accepted 0/0 adds two to the allele number. An unresolved ./. adds zero. An absent row prompts a question about the reporting policy. The answer may require information that the file no longer contains.
+### A Child Can Contribute More Than One Event
 
-### The Dimensions of a Hail MatrixTable
+Imagine four families, each with one affected child, the proband, and one unaffected sibling. In a selected variant class the probands carry 2, 0, 1 and 2 events. Their siblings carry 0, 1, 0 and 0. The probands contribute five events spread over three carriers. The siblings contribute one event in one carrier.
 
-Hail represents many genetic datasets as a [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html). Imagine a ledger with one row per variant record and one column per sample. Each intersection, called an entry, can hold a genotype, the number of reads and the quality of the call. A row key identifies a variant, often by its genomic locus and ordered list of alleles. A column key identifies a sample. A key is the information by which two records can be matched.
+Dividing five by four gives 1.25 events per proband. Dividing three by four gives a carrier proportion of 0.75. A rate can exceed one. A proportion cannot. The **variant burden** depends on the rule used to count variants and on the population or exposure used as the denominator.
 
-A person's study membership belongs on the column. A genomic annotation shared by every sample belongs on the row. A summary of the entire release can be stored once as a global field. These distinctions determine which pieces of information must be reconciled when studies meet.
+Counting each carrier once changes the proband-to-sibling ratio from 5/1 to 3/1. The two extra events occur in families 1 and 4.
 
-To find the frequency at one variant, keep its row fixed and visit the entries across columns. To find the call rate of one person, keep a column fixed and visit entries down the rows. Both operations reduce many values to one summary. Hail calls this reduction an aggregation. Chapter 11 follows the second direction.
+### Which Children Serve as Controls?
 
-Consider the first three people at two sites, L1 and L2. Two calls across the first row supply four chromosomes. Down the last column, one call in two opportunities gives sample C a call rate of 1/2 (Figure 10-2).
+Siblings share parents and much of their genetic background. A comparison within families can account for some differences in ancestry and recruitment. Birth order, parental age at each birth and DNA quality can still differ. Several changes in one child can share a technical cause.
 
-![Dosage dots for A, B and C highlight two complete calls across L1 and one down C.](../assets/figures/ch10_fig02_aggregation_v2.png)
+To compare carrier status, start with the children in Family 1 of Figure 10-2. The proband carries two qualifying variants and the sibling carries none. Family 3 has just one event, yet both families give the same answer to the paired question. Only the proband is a carrier.
 
-**Figure 10-2. A row and a column answer different questions.** For North, an open circle marks a reference homozygote. Filled circles encode alternate dosage. A cross marks an unresolved call. Reading across L1 gives two complete genotypes. Reading down sample C gives one complete genotype at two sites.
+![Each discordant pair contributes one observation](../assets/figures/ch10_fig02_discordant_pairs_v2.png)
 
----
+**Figure 10-2. Each discordant pair contributes one observation.** A filled diamond marks the affected proband and an open diamond the unaffected sibling. Each amber tick denotes a qualifying event. Five proband events occur in three carriers. The single sibling event occurs in the remaining family. The diamonds show phenotype independently of carrier status.
 
-## Which Axis Does a New File Extend?
+A pair is **discordant** when exactly one child is a carrier. Pairs with two carriers or no carriers give no direction to the comparison. Here all four pairs are discordant. Under the null hypothesis that the labels are exchangeable within each pair, either child is equally likely to be the carrier. For independent families, the number X of proband carriers among the four discordant pairs follows a binomial distribution with four trials and probability 1/2 per trial.
 
-Three files can describe three chromosomes from one group of people, three groups of people sequenced over the same regions, or three individuals with separate records of confidence in the reference sequence. Each case calls for a different operation. Inspecting the sample names, genomic intervals and header definitions tells us which axis should grow.
+There are four ways for exactly three probands to be carriers and one way for all four to be carriers. The 16 possible assignments are equally likely, so the one-sided tail probability is
 
-North contributes three specimen columns. South supplies three different people. Matching variant rows lets each row describe all six sample positions.
+P(X ≥ 3) = (4 + 1)/16 = 0.3125.
 
-### The Same People at Different Loci
+This is the exact form of McNemar's test for a directional alternative. A pooled table of carriers would discard the pairing.
 
-Suppose one file describes chromosome 1 and another describes chromosome 2 for A, B and C in that order. With 80 rows in the first file and 120 in the second, the combined matrix has 200 rows and three columns. A locus on chromosome 1 gains no additional people when chromosome 2 arrives.
-
-Hail's [VCF importer](https://hail.is/docs/0.2/methods/impex.html#hail.methods.import_vcf) supports a collection of files partitioned by variants. The sample identities and order must agree, as must the interpretation of the fields. If the second file orders its samples C, B, A, simply borrowing the first header would assign C's observations to A. A header can name a column. It cannot move its data (Figure 10-3).
-
-![C and A exchange positions around B before rows from chromosomes 1 and 2 are stacked.](../assets/figures/ch10_fig03_sample_order_v2.png)
-
-**Figure 10-3. Sample order determines which observations belong together.** On the left, each path follows one sample through the second file. On the right, the two colors distinguish chromosomes. Once the data columns match the first file, the two chromosome intervals can occupy consecutive rows.
-
-Overlapping intervals create another hazard. If both files contain a boundary variant, stacking their rows can count it twice in a later burden analysis. Checking that a row key identifies one intended record is part of defining the matrix.
-
-<iframe src="../assets/animations/ch10-sample-order.html" title="Following sample columns through a change of order" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![A and C trade places with their data intact, so both files now read A, B, C.](../assets/animations/ch10-sample-order.png)
-
-</iframe>
-
-In the second file, sample C moves with its data column so that both sets of rows align under one shared header.
-
-### Different People at the Same Loci
-
-Now suppose North has columns A, B, C and South has D, E, F. Each contains 100 distinct row keys, of which 80 occur in both. Joining the columns creates six columns. The number of rows depends on a choice about which variants are eligible.
-
-An **inner join** keeps the intersection, giving 80 rows. An **outer join** keeps the union, giving 100 + 100 − 80 = 120. For the 20 North-only rows, the three South entries lack observations from that file. The reverse holds for the 20 South-only rows. Hail's [column union](https://hail.is/docs/0.2/hail.MatrixTable.html#hail.MatrixTable.union_cols) uses an inner row join by default. Its outer option leaves the new entry fields missing where a row was absent. The inputs need compatible field types and keys (Figure 10-4).
-
-![Eighty shared rows lie between twenty North-only and twenty South-only rows.](../assets/figures/ch10_fig04_row_support_v2.png)
-
-**Figure 10-4. The join determines which variants survive.** Each group of three columns belongs to one study. The middle band contains the shared keys. The hatched corners are entries with no matching row in the other file. The outer join keeps both flanks.
-
-This choice can alter a discovery. In files that list only segregating variants, requiring a row in both studies can remove precisely the alleles seen in only one study. Keeping all rows preserves those candidates while leaving their frequencies in the second study unresolved.
-
-Before adding columns, establish that the sample sets are disjoint. A participant enrolled twice can appear under two identifiers. Two aliases for one genome would give that genome twice the weight in a cohort frequency.
-
-### What Makes Two Rows the Same Variant?
-
-At the same reference position, a row with alleles [T, C] and a row with alleles [T, G] have different keys. Joining on position alone would equate two biologically distinct substitutions. Joining on the complete row key keeps them apart. To describe a single site with three alleles we would need to construct a common allele list and translate the genotypes into it.
-
-The reverse problem occurs in a run of repeated bases. In a stretch of four consecutive As, deleting any one A can leave exactly the same sequence. Laboratories may record the deletion at different positions. Normalization chooses a consistent representation, usually trimming redundant sequence and moving an indel to the leftmost equivalent position on the same reference assembly (Figure 10-5).
-
-![Replacing T with C and replacing T with G produce distinct alleles. Deleting the first or last A of AAAA leaves AAA.](../assets/figures/ch10_fig05_equivalence_v2.png)
-
-**Figure 10-5. Variant identity depends on the sequence.** The two substitutions on the left produce different bases at one position. On the right, placing a gap at opposite ends of the repeat gives the same sequence after the gap is removed.
-
-A useful test reconstructs the sequence obtained by applying each allele to the surrounding reference. If the reconstructed sequences differ, equal coordinates did not establish equivalence. If they agree, different raw keys may reflect the choice of representation. Reference genome builds, chromosome names and the handling of multiallelic records all matter before matching rows.
-
-<iframe src="../assets/animations/ch10-repeat-gap.html" title="Moving a deletion within a run of four bases" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![All four gap placements leave the same three A bases.](../assets/animations/ch10-repeat-gap.png)
-
-</iframe>
-
-The gap moves along the alignment while the sequence read from the remaining bases stays the same. A sequence comparison can reveal a match that the recorded coordinates hide.
-
-### One Local Index and Two Global Alleles
-
-Consider a sample whose local list is [T, G]. Its local genotype 0/1 contains T and G. After adding another study, the shared list is [T, C, G]. The same person now has genotype 0/2. Copying the original integers directly would turn a G into a C.
-
-A **local allele map** gives the shared index of each allele in the sample's own list. In this example the map is [0, 2]. Look up each local genotype index in the map. The first returns 0 and the second returns 2. In the Hail VariantDataset representation, LA holds that map and LGT is a local genotype. Hail's [local-to-global conversion](https://hail.is/docs/0.2/vds/hail.vds.lgt_to_gt.html) implements this lookup.
-
-The distinction extends to arrays of read counts and likelihoods. A depth for the second local allele belongs to G. A likelihood for two copies of G must occupy the slot for the corresponding global genotype if the array is expanded. A row can be rectangular and still contain local fields.
-
-Why keep a separate list for each sample? With m alleles there are m ways to choose two identical copies and m(m − 1)/2 ways to choose two different copies without regard to order. Together these give m(m + 1)/2 possible unphased diploid genotypes. The local list [T, G] needs three likelihoods. The shared list [T, C, G] needs six. At a site with 100 alleles, a full array would need 5,050 values per person. Keeping the local list also tells us which genotypes the original caller considered. A missing likelihood for C/C gives us no reason to assign that genotype probability zero ([Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746)) (Figure 10-6).
-
-![TT, TG and GG occupy three solid cells in the 3×3 shared lower-triangular grid beside three unmeasured C-containing cells.](../assets/figures/ch10_fig06_likelihood_space_v3.png)
-
-**Figure 10-6. Only three of six shared genotypes have local likelihoods.** Aligned lower-triangular grids compare the local `[T, G]` genotype space (left) with the shared `[T, C, G]` space (right), where G shifts from index 1 to 2. Solid tiles mark the three genotypes carried over from the local list, whereas dashed tiles mark genotypes involving C for which the local caller supplied no likelihood.
-
-<iframe src="../assets/animations/ch10-local-alleles.html" title="Mapping local allele indices into a shared allele list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![The local index 1 for G becomes 2 in the shared list.](../assets/animations/ch10-local-alleles.png)
-
-</iframe>
-
-The letters carried by this person remain T and G. Adding C to the shared allele list changes the index assigned to G. The local allele map preserves the sample’s genotype by replacing local index 1 with shared index 2.
+Sequencing unrelated cases and controls without their parents provides a different comparison. It reveals rare alleles in each group. A rare allele in one adult could have been inherited through many generations. Establishing de novo status requires additional family evidence.
 
 ---
 
-## How a Sparse Record Becomes a Genotype
+## Testing for Enrichment in a Fixed Mutation Pool
 
-A matrix with a million sites and ten thousand samples has 1,000,000 × 10,000 = 10,000,000,000 possible entries. At a site with one alternate copy, thousands of entries may say 0/0. How could we avoid writing out these repeated values while retaining evidence about the people who contributed them?
+Turner et al. ([2017, Cell](https://doi.org/10.1016/j.cell.2017.08.047)) studied 516 families with one child with autism and an unaffected sibling. They found 28 severe de novo missense events in probands and 13 in siblings. They used a Combined Annotation Dependent Depletion (CADD) score of at least 30 to select the severe class. This score prioritizes variants by predicted impact. It does not establish that a particular change altered a protein in the child.
 
-### Dense Matrices and Sparse Evidence
+The authors explicitly counted events in this comparison. A child born to older parents may have a larger number of new mutations. If one group has more mutations of every kind, we might see more severe mutations in that group even when the fraction classified as severe is unchanged.
 
-A **dense matrix** allocates a place for every row and column combination. An explicit missing value can occupy that place. A **sparse matrix** stores selected entries and a rule for interpreting omitted positions. In an ordinary numerical matrix, an omitted value often means zero. Genetic data require a more precise rule. Zero alternate copies and zero information are distinct observations.
+### The Four Cells of a Fisher Exact Test
 
-A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (Figure 10-7).
+Table 10-1 reconstructs an event comparison using the autosomal single-nucleotide variant and small insertion or deletion totals from Turner et al. (2017), Table 1, as the reference pool. The severe missense counts come from their Results. The remaining cells follow by subtraction. This reconstruction makes the choice of background explicit.
 
-![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks omitted non-variant positions.](../assets/figures/ch10_fig07_sparsity_v3.png)
+**Table 10-1. Severe missense events within an autosomal mutation pool.**
 
-**Figure 10-7. A file can be dense across people and sparse across sites.** Along the broken genomic coordinate axis, the two amber markers locate retained variant rows L1 and L2, each holding a contiguous strip of six sample cells (sky for called genotypes, crosses for explicit no-calls). The dashed band between them marks omitted positions that carry no sample fields in a variant-only file.
+| Child | Severe missense | Other events | All events |
+|---|---:|---:|---:|
+| Proband | 28 | 64,032 | 64,060 |
+| Unaffected sibling | 13 | 63,470 | 63,483 |
+| Total | 41 | 127,502 | 127,543 |
 
-The expressions “dense VCF” and “sparse VCF” therefore need a definition. Ask which genomic positions receive rows, which samples receive entries and whether omitted calls are recoverable. Compressing a file changes its size in bytes. It need not change any of these answers.
+The odds of a severe classification in the proband pool are 28/64,032. In the sibling pool they are 13/63,470. Dividing gives an **odds ratio** of about 2.13. Its unit is easy to lose. The odds describe the classification of a mutation. They say nothing directly about the probability that a child with a severe mutation has autism.
 
-### Reference Confidence in a gVCF
+Per 100,000 mutations, the severe counts are 100,000 × 28/64,060 ≈ 43.7 in probands and 100,000 × 13/63,483 ≈ 20.5 in siblings. These fractions use all mutations in each group. The odds use only the other mutations in the denominator.
 
-A genome VCF (gVCF) can retain evidence about positions where a sample showed no alternate allele. Many producers compress stretches of similar reference confidence into a **reference block**. The record marks a starting coordinate and an inclusive end, often in the INFO field END. The sample fields summarize evidence over the interval. A symbolic allele such as `<NON_REF>` can represent an unspecified alternative in this model. It does not identify a particular observed substitution.
+### Why Sampling Without Replacement Matters
 
-A block is a summary, so its fields need interpretation. A minimum depth over a block and a read depth at one position answer different questions. A region can also contain no-call intervals or gaps. Only a block that supports a usable reference genotype under the analysis criteria can supply reference copies.
+The **Fisher exact test** (FET) conditions on the row and column totals. Under the null hypothesis of equal severe fractions and exchangeable events, any 41 positions in the pool are equally likely to carry the severe labels. Of the 127,543 positions, 64,060 belong to probands. Once a position has received a label it cannot receive a second one.
 
-For a new variant discovered in another sample, the block lets us ask retrospectively what evidence existed here. This is information that a file of variant sites alone can lose.
+Write C(n, k) for the number of ways to choose k distinct objects from n without regard to order. There are C(127,543, 41) possible sets of severe positions. To put exactly x in probands, choose x of their positions and the remaining 41 − x from the sibling pool. The **hypergeometric distribution** gives the fraction of possible sets with that allocation.
 
-### Combining Reference Blocks in Hail
+P(X = x) = C(64,060, x) × C(63,483, 41 − x) / C(127,543, 41).
 
-Hail's [VariantDataset](https://hail.is/docs/0.2/vds/index.html), abbreviated VDS, separates reference blocks from variant entries. The reference matrix records where blocks begin for individual samples and how far they extend. The variant matrix records observations at variant loci with the allele information needed to interpret local indices. The two matrices describe the same samples.
+A smaller pool makes the dependence easier to see: unlike coin flips, each draw without replacement removes one slot from the pool and shifts the proportion left for the next draw. Start with ten positions in each group. Figure 10-3 tracks the chance of a case position on the next draw after zero to five successive draws from one group.
 
-A combiner can bring together compatible gVCFs and existing VariantDatasets. At a site with several alternative alleles across samples it constructs a shared allele representation while retaining sample-specific information. The reference blocks remain available separately. Keeping them as intervals avoids expanding long runs of reference calls each time more samples arrive.
+![Conditional case-draw trajectories and remaining pool composition after five consecutive draws](../assets/figures/ch10_fig03_successive_draws_v3.png)
 
-Return to locus L1. The North file contains a T-to-C substitution and the calls A = 0/1, B = 0/0 and a missing call (./.) for C. In South, imagine a reference block for D covering positions 90 through 120 and one for E covering positions 100 through 109 on the same chromosome. L1 lies at position 100. Both blocks support a diploid reference call and pass the same quality criteria. F has a block ending at position 99 and no evidence at 100 (Figure 10-8).
+**Figure 10-3. The next draw depends on the positions left in the pool.** (a) Both paths begin at 0.50 with ten positions in each group; each draw without replacement tilts the next-draw probability downward along case draws or upward along sibling draws. (b) After five consecutive draws from one group, the remaining 15 positions contain either 5 case slots (5/15 = 33.3%) or 10 case slots (10/15 = 66.7%).
 
-![Variant entries and reference blocks resolve four calls at L1, leaving C and F unresolved.](../assets/figures/ch10_fig08_vds_v2.png)
+<iframe src="../assets/animations/ch10-urn-path.html" title="Drawing five positions without replacement" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**Figure 10-8. Two sources contribute to the same row.** Variant records supply the North entries. Reference evidence supplies D and E at L1. The missing call for C and the lack of a covering record for F both leave the genotype unresolved.
-
-A joint analysis can now select a set of variant sites and recover the relevant evidence across people. A statistical caller may also use likelihoods and a population model to reconsider genotypes. Combining records, changing their storage and making a new genotype decision are three operations whose effects can be examined separately.
-
-### When a Block Covers the Locus
-
-To recover a genotype at L1, first look for a variant entry for the sample at position 100. In its absence, examine the sample's reference information. A block beginning at 90 and extending through 120 covers 100 even though it has no line beginning there. E's block includes its first position. F's block cannot be extended past its last position. The reconstructed South calls are 0/0, 0/0 and missing.
-
-The original North genotypes supply one copy of C among four called copies. D and E add four reference copies. With all six people considered, AC = 1, AN = 8 and AF = 1/8. The maximum AN would be 12. Two of the six people still lack calls. Hail's [conversion to a dense MatrixTable](https://hail.is/docs/0.2/vds/hail.vds.to_dense_mt.html) makes the sample positions explicit at variant sites. The uncertainty for F survives the change in representation.
-
-How far upstream must we search to recover D's call? Suppose we split each long block into pieces of at most 15 bases, retaining its original summary in each piece. D's first piece now spans 90 through 104. Any piece covering 100 must start at 100 − 15 + 1 = 86 or later because a piece starting at 85 ends by 99. A reader can therefore limit its search for starts to positions 86 through 100. Splitting blocks creates more records but shortens the search, an example of the tradeoff described by [Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746). The evidence for the genotype stays the same (Figure 10-9).
-
-![D spans 90 through 120. Its first piece ends at 104. The earliest possible start for a 15-base block covering 100 is 86.](../assets/figures/ch10_fig09_search_limit_v2.png)
-
-**Figure 10-9. A limit on block length narrows the search.** Splitting D’s block preserves coverage at position 100. The last two tracks show the boundary for a 15-base block. A start at 85 falls short, whereas a start at 86 can reach the query.
-
-<iframe src="../assets/animations/ch10-reference-blocks.html" title="Recovering diploid calls from reference blocks at position 100" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![D and E have blocks covering position 100, while F does not.](../assets/animations/ch10-reference-blocks.png)
+![Drawing five positions without replacement](../assets/animations/ch10-urn-path.png)
 
 </iframe>
 
-At position 100, D contributes two reference copies from a block that began earlier. E contributes two more from a block beginning at that position. F has no supporting entry there. Only the two supported reference calls enlarge the denominator.
+Starting from a balanced pool, this sequence tracks one path of draws without replacement. After two case draws, a sibling draw brings the chance of a case back toward one half.
 
-### The Evidence That a Merge Cannot Recover
+### The Odds Ratio Behind the Null
 
-Suppose instead that South supplied only a variant-only VCF. An outer join keeps L1 but offers no basis for assigning D and E two reference copies each. From the files alone we can report the observed ratio 1/4 in North, with South unassessed. Substituting three reference calls for the missing South entries would give 1/10. Replacing C's explicit missing call as well gives the first student's 1/12. Neither replacement follows from the observed data (Figure 10-10).
+Let u and v be the probabilities that a mutation is severe in probands and siblings. Before conditioning on the severe total, model the two counts as independent binomial variables with group totals a and b. For a particular split x and s − x of s severe events, multiply the two binomial probabilities. Their dependence on x reduces to three factors.
 
-![Four diploid genotype-tile rows paired with AF bars show dilution from 0.250 (1/4) to 0.125 (1/8) with blocks and unsupported 0.100 (1/10) or 0.083 (1/12) without them.](../assets/figures/ch10_fig10_evidence_v3.png)
+Weight(x) = C(a, x) × C(b, s − x) × θˣ, where θ = [u/(1 − u)] / [v/(1 − v)].
 
-**Figure 10-10. Every extra pair needs evidence.** Each row pairs rectangular diploid genotype tiles across samples A through F with the resulting allele number (AN) and horizontal allele frequency bar (AF = 1 / AN). Above the horizontal rule, North alone yields 1/4 (0.250) and South reference blocks for D and E bring supported calls to 1/8 (0.125). Below the rule, dashed tiles and bars mark unsupported assumptions that dilute the estimate to 1/10 (0.100) or 1/12 (0.083).
+To see why, moving one severe event from the sibling group to the proband group replaces one factor of (1 − u)v with u(1 − v). Everything else involving u or v is constant across allocations. Divide each weight by the sum of all permitted weights to obtain a probability. The smallest possible x is the larger of 0 and s − b. The largest is the smaller of a and s.
 
-A real example of this distinction comes from the harmonization of the Human Genome Diversity Project and the 1000 Genomes Project. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) describe how sample gVCFs entered a larger joint analysis, how the Hail combiner produced a VDS and how investigators used a dense matrix for subsequent analysis. The original inputs retained information that would have been lost in lists of study-specific variant sites.
+Under H₀, θ = 1. The sum of the combinatorial factors is C(a + b, s) because every set of s events has exactly one split. This recovers the hypergeometric law. A value of θ above one puts progressively greater weight on tables with many severe events in probands. Inverting the two one-sided tests over candidate values of θ gives an exact conditional confidence interval. The sample cross-product ratio and a conditional maximum likelihood estimate can differ in small samples.
+
+For a visible example of this reweighting, take ten positions in each group and six qualifying labels. Figure 10-4 compares equal odds with twofold odds.
+
+![Doubling the odds moves the most likely split](../assets/figures/ch10_fig04_odds_tilt_v2.png)
+
+**Figure 10-4. Doubling the odds moves the most likely split.** Each pair of points compares the probability of one allocation under two odds ratios. The mode shifts from three to four case events as the odds ratio increases from one to two.
+
+### From One Table to a Tail
+
+For an enrichment alternative specified in advance, add the probabilities for x from 28 through 41. The resulting one-sided **p-value** is about 0.0148. Turner et al. (2017) reported a nominal p-value of 0.01 and an odds ratio of 2.1. These rounded results agree with the reconstruction. A two-sided question would also admit departures in the opposite direction.
+
+The calculation is exact under its sampling model. Several events may come from one child or from a cluster of nearby mutations. If those events share a tendency to be classified as severe, exchanging labels one event at a time gives an unreliable reference distribution. A family-level analysis can instead exchange the two children's complete records within each family when the design justifies that exchange. Conditioning on total mutations alone does not remove every effect of age or sequencing quality.
+
+Figure 10-5 separates the observed table from the more extreme tables. The first table alone supplies over half of the one-sided probability.
+
+![The enrichment tail starts at 28](../assets/figures/ch10_fig05_hyper_tail_v2.png)
+
+**Figure 10-5. The enrichment tail starts at 28.** (a) Under the null, about 21 of the 41 severe events fall in probands on average. Amber marks counts of 28 or more. (b) The enlarged tail separates the probability at 28 from those at 29 and above.
 
 ---
 
-## Recounting Alleles After a Merge
+## Testing for Enrichment per Child
 
-We can reconstruct exactly which numbers in the combined dataset are observations and which are consequences of a counting rule. A useful audit starts from the genotypes and ignores all frequencies imported from the two files. We will return to the original annotations once we have an independent result.
+Suppose a second laboratory reports only qualifying events and the number of children examined. No total for other mutations is available. It can still ask whether the two groups have the same expected number of qualifying events per child.
 
-At L1 we counted one C among eight called chromosomes. Can those same six people supply a different denominator at a second site?
+### An Unequal Number of Children
 
-### Counting Genotypes One Copy at a Time
+Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)) examined de novo protein-truncating variants (PTVs) in 1,447 genes with a probability of loss-of-function intolerance (pLI) of at least 0.995. A **protein-truncating variant** is predicted to shorten the encoded protein or disrupt its production. These genes show a marked depletion of predicted loss-of-function variants in reference populations. The study found 366 events in 6,430 affected children and 35 in 2,179 unaffected siblings.
 
-At locus j, let cᵢ be one when sample i has an accepted complete genotype and zero otherwise. Let mᵢ be its expected ploidy at this locus. For each accepted genotype let dᵢ be the number of copies of the allele of interest. A missing call contributes zero to both sums. For convenience set its contribution dᵢ to zero without assigning a genotype. Then
+The count ratio is 366/35, or about 10.46. The two groups differ in size by nearly a factor of three. The rates are 366/6,430 = 0.0569 and 35/2,179 = 0.0161 variants per child. The **rate ratio** is about 3.54. The same observations yield a different number once each child contributes an opportunity for mutation.
 
-AN = Σᵢ cᵢmᵢ,   AC = Σᵢ cᵢdᵢ,   AF = AC/AN when AN > 0.
+The group sizes account for the difference between the two ratios. The count ratio equals the rate ratio multiplied by 6,430/2,179.
 
-For N diploid people and K accepted calls, AN = 2K and the maximum possible value is 2N. A 0/0 contributes (AC, AN) = (0, 2), a 0/1 contributes (1, 2) and a 1/1 contributes (2, 2). A missing diploid call contributes (0, 0). In particular, changing ./. to 0/0 changes AN alone at that row. Changing ./. to 0/1 changes both counts.
+### Conditioning Two Poisson Counts
 
-At a second locus, L2, suppose the calls for A through F are 0/0, 0/1, 1/1, 0/0, ./. and 0/1. Try counting from left to right. After D the totals are AC = 3 and AN = 8. E leaves both totals unchanged (Figure 10-11).
+Let X count qualifying events in cases and Y count them in controls. Under equal rates, suppose each group contributes independent events at rate r per child. For group sizes A and B, X and Y are independent and each follows a **Poisson distribution**, with respective means Ar and Br. Their sum has mean (A + B)r and also follows a Poisson distribution.
 
-![A missing call adds neither count. At L2 the path pauses at three alternate copies among eight after D and E, then ends at four among ten.](../assets/figures/ch10_fig11_increments_v2.png)
+Condition on the observed total m. The probability of x events in cases is the probability of X = x and Y = m − x divided by the probability of X + Y = m. In the numerator the two Poisson factors contain exp(−Ar) × exp(−Br). Their product cancels exp(−(A + B)r) in the denominator. Both numerator and denominator also contain m factors of r. The factorials leave m! / [x!(m − x)!], which is C(m, x).
 
-**Figure 10-11. A missing call leaves both running counts unchanged.** (a) A complete genotype adds two to AN. A missing genotype adds nothing to either count. (b) At L2, D adds two reference copies. The ring marks the total after E, whose missing call leaves the point where D put it. F adds one alternate copy and two copies in all.
+The result is a **binomial distribution** with m trials and success probability p₀ = A/(A + B). Here a success means that a qualifying event belongs to the case group. If an event can occur at any of the equally observed children, a larger group receives more events under the null.
 
-We use complete calls throughout. A partial call such as 0/. requires an explicit policy and knowledge of how the importer handles it. A study counting individual observed alleles could retain one copy. A study requiring a complete diploid genotype would omit both. Even an apparently simple check for an even AN assumes a particular policy and ploidy.
+Take equal groups with a mean of three events each. Figure 10-6 keeps only outcomes with six events in total. Dividing each joint probability by the probability of a total of six rescales all seven probabilities by the same factor.
 
-### One Cohort and Two Denominators
+![Conditioning selects one diagonal of the joint distribution](../assets/figures/ch10_fig06_poisson_slice_v2.png)
 
-Table 10-1 brings the calls at both autosomal loci together. The symbols 0 and 1 refer to the reference and first alternate allele at each respective site. Both loci are within the intended scope of both studies. The calls already reflect the available reference evidence and quality filters.
+**Figure 10-6. Conditioning selects one diagonal of the joint distribution.** (a) Darker cells represent larger joint probabilities for two independent Poisson counts with means of three. Outlines mark pairs that sum to six. (b) The labels count equally likely assignments out of 64. A three–three split accounts for 20 of them.
 
-**Table 10-1. Six diploid people supply different numbers of observations at two loci.**
+<iframe src="../assets/animations/ch10-diagonal-lift.html" title="Extracting the outcomes that total six" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-| Locus | A | B | C | D | E | F | AC | AN | AF |
-|---|---|---|---|---|---|---|---:|---:|---:|
-| L1 | 0/1 | 0/0 | ./. | 0/0 | 0/0 | ./. | 1 | 8 | 0.125 |
-| L2 | 0/0 | 0/1 | 1/1 | 0/0 | ./. | 0/1 | 4 | 10 | 0.400 |
-
-The maximum is 12 at both sites. At L1 two people lack calls, so AN = 12 − 4 = 8. At L2 one lacks a call, so AN = 12 − 2 = 10. The alternate count at L2 is 0 + 1 + 2 + 0 + 1 = 4. If the only missing call at L2 were later established as 0/0, the estimate would become 4/12. A 0/1 would give 5/12. If it were 1/1, it would become 6/12. Knowing the missing person's ploidy alone cannot distinguish those outcomes (Figure 10-12).
-
-![Five observed L2 genotype tiles and three dashed hypothetical calls for E yield full-cohort AFs of 0.333, 0.417 and 0.500 around the observed 0.400.](../assets/figures/ch10_fig12_missing_e_v3.png)
-
-**Figure 10-12. One unresolved person leaves three possible outcomes at L2.** (a) Five observed diploid tiles account for four alternate copies among ten chromosomes, while three dashed candidate tiles show the possible complete genotypes for unresolved sample E. (b) Across all twelve copies (AN = 12), the resulting alternate allele frequencies (4/12 = 0.333, 5/12 = 0.417 and 6/12 = 0.500) bracket the observed five-person estimate (4/10 = 0.400, dashed line).
-
-At L1 the two unresolved people have four chromosome copies between them. If k of those four copies are C, the full six-person frequency is (1 + k)/12. As k runs from zero to four, the frequency ranges from 1/12 to 5/12. This interval enumerates possibilities for missing data. A confidence interval for random sampling from a larger population asks a different question.
-
-<iframe src="../assets/animations/ch10-missing-copies.html" title="Bounding the frequency across all six people at L1" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![Four unresolved copies allow a full-cohort frequency from 1/12 to 5/12.](../assets/animations/ch10-missing-copies.png)
+![Extracting the outcomes that total six](../assets/animations/ch10-diagonal-lift.png)
 
 </iframe>
 
-Each step assigns one more C to the four unresolved copies. The assignments describe possible completions of the data. None changes the observed count.
+The diagonal singles out pairs that total six, and moving those pairs onto a common baseline exposes their conditional distribution. Rescaling preserves their relative probabilities even when the common rate changes.
 
-Coverage can vary with local sequence, alignment difficulty and capture design. The same depth can also yield a different genotype quality because the reads disagree. These mechanisms change the number of usable calls while the enrollment list stays fixed. In a region with different expected ploidies or different eligibility by design, even the maximum AN can vary.
+### A Rate Ratio and Its Confidence Interval
 
-### Why an Average of Frequencies Can Fail
+Allow the case rate to be ρ times the control rate r. The two Poisson means become Aρr and Br. Repeating the cancellation gives a conditional probability p = Aρ/(Aρ + B). The unknown common scale r disappears even when ρ differs from one. Solving for ρ gives (B/A) × p/(1 − p).
 
-At L2 North contributed three alternate copies among six chromosomes. South contributed one among four. Intuitively, a weighted average lets the larger denominator pull the combined estimate closer to the study that supplied more chromosomes. The simple mean of their frequencies is (0.50 + 0.25)/2 = 0.375. The combined estimate is 0.400. A mean over studies gives each study one vote. A mean over chromosomes gives the study with six called copies more influence (Figure 10-13).
+For the PTV data the estimated case share is 366/401. The odds of a case event are 366/35, so multiplying by 2,179/6,430 recovers the rate ratio of 3.54. An equal-tailed 95% exact binomial confidence interval for p runs from 0.8807 to 0.9385. Transforming each endpoint by the same increasing function gives a rate ratio interval of about 2.50 to 5.17.
 
-![Four summary bars and the linear weighting curve show how equal study weights (0.375) differ from equal chromosome weights (0.400) between South (0.250) and North (0.500).](../assets/figures/ch10_fig13_weight_v3.png)
+The interval comes from asking which candidate shares avoid rejection in both one-sided tests at 0.025. Its coverage refers to repeated sampling under the model. The equal-tailed interval and a two-sided p-value ordered by individual outcome probabilities use slightly different tail conventions. For discrete data they need not give identical decisions at every boundary.
 
-**Figure 10-13. The weight assigned to North changes the estimate.** (a) Zero-based bars compare the South-only frequency (0.250), the equal-study average (0.375), the equal-copy pooled estimate (0.400) and the North-only frequency (0.500). (b) Across continuous North weights from 0 to 1, giving each called chromosome equal weight sets w = 6/10 = 0.6 and shifts the estimate from 0.375 to 0.400.
+Figure 10-7 shows why equal distances on a probability scale would give unequal distances on a rate ratio scale. The transformation becomes steeper as the case share approaches one.
 
-To derive the weights, replace each count by its frequency times its denominator. If the study frequencies are p₁ and p₂ and their allele numbers are n₁ and n₂, the pooled frequency is
+![A symmetric change in case share can produce an asymmetric change in the rate ratio](../assets/figures/ch10_fig07_rate_interval_v2.png)
 
-(n₁p₁ + n₂p₂)/(n₁ + n₂).
+**Figure 10-7. A symmetric change in case share can produce an asymmetric change in the rate ratio.** (a) The three points map the lower limit, estimate and upper limit through the same transformation. (b) The exact 95% interval for the rate ratio extends farther above the estimate than below it. The dashed line marks equal rates.
 
-This identity requires compatible alleles, disjoint samples and frequencies calculated from the same calls as the counts. It need not recover a frequency estimated from likelihoods. If a study supplied no calls, its frequency is undefined. Pool its zero counts directly. If both studies supplied no calls, the combined frequency is undefined too.
+### One Test Written Two Ways
 
-A target population could assign different weights to the two studies. Those weights require a sampling argument about the people we want to describe. The number of called chromosomes describes the data in hand.
+For the 401 observed events, p₀ = 6,430/8,609 ≈ 0.7469. The null expectation is 401 × 0.7469 ≈ 299.5 case events. Using one half would give 200.5 and would make a large imbalance appear even more surprising.
 
-<iframe src="../assets/animations/ch10-study-weight.html" title="Shifting weight from studies to chromosomes at L2" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+Satterstrom et al. (2020) describe this comparison as a two-sided Poisson exact test. An **exact binomial test** on the conditional allocation gives the same result. Sum the probabilities of all counts whose null probability is no greater than that of 366. With this two-sided convention, the result is about 3.66 × 10⁻¹⁷, which rounds to the published 4 × 10⁻¹⁷. Doubling one tail need not reproduce this answer in an asymmetric distribution.
 
-![Giving every called copy equal weight raises the estimate from 0.375 to 0.400.](../assets/animations/ch10-study-weight.png)
+The lower tail ends at 221 case events. The upper tail starts at 366. Adding P(X ≤ 221) and P(X ≥ 366) gives the two-sided result even though the tails have different probabilities.
 
-</iframe>
+### A Different Trial in the Same Study
 
-Each called chromosome gets the same weight in the pooled estimate. The marker moves toward North because North supplies six of the ten observations.
+For a parent heterozygous at a rare autosomal variant, ordinary Mendelian segregation gives each child a one-half chance of receiving that allele. The study also counted 695 transmitted and 557 untransmitted rare PTVs in the same high-pLI group. Each informative parental allele now supplies a transmission opportunity. In the de novo analysis each observed new event supplied a group assignment.
 
-### Which Allele Did the Number Describe?
+The study combined some sex-specific and population-specific binomial results using Fisher's method. That procedure adds the negative logarithms of p-values and multiplies the sum by two. For independent continuous uniform null p-values, the reference distribution is chi-squared with two degrees of freedom per test. Discrete p-values can change the calibration. Fisher's method combines results across strata. Fisher's exact test starts with counts in a contingency table.
 
-At L1 seven of the eight called copies are T and one is C. Hail's [call statistics](https://hail.is/docs/0.2/aggregators.html#hail.expr.aggregators.call_stats) use the ordered allele list [T, C], yielding AC = [7, 1], AF = [0.875, 0.125] and AN = 8. Adding the counts gives eight. Adding the two frequencies gives one. These checks can detect a denominator error even when every entry looks plausible.
+Of 1,252 informative alleles, 626 transmissions are expected under Mendelian segregation. Using the case fraction of 6,430/8,609 here would answer a question about new events in two cohorts.
 
-For [T, C, G], consider calls 0/2, 1/2 and 0/0. The resulting count vector is [3, 1, 2] and AN is six. An alternate-only AC field in a VCF contains [1, 2]. Taking the first component from each array would compare different alleles. Nor does adding the two alternate counts give the number of carriers. Here two people carry three nonreference copies between them (Figure 10-14).
+### Six Events Under Two Null Models
 
-![Three diploid genotype cards tally into ordered allele counts of 3 T, 1 C and 2 G, distinguishing Hail AC [3, 1, 2] from VCF AC [1, 2].](../assets/figures/ch10_fig14_allele_counts_v3.png)
+Consider equal numbers of cases and sibling controls. Each group has ten recorded mutations of all kinds. Five of the six qualifying events are in cases. If six labels occupy distinct positions among those twenty mutations, the probability of five or more case labels is [C(10, 5) × C(10, 1) + C(10, 6)] / C(20, 6) = 2,730/38,760.
 
-**Figure 10-14. Allele counts preserve the order of the allele list.** Three rectangular diploid genotype cards on the left tally into ordered allele-count bars (0: T = 3, 1: C = 1, 2: G = 2) on the right. Scope brackets separate Hail AC (`[3, 1, 2]`, including the reference count) from VCF AC (`[1, 2]`, alternate alleles only); the middle heterozygote (`1/2`) contributes one copy to each alternate count.
+If the opportunity instead comes from equally sized cohorts under the independent Poisson model, each of the six events has probability one half of arising in cases. Six allocations put exactly five events in cases and one puts all six there. The one-sided probability is 7/64. Figure 10-8 shows how the finite pool narrows the distribution. After a case position is taken from that pool, fewer case positions remain available.
 
-The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) gives a further reason to inspect the header. Its reserved INFO field AF describes an estimate from primary data. In practice a producer may report a frequency derived from calls or add an external reference frequency under a separate definition. Record the estimator, population and release that a field represents.
+![A finite pool makes extreme splits less likely](../assets/figures/ch10_fig08_conditional_tails_v2.png)
 
-### What Filtering Does to a Reported Frequency
+**Figure 10-8. A finite pool makes extreme splits less likely.** (a) Five or six case events have combined probability 0.0704 under sampling without replacement and 0.1094 under independent assignment. (b) As the balanced pool grows, the variance of the count approaches 1.5.
 
-Suppose B's heterozygous call at L2 fails a revised quality criterion. Its removal takes away one alternate copy and two total copies. The new estimate is 3/8 = 0.375. If instead D's reference call alone had failed, the result would have been 4/8 = 0.5. The same reduction in AN can move AF either way (Figure 10-15).
+### How Much Does Fixing the Pool Change?
 
-![AF bars move from 0.400 to 0.375 without B or 0.500 without D, explained by stacked ALT and REF chromosome copy counts dropping from AN = 10 to AN = 8.](../assets/figures/ch10_fig15_filter_v3.png)
+Both six-event models have mean three. Their variances differ. For independent assignments with case probability p, each indicator has variance p(1 − p). Adding m independent indicators gives variance mp(1 − p). For six fair assignments the result is 1.5.
 
-**Figure 10-15. A filter can move the frequency in either direction.** (a) Zero-based AF bars show the initial pooled frequency (0.400, dashed line) falling by 0.025 when heterozygous sample B (0/1) is excluded (0.375) and rising by 0.100 when reference homozygote D (0/0) is excluded (0.500). (b) Stacked ALT and REF copy bars show that both exclusions cut the denominator from AN = 10 to AN = 8, while only excluding B removes an alternate copy.
+For draws without replacement from M positions, the chance of another case after a case draw is (Mp − 1)/(M − 1). The covariance of two indicators is therefore p × (Mp − 1)/(M − 1) − p² = −p(1 − p)/(M − 1). The variance of their sum includes m(m − 1) ordered covariance terms. The result is mp(1 − p) × (M − m)/(M − 1).
 
-An inherited row annotation may still say 0.400 in both cases. A calculation across the retained entries is what connects a reported frequency to a specified sample set and genotype filter. If the probability of passing depends on which allele a person carries, that recalculation accurately describes accepted calls but can still misrepresent the underlying cohort.
+With M = 20 and m = 6 this gives 1.5 × 14/19 ≈ 1.105. With 41 labels in 127,543 positions the correction factor is about 0.9997. The numerical difference between the two distributions then becomes small if the probabilities also match. The choice of background can still matter greatly. In one design p comes from all mutation counts and in the other from exposure.
+
+When all six positions in a balanced pool receive a label, the count in cases must be three. The variance is zero. With 100 positions it has already risen to 1.5 × 94/99 ≈ 1.424.
+
+### When a Sample Size Is a Poor Measure of Exposure
+
+Suppose cases and controls each number 1,000, but only half of the targeted sequence can be evaluated in control trios. With the same mutation rate throughout the target, the effective opportunities are in the ratio 2 to 1. The expected case share is then 2/3. With context-dependent mutation rates, each callable base contributes its own expected mutation probability. Summing those probabilities gives a more appropriate exposure than the number of bases alone.
+
+At 75% coverage in controls the same reasoning gives 1,000/(1,000 + 750) = 4/7. A difference in detection alone can mimic enrichment.
+
+The two frequentist tests quantify how unusual a discrepancy would be under a specified null model. A small p-value for a class can arise from modest effects spread across many genes or from large effects in a few. To distinguish those explanations we need the gene names again.
+
+### A Regression Model for Unequal Opportunities
+
+Let Yᵢ count qualifying events in child i and Eᵢ be that child's positive callable exposure. A Poisson regression can keep the individual records. Write Dᵢ = 1 for a case and 0 for a control. Let zᵢ be paternal age centered at a reference age. One model for the mean mᵢ is
+
+log(mᵢ) = log(Eᵢ) + α + βDᵢ + δzᵢ.
+
+The **offset** log(Eᵢ) has coefficient fixed at one. Doubling exposure doubles the expected count. The intercept α gives the log rate in controls at the reference age, and exp(β) is the case-to-control rate ratio at the same age. The null hypothesis is β = 0. Without the age term, fitting one rate to each group gives total events divided by total exposure in that group.
+
+If siblings share an unobserved family rate, write a separate intercept for each family. Conditioning on the family's total events removes this intercept. For a pair with exposures E₁ and E₀ and no age difference in the model, the probability that a family event falls in the proband becomes E₁ exp(β)/[E₁ exp(β) + E₀]. A family with zero events contributes no allocation information. This conditioning uses the pairing that the pooled analysis lost.
+
+An excess of variation between children can make Poisson standard errors too small. A negative binomial model allows the variance to exceed the mean, for example mᵢ + κmᵢ² with κ positive. Correlation between siblings is a separate issue. A family effect or uncertainty estimates clustered by family address dependence. These are extensions for study design, separate from the published exact comparisons.
+
+Take pairs with proband-to-sibling exposure ratios of 1/2, 1 and 2. Figure 10-9 compares equal rates with a twofold rate ratio at those same exposures.
+
+![An exposure imbalance can offset a rate difference](../assets/figures/ch10_fig09_family_exposure_v2.png)
+
+**Figure 10-9. An exposure imbalance can offset a rate difference.** The dashed line marks equal allocation. At twice the event rate, a proband with half the exposure has the same expected share as a sibling. The lower curve also describes the effect of incomplete coverage at equal rates.
 
 ---
 
-## Private, Rare, and Common Alleles
+## Two Events in One Gene
 
-Only North contributed an observed C at L1. Does that make the allele private to North? Would the answer change if South sequenced a thousand more people? These questions concern a comparison set as much as the allele itself.
+Suppose two unrelated probands each carry a de novo PTV in the same gene. What would we expect to see if variants in that gene had no effect on the chance of entering the case group?
 
-North supplies the only observed copy of C. South supplies four reference copies and one unresolved genotype. The pooled observation is a singleton relative to these eight called chromosomes.
+### The Mutation Rate of a Gene
 
-### A Singleton in One Study
+A long coding sequence offers many places for a mutation. Only some changes create stop codons, disrupt an essential splice site or shift the reading frame. Even among these changes the local DNA sequence affects the chance of mutation. Adding the probabilities of eligible changes gives a rate specific to the gene and variant class.
 
-A **singleton** is an allele observed exactly once in the specified collection of called chromosomes. A **private allele** is confined, in the observed data, to one named individual, family or group relative to specified comparison groups. The designation needs both a unit and a comparison. Ten copies in one family and none in the families compared can qualify as private to that family. Ten copies cannot qualify as a singleton.
+Take a short stretch of a coding strand, 5′-ATG GCT CAG GGT TAA-3′, and count only single-base changes that introduce a premature stop. Under the [standard genetic code](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi#SG1), CAG encodes glutamine. Replacing its first C with T gives TAG, a stop codon. Replacing its final G with A gives CAA, which still encodes glutamine. Figure 10-10 shows why two substitutions in the same codon contribute differently to the rate.
 
-At L1, C is a singleton in the pooled calls. It appears only in North among the genotypes we can assess, with four called chromosomes in South. If D and E had no evidence either, South would contribute zero assessed chromosomes. Describing C as private on the strength of that comparison would imply a test we never made.
+![Only one substitution in CAG creates a stop](../assets/figures/ch10_fig10_codon_targets_v2.png)
 
-Some software counts a nonreference allele observed once as a private allele in a sample summary. A study comparing populations may use the same word for alleles restricted to one population regardless of copy count. Expressing the definition in counts makes the two uses easy to distinguish.
+**Figure 10-10. Only one substitution in CAG creates a stop.** The aligned rows show a hypothetical coding strand read from left to right. The colored base marks each substitution. The circles show the amino acids encoded before the first stop. The synonymous change leaves the amino acid sequence intact.
 
-### How Likely Is a Second Observation?
+There are nine possible single-base substitutions in CAG, three alternatives at each of three positions. Of those nine, only the C to T change at the first position contributes to the stop-gain rate. Its contribution is the probability of that particular change in its sequence context. Counting one opportunity out of nine gives no reason to assign it a probability of 1/9.
 
-Imagine that an allele has frequency p = 0.001 in a comparison population. A randomly sampled chromosome misses it with probability 0.999. Under independent draws the probability that all n chromosomes miss it is (1 − p) raised to the power n. The probability of at least one observation is therefore 1 − (1 − p)ⁿ.
+Let μ be the per-generation probability of a qualifying mutation in one transmitted copy of an autosomal gene. A cohort of N fully observed trios contributes two parental copies per child. Under the null the expected count is λ = 2Nμ. A rate supplied per child already includes both copies. Multiplying such a rate by two again would double the expected count.
 
-With 100 called chromosomes the chance of observing the allele at least once is about 9.5%. With 3,000 it is about 95.0%. The population frequency has stayed constant. The description “observed only in the discovery study” will often change as the reference panel grows (Figure 10-16).
+For 10,000 trios, let gene A have μ = 0.000005 and gene B have μ = 0.00005. Their expected counts are 0.1 and 1. These two genes and all parameter values in the calculations that follow are hypothetical.
 
-![Detection rises from 9.5 percent at 100 chromosomes to 95.0 percent at 3,000.](../assets/figures/ch10_fig16_detection_v2.png)
+### How Surprising Are Two Events?
 
-**Figure 10-16. A larger comparison sample can reveal an apparently private allele.** The rising curve gives the chance of at least one observation at a population frequency of 0.001. The falling curve gives the chance of missing the allele on every independent draw.
+For a Poisson variable with mean λ, the probabilities of zero and one event are exp(−λ) and λ exp(−λ). Subtract both from one to find the probability of two or more events. It is about 0.00468 for gene A and 0.264 for gene B. Thus a frequentist gene test can account for gene-specific mutation rates too.
 
-Relatives can contribute correlated chromosomes. Poor detection of the alternate allele can also make these calculations optimistic. A more informative report names the comparison groups, gives AC and AN in each and specifies the genomic regions in which the allele could have been detected.
+A different question asks how well two models predict exactly the count we saw. Suppose the risk model multiplies the expected count by γ. For the moment set γ to six. Gene A now has mean 0.6 and gene B has mean 6. Observing two events is quite plausible under the first alternative. In the second gene the same observation falls well below the alternative mean.
 
-<iframe src="../assets/animations/ch10-first-hit.html" title="Following the first observation across growing samples" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+For any gene the upper tail at two is P(X ≥ 2) = 1 − (1 + λ) exp(−λ). A likelihood for exactly two events uses just P(X = 2).
 
-![At a frequency of 0.001, about 95% of samples of 3,000 chromosomes include the allele.](../assets/animations/ch10-first-hit.png)
+<iframe src="../assets/animations/ch10-recurrence-window.html" title="Separating an exact count from a recurrence tail" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Separating an exact count from a recurrence tail](../assets/animations/ch10-recurrence-window.png)
 
 </iframe>
 
-The curve gives the probability of detection across repeated samples. A study moves out of the group with no observations as soon as its first copy appears.
+As the expected count rises, some probability moves past two events. The chance of exactly two events eventually falls while the chance of at least two keeps rising.
 
-### Frequency Cutoffs and the Minor Allele
+### Power to Detect Recurrence
 
-The **minor allele frequency** (MAF) at a biallelic site is the smaller of p and 1 − p. If the alternate allele has frequency 0.998, the reference allele is rare and the MAF is 0.002. The reference sequence supplies a coordinate system. It does not guarantee that its allele is more frequent or ancestral.
+Consider a rule that flags a gene whenever it has at least two events. For gene A under a sixfold effect the mean rises from 0.1 to 0.6. The probability of crossing the threshold is 1 − exp(−0.6) × 1.6 ≈ 0.122. This is the power of that particular rule at that effect size. Most such genes would still have fewer than two events.
 
-As a study convention, we might call a variant rare below 1% MAF, low frequency from 1% up to 5%, and common at 5% or above. Different analyses choose different boundaries. At multiallelic sites, name the particular allele and its frequency before applying a threshold. Pooling several rare alleles can obscure the distinction (Figure 10-17).
+Double the cohort. The alternative mean becomes 1.2 and power rises to about 0.337. The null mean also doubles, from 0.1 to 0.2. The false positive probability for that gene rises from 0.00468 to about 0.0175. A fixed recurrence threshold becomes easier to reach under both hypotheses. A gene-specific significance test can adjust its critical count as exposure grows.
 
-![Minor allele frequency peaks at one half and falls to 0.002 at an alternate frequency of 0.998.](../assets/figures/ch10_fig17_minor_v2.png)
+Figure 10-11 keeps the decision rule fixed as the number of trios doubles. The null curve gives the cost of the gain in power.
 
-**Figure 10-17. Either allele can be the minor allele.** (a) The less frequent allele switches at the midpoint. (b) The enlarged right end shows how the reference allele meets the example rarity criterion when the alternate allele is very common.
+![A fixed recurrence threshold responds to mutation opportunity](../assets/figures/ch10_fig11_recurrence_power_v2.png)
 
-A group-private allele can be common within that group. Conversely, an allele present at low frequency in many populations can be rare in every one and private to none. At L1 a single observed copy gives an estimate of 12.5%. In eight chromosomes the smallest possible positive frequency is already 12.5%. This small example has little power to resolve a 1% boundary.
+**Figure 10-11. A fixed recurrence threshold responds to mutation opportunity.** (a) Both panels use a logarithmic probability scale. The points locate genes A and B in 10,000 trios under the null. (b) For gene A the chance of at least two events increases with cohort size under both models. The null curve gives the false positive probability and the sixfold curve gives power.
+
+### A Likelihood Ratio for a Specified Effect
+
+The Poisson probability of exactly two events is exp(−λ) × λ² / 2. Replace λ by γλ in the numerator of a **likelihood ratio** and divide by the original probability in the denominator. The factors λ² and 2 cancel.
+
+LR(γ) = exp[−λ(γ − 1)] × γ².
+
+For gene A, LR(6) = exp(−0.5) × 36 ≈ 21.84. For gene B, LR(6) = exp(−5) × 36 ≈ 0.243. In gene B a sixfold effect predicts the observation less well than the null does. Even though two exceeds the null mean of one, a large proposed effect can overshoot the observation.
+
+For x events, the corresponding log likelihood ratio is x log(γ) − λ(γ − 1), using natural logarithms. Each additional event adds log(γ). Every extra unit of expected background subtracts γ − 1. This second term is why a well-observed gene with zero events can supply evidence against a large effect.
+
+The likelihood ratio reaches its maximum when the predicted count equals two. Figure 10-12 shows why a sixfold effect can still be too small for the best fit in gene A and too large in gene B.
+
+![A larger effect can predict the data less well](../assets/figures/ch10_fig12_effect_curve_v2.png)
+
+**Figure 10-12. A larger effect can predict the data less well.** (a) With λ = 0.1 the maximum occurs at γ = 20. (b) With λ = 1 the maximum occurs at γ = 2. The horizontal dashed line marks one. The panels use different vertical scales.
 
 ---
 
-## What Allele Frequency Can Tell Us About Selection
+## Bayesian Inference With TADA
 
-Population frequencies are records of births, deaths, migration, inheritance and chance. A large molecular consequence may affect reproductive success. It may also occur late in life or affect a trait that has little bearing on reproduction. To connect an observed frequency to a biological explanation we need to specify what is being measured.
+A small enrichment p-value tells us how rarely a specified null model produces a result at least as extreme as the one observed. To ask how probable an association is after observing the data, we also need a model for associated genes and a prior probability of association.
 
-Begin with an allele occupying one tenth of the haploid population. Give its carriers a two percent reproductive disadvantage. After weighting contributions and normalizing, the predicted frequency falls slightly.
+He et al. ([2013, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1003671)) developed **TADA** (Transmission And De novo Association) to evaluate evidence for a gene across families and unrelated samples. Under H₀ the gene has no effect in the model. Under H₁ variants in a risk gene can have different effects. Data on many genes help specify plausible effect sizes for a class of variants. A single gene with two observations need not supply a precise estimate of its own effect.
 
-### Fitness and the Change in Frequency
+### Averaging Over Possible Effects
 
-In population genetics, fitness measures expected reproductive contribution relative to a reference. A **selection coefficient** describes a relative fitness difference under a specified model. Consider a simple haploid population with two alleles. Give the reference type relative fitness 1 and the alternative relative fitness 1 − s. For s > 0 the alternative contributes fewer descendants on average. This is an example of **purifying selection**.
+Suppose the **prior distribution** under H₁ assigns equal probability to γ = 2 and γ = 6. The probability of the observed data under H₁ is the average of the two probabilities. This weighted average is a **marginal likelihood**. Dividing it by the probability under H₀ gives the **Bayes factor** (BF) in favor of H₁.
 
-If the alternative initially occupies fraction p, its expected contribution after selection is proportional to p(1 − s). The other type contributes 1 − p. The sum is 1 − ps. Dividing by that sum gives the new frequency p′ = p(1 − s)/(1 − ps). Subtract p and simplify to obtain
+BF = [P(data | γ = 2) + P(data | γ = 6)] / [2 × P(data | γ = 1)].
 
-p′ − p = −sp(1 − p)/(1 − ps).
+The denominator is common to the two possible effects, so we can average the two likelihood ratios. For gene A, BF = (3.619 + 21.835)/2 ≈ 12.73. For gene B, BF = (1.472 + 0.243)/2 ≈ 0.857. Choosing the best-fitting effect for each gene would discard the probability that the risk model had assigned to other outcomes.
 
-For p = 0.10 and s = 0.02, the predicted frequency is 0.098/0.998 ≈ 0.09820. The disadvantage is 2% in relative fitness, yet the frequency falls by about 0.18 percentage points in one generation. The normalization accounts for the change in total reproductive contribution.
+The two possible effects make the averaging visible. The original TADA model uses continuous distributions, including gamma distributions for relative risks, and integrates over uncertain allele frequencies for inherited variation. Its parameters describe groups of genes. The worked example isolates the de novo term and uses no fitted autism risk estimates.
 
-Human autosomal alleles occur in pairs. A diploid model must assign fitness to both homozygotes and the heterozygote. A recessive fitness cost can be largely hidden in heterozygotes when an allele is rare. Random transmission in a finite population also produces genetic drift. A low count in today's cohort cannot identify s without assumptions about mutation, dominance and population history.
+Let w be the probability of the sixfold effect under H₁. Figure 10-13 varies w from zero to one while keeping the two observed events fixed. The slope changes sign between genes.
 
-Repeated application of the same rule gives the trajectory over 50 generations. At a starting frequency of zero or one, no change is possible under selection alone because only one type is present (Figure 10-18).
+![The prior weight on large effects changes the evidence in opposite directions](../assets/figures/ch10_fig13_prior_weight_v2.png)
 
-![The deterministic trajectory declines. The one-generation loss is small near frequencies of zero and one and largest near the middle.](../assets/figures/ch10_fig18_fitness_v2.png)
+**Figure 10-13. The prior weight on large effects changes the evidence in opposite directions.** The points mark equal weights on the twofold and sixfold effects. As the weight on the sixfold effect grows, the Bayes factor rises for gene A (a) and falls below one for gene B (b). The dashed lines mark equal evidence.
 
-**Figure 10-18. The same fitness cost produces different frequency changes.** (a) The curve follows a haploid population from an initial frequency of 0.10 over successive generations. (b) The curve gives the loss in percentage points over one generation for different starting frequencies. Both use a constant disadvantage of 2% and omit drift.
+### Replacing Two Effects With a Continuous Distribution
 
-### A Trait Effect Has Its Own Units
+Let γ follow a gamma distribution with shape a and rate b under H₁. The rate convention matters. Its mean is a/b and its variance is a/b². Its density at a positive value γ is proportional to γ raised to the power a − 1, multiplied by exp(−bγ). The normalizing constant is b raised to the power a divided by Γ(a), where Γ(a) = (a − 1)! for positive integer a.
 
-An **effect size** measures how much a specified outcome differs with genotype under a model. Let Y be a quantitative trait and G the number of alternate copies. If the predicted trait value is α + βG, the slope β measures the expected difference per additional copy. A study measuring height in centimeters might report β = 0.5 cm. Reporting the same height in millimeters changes β to 5. It leaves reproductive fitness unchanged.
+For x de novo events the Poisson likelihood contributes x more factors of γ and a factor exp(−λγ). Multiplying by the prior therefore produces another gamma density after normalization. Its shape is a + x and its rate is b + λ. Conditional on H₁ the posterior mean effect is (a + x)/(b + λ).
 
-Suppose the predicted height with zero copies is 170 cm. With two copies the prediction is 171 cm. How much does that tell us about a particular person? The answer depends on the spread of heights within each genotype group (Figure 10-19).
+Take a = 2 and b = 0.5. The prior mean is four. Two events give a mean of 4/0.6 ≈ 6.67 for gene A and 4/1.5 ≈ 2.67 for gene B. Both started with the same distribution. The mutation opportunities determine how far the data move it.
 
-![The means rise from 170 to 170.5 to 171 cm, but the three groups overlap.](../assets/figures/ch10_fig19_units_v2.png)
+The two observations add the same amount to the shape in both genes. The larger expected count in gene B increases the rate parameter more.
 
-**Figure 10-19. Individual heights overlap even when group means differ.** Each group contains nine hypothetical heights. The open circles represent individuals. The diamonds mark the means, which rise by half a centimeter per copy. An individual with two copies can still be shorter than one with none.
+### Integrating the De Novo Likelihood
 
-For a binary outcome, an effect may instead be reported as a log odds ratio. An odds ratio of two for a disease does not imply a 50% reduction in reproductive success. The age at onset, penetrance, environment and effects on other traits all matter. An association can also arise because the measured allele tracks a nearby causal variant.
+A continuous effect prior gives a de novo Bayes factor by averaging LR(γ) over that density. For x = 2, the integrand contains γ raised to the power a + 1 and exp[−(b + λ)γ]. Its integral over positive γ contributes Γ(a + 2) divided by (b + λ) raised to the power a + 2. The ratio Γ(a + 2)/Γ(a) reduces to a(a + 1).
 
-Selection acts through differences in reproductive contribution. A study may estimate an effect on a molecular measurement, a symptom or a laboratory trait. The direction and magnitude of one quantity cannot be substituted directly for the other.
+For a = 2 the expression simplifies to BF = exp(λ) × 6b² / (b + λ)⁴. With b = 0.5 the values are 12.79 for gene A and 0.805 for gene B. Both the earlier two-point prior and this continuous prior have mean four. They assign different weights to effects near one and to very large effects, so their integrated likelihoods differ. The posterior odds calculation below returns to the two-point prior.
 
-### From an Effect per Copy to Variation Across People
+A gamma distribution has positive support, including values below one. Excluding those values or shifting the distribution would change the integral. This closed form describes an unshifted gamma prior and the de novo component alone.
 
-A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, population variance depends on both how strongly each copy shifts the trait (β²) and how often carriers and non-carriers differ across people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
+In Figure 10-14 the area under each curve gives the contribution of the displayed range to the Bayes factor. The curves extend beyond the right edge. For gene B the product peaks at a much smaller relative risk.
 
-Var(βG) = 2p(1 − p)β².
+![The integral weighs each effect by its prior density](../assets/figures/ch10_fig14_integrand_v2.png)
 
-Consider hypothetical effects of 0.5 and 0.1 trait units per copy at frequencies 0.001, 0.01, 0.10 and 0.50. For β = 0.5, the four variances in squared trait units are 0.0004995, 0.00495, 0.045 and 0.125. For β = 0.1, divide each result by 25. At frequency 0.10, the smaller effect contributes 0.0018. That is more than three times the variance contributed by the larger effect at frequency 0.001.
+**Figure 10-14. The integral weighs each effect by its prior density.** (a) The integrand for gene A peaks at γ = 5. (b) For gene B the peak moves to γ = 2. The vertical scales differ.
 
-The distinction arises because so few people carry the rare allele. To express any of these contributions as a fraction of trait variance, we also need the total phenotypic variance. Correlation among loci can complicate the attribution of variance to individual variants.
+### From Evidence to Probability
 
-The ratio is 0.0018/0.0004995 ≈ 3.60. Comparing the two values on a single scale makes the reversal visible (Figure 10-20).
+How common are risk genes among the genes being tested? Let π denote that prior probability. Expressing a probability as odds, π/(1 − π), simply states how many associated genes are expected for every non-associated gene, so multiplying the prior odds by the Bayes factor updates the evidence directly into posterior odds. Converting odds back to probability gives
 
-![Variance curves across log allele frequency paired with zero-based bars show that effect 0.1 at p = 0.10 (0.0018) contributes 3.60× more variance than effect 0.5 at p = 0.001 (0.0004995).](../assets/figures/ch10_fig20_variance_v3.png)
+P(H₁ | data) = π × BF / [(1 − π) + π × BF].
 
-**Figure 10-20. A smaller effect can contribute more variance.** (a) Both additive variance curves (`2p(1 − p)β²`) share one vertical scale across logarithmic allele frequency. (b) Zero-based comparison bars contrast the two marked cases directly: an effect of 0.1 at frequency 0.10 contributes 0.0018 squared trait units, 3.60× as much variance as an effect of 0.5 at frequency 0.001 (0.0004995).
+Take π = 0.05, giving prior odds of 1 to 19. Gene A's posterior odds are 12.73 to 19, so its **posterior probability** is about 40.1%. Gene B's is about 4.3%. Figure 10-15 shows how the posterior changes if the genes come from a set with a different prior probability of association.
 
-### What a Pattern Across Variants Can Establish
+![The same prior leads to different posterior probabilities](../assets/figures/ch10_fig15_gene_evidence_v2.png)
 
-Investigators can ask whether the distribution of trait effects changes systematically with allele frequency. [Zeng et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0101-4) modeled that relationship across 28 traits in UK Biobank. For 23 traits the authors found evidence consistent with selection under their model. Simulations helped them evaluate whether negative selection could produce the observed pattern. That conclusion concerns the architecture of a trait across many variants.
+**Figure 10-15. The same prior leads to different posterior probabilities.** Each curve holds the two-point effect distribution fixed and varies the prior probability of association. The dashed line marks no update. At a prior of 5%, two events raise the probability for gene A to 40.1% and lower it for gene B to 4.3%.
 
-Why did Zeng and colleagues use a significance threshold of 0.05/28, or about 0.00179 per test? If a null hypothesis is true, a valid test at this threshold has at most a 0.05/28 chance of a false positive. The probability of at least one false positive cannot exceed the sum of those probabilities across all true null hypotheses. Even if all 28 are true, that sum is at most 0.05. This Bonferroni correction works even when the traits are correlated. It addresses the risk of calling a pattern significant across many tests. It leaves open which evolutionary mechanism produced the pattern.
+Keeping gene A's BF fixed and reducing π to 0.01 gives 12.73/(99 + 12.73), or about 11.4%. The two prior choices answer separate questions. One assigns weights to effects among risk genes. The other describes how often a tested gene belongs to that group.
 
-A different comparison asks whether a gene carries fewer disruptive variants than expected given its opportunities for mutation. [Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7) used this logic to study constraint. A depletion of disruptive variants in a gene and a large estimated effect of a particular allele on one trait are different findings. Neither observation identifies the fitness cost of every allele in that gene.
+<iframe src="../assets/animations/ch10-odds-route.html" title="Updating the odds for gene A with a second sample" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### Returning to the Missing Row
+![Updating the odds for gene A with a second sample](../assets/animations/ch10-odds-route.png)
 
-At L1 the decisive observations came from the two South reference blocks. They changed the denominator without adding a single C. The block ending one position too early explained why the sixth person could contribute no copies there.
+</iframe>
 
-A precise account of the L1 example can fit in two sentences. One C allele was observed among eight called chromosomes from six eligible diploid people, with one of four called copies in North and zero of four in South. The genotype remained unresolved for one person in each study. The reader can reconstruct the estimate, see how much evidence supports the comparison between studies and recognize what another measurement could change.
+With the prior fixed at 5%, the first sample gives gene A a Bayes factor of 12.73. A second sample, independent under both models, contributes a further factor of three starting from the odds after the first sample.
+
+### How an Inherited Allele Contributes
+
+An allele observed in several affected children may simply be common in their population. For a rare inherited allele, let q denote the population frequency of the heterozygous genotype. In a simple rare-variant approximation, N unaffected controls supply an expected Nq observations. The same number of cases supplies about Nqγ. An excess in both groups can point to a larger q. A disproportionate increase in cases can support a larger γ.
+
+Family data also provide a comparison. A heterozygous parent carries a copy that could be transmitted or withheld. Among families recruited through an affected child, transmission of a risk allele can exceed the Mendelian expectation. The original model uses both transmitted and untransmitted counts to learn about frequency and risk. In contrast, the de novo term draws its baseline from the mutation process.
+
+Suppose each group contains 1,000 people. Figure 10-16 compares three (q, γ) pairs, (0.001, 1), (0.002, 1) and (0.001, 2). The last two predict the same case count but different control counts.
+
+![Two combinations of frequency and relative risk predict the same case count](../assets/figures/ch10_fig16_carrier_frequency_v2.png)
+
+**Figure 10-16. Two combinations of frequency and relative risk predict the same case count.** The curves join combinations with the same expected number of carriers among 1,000 cases. Two points on the upper curve predict two case carriers. Their horizontal positions imply different numbers of carriers among 1,000 controls.
+
+### Five Counts in the Original Model
+
+Write D for the number of affected trios, A for the number of unrelated cases and B for the number of unrelated controls. For one gene and variant class, let Xd count de novo events, Xt transmitted copies, Xu untransmitted copies, Xc carriers among unrelated cases and Xr carriers among unrelated controls.
+
+A child with genotype 0/1 carries one reference allele (0) and one alternate allele (1). Which count increases by one? In Figure 10-17, compare the first two children. Both carry the alternate allele, but only the second has a parent who carries it. In the third family the affected child has genotype 0/0. The father's alternate allele still contributes to the analysis through Xu.
+
+![Family genotypes distinguish three sources of evidence](../assets/figures/ch10_fig17_variant_counts_v2.png)
+
+**Figure 10-17. Family genotypes distinguish three sources of evidence.** (a) Read each trio from parents to affected child. The first pattern supports a de novo call after genotype checks. The next two show transmission and nontransmission. (b) The two unrelated carriers contribute to Xc and Xr according to case status. Blue diamonds mark affected individuals. Amber marks the alternate allele.
+
+Table 10-2 gives the rare-variant approximation of He et al. (2013). Here q is the population frequency of qualifying heterozygotes. For a very rare allele at frequency f under random mating, q = 2f(1 − f) ≈ 2f.
+
+**Table 10-2. Expected counts under the original rare-variant model.**
+
+| Observation | Null mean | Mean at relative risk γ |
+|---|---:|---:|
+| Xd, de novo | 2Dμ | 2Dμγ |
+| Xt, transmitted | Dq | Dqγ |
+| Xu, untransmitted | Dq | Dq |
+| Xc, unrelated cases | Aq | Aqγ |
+| Xr, unrelated controls | Bq | Bq |
+
+Why does Dq appear in both transmission rows under the null? Two parents per family give approximately 2Dq heterozygous parents. Each has probability one half of transmitting the allele. Recruitment through an affected child changes the balance when the allele changes risk. Under the approximation, conditioning on Xt + Xu gives transmission probability γ/(1 + γ). A twofold effect predicts two transmissions for every nontransmission.
+
+The approximation treats qualifying heterozygotes as rare, neglects double carriers and uses the population frequency as the control baseline. For example, the carrier probability among cases from a population with carrier fraction q and relative risk γ is qγ/(1 − q + qγ) by Bayes' rule. Replacing the denominator by one requires q times the excess risk to be small. For common variants or very large effects this simplification can fail.
+
+### The Joint Likelihood and the Frequency Integral
+
+Combine X₁ = Xt + Xc and X₀ = Xu + Xr. Define N₁ = D + A and N₀ = D + B. With comparable frequencies and effects across samples and conditionally independent Poisson counts, the joint likelihood is
+
+L(q, γ) = Pois(Xd | 2Dμγ) × Pois(X₁ | N₁qγ) × Pois(X₀ | N₀q).
+
+Here Pois(x | m) is the Poisson probability of x events with mean m. Counts add because independent Poisson variables have a Poisson sum. The simplification would lose information if, for example, the unrelated controls came from a population with a different baseline q. Separate frequency parameters can retain that distinction.
+
+Under H₀ set γ = 1 and integrate L(q, 1) against the null density for q. Under H₁ first average L(q, γ) over the alternative frequency density and then average the result over the effect density. The original model allows frequency distributions to differ between risk and other genes. Purifying selection can make damaging variants scarce in risk genes.
+
+For a gamma frequency prior of shape c and rate d, collect the factors involving q. With s = X₁ + X₀ the power of q is c + s − 1 and its exponential rate is d + N₁γ + N₀. Integration gives the factor Γ(c + s) divided by (d + N₁γ + N₀) raised to the power c + s, times the prior normalizer. The count term also retains γ raised to X₁. The gamma approximation places negligible mass above one only when it concentrates on very rare frequencies.
+
+### Three Carriers Among Cases and One Among Controls
+
+Take N₁ = N₀ = 1,000, X₁ = 3 and X₀ = 1. Compare a fixed γ = 2 with γ = 1. Conditional on four carriers, the probability of a case allocation changes from 1/2 to 2/3. The ratio of the two binomial probabilities for three case carriers is (2/3)³ × (1/3) divided by (1/2)⁴, or about 1.58. The common combinatorial term cancels.
+
+Now retain the information in the total count. Give q the same gamma prior under both models with c = 1 and d = 1,000. Its mean is 0.001. The integrated likelihood ratio for this inherited component is 2³ × (3,000/4,000)⁵ ≈ 1.90. The numerator inside the parentheses is d + N₁ + N₀. The denominator is d + 2N₁ + N₀. The exponent is the prior shape plus four observations.
+
+Conditioning removed the information that four carriers were observed in total. Integrating used that information through an assumed frequency distribution. If the same γ also governs de novo events, the next step is to multiply the two likelihoods for each γ before averaging over γ.
+
+For a prior rate d the ratio is 8 × [(d + 2,000)/(d + 3,000)]⁵. At d = 500, 1,000 and 2,000 it is about 1.49, 1.90 and 2.62, respectively. The conditional ratio stays at 1.58 because it does not use the total.
+
+### Learning About Rare Effects Across Genes
+
+A separate fitted frequency for a gene with no control carriers can land at zero. An estimated rate ratio can then diverge. The hierarchical model uses the collection of genes to estimate parameters of distributions, called **hyperparameters**. Genes retain their own mutation rates and counts.
+
+For gene g, let m₀g and m₁g be the two marginal likelihoods. Before the gene's status is known, its probability of producing the data is (1 − π)m₀g + πm₁g. Under independence across genes, add the logarithms of these mixture probabilities to form the genome-wide log likelihood. In the original analysis, He et al. (2013) used an estimate of the proportion of risk genes and fitted prior parameters by maximizing the marginal likelihood.
+
+This empirical Bayes step borrows information from many sparse observations. Treating fitted parameters as known can understate uncertainty. A useful sensitivity analysis changes the assumed risk-gene proportion and the spread of effects, then examines which genes move across the reporting threshold.
+
+Consider ten independent genes with fixed Bayes factors, 12.73 for gene A and 0.2 for each of nine others. At a given π, dividing the mixture likelihood by its value at π = 0 gives 1 + π(BF − 1) for each gene. In Figure 10-18, the gain from gene A competes with nine small losses.
+
+![An isolated signal and a group of weak negatives favor different risk-gene fractions](../assets/figures/ch10_fig18_shared_fraction_v2.png)
+
+**Figure 10-18. An isolated signal and a group of weak negatives favor different risk-gene fractions.** (a) The log likelihood for gene A increases with π. (b) Adding the nine other contributions shifts the maximum of the sum to about 4.83%. Both curves show the change from π = 0. The vertical scales differ.
+
+### When Bayes Factors Can Be Multiplied
+
+Suppose independent evidence from a second sample gives gene A a BF of 3. Multiplying the two Bayes factors requires the datasets to be independent under each hypothesis once all unknown parameters have been averaged out. Under that assumption the joint BF is 12.727 × 3 ≈ 38.18. With prior odds of 1 to 19, the updated probability is about 66.8%. A second BF below one would pull the odds in the other direction.
+
+There are two ways the product can go wrong. The same child can enter a family study and a case series. Counting the same variant twice would credit a single observation twice. Independence at each fixed effect size is insufficient. Even with distinct samples, a shared unknown relative risk can couple the two likelihoods. In that case multiply the likelihoods at each shared effect size and then integrate once. Multiplying separately averaged likelihoods would effectively draw a new effect for each sample.
+
+Suppose instead that both independent cohorts observe two events in gene A, each with λ = 0.1. Figure 10-19 compares drawing an effect once for the gene with drawing it twice. Averaging the two diagonal products gives 244.94. Averaging all four products gives 161.98. The difference is the variance of the single-sample likelihood ratio under the two-point prior.
+
+![Two-by-two likelihood-ratio product heatmap and combined Bayes factor bars under independent versus shared effects](../assets/figures/ch10_fig19_shared_effect_v3.png)
+
+**Figure 10-19. A shared effect restricts which pairs can contribute.** (a) Each tile gives the product of the two cohort likelihood ratios (13.10, 79.03 and 476.77), shaded on a logarithmic scale; heavy outlines mark the two shared-effect diagonal tiles (weight 1/2 each) rather than all four cells (weight 1/4 each). (b) Averaging only the diagonal gives a combined Bayes factor of 244.94 compared with 161.98 across all four cells.
+
+<iframe src="../assets/animations/ch10-coupled-effects.html" title="Restricting two cohorts to one shared effect" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Restricting two cohorts to one shared effect](../assets/animations/ch10-coupled-effects.png)
+
+</iframe>
+
+Each allowed combination pairs the two cohort effects. Sharing one effect removes both mixed pairs and doubles the weight of each remaining pair while both cohorts still contribute distinct observations.
+
+### Allowing for Uninformative Missense Changes
+
+The original application also allowed a predicted severe missense class to include changes with little effect. He et al. (2013) used a class weight w = 0.55. In their combination rule the missense contribution is w × BFmissense + (1 − w) × 1. The neutral component contributes one because it predicts the same data as the null.
+
+If the unadjusted missense factor is 3, the weighted contribution is 0.55 × 3 + 0.45 = 2.10. Multiplying by a loss-of-function factor of 12.727 gives about 26.73. The earlier calculation gave the second sample full weight. Using that product for this mixture would give the missense evidence too much weight.
+
+With weight zero the gene retains its original factor of 12.73. With weight one it receives the full product, 38.18.
+
+---
+
+## What Changed Across Autism Studies?
+
+A deletion can remove several genes at once. A missense variant may change a single amino acid. Neither the number of genes touched by a deletion nor a prediction score tells us how much weight that observation deserves. Different versions of TADA made different choices about this problem.
+
+### Sanders and Small De Novo Deletions
+
+Sanders et al. ([2015, Neuron](https://doi.org/10.1016/j.neuron.2015.09.016)) asked whether genes affected by small de novo deletions also showed an excess of disruptive sequence variants. They used a boundary of seven genes to distinguish small from large copy number changes. A small deletion localizes a candidate effect to relatively few genes. A large deletion may alter dosage at many genes together.
+
+Consider three unrelated children in Figure 10-20. The first child's deletion removes one copy of each of eight genes. The second child's deletion spans just E and F. Both genes lose a copy together in each child, so even the shorter deletion leaves them tied. A protein-truncating variant (PTV) in F in a third child gives us a way to distinguish them. To assess the strength of that evidence we need the expected rate of PTVs in F.
+
+![Independent sequence evidence can distinguish genes in a deletion](../assets/figures/ch10_fig20_deletion_overlap_v2.png)
+
+**Figure 10-20. Independent sequence evidence can distinguish genes in a deletion.** Letters A through J represent hypothetical genes in genomic order. Each amber bar marks the interval lost from one chromosome in a different child. The blue marker locates a PTV in F. The overlap makes F a candidate and leaves open a contribution from E or other genes.
+
+The authors combined exome evidence with small de novo deletions and identified 65 genes at a false discovery rate threshold of 0.10. Of 27 genes that had not met that threshold in the independent datasets, 21 crossed it through combined analysis and six through adding small deletions. The authors also identified eight copy number loci. Two overlapped the gene list at *NRXN1* and *SHANK3*, giving 65 + 8 − 2 = 71 distinct loci. A region can contain several genes, and its association need not identify which one accounts for the signal.
+
+### Satterstrom and the Predicted Impact of a Variant
+
+The 366 and 35 events came from a burden comparison across 1,447 genes. For gene discovery, Satterstrom et al. (2020) used pLI as a continuous predictor of effects for PTVs. They divided de novo missense variants into two severity classes using MPC, a score that combines missense badness, PolyPhen-2 and regional constraint. One class had scores from 1 up to but excluding 2. The other had scores of at least 2.
+
+Consider two different premature stops in the same gene. The predicted polypeptides can end at different positions, yet the gene supplies the same pLI for both PTVs. Now consider two substitutions that each change one amino acid. Their MPC scores can differ even when they occur in the same gene. Figure 10-21 locates each predictor on the biological object it describes.
+
+![Gene constraint and substitution scores apply at different scales](../assets/figures/ch10_fig21_constraint_units_v3.png)
+
+**Figure 10-21. Gene constraint and substitution scores apply at different scales.** (a) The bracket spans the gene, and the two PTV residue tracks predict different lengths of translated sequence if the transcripts escape degradation. (b) Each amber residue block replaces a different amino acid in the same protein, placing the two hypothetical substitutions in different MPC classes. Each row represents a separate allele.
+
+The pLI cutoff of 0.995 selected genes for the earlier burden comparison. Treating pLI as continuous in the gene model lets the predicted PTV effect vary across genes. Neither score establishes that an individual variant causes autism.
+
+The gene model used de novo PTVs and both missense classes, together with PTVs in unrelated cases and controls. The transmitted variants examined in the burden analysis were excluded from this gene model. The analysis identified 102 genes at a false discovery rate threshold of 0.10. The frequentist comparison and the Bayesian analysis appeared in the same study because they addressed different biological questions.
+
+### Fu and the Evidence From Unaffected Children
+
+Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)) expanded the analysis to include deletions and duplications, inherited variation and data from unaffected offspring. They used the loss-of-function observed/expected upper bound (LOEUF) to describe constraint. A low upper bound indicates that even the upper estimate of the fraction of expected loss-of-function variants observed in a reference population is small.
+
+The source of each observation matters in Figure 10-22. The autism spectrum disorder (ASD) family data included 15,036 probands, 5,492 unaffected siblings and 28,522 parents. The case-control data included 5,591 cases and 8,597 controls. The five role counts sum to 63,238 for 63,237 distinct people. One mother in a trio was also a proband in a different trio.
+
+When parental sequences became available for 17 cases, the investigators removed those cases from the case-control counts and included them in the family data. Counting the same child in both comparisons would give a single observation extra weight.
+
+![Family relationships determine which observations can be combined](../assets/figures/ch10_fig22_fu_cohorts_v2.png)
+
+**Figure 10-22. Family relationships determine which observations can be combined.** (a) Siblings share parents. The parent count pools mothers and fathers. (b) The separate case and control symbols indicate individuals without a pedigree connection. (c) An independent cohort contributed 31,058 trios ascertained for developmental disorders (DD). The numbers describe cohorts in Fu et al. (2022). Each symbol represents a sampling role.
+
+To compare the cohorts, Fu et al. calculated a separate Bayes factor for each gene using de novo single-nucleotide variants and short insertions or deletions in the DD trios. They combined this evidence with the ASD evidence for the same gene. A gene can contribute to both phenotypes even when the two cohorts share no participants.
+
+An unaffected carrier is informative even if the allele increases risk. A model that predicts a very large risk may assign little probability to many unaffected carriers. A smaller effect can accommodate them more readily. The precise change in evidence depends on the variant class, the sampling scheme and the model for carrier frequency.
+
+The autism analysis identified 72 genes at a false discovery rate threshold of 0.001 and 185 at 0.05. The joint analysis identified 373 genes at 0.001. A gene on this broader list could have strong evidence in the DD cohort and little in the ASD cohort.
+
+### Calibrating a Genome-Wide Screen
+
+He et al. (2013) sampled counts under the null to ask how frequently the resulting Bayes factor would reach the observed value. The test statistic can be Bayesian while the tail probability refers to repeated null samples. To make a fair comparison, null replicates need to preserve the relevant gene mutation rate, sample sizes and variant classes. A high-mutation gene and a low-mutation gene can have different null distributions for the same scoring rule.
+
+For example, if 19 of 9,999 independently simulated null scores equal or exceed an observed score, a Monte Carlo p-value with the observed score included is (19 + 1)/(9,999 + 1) = 0.002. Even with zero exceedances the smallest value from this calculation is 0.0001. Such a simulation alone cannot resolve an exome-wide tail near one in a million.
+
+A q-value assigned to a gene describes the smallest estimated FDR at which the selection procedure includes it. Its interpretation depends on that procedure. A posterior null probability concerns a particular gene under a model. A null tail probability concerns the behavior of a statistic. Keeping these quantities separate prevents a gene with a q-value of 0.05 from automatically receiving a 95% probability of association.
+
+With B null replicates the smallest attainable value is 1/(B + 1). Resolving a value of one in a million therefore requires at least 999,999 replicates.
+
+### The Error Rate Belongs to a List
+
+A **false discovery rate** (FDR) describes the expected fraction of false discoveries among the selected findings, with the fraction set to zero when the list is empty. A gene's Bayes factor measures evidence. A procedure that selects genes must also account for how many genes were considered and how well the model describes their counts.
+
+For a Bayesian illustration, suppose three selected genes have posterior probabilities of association of 0.99, 0.96 and 0.81. Their posterior probabilities of being null sum to 0.01 + 0.04 + 0.19 = 0.24. The expected false fraction for this list conditional on the data is 0.24/3 = 0.08. The third gene still has a posterior null probability of 0.19. An 8% average cannot be assigned to every member of the list.
+
+Figure 10-23 adds genes in order of decreasing posterior probability. The third gene has a much larger chance of being null than the average of the three.
+
+![Individual ranked gene posterior null probabilities paired with cumulative list-average Bayesian FDR](../assets/figures/ch10_fig23_list_error_v3.png)
+
+**Figure 10-23. The last gene can be less certain than the list as a whole.** (a) Individual posterior null probabilities rise from 1% for Gene 1 and 4% for Gene 2 to 19% for Gene 3. (b) Averaging across all genes selected so far yields cumulative list error rates of 1.0%, 2.5% and 8.0%, masking the much higher uncertainty of the marginal third gene.
+
+This example uses posterior probabilities directly. Published TADA analyses can also calibrate gene scores against simulated null counts and derive q-values. Reproducing a specific list requires its calibration procedure. Table 10-3 pairs each published count with its selection rule. A comparison of 72 with 102 alone would conceal the difference in thresholds.
+
+**Table 10-3. Autism gene counts depend on the evidence and the selection threshold.**
+
+| Study | Distinctive contribution to the gene analysis | FDR threshold | Genes |
+|---|---|---:|---:|
+| Sanders et al. (2015) | Small de novo deletions alongside exome variation | ≤ 0.10 | 65 |
+| Satterstrom et al. (2020) | Continuous PTV constraint and two missense classes | ≤ 0.10 | 102 |
+| Fu et al. (2022) | Expanded autism model with copy number and unaffected offspring | ≤ 0.001 | 72 |
+| Fu et al. (2022) | Same autism model with a less stringent threshold | ≤ 0.05 | 185 |
+
+### Returning to the Two Families
+
+Imagine moving one of the two changes in the first child to a different gene while preserving its functional class. The number of carriers is unchanged. The mutation pool, the number of qualifying events and the number of children are unchanged. Both burden tests give exactly the same result. Yet if the moved change had been the one shared at the gene level with the second family, the evidence for recurrence has disappeared.
+
+The distinction also works in reverse. Increasing the prior probability of association changes the posterior probability for a gene even if the counts, the enrichment p-value and the Bayes factor all stay fixed.
+
+A gene association concerns the distribution of variants across people. To explain an individual child's phenotype, we still need to know what that particular allele does to the relevant transcript or protein, whether the effect fits the biology of the gene and how often carriers show the phenotype. Even compelling evidence for a gene leaves those questions open.

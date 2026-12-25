@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternating Brunet updates for both W and H from a positive start</title>
+</head>
+<body>
+<noscript><img src="ch24-brunet.png" alt="Alternating Brunet updates for both W and H from a positive start" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Both W and H begin strictly positive on Table 7-1, so no entry is locked at zero. Initial predictions differ from (12, 4, 8) with KL = 2.43.",
+      "Both W and H begin strictly positive on Table 7-1, so no entry is locked at zero. Initial predictions differ from (12, 4, 8) with KL = 2.43."
+    ],
+    [
+      2,
+      "Iteration 1 holds W fixed and scales each loading in H using column ratios v/WH, moving tumor A toward program P.",
+      "Iteration 1 holds W fixed and scales each loading in H using column ratios v/WH, moving tumor A toward program P."
+    ],
+    [
+      4,
+      "Predictions WH are recomputed with the new H before row ratios update W, allowing profiles and loadings to co-evolve.",
+      "Predictions WH are recomputed with the new H before row ratios update W, allowing profiles and loadings to co-evolve."
+    ],
+    [
+      10,
+      "Iterations 2 and 3 continue alternating H and W updates. Cycle and Immune predictions close in on 12 and 4 as KL drops sharply.",
+      "Iterations 2 and 3 continue alternating H and W updates. Cycle and Immune predictions close in on 12 and 4 as KL drops sharply."
+    ],
+    [
+      18,
+      "Later iterations make smaller multiplicative adjustments as ratios approach one and every factor stays strictly positive.",
+      "Later iterations make smaller multiplicative adjustments as ratios approach one and every factor stays strictly positive."
+    ],
+    [
+      26,
+      "After six alternating iterations, W[Cyc,P] reaches 3.53, H[P,A] reaches 3.25, predictions match Table 7-1, and KL drops from 2.43 to 0.008.",
+      "After six alternating iterations, W[Cyc,P] reaches 3.53, H[P,A] reaches 3.25, predictions match Table 7-1, and KL drops from 2.43 to 0.008."
+    ]
+  ],
+  "alt": [
+    "Starting from strictly positive factors W and H on Table 7-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations.",
+    "Starting from strictly positive factors W and H on Table 7-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Full positive-start alternating Brunet NMF updates on Table 7-1 (V = [[12,4],[4,12],[8,8]]).
+const V=[[12,4],[4,12],[8,8]]
+function mul(W,H){
+  return W.map(r=>[r[0]*H[0][0]+r[1]*H[1][0],r[0]*H[0][1]+r[1]*H[1][1]])
+}
+function kl(WH){
+  let s=0
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+    const v=V[i][j],m=WH[i][j]
+    s+=v*Math.log(v/m)-v+m
+  }
+  return s
+}
+const states=[]
+let Ws=[[3,1],[1,3],[2,2]],Hs=[[2.5,1.5],[1.5,2.5]]
+states.push({iter:0,active:'',W:Ws.map(r=>[...r]),H:Hs.map(r=>[...r]),WH:mul(Ws,Hs),kl:kl(mul(Ws,Hs))})
+for(let it=1;it<=6;it++){
+  let WH=mul(Ws,Hs)
+  const Hn=[[0,0],[0,0]]
+  for(let k=0;k<2;k++){
+    const d=Ws[0][k]+Ws[1][k]+Ws[2][k]
+    for(let j=0;j<2;j++){
+      let num=0
+      for(let i=0;i<3;i++)num+=Ws[i][k]*(V[i][j]/WH[i][j])
+      Hn[k][j]=Hs[k][j]*(num/d)
+    }
+  }
+  Hs=Hn;WH=mul(Ws,Hs)
+  states.push({iter:it,active:'H',W:Ws.map(r=>[...r]),H:Hs.map(r=>[...r]),WH,kl:kl(WH)})
+  const Wn=[[0,0],[0,0],[0,0]]
+  for(let k=0;k<2;k++){
+    const d=Hs[k][0]+Hs[k][1]
+    for(let i=0;i<3;i++){
+      let num=0
+      for(let j=0;j<2;j++)num+=Hs[k][j]*(V[i][j]/WH[i][j])
+      Wn[i][k]=Ws[i][k]*(num/d)
+    }
+  }
+  Ws=Wn;WH=mul(Ws,Hs)
+  states.push({iter:it,active:'W',W:Ws.map(r=>[...r]),H:Hs.map(r=>[...r]),WH,kl:kl(WH)})
+}
+const u=clamp((t-2)/24)*12,idx=Math.min(11,Math.floor(u)),f=phase(u-idx,.08,.86)
+const s0=states[idx],s1=states[idx+1]
+const Wc=s0.W.map((r,i)=>r.map((v,j)=>mix(v,s1.W[i][j],f)))
+const Hc=s0.H.map((r,i)=>r.map((v,j)=>mix(v,s1.H[i][j],f)))
+const WHc=mul(Wc,Hc),curKL=kl(WHc)
+const done=t>=26,active=t<2||done?'':s1.active,curIter=done?6:s1.iter
+
+panel(0,'Alternating updates   W and H',()=>{
+  const hiW=active==='W',hiH=active==='H'
+  text(94,58,'W (profiles)',12,hiW?ink:deep)
+  text(72,73,'P',11,quiet);text(118,73,'I',11,quiet)
+  if(hiW)box(46,81,96,94,mark,6)
+  for(let i=0;i<3;i++){
+    const y=96+30*i
+    text(15,y,['Cyc','Imm','Shr'][i],11,quiet,'left')
+    for(let k=0;k<2;k++){
+      box(50+46*k,y-12,42,24,hiW?'#fff7d6':soft,4)
+      text(71+46*k,y,Wc[i][k].toFixed(2),12,ink)
+    }
+  }
+  text(156,125,'\u00d7',15,quiet)
+  text(238,58,'H (loadings)',12,hiH?ink:deep)
+  text(216,73,'A',11,quiet);text(262,73,'B',11,quiet)
+  if(hiH)box(190,81,96,64,mark,6)
+  for(let k=0;k<2;k++){
+    const y=96+30*k
+    text(177,y,['P','I'][k],11,quiet)
+    for(let j=0;j<2;j++){
+      box(194+46*j,y-12,42,24,hiH?'#fff7d6':soft,4)
+      text(215+46*j,y,Hc[k][j].toFixed(2),12,ink)
+    }
+  }
+  // Predicted WH vs observed V for Tumor A
+  text(18,189,'Tumor A   WH vs observed V',11,quiet,'left')
+  const colsA=[blue,coral,jade],obsA=[12,4,8]
+  for(let i=0;i<3;i++){
+    const y=206+15*i,bw=WHc[i][0]*13.5,ow=obsA[i]*13.5
+    text(16,y,['Cyc','Imm','Shr'][i],11,quiet,'left')
+    box(48,y-5,172,10,soft,3)
+    box(48,y-5,bw,10,colsA[i],3)
+    line(48+ow,y-6,48+ow,y+6,ink,1.5)
+    text(226,y,WHc[i][0].toFixed(1)+' / '+obsA[i],11,ink,'left')
+  }
+  footer(done?'6 iterations: W and H co-evolve':t<2?'Positive start (no zero lock)':'Iter '+curIter+(active==='H'?'   update H (W fixed)':'   fresh WH -> update W'))
+})
+
+panel(1,'Generalized KL divergence',()=>{
+  const gx=k=>54+39*k,gy=v=>182-46*v
+  for(const yv of [0,1,2]){
+    line(54,gy(yv),292,gy(yv),rule,1,[3,4])
+    text(40,gy(yv),yv.toFixed(0),11,quiet,'right')
+  }
+  line(54,60,54,182,ink,1.2);line(54,182,292,182,ink,1.2)
+  for(let k=0;k<=6;k++)text(gx(k),196,k,11,quiet)
+  text(173,212,'Alternating iteration',12,quiet)
+  // Full reference trajectory in muted rule, progress trace in deep
+  for(let m=0;m<12;m++){
+    const x0=gx(m/2),y0=gy(states[m].kl),x1=gx((m+1)/2),y1=gy(states[m+1].kl)
+    line(x0,y0,x1,y1,rule,2)
+  }
+  const stepPos=u/2
+  for(let m=0;m<idx;m++){
+    line(gx(m/2),gy(states[m].kl),gx((m+1)/2),gy(states[m+1].kl),deep,2.8)
+  }
+  line(gx(idx/2),gy(states[idx].kl),gx(stepPos),gy(curKL),deep,2.8)
+  for(let k=0;k<=6;k++){
+    const st=states[k*2],reached=stepPos>=k-1e-6
+    circle(gx(k),gy(st.kl),4,reached?deep:white,reached?deep:quiet,1.2)
+  }
+  circle(gx(stepPos),gy(curKL),6.5,mark,ink,1.6)
+  text(76,gy(states[0].kl)-11,'2.43',11,quiet)
+  if(done)text(gx(6)-4,gy(states[12].kl)-14,'0.008',11,deep,'right')
+  // Co-evolution summary strip
+  text(18,233,'W[Cyc,P] 3.00 -> '+Wc[0][0].toFixed(2),11,blue,'left')
+  text(310,233,'H[P,A] 2.50 -> '+Hc[0][0].toFixed(2),11,jade,'right')
+  footer(done?'KL drops 2.43 -> 0.008':'Current KL = '+curKL.toFixed(3))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

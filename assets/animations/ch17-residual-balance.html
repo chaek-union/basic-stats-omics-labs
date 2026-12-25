@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four independent choices among six residuals</title>
+</head>
+<body>
+<noscript><img src="ch17-residual-balance.png" alt="Four independent choices among six residuals" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The six residuals start from Table 5-1, with A, B, D and E treated as the four free values.",
+      "The six residuals start from Table 5-1, with A, B, D and E treated as the four free values."
+    ],
+    [
+      4,
+      "When A rises, C rises by the same amount to keep the weighted sum at zero.",
+      "When A rises, C rises by the same amount to keep the weighted sum at zero."
+    ],
+    [
+      9,
+      "F has weight zero. It offsets the combined change in A and C without affecting the weighted sum.",
+      "F has weight zero. It offsets the combined change in A and C without affecting the weighted sum."
+    ],
+    [
+      12,
+      "When B changes while D and E stay fixed, C and F again compensate.",
+      "When B changes while D and E stay fixed, C and F again compensate."
+    ],
+    [
+      22,
+      "The four free values determine the other two. The original residuals satisfy both constraints.",
+      "The four free values determine the other two. The original residuals satisfy both constraints."
+    ]
+  ],
+  "alt": [
+    "Changing A or B forces adjustments to C and F. Both residual sums stay at zero, leaving four free choices.",
+    "Changing A or B forces adjustments to C and F. Both residual sums stay at zero, leaving four free choices."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Solve sum(e)=sum(x*e)=0 for C and F. The remaining four are independent.
+const a=.5+.65*(ease(4,9)-ease(19,24))
+const b=-.5-.35*(ease(12,17)-ease(22,27))
+const d=.5,e=1,c=a+b-d,f=-(a+b+c+d+e)
+const z=[a,b,c,d,e,f],weights=[1,1,-1,-1,0,0]
+const X=v=>W*.52+v*(W-136)/4
+const Y=i=>(narrow?115:68)+i*(narrow?66:33)
+box(10,10,W-20,H-20,white,12)
+text(33,33,'Gene',12);text(W*.52,33,'Residual',14,deep);text(W-42,33,'Weight',12)
+line(X(0),Y(0)-16,X(0),Y(5)+16,quiet,1,[4,4])
+z.forEach((v,i)=>{
+  const y=Y(i),color=i===2||i===5?coral:deep
+  text(33,y,'ABCDEF'[i],15)
+  line(X(-2),y,X(2),y,rule,1)
+  text(W-42,y,['−1','0','+1'][weights[i]+1],13)
+  circle(X(v),y,7,color,ink,1)
+  text(X(v)+(v<0?12:-12),y,round(v,2),12,ink,v<0?'left':'right')
+})
+const total=v=>round(v.reduce((a,b)=>a+b,0),3)
+dotLabel(34,H-65,deep,'Free')
+dotLabel(W/2,H-65,coral,'Determined')
+text(W/2,H-32,'Sum  '+total(z)+'       Weighted sum  '+total(z.map((v,i)=>v*weights[i])),14)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

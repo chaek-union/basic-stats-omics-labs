@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How confounding makes two design columns identical</title>
+</head>
+<body>
+<noscript><img src="ch02-design-rank.png" alt="How confounding makes two design columns identical" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Reading each culture vertically compares its batch B indicator with its drug indicator.",
+      "Reading each culture vertically compares its batch B indicator with its drug indicator."
+    ],
+    [
+      5,
+      "A2, A5, B2 and B5 distinguish these indicators. Both batches contain both conditions.",
+      "A2, A5, B2 and B5 distinguish these indicators. Both batches contain both conditions."
+    ],
+    [
+      10,
+      "In an alternative allocation, every A culture receives vehicle and every B culture receives drug.",
+      "In an alternative allocation, every A culture receives vehicle and every B culture receives drug."
+    ],
+    [
+      15,
+      "The two indicators now coincide, leaving one combined 5 log2-unit difference between groups.",
+      "The two indicators now coincide, leaving one combined 5 log2-unit difference between groups."
+    ],
+    [
+      20,
+      "Each point on the line is a possible pair of coefficients. Moving along the line keeps their sum at 5.",
+      "Each point on the line is a possible pair of coefficients. Moving along the line keeps their sum at 5."
+    ],
+    [
+      25,
+      "A larger batch coefficient can offset a smaller drug coefficient. Every culture keeps the same fitted value.",
+      "A larger batch coefficient can offset a smaller drug coefficient. Every culture keeps the same fitted value."
+    ]
+  ],
+  "alt": [
+    "The original design has three independent columns. In a second design all vehicle samples are in batch A and all drug samples are in B. The rank falls to two, and many coefficient pairs give the same fitted difference.",
+    "The original design has three independent columns. In a second design all vehicle samples are in batch A and all drug samples are in B. The rank falls to two, and many coefficient pairs give the same fitted difference."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const original=[0,1,0,0,1,0,1,0,1,1,0,1]
+    const batches=original.map((_,i)=>+(i>=6))
+    const changes=original.map((g,i)=>g===batches[i]?-1:i).filter(i=>i>=0)
+    const drug=original.map((g,i)=>t<10+changes.indexOf(i)*1.4?g:batches[i])
+    const n=drug.filter((g,i)=>g!==batches[i]).length
+    const rank=2+Number(n>0)
+    box(8,8,W-16,H-16,white,10)
+    text(20,30,t<10?'Drug allocation across cultures':n?'Changing the allocation':'Completely confounded design',17,deep,'left')
+    const gap=narrow?21:31
+    const x=i=>91+gap*i
+    const y=narrow?79:93
+    text(20,y,'Culture',12,quiet,'left')
+    text(20,y+36,'Batch B',13,deep,'left')
+    text(20,y+93,'Drug',13,violet,'left')
+    original.forEach((g,i)=>{
+      const b=batches[i],u=x(i),d=drug[i],active=b!==d
+      text(u,y,'AB'[b]+(i%6+1),12,ink)
+      line(u,y+36,u,y+93,active?mark:rule,active?4:1.8)
+      circle(u,y+36,10,b?deep:soft)
+      text(u,y+36,b,13,b?white:ink)
+      const start=10+changes.indexOf(i)*1.4
+      const lift=g===b?0:ease(start-.7,start)-ease(start,start+.7)
+      circle(u,y+93-lift*20,10,d?violet:soft)
+      text(u,y+93-lift*20,d,13,d?white:ink)
+      if(active)text(u,y+64,'≠',13,ink)
+    })
+    const center=(x(0)+x(11))/2-25
+    text(center,y+135,n?n+(n===1?' mismatch':' mismatches')+' between indicators':'The two indicator rows coincide',15,ink)
+    text(center,y+161,'Rank with intercept    '+rank+' of 3',15,deep)
+    const ox=narrow?99:522,oy=narrow?532:236,unit=narrow?34:26
+    const total=5
+    text(ox+2*unit,oy-total*unit-37,'Fitted difference of 5',14,deep)
+    text(ox+2*unit,oy-total*unit-16,'Drug coefficient',12,violet)
+    line(ox,oy-total*unit-4,ox,oy,quiet)
+    line(ox,oy,ox+total*unit+4,oy,quiet)
+    for(let i=0;i<=total;i++){
+      text(ox+i*unit,oy+15,i,11,quiet)
+      text(ox-15,oy-i*unit,i,11,quiet)
+    }
+    text(ox+2*unit,oy+38,'Batch coefficient',12,deep)
+    if(n){
+      text(ox+unit*2.5,oy-2.7*unit,'Separate effects',13,quiet)
+      text(ox+unit*2.5,oy-1.8*unit,'are estimable',13,quiet)
+    }
+    const k=ease(15,19)
+    line(ox,oy-total*unit,ox+k*total*unit,oy-(1-k)*total*unit,deep,2)
+    const a=Math.round(10*(4-3*ease(20,24)+2*ease(25,29)))/10
+    const b=total-a
+    const u=ox+unit*a,v=oy-unit*b
+    opacity(ease(19,20),()=>{
+      line(ox,v,u,v,violet,1.5,[3,3])
+      line(u,v,u,oy,deep,1.5,[3,3])
+      circle(u,v,6,mark,ink)
+      text(ox+unit*3.85,oy-4.6*unit,'('+round(a)+', '+round(b)+')',13,ink)
+    })
+    text(W/2,H-24,n?'Each culture has two indicator values':'Many coefficient pairs fit equally well',14,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

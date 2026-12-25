@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why residualizing only the outcome shrinks the slope</title>
+</head>
+<body>
+<noscript><img src="ch11-fwl-residualization.png" alt="Why residualizing only the outcome shrinks the slope" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Age-adjusted mutation residuals eY sit over raw case status (0 for siblings, 1 for cases) with a naive slope of +3.20.",
+      "Age-adjusted mutation residuals eY sit over raw case status (0 for siblings, 1 for cases) with a naive slope of +3.20."
+    ],
+    [
+      5,
+      "Subtracting age-predicted case status slides each trio horizontally to its residualized predictor eC while keeping eY fixed.",
+      "Subtracting age-predicted case status slides each trio horizontally to its residualized predictor eC while keeping eY fixed."
+    ],
+    [
+      11,
+      "Horizontal spread contracts from 3.00 to 1.92 — exactly 1 − r² = 0.64 — without changing the vertical numerator.",
+      "Horizontal spread contracts from 3.00 to 1.92 — exactly 1 − r² = 0.64 — without changing the vertical numerator."
+    ],
+    [
+      16,
+      "Fitting the line over the narrower residualized base steepens the slope smoothly from +3.20 back to +5.00.",
+      "Fitting the line over the narrower residualized base steepens the slope smoothly from +3.20 back to +5.00."
+    ],
+    [
+      21,
+      "Two-sided residualization reproduces the exact joint multivariable regression slope of +5.00 DNVs.",
+      "Two-sided residualization reproduces the exact joint multivariable regression slope of +5.00 DNVs."
+    ],
+    [
+      26,
+      "Leaving case status unresidualized loses r² = 36% of the true effect (+3.20 instead of +5.00).",
+      "Leaving case status unresidualized loses r² = 36% of the true effect (+3.20 instead of +5.00)."
+    ]
+  ],
+  "alt": [
+    "Twelve trios with vertical age-adjusted count residuals shift horizontally from raw case values 0 and 1 to residualized case values eC, contracting horizontal sum of squares from 3.00 to 1.92 while the fitted regression line steepens from +3.20 to the exact joint slope +5.00.",
+    "Twelve trios with vertical age-adjusted count residuals shift horizontally from raw case values 0 and 1 to residualized case values eC, contracting horizontal sum of squares from 3.00 to 1.92 while the fitted regression line steepens from +3.20 to the exact joint slope +5.00."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Frisch-Waugh-Lovell two-sided vs naive one-sided residualization on the 12 trios.
+    const pts=[
+      {id:'S1',c:0,ec:0.04,ey:4.2},{id:'S2',c:0,ec:-0.14,ey:-6.7},{id:'S3',c:0,ec:-0.26,ey:-7.3},
+      {id:'S4',c:0,ec:-0.38,ey:4.1},{id:'S5',c:0,ec:-0.50,ey:3.5},{id:'S6',c:0,ec:-0.68,ey:-7.4},
+      {id:'C1',c:1,ec:0.74,ey:7.7},{id:'C2',c:1,ec:0.50,ey:-7.5},{id:'C3',c:1,ec:0.32,ey:-0.4},
+      {id:'C4',c:1,ec:0.26,ey:11.3},{id:'C5',c:1,ec:0.08,ey:2.4},{id:'C6',c:1,ec:0.02,ey:-3.9}
+    ]
+    const mf=v=>String(v).replace('-','\u2212')
+    const shift=ease(5,11)    // slide raw c -> eC
+    const tilt=ease(16,21)    // tilt naive line (+3.20) -> FWL line (+5.00)
+    const slopeShown=mix(3.20,5.00,tilt)
+    const denomShown=mix(3.00,1.92,shift)
+
+    box(8,8,W-16,H-16,white,10)
+    text(22,28,narrow?'FWL vs naive residualization':'Frisch\u2013Waugh\u2013Lovell vs naive residualization',narrow?14:15,deep,'left')
+    dotLabel(narrow?22:470,narrow?50:28,blue,'Sibling')
+    dotLabel(narrow?118:565,narrow?50:28,coral,'Case')
+
+    const x0=narrow?48:62, x1=narrow?W-22:468
+    const y0=narrow?82:58, y1=narrow?380:248
+    const px=x=>x0+(x-(-0.85))/2.05*(x1-x0)
+    const py=y=>y1-(y-(-10))/24*(y1-y0)
+
+    for(const y of [-10,-5,0,5,10]){
+      line(x0,py(y),x1,py(y),y===0?'#8aa0a6':soft,y===0?1.2:1,y===0?[4,3]:[])
+      text(x0-8,py(y),mf(y),11,quiet,'right')
+    }
+    line(px(0),y0,px(0),y1,rule,1,[3,3])
+    line(x0,y0,x0,y1,ink,1.4)
+    line(x0,y1,x1,y1,ink,1.4)
+
+    // Keep faded dashed naive reference once tilting starts
+    if(tilt>0.02){
+      line(px(0),py(-1.6),px(1),py(1.6),coral,1.6,[4,3])
+      text(px(narrow?0.98:1.02),py(narrow?-0.9:1.6),'Naive +3.2',11,coral,narrow?'right':'left')
+    }
+
+    // Active regression line morphing from naive (-1.6 + 3.2x on [0,1]) to FWL (5.0x on [-0.72, 0.78])
+    const lx0=mix(0,-0.72,tilt), lx1=mix(1,0.78,tilt)
+    const ly0=mix(-1.6,-3.6,tilt), ly1=mix(1.6,3.9,tilt)
+    line(px(lx0),py(ly0),px(lx1),py(ly1),tilt>0.3?deep:coral,2.6)
+
+    // Horizontal motion trails and trio points
+    pts.forEach(d=>{
+      const xCur=mix(d.c,d.ec,shift)
+      if(shift>0.02){
+        line(px(d.c),py(d.ey),px(xCur),py(d.ey),'#c5d5dc',1.3)
+        circle(px(d.c),py(d.ey),3.5,white,quiet,1)
+      }
+      circle(px(xCur),py(d.ey),5.2,d.c?coral:blue,white,1.2)
+      if(d.id==='C4'||d.id==='C1'||d.id==='S6'){
+        text(px(xCur),py(d.ey)+(d.ey>0?-12:12),d.id,10,ink)
+      }
+    })
+
+    for(const xv of [-0.5,0,0.5,1.0]){
+      text(px(xv),y1+14,mf(xv.toFixed(1)),11,quiet)
+    }
+    text((x0+x1)/2,y1+29,shift>0.5?'Residualized case predictor (eC)':'Raw case status (0 or 1)',11,quiet)
+
+    // Right / bottom denominator & slope gauge card
+    const sx=narrow?24:488, sy=narrow?432:64, sw=narrow?W-48:210, sh=narrow?126:182
+    box(sx,sy,sw,sh,'#f4f8fa',8)
+    text(sx+sw/2,sy+18,'Denominator & slope',13,deep)
+    const by1=sy+(narrow?46:60), by2=sy+(narrow?86:116)
+    const maxW=sw-44
+    box(sx+22,by1,maxW*(denomShown/3.0),16,blue,4)
+    text(sx+22,by1-10,'Predictor SS = '+denomShown.toFixed(2)+' (r\u00b2 = 0.36)',11,ink,'left')
+    box(sx+22,by2,maxW*(slopeShown/5.5),16,tilt>0.5?deep:coral,4)
+    text(sx+22,by2-10,'Slope = +'+slopeShown.toFixed(2)+' DNVs',11,tilt>0.5?deep:coral,'left')
+
+    const foot=t<5?(narrow?'Naive +3.20 \u00b7 Attenuated 36%':'Naive two-step slope   +3.20   \u00b7   Attenuated by 36%')
+      :t<16?(narrow?'Spread 3.00 \u2192 1.92 (1 \u2212 r\u00b2 = 0.64)':'Predictor spread contracts   3.00 \u2192 1.92 (1 \u2212 r\u00b2 = 0.64)')
+      :(narrow?'FWL +5.00 \u00b7 Matches joint fit':'Two-sided FWL slope   +5.00   \u00b7   Matches joint regression exactly')
+    box(16,H-48,W-32,30,'#edf6f4',7)
+    text(W/2,H-33,foot,narrow?11.5:14,tilt>0.5?deep:coral)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

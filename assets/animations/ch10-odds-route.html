@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Updating the odds for gene A with a second sample</title>
+</head>
+<body>
+<noscript><img src="ch10-odds-route.png" alt="Updating the odds for gene A with a second sample" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. One chance in twenty corresponds to prior odds of 1 to 19.",
+      "Simulated data. One chance in twenty corresponds to prior odds of 1 to 19."
+    ],
+    [
+      6,
+      "Gene A has two events. Its Bayes factor of 12.73 multiplies the prior odds.",
+      "Gene A has two events. Its Bayes factor of 12.73 multiplies the prior odds."
+    ],
+    [
+      12,
+      "After the first sample the probability of association is about 40.1%.",
+      "After the first sample the probability of association is about 40.1%."
+    ],
+    [
+      18,
+      "The second sample is independent under both models. Its Bayes factor is three.",
+      "The second sample is independent under both models. Its Bayes factor is three."
+    ],
+    [
+      24,
+      "The updated probability is 66.8%. The prior odds entered the calculation once.",
+      "The updated probability is 66.8%. The prior odds entered the calculation once."
+    ]
+  ],
+  "alt": [
+    "The updated probability is 66.8%. The prior odds entered the calculation once.",
+    "The updated probability is 66.8%. The prior odds entered the calculation once."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const bf=(4*Math.exp(-.1)+36*Math.exp(-.5))/2
+const scores=[1,bf,3*bf],names=['Prior','Sample 1','Sample 2']
+const x=i=>W*(.20+.30*i), y=r=>H*(.77-.7*r/(19+r))
+box(9,9,W-18,H-18,white,12)
+text(W/2,34,'Gene A   •   probability of association',narrow?15:19,deep)
+for(let i=0;i<=3;i++){
+ const h=H*(.77-.7*.25*i)
+ line(54,h,W-31,h,rule,1)
+ text(47,h,i*25+'%',11,quiet,'right')
+}
+for(let i=0;i<3;i++){
+ const u=x(i),v=y(scores[i]),f=i?ease(i===1?6:18,i===1?11:23):1
+ if(i){
+   const a=x(i-1),b=y(scores[i-1])
+   line(a,b,mix(a,u,f),mix(b,v,f),deep,3)
+   opacity(f,()=>text((a+u)/2-(narrow?19:0),(b+v)/2-(narrow?38:21),i===1?'× 12.73':'× 3',13,deep))
+ }
+ text(u,H*.86,names[i],14)
+ opacity(f,()=>{
+   circle(u,v,7,mark,ink)
+   text(u+(narrow&&i===1?19:0),v+22,(100*scores[i]/(19+scores[i])).toFixed(1)+'%',14)
+   text(u,H*.925,round(scores[i],2)+' : 19',13,deep)
+ })
+}
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

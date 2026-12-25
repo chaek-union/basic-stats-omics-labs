@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following the same three variants from families to genes</title>
+</head>
+<body>
+<noscript><img src="ch10-regroup.png" alt="Following the same three variants from families to genes" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Family 1 contributes two events and family 2 contributes one.",
+      "Simulated data. Family 1 contributes two events and family 2 contributes one."
+    ],
+    [
+      6,
+      "The numbers inside the markers identify the families. Removing the gene labels leaves three indistinguishable events.",
+      "The numbers inside the markers identify the families. Removing the gene labels leaves three indistinguishable events."
+    ],
+    [
+      12,
+      "Restoring the gene labels shows that the two events in family 1 affect different genes.",
+      "Restoring the gene labels shows that the two events in family 1 affect different genes."
+    ],
+    [
+      18,
+      "Sorting by gene keeps each event attached to its family.",
+      "Sorting by gene keeps each event attached to its family."
+    ],
+    [
+      24,
+      "Gene A has events in two families. Gene B has one. The total burden has stayed fixed.",
+      "Gene A has events in two families. Gene B has one. The total burden has stayed fixed."
+    ]
+  ],
+  "alt": [
+    "Gene A has events in two families. Gene B has one. The total burden has stayed fixed.",
+    "Gene A has events in two families. Gene B has one. The total burden has stayed fixed."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const sort=ease(17,23), reveal=1-ease(5,8)+ease(11,14)
+const cx=W/2, a=H*.30,b=H*.68
+box(10,10,W-20,H-20,white,14)
+text(cx,36,sort<.5?'Events by family':'Events by gene',19,deep)
+for(const [i,y] of [a,b].entries()){
+  line(36,y+38,W-36,y+38,rule)
+  text(34,y-12,sort<.5?'Family '+(i+1):'Gene '+'AB'[i],15,ink,'left')
+  text(34,y+12,i?'1 event':'2 events',12,quiet,'left')
+}
+const records=[[1,'A',.50,a,.50,a],[1,'B',.77,a,.50,b],[2,'A',.50,b,.77,a]]
+for(const [family,gene,x,y,X,Y] of records){
+  const arc=Math.sin(Math.PI*sort)
+  const u=W*mix(x,X,sort)+(x>X?45:x<X?-45:0)*arc,v=mix(y,Y,sort)
+  circle(u,v,23,family===1?deep:blue)
+  text(u,v,family,18,white)
+  opacity(reveal,()=>{circle(u+21,v-19,13,mark);text(u+21,v-19,gene,13)})
+}
+text(cx,H-36,'3 events   •   2 families   •   '+(reveal>.5?'2 genes':'genes hidden'),14,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

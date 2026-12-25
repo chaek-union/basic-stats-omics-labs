@@ -1,357 +1,218 @@
-# Chapter 3. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering
+# Chapter 3. Multiple Hypothesis Testing and False Discovery Rate Control
 
-A pathologist divides each of several tumors between two laboratories. One measures RNA and the other measures proteins. Both report that a gene involved in cell division is more active in one group of tumors. For a second gene the RNA measurements are nearly identical between groups, yet its protein appears more abundant in one group. For a third gene the protein laboratory returns a blank. Which discrepancies might tell us something about the tumor?
+An RNA sequencing study compares drug-treated and vehicle-treated primary cultures across 20,000 expressed genes. Suppose the drug had zero biological effect on any transcript. If the analyst tests each gene at the textbook cutoff α = 0.05, roughly 1,000 genes still cross the threshold purely from sampling noise. Calling those 1,000 transcripts differentially expressed would trigger months of validation on artifacts. Across a genome-wide association study testing 1,000,000 genetic variants under the same global null, the nominal 0.05 threshold flags roughly 50,000 false loci.
 
-The word “abundance” hides a measurement problem. A sequencer can count reads assigned to a transcript. A mass spectrometer records signals from charged molecules, often several different fragments of the same protein. By the time tumors appear as neighboring columns of a heat map, someone has decided which fragments identify a protein, which signals can be compared, what a blank means and how to measure similarity. Each decision can change which tumors appear to belong together.
+To understand why single-test thresholds break down at omics scale, start with what a single statistical test controls. A **null hypothesis** specifies a baseline of no difference, such as equal mean expression between two conditions. A **p-value** measures how often a test statistic at least as extreme as the observed value would arise by chance if that null hypothesis held. When the test is properly calibrated for a continuous statistic, a true null generates a p-value distributed uniformly between 0 and 1, so P(p ≤ α) = α for every cutoff α.
 
----
+Repeating that gamble across m independent true nulls compounds the chance of at least one error. On each gene, the probability of avoiding a false alarm is 1 − α. Because independent draws multiply, the probability of avoiding a false alarm on all m genes simultaneously is (1 − α)ᵐ. Subtracting from one gives the chance of committing at least one false positive somewhere in the screen, P(V ≥ 1) = 1 − (1 − α)ᵐ. For a single test at α = 0.05, that probability is 5.0%. Across a 10-gene panel it climbs to 1 − 0.95¹⁰ ≈ 40.1%. Across 20 genes it reaches 64.2%, and by 100 genes it hits 99.4% (Figure 3-1(a)).
 
-## What a Protein Measurement Represents
+The expected count of false positives scales linearly with the number of true nulls tested, E[V] = m₀α, where m₀ denotes how many of the m hypotheses are genuinely null. Even when tests are correlated across co-expressed pathways or linked chromosomal blocks, linearity of expectation guarantees that E[V] still equals m₀α. At α = 0.05, an assay with m₀ = 10 true nulls expects 0.5 false positives, an RNA-seq screen with m₀ = 20,000 expects 1,000, and a million-variant scan expects 50,000 (Figure 3-1(b)). Shrinking α to a fixed 10⁻³ still leaves 20 expected false genes in a transcriptome and 1,000 expected false loci in a genome-wide scan.
 
-Mass spectrometry (MS) separates ions according to their mass relative to their charge. How does a collection of ion signals become an inventory of proteins?
+![Two-panel plot showing family-wise error probability rising to 99.4 percent by 100 tests and expected false positives scaling linearly on log-log axes across panel, RNA-seq, and GWAS scales](../assets/figures/ch03_fig01_multiplicity_flood.png)
 
-A genome describes sequences a cell could use. The set of proteins present in the cell at a particular time is its **proteome**. It changes as the cell grows, responds to signals and degrades molecules. A tumor specimen also contains several kinds of cells. An increase in an immune protein could reflect an influx of lymphocytes or a change within the cells already present.
+**Figure 3-1. Repeating a fixed single-test threshold multiplies false positives across omics scales.** (a) Probability of at least one false positive among m independent true nulls at nominal α = 0.05 (solid line) compared with the Bonferroni rule α/m (dashed line). (b) Expected false-positive count E[V] = m₀α on log₁₀ axes across a 10-gene panel, a 20,000-gene RNA-seq screen, and a 1,000,000-variant GWAS, contrasting nominal α = 0.05, fixed α = 10⁻³, and Bonferroni α/m, which reaches 5 × 10⁻⁸ at m₀ = 10⁶.
 
-For a marker confined to lymphocytes, let f be their fraction among all cells and p the mean amount per lymphocyte. At a fixed total cell count, the signal per cell in the mixture is proportional to fp. One measurement leaves many possible combinations of f and p (Figure 3-1).
+Every multiple-testing procedure organizes the unobserved truth and the analyst's decisions into a single 2×2 outcome table (Table 3-1), following the notation introduced for modern false discovery analysis ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). The analyst knows only the total number of hypotheses m and the row totals: how many features are called significant (R) and how many remain uncalled (m − R). Nature holds the column totals (m₀ true nulls and m₁ true signals) and the four interior counts: U true negatives, V false positives (type I errors), T false negatives (type II errors), and S true positives.
 
-![Lymphocyte fraction against protein per lymphocyte](../assets/figures/ch03_fig01_bulk_signal_v3.png)
+**Table 3-1. Unobserved truth and observed decisions across m simultaneous hypothesis tests.**
 
-**Figure 3-1. Different cell mixtures can give the same bulk signal.** (a) Three eight-cell biopsy grids show how doubling the marker per lymphocyte (2 × 2 = 4) and doubling the lymphocyte fraction (4 × 1 = 4) yield the same bulk total from a baseline of 2 × 1 = 2. (b) Equal-signal contours connect mixtures with the same product fp; vertical and horizontal arrows from baseline (1, 1) reach the same doubled-signal contour.
+| Decision | True null (m₀) | True signal (m₁) | Total |
+|---|---|---|---|
+| Not called significant | U (true negative) | T (false negative) | m − R |
+| Called significant | V (false positive) | S (true positive) | R |
+| Total | m₀ | m₁ | m |
 
-### Why RNA and Protein Can Disagree
-
-Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at rate b through degradation or dilution. When there are P molecules, the production rate is aR and the loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
-
-With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while turnover stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (Figure 3-2).
-
-![Protein trajectories after a change in translation or loss](../assets/figures/ch03_fig02_turnover_v3.png)
-
-**Figure 3-2. Two routes to the same protein abundance.** (a) Biochemical production and loss pathways compare doubling translation (2aR, reaching 50% of the gain by t = 0.69 lifetimes) against halving loss (0.5bP, reaching 50% by t = 1.39), both converging on steady state 2aR/b. (b) Shaded trajectories show the kinetic lag between the two routes at fixed RNA abundance, separating to 1.63 versus 1.39 at t = 1 original mean lifetime.
-
-**Global proteomics** surveys many proteins in a specimen without selecting a single target or a particular chemical modification in advance. The word global describes the aim of the survey. Proteins outside its detection range, proteins that yield poorly measured fragments and peptides shared by closely related proteins complicate the inventory.
-
-### From Proteins to Peptides
-
-A protein consists of amino acids joined by peptide bonds. In **bottom-up proteomics**, a protein mixture is digested into shorter chains called peptides. A protease such as trypsin tends to cut on the carboxyl side of lysine or arginine. As a result, knowing the amino acid sequence lets us predict many of the peptides that a given protein could produce. Cleavage can be incomplete. The chemical state of a residue can change the mass of a peptide.
-
-The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (Figure 3-3). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a protein group ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
-
-![Candidate proteins P and Q share u, but only P contains the observed peptide v](../assets/figures/ch03_fig03_shared_peptides_v3.png)
-
-**Figure 3-3. One peptide links two possible parent proteins.** (a) Protein sequences P and Q share peptide u while carrying unique peptides v and w, respectively, between trypsin cleavage sites. (b) Detecting v and u supports Protein P, whereas the lack of signal for w leaves Protein Q unresolved because u alone cannot separate the two candidates.
-
-In the next chapter, a second question arises even after the peptide has been identified. Two copies of v can have the same amino acid sequence while only one carries a phosphate group. The abundance of v and the fraction modified are different biological quantities.
+Controlling multiplicity means choosing a decision rule that bounds a chosen summary of the unknown count V without collapsing S to zero. Different scientific goals call for different summaries of Table 3-1. A confirmatory clinical trial or a flagship genetic mapping scan may refuse to tolerate even one false claim, whereas an exploratory perturbation screen measuring 20,000 transcripts accepts a controlled minority of false leads in exchange for recovering thousands of genuine responses.
 
 ---
 
-## How a Mass Spectrometer Sees a Peptide
+## Error Rates and Family-Wise Control
 
-Imagine all the peptides from a tumor arriving at a detector at once. A weak signal could coincide with several much stronger signals. To reduce the number presented together, one can separate peptides over time and then separate their ions by a physical property.
+Before writing an adjustment formula, ask which error event the experiment can afford. Three classical targets read different slices of Table 3-1 ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)).
 
-### Two Coordinates for a Signal
+The loosest target is the **per-comparison error rate** (PCER), defined as the expected fraction of all m tests that turn out to be false positives, PCER = E[V/m] = (m₀/m)α ≤ α. Setting α = 0.05 for every gene holds PCER at or below 5%, yet it lets the absolute number of false positives grow unchecked as m expands from 10 to 20,000.
 
-In **liquid chromatography** a solvent carries the peptide mixture through a column. Different peptides interact with the material in the column to different degrees and emerge at different times. The time at which a particular signal emerges is its retention time. A peptide emerges over an interval, so its signal can rise and fall over several measurements.
+At the opposite extreme sits the **family-wise error rate** (FWER), defined as the probability of making one or more false discoveries anywhere across the entire family of m tests, FWER = P(V ≥ 1). Think of FWER as demanding a clean sweep: the whole study fails the error criterion if even a single null gene slips into the discovery list.
 
-A mass spectrometer needs electrically charged particles, or ions. Electrospray produces charged droplets, from which peptide ions emerge as solvent evaporates. An electric field acts on charge, while a particle's inertia depends on mass. Consequently the measurable motion depends on a ratio. The instrument reports the **mass-to-charge ratio**, written m/z, where z denotes the charge number. An ion with twice the mass and twice the charge can have the same m/z.
+The simplest way to control FWER is the **Bonferroni correction**, which divides the target level α equally across all m hypotheses and rejects any test with pᵢ ≤ α/m. Equivalently, its adjusted p-value multiplies each raw p-value by m and caps the result at one, min(1, m × pᵢ), matching R's `stats::p.adjust(p, method = "bonferroni")`. By Boole's union bound, the probability of a union of events never exceeds the sum of their individual probabilities, so P(V ≥ 1) ≤ Σ P(pᵢ ≤ α/m) = m₀(α/m) ≤ α. That proof requires zero assumptions about correlation among genes or variants.
 
-For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons gives an ion with charge number 2. Using a proton mass of about 1.0073 daltons gives (1,000 + 2 × 1.0073)/2 ≈ 501.0073. With three protons, (1,000 + 3 × 1.0073)/3 ≈ 334.3406. Two peaks need not represent two proteins. Isotopes provide a clue. A mass difference near one dalton produces spacing near 0.5 for charge two and near 0.33 for charge three (Figure 3-4).
+Genome-wide association studies provide the canonical application of Bonferroni reasoning. Although a modern imputed array assays several million variants across the human genome, nearby alleles travel together in linkage disequilibrium blocks (Chapter 8), so the tests are not independent. Accounting for haplotype correlation across common European variants yields roughly 1,000,000 effective independent tests, giving the familiar genome-wide significance threshold 0.05 / 10⁶ = 5 × 10⁻⁸ (Figure 3-1(b)). When sequencing adds millions of rarer variants with weaker linkage disequilibrium, the effective number of independent tests grows and the single-variant threshold becomes even stricter (Chapter 9).
 
-![Two isotope series with identical isotope mass increments but different charge numbers](../assets/figures/ch03_fig04_isotope_spacing_v2.png)
+Bonferroni pays an unnecessary tax once the strongest hits have already been rejected. Suppose 10 genes are tested at α = 0.05 and the smallest p-value passes 0.05/10 = 0.0050. At most 9 true nulls can remain, so testing the second-smallest p-value against 0.05/10 wastes one slot in the denominator. The **Holm step-down procedure** recaptures that slack without sacrificing validity under arbitrary dependence ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Sort the raw p-values from smallest to largest, p₍₁₎ ≤ p₍₂₎ ≤ … ≤ p₍ₘ₎. Start at rank 1 and compare p₍ᵢ₎ against α/(m − i + 1), rejecting sequentially until the first rank that fails, then stop and retain all remaining hypotheses. Its adjusted p-values enforce non-decreasing order via a forward cumulative maximum over all ranks j ≤ i, taking min(1, max over j ≤ i of (m − j + 1)p₍ⱼ₎).
 
-**Figure 3-4. The spacing between isotope peaks reveals charge.** Each trace starts at the lightest ion shown for that charge state. The same isotope mass increment produces a smaller horizontal gap at charge three. Peak heights illustrate a possible envelope.
+Because m − i + 1 ≤ m for every rank i ≥ 2, Holm is uniformly at least as powerful as Bonferroni while preserving exact FWER control under any dependence structure. On a small 10-gene panel, moving from denominator 10 to denominator 9 relaxes the rank-2 threshold by 11.1%, from 0.0050 to 0.0056. On a 20,000-gene transcriptome, however, rejecting 150 genes lowers the denominator only from 20,000 to 19,851, a gain of less than 1%.
 
-### Reading a Spectrum and a Chromatogram
+That arithmetic exposes the core limitation of FWER in high-dimensional discovery screens. Consider a simulated 20,000-gene RNA-seq experiment in which 16,000 genes are true nulls (z ~ N(0, 1)) and 4,000 genes carry genuine standardized effects (μ ~ N(±2.8, 0.5²) plus unit measurement noise). At level 0.05, both Bonferroni and Holm achieve zero false positives (V = 0), yet they recover only 153 of the 4,000 true signals—a statistical power of 3.8%, discarding 96.2% of the biology. When hundreds or thousands of transcripts respond to a perturbation, insisting on zero false positives across the entire genome turns a discovery assay nearly blind.
 
-A mass spectrum displays signal intensity against m/z at a particular time. A chromatogram follows signal against time. An extracted ion chromatogram takes a narrow interval of m/z and follows it across successive scans. Together, the two coordinates help separate ions with similar masses that emerge from the column at different times.
+### False Discovery Proportion and Expectation Over Lists
 
-Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple area estimate joins adjacent observations by straight lines. The area of each one-second strip is the mean of its two heights times one second. Adding 2 + 7 + 8 + 3 gives 20 intensity-seconds. The peak height was 10. A broader peak of the same height could have twice the area. For comparable measurements of the same peptide, integrated area can serve as a measure of relative abundance (Figure 3-5).
+Instead of demanding zero false positives across 20,000 tests, an exploratory omics study asks a more practical question: among the genes declared significant, what fraction are false leads? Looking back at Table 3-1, that fraction is the **false discovery proportion** (FDP), defined as Q = V/R when at least one hypothesis is rejected (R > 0), and Q = 0 when nothing is rejected (R = 0) because no false discovery occurred.
 
-![Two traces of height ten, with durations of four and eight seconds](../assets/figures/ch03_fig05_peak_width_v3.png)
+In any single experiment, V is unknown, so the analyst cannot observe FDP directly. Averaging FDP across hypothetical repetitions of the same experiment defines the **false discovery rate** (FDR), written FDR = E[Q] = E[V/R | R > 0] × P(R > 0) ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). Two special limits connect FDR to FWER immediately. First, if every single hypothesis is null (m₀ = m, m₁ = 0), then any rejection at all forces V = R, so Q equals 1 whenever V ≥ 1 and 0 otherwise; therefore FDR = P(V ≥ 1) = FWER under the global null. Second, whenever genuine signals exist (m₁ > 0), V/R is always less than or equal to the indicator of V ≥ 1, so FDR ≤ FWER, allowing substantially higher power to detect true effects.
 
-**Figure 3-5. Two peaks of equal height can have different areas.** Shaded trapezoid strips show integrated area on aligned time and intensity axes. (a) Five scans at one-second intervals give strip areas 2, 7, 8 and 3, summing to 20 intensity-seconds. (b) The same peak height spread over twice the duration doubles each strip area to 4, 14, 16 and 6, summing to 40 intensity-seconds.
+Students and practicing biologists frequently confuse a nominal p-value cutoff of 0.05 with an FDR of 0.05. The difference is literally the difference between dividing down a column and dividing across a row of Table 3-1 ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). The nominal false-positive rate is a column ratio, E[V/m₀]: out of all true nulls, 5% slip past p ≤ 0.05. The false discovery rate is a row ratio, E[V/R]: out of all called discoveries, what fraction are false? When true nulls vastly outnumber true signals, a small column ratio still floods the called row.
 
-The scale is instrument dependent. Peptide u may produce far more detectable ions per molecule than peptide v. A twofold difference between their areas within one specimen need not mean a twofold difference in their molecule counts.
+In our 20,000-gene transcriptome simulation (16,000 true nulls and 4,000 true signals), testing at nominal p ≤ 0.05 calls R = 3,913 genes: S = 3,107 true signals and V = 806 false positives. Down the null column, 806 / 16,000 = 5.04%, matching the nominal 5% rate. Across the called row, however, 806 / 3,913 = 20.6%, meaning more than one in five hits on the nominal list is noise. Tightening the threshold to Benjamini–Hochberg at q* = 0.05 shrinks calls to R = 2,096 (S = 2,008 true positives and V = 88 false positives), pulling the row FDP down to 4.2% by driving the column false-positive rate down to 88 / 16,000 = 0.55%.
 
-<iframe src="../assets/animations/ch03-chromatogram-area.html" title="Recovering peak area from five successive ion measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+<iframe src="../assets/animations/ch03-row-column-ratio.html" title="Column false-positive rate versus row false discovery proportion" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![Recovering peak area from five successive ion measurements](../assets/animations/ch03-chromatogram-area.png)
+![Two-by-two outcome table for 20,000 genes comparing the null column ratio V/m0 against the called row ratio V/R at nominal and Benjamini-Hochberg thresholds](../assets/animations/ch03-row-column-ratio.png)
 
 </iframe>
 
-Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the two intensities times the elapsed time. Adding the four areas gives 20 intensity-seconds even though the highest single measurement is 10 intensity units.
+Among 16,000 true null genes and 4,000 true signals, a nominal p ≤ 0.05 cutoff keeps the null column ratio at 5.0% while letting the called row ratio climb to 20.6%. Tightening the cutoff to Benjamini–Hochberg pulls the row false discovery proportion down to 4.2% by shrinking the null column ratio to 0.55%.
 
-### Why a Second Spectrum Helps Identify the Sequence
+Two subtleties govern how to interpret an FDR-controlled list. First, FDR is an expectation over repeated experiments, not a hard ceiling on FDP in every single dataset. When genes are weakly correlated, realized FDP stays close to its expectation, but under strong block correlation across thousands of co-regulated transcripts, FDP can fluctuate widely from study to study even while its long-run average equals 0.05 ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Second, FDR is a property of the entire selected list, not a 5% error probability for each individual gene on that list. A gene ranked first with p = 10⁻¹² and a gene sitting right at the cutoff both belong to the same 5% FDR list, yet their individual probabilities of being null differ by orders of magnitude—a distinction quantified directly by the local false discovery rate later in this chapter.
 
-A survey scan, often called MS1, locates possible precursor ions. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (Figure 3-6).
+---
 
-![Three aligned fragments and their corresponding mass differences](../assets/figures/ch03_fig06_fragment_ladder_v3.png)
+## The Benjamini–Hochberg Step-Up Procedure
 
-**Figure 3-6. A series of fragments retains one end of the peptide.** (a) Rectangular residue blocks show N-terminal fragments extending by one C-terminal amino acid at each step (amber highlights the newly added residue). (b) For singly charged ions of the same series, horizontal gaps between consecutive MS/MS peaks reveal the added residue masses mass(R3) and mass(R4). Positions and intensities are illustrative.
+Imagine lining up all m tested genes on a bench from strongest evidence on the left to weakest evidence on the right. Each position i carries its sorted p-value p₍ᵢ₎, known in statistics as the i-th order statistic. Under a strict Bonferroni cutoff, every gene on the bench faces the exact same flat hurdle α/m, regardless of whether 1 gene or 2,000 genes show strong signal. Yet if 100 genes have tiny p-values, we expect at most a few false positives among them even at a noticeably looser cutoff.
 
-A search algorithm compares the fragment evidence with predictions for candidate sequences. The pairing of one spectrum with a candidate is a **peptide-spectrum match**. Several candidates can explain some peaks by chance, particularly in a large database. A high top score is useful only in relation to what incorrect candidates can achieve.
+The **Benjamini–Hochberg procedure** (BH) turns that intuition into a linear rank-dependent threshold ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). Choose a target FDR level q* (commonly 0.05 or 0.10), sort the raw p-values as p₍₁₎ ≤ p₍₂₎ ≤ … ≤ p₍ₘ₎, and compare each p₍ᵢ₎ against the rising straight line (i/m)q*. Starting from the largest rank m and scanning backward toward rank 1, find the largest index k such that p₍ₖ₎ ≤ (k/m)q*. If such a k exists, call all hypotheses 1, 2, …, k significant; otherwise call none.
 
-One common calibration compares candidate matches from a target database with matches to deliberately altered decoy sequences, such as reversed peptides that do not exist in the organism. Because every accepted decoy match is known to be a chance coincidence, the count of decoys crossing a score threshold acts as a direct estimate of how many false target matches also crossed by chance. In a simplified competition with equal target and decoy search spaces, suppose 1,000 target matches and 10 decoy matches exceed a threshold. Under the assumption that incorrect matches are equally likely to favor either side, about 10 incorrect target matches would be expected. The estimated fraction is 10/1,000 = 1%. Specific estimators may include a small correction. This is an estimate for a collection of accepted matches. A weak match at the threshold and a very strong one need not have the same error probability. Controlling this fraction among spectra does not automatically control it among proteins.
+Notice why BH is called a step-up procedure rather than a step-down procedure like Holm. Scanning downward from rank 1 and stopping at the first crossing could terminate prematurely if a single gene sits slightly above the diagonal line while the next rank dips back underneath it. Scanning upward from rank m finds the largest crossing k and sweeps in every stronger p-value below rank k.
 
-### Which Peptides Receive a Second Measurement?
+Software packages convert the step-up rule into a per-gene BH adjusted p-value so users can apply any q* cutoff directly. At rank i, the smallest q* that satisfies p₍ᵢ₎ ≤ (i/m)q* is the raw ratio (m/i)p₍ᵢ₎. Those raw ratios can dip downward whenever p₍ᵢ₊₁₎ sits close to p₍ᵢ₎, violating monotonicity: a stronger raw p-value should never receive a worse adjusted p-value than a weaker one. Taking the reverse cumulative minimum from rank m back to rank 1 restores monotonicity and matches the exact step-up rule: at rank i, the BH adjusted p-value equals min(1, min over j ≥ i of (m/j)p₍ⱼ₎). In R, `stats::p.adjust(p, method = "BH")` computes this exact vector in one pass by sorting p-values in decreasing order, applying `cummin(n / i * p[o])`, capping at 1, and restoring the original gene order.
 
-In data-dependent acquisition an instrument selects precursors for fragmentation using information in a survey scan. Limited time can leave a detectable peptide without an identifying spectrum. Small differences in which other ions emerge at the same time can change the selected set. In data-independent acquisition the instrument samples predefined ranges of precursor m/z. Several precursors can contribute fragments together. Their changing intensities over retention time provide information for assigning the fragments.
+Under independent test statistics, BH guarantees FDR ≤ (m₀/m)q* = π₀q* ≤ q* ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). That extra factor π₀ = m₀/m explains why BH is slightly conservative whenever a noticeable share of genes are truly active: in our 20,000-gene screen with π₀ = 0.80 and q* = 0.05, the theoretical ceiling is 0.80 × 0.05 = 0.040, closely matching our realized FDP of 4.2%.
 
-<iframe src="../assets/animations/ch03-precursor-windows.html" title="Following a peptide through two acquisition rules" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
+To verify every step by hand, consider a 10-gene candidate panel (G1 through G10) with sorted raw p-values ranging from 0.0020 to 0.9100 (Table 3-2). All six columns of adjusted values can be checked on paper and match R `stats::p.adjust()` to four decimal places.
 
-![Following a peptide through two acquisition rules](../assets/animations/ch03-precursor-windows.png)
+**Table 3-2. Hand-checkable comparison of six multiple-testing rules across ten ranked genes (m = 10, Storey plug-in π₀ estimate 0.60 at λ = 0.50).**
+
+| Rank | Gene | Raw p | BH cutoff (0.05) | Raw (m/i)p | BH adj. p | Storey q | Holm adj. p | Bonf. adj. p | BY adj. p |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | G1 | 0.0020 | 0.0050 | 0.0200 | 0.0200 | 0.0120 | 0.0200 | 0.0200 | 0.0586 |
+| 2 | G2 | 0.0052 | 0.0100 | 0.0260 | 0.0260 | 0.0156 | 0.0468 | 0.0520 | 0.0762 |
+| 3 | G3 | 0.0156 | 0.0150 | 0.0520 | 0.0450 | 0.0270 | 0.1248 | 0.1560 | 0.1318 |
+| 4 | G4 | 0.0180 | 0.0200 | 0.0450 | 0.0450 | 0.0270 | 0.1260 | 0.1800 | 0.1318 |
+| 5 | G5 | 0.0350 | 0.0250 | 0.0700 | 0.0700 | 0.0420 | 0.2100 | 0.3500 | 0.2050 |
+| 6 | G6 | 0.1200 | 0.0300 | 0.2000 | 0.2000 | 0.1200 | 0.6000 | 1.0000 | 0.5858 |
+| 7 | G7 | 0.3400 | 0.0350 | 0.4857 | 0.4857 | 0.2914 | 1.0000 | 1.0000 | 1.0000 |
+| 8 | G8 | 0.5600 | 0.0400 | 0.7000 | 0.7000 | 0.4200 | 1.0000 | 1.0000 | 1.0000 |
+| 9 | G9 | 0.7400 | 0.0450 | 0.8222 | 0.8222 | 0.4933 | 1.0000 | 1.0000 | 1.0000 |
+| 10 | G10 | 0.9100 | 0.0500 | 0.9100 | 0.9100 | 0.5460 | 1.0000 | 1.0000 | 1.0000 |
+
+Every structural difference between the procedures shows up cleanly in Table 3-2 and Figure 3-2. At rank 1, G1 passes Bonferroni (10 × 0.0020 = 0.0200 ≤ 0.05), whereas Benjamini–Yekutieli multiplies further by the harmonic factor c(10) ≈ 2.9290 to give 0.0586, calling zero genes. At rank 2, G2 (p = 0.0052) fails Bonferroni (10 × 0.0052 = 0.0520) yet passes Holm because the remaining-null denominator drops to 9 (9 × 0.0052 = 0.0468 ≤ 0.05).
+
+![Two-panel figure comparing raw ordered p-values against five multiple-testing decision lines and showing the reverse cumulative minimum clamping gene G3 from 0.052 down to 0.045](../assets/figures/ch03_fig02_bh_stepup_methods.png)
+
+**Figure 3-2. Step-up scanning and reverse cumulative minimum clamping govern Benjamini–Hochberg discoveries on the ten-gene panel.** (a) Ordered raw p-values for G1 through G5 against the 0.05 decision boundaries for Storey (plug-in π₀ = 0.60), BH, Holm, Bonferroni, and Benjamini–Yekutieli (G6 = 0.12 lies above the plotted range). G2 passes Holm while failing Bonferroni, G3 sits just above the BH line yet is rescued by G4, and G5 passes Storey while failing BH. (b) Raw BH ratios (m/i)p₍ᵢ₎ versus reverse-cummin adjusted BH p-values showing the downward clamp at G3 from 0.052 to 0.045 across the q* = 0.05 cutoff.
+
+Ranks 3 and 4 expose the exact mechanics of the step-up rule. Gene G3 has p₍₃₎ = 0.0156, just above its rank-3 BH cutoff of (3/10) × 0.05 = 0.0150; its raw BH ratio is (10/3) × 0.0156 = 0.0520. Gene G4 has p₍₄₎ = 0.0180, cleanly below its rank-4 cutoff of 0.0200, giving raw ratio (10/4) × 0.0180 = 0.0450. Because G4 sits below the BH line, the largest crossing is k = 4 and BH calls G1 through G4 together. Taking the reverse cumulative minimum clamps G3's adjusted p-value from 0.0520 down to 0.0450 (Figure 3-2(b)). At rank 5, G5 (p = 0.0350) produces a BH adjusted p-value of 0.0700 and misses BH, yet passes the Storey q-value (0.60 × 0.0700 = 0.0420) introduced later in this chapter.
+
+<iframe src="../assets/animations/ch03-bh-stepup.html" title="Benjamini–Hochberg step-up scan and reverse cummin pass" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Ordered p-values for genes G1 through G5 against the Benjamini-Hochberg line alongside the reverse cumulative minimum pulling G3 from 0.052 to 0.045](../assets/animations/ch03-bh-stepup.png)
 
 </iframe>
 
-Precursor P remains constant while the nearby peptide Q elutes. In this example the instrument selects only two individual precursors per survey. A fixed window still includes P when it loses its place among the top two, while the fragments of P and Q then share a spectrum.
+Gene G3 has raw p-value 0.0156, slightly above its rank-3 Benjamini–Hochberg threshold of 0.0150. Scanning backward from larger ranks finds G4 at 0.0180 below 0.0200, and the reverse cumulative minimum pulls G3 from 0.052 down to 0.045 so all four leading genes pass q* = 0.05.
 
-A blank in a protein matrix may therefore originate in peptide production, ion detection, selection for fragmentation, identification, or the rule that combines peptides into a protein. It is worth distinguishing these mechanisms before assigning a number to that blank.
+### Dependence and Benjamini–Yekutieli Control
 
----
+Real omics measurements rarely satisfy strict independence across features. Genes regulated by the same transcription factor rise and fall together across samples (Chapters 15 and 17), adjacent genetic markers inherit alleles together in linkage disequilibrium blocks (Chapter 8), and multiple peptides cleaved from one protein share technical noise (Chapter 2). Does the Benjamini–Hochberg guarantee survive when test statistics are correlated?
 
-## From Ion Signals to a Protein Matrix
+To answer that question, statisticians distinguish positive dependence from arbitrary or antagonistic dependence ([Benjamini & Yekutieli 2001, The Annals of Statistics](https://doi.org/10.1214/aos/1013699998)). Under positive regression dependence on a subset (PRDS), observing a larger test statistic on a true null makes the remaining test statistics stochastically larger (or unchanged) rather than forcing them systematically downward. Intuitively, when genes in a pathway move together in the same direction, or when one-sided tests share a common positively correlated control group, BH retains its exact bound FDR ≤ π₀q* ≤ q*.
 
-The experimental unit eventually compared across patients is usually a specimen. Suppose one patient contributes tumor A and another contributes tumor B. A dozen peptides measured in both tumors still give us only one pair of patients. Which signals can we compare across that pair?
+Worst-case negative or arbitrary correlation breaks that proof, because test statistics can conspire so that a false positive appears specifically when few true signals cross the cutoff, inflating E[V/R]. The **Benjamini–Yekutieli procedure** (BY) restores guaranteed FDR control under any arbitrary dependence structure by tightening every BH threshold by the m-th harmonic number, c(m) = 1 + 1/2 + 1/3 + … + 1/m ([Benjamini & Yekutieli 2001, The Annals of Statistics](https://doi.org/10.1214/aos/1013699998)). Rather than testing p₍ᵢ₎ ≤ (i/m)q*, BY tests p₍ᵢ₎ ≤ (i / [m × c(m)])q*, and its adjusted p-value at rank i equals min(1, min over j ≥ i of [c(m) × m / j] p₍ⱼ₎), matching R `stats::p.adjust(p, method = "BY")`.
 
-### Comparing the Same Peptide Across Specimens
+For large m, the harmonic sum grows logarithmically: c(m) ≈ ln(m) + 0.5772, where 0.5772 is the Euler–Mascheroni constant ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Even on our small 10-gene panel, c(10) = 1 + 1/2 + … + 1/10 ≈ 2.9290, nearly tripling every BH adjusted p-value and reducing discoveries at 0.05 from 4 genes to 0 (Table 3-2). Notice also how BY and Holm behave differently as rank grows: at rank 1, BY's multiplier 29.29 is nearly three times stricter than Holm's 10, whereas by rank 5, BY's multiplier 2.929 × (10/5) = 5.86 falls just below Holm's 6 (0.2050 versus 0.2100).
 
-For peptide j in sample i, consider the model Iᵢⱼ = sᵢ qⱼ Pᵢ. The factor sᵢ captures how much material reached the instrument, qⱼ captures the response of the peptide and Pᵢ is the amount of its parent protein. If sᵢ has been accounted for and qⱼ is stable, dividing two measurements of the same peptide cancels qⱼ. Comparing two different peptides generally does not.
+At transcriptome scale (m = 20,000), the harmonic penalty becomes c(20,000) ≈ ln(20,000) + 0.5772 = 10.4807—more than a tenfold inflation of every BH adjusted p-value. In our 20,000-gene simulation, switching from BH to BY at q* = 0.05 cuts discoveries from 2,096 (2,008 true positives, realized FDP 4.2%) down to 813 (806 true positives and only 7 false positives, realized FDP 0.9%). Statistical power falls from 50.2% to 20.2%.
 
-Suppose a peptide gives areas 100 and 200 in tumors A and B. A second peptide from the same protein gives 20 and 40. Their raw signals differ fivefold within a tumor, but both estimate a B-to-A ratio of two. A third peptide with ratio one may be shared with another protein, affected by a modification or simply measured imprecisely. The median of the three log₂ ratios (1, 1, 0) is 1. This summary is resistant to one outlying value, while the disagreement itself deserves investigation.
-
-Different peptides from one tumor help estimate its protein abundance. They do not increase the number of patients. Treating those three ratios as three independent pairs of patients would underestimate the uncertainty of a population comparison.
-
-The peptide with the largest peak area need not show the largest fold change. In Figure 3-7 the first peptide gains 100 units and the second gains only 20. What happens to that difference when each gain is compared with its starting value?
-
-![Paired areas for two peptides and log ratios for all three](../assets/figures/ch03_fig07_peptide_pairs_v2.png)
-
-**Figure 3-7. Peptide response and protein fold change.** In (a), each line connects measurements of one peptide in tumors A and B. The larger absolute change also starts from a larger area. In (b), the first two peptides agree on a doubling. Only the ratio is known for peptide 3.
-
-### Comparing Samples in a Multiplexed Experiment
-
-In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable reporter ions upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
-
-If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
-
-Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called ratio compression (Figure 3-8). Repeating the arithmetic with more decimal places cannot correct contamination by a coisolated precursor.
-
-![Observed B-to-A ratio as both channels receive more background signal](../assets/figures/ch03_fig08_interference_v3.png)
-
-**Figure 3-8. Interference draws a reporter ratio toward one.** (a) Stacked reporter intensities compare pure signal (80 versus 320, ratio 4.0) against adding 80 units of co-isolated background to both channels (160 versus 400, compressing the ratio to 2.5). (b) Tracing (320 + c)/(80 + c) across added background c shows the observed ratio shrinking steadily toward the dashed equal-signal line at 1.0.
-
-A common reference also determines which peptide ratios can be calculated. In a lung adenocarcinoma study, each set of ten labels included a channel for the same physical mixture, prepared from nearly all the specimens ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Suppose a peptide produces a signal in a tumor but no usable signal in that reference channel. The tumor signal can be real while its ratio to the reference is undefined. A reference pool that omits an entire tumor class could make peptides specific to that class especially hard to compare across runs.
-
-### What a Heat Map Contains
-
-In a typical protein matrix, rows are proteins or protein groups and columns are specimens. A heat map assigns a color to each numerical value. Centering subtracts each protein's mean across tumors so positive values appear above average and negative values below average while preserving each protein's original spread. Standardizing further divides each centered row by its standard deviation, converting colors into units of standard deviations. As a result, a noisy protein with modest biological variation acquires the same color range as a protein varying over orders of magnitude.
-
-The number of rows often exceeds the number of tumors. Even if two proteins carry almost the same information, both can influence a distance. A metabolic pathway with many correlated proteins can dominate a partition. Choosing features and scaling them are part of the biological definition of similarity.
+Because BY protects against mathematically adversarial correlation patterns that rarely arise in standard differential expression or association tests, most omics workflows default to BH when test statistics are positively or locally correlated and reserve BY for settings with strong negative or compositional constraints (such as relative-abundance tests across a fixed sum). Even when BH preserves the long-run expectation FDR ≤ 0.05 under strong correlation, realized FDP in a single dataset can become noisy, motivating permutation-based or empirical-null calibration when block correlation is severe ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)).
 
 ---
 
-## What a Blank Can Tell Us
+## True-Null Estimation and Storey q-Values
 
-Six tumors have measured values for two proteins. A seventh has only one value. Table 3-1 contains simulated abundances on a common transformed scale. Zero is a valid measurement on this scale. The question mark identifies an unmeasured value (Figure 3-9).
+Recall that the Benjamini–Hochberg guarantee is FDR ≤ π₀q*, where the **true-null proportion** π₀ = m₀/m is the fraction of all tested features that carry no genuine effect. Because BH does not estimate π₀, it implicitly sets π₀ = 1 and behaves as though every gene in the genome were null. When 20% or 40% of genes genuinely respond to a drug or developmental transition, pretending π₀ = 1 leaves real statistical power on the table.
 
-**Table 3-1. Two protein measurements locate each complete tumor in a plane.**
+How can an analyst estimate π₀ when nobody knows which individual genes are null? Picture a p-value histogram built from all 20,000 genes (Figure 3-3(a)). True signals generate tiny p-values that pile into a steep spike near 0. True nulls generate p-values spread uniformly across the entire interval from 0 to 1, forming a flat rectangular floor whose height equals π₀. Far out in the right tail—say among p-values above 0.50—almost every observation belongs to that flat null floor. Counting how many p-values fall above a cutoff λ and dividing by the width of the interval (1 − λ) directly estimates the floor's height ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)).
 
-| Tumor | Protein X | Protein Y |
-|---|---:|---:|
-| A | 0 | 0 |
-| B | 0 | 2 |
-| C | 2 | 2 |
-| D | 8 | 8 |
-| E | 10 | 8 |
-| F | 10 | 10 |
-| U | 0.4 | ? |
+Formally, the plug-in tail estimator is π̂₀(λ) = #{pᵢ ≥ λ} / [m(1 − λ)], where #{pᵢ ≥ λ} counts how many of the m raw p-values are at least λ. On the 10-gene panel in Table 3-2, three genes (G8 = 0.5600, G9 = 0.7400, and G10 = 0.9100) have pᵢ ≥ 0.50, giving π̂₀(0.50) = 3 / (10 × 0.50) = 0.60.
 
-![Heat map of X and Y with a missing cell for U, beside the corresponding scatterplot](../assets/figures/ch03_fig09_blank_coordinate_v3.png)
+Choosing λ on a large transcriptome involves a classic bias–variance tradeoff. A small λ such as 0.05 still captures weak true signals inside the right tail, biasing π̂₀(λ) upward; a very large λ such as 0.95 leaves few genes in the tail, increasing sampling noise. In the `qvalue` package (`StoreyLab/qvalue`), `pi0est()` evaluates π̂₀(λ) across the 19-point grid λ = 0.05, 0.10, …, 0.95 and offers two default ways to resolve that tradeoff. The default smoother fits a natural cubic smoothing spline with three degrees of freedom (`smooth.spline(..., df = 3)`) across λ and evaluates the fitted curve at λ = 0.95, capped at 1 ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)). The alternative bootstrap option selects the grid point λ* minimizing a closed-form mean squared error expression combining binomial variance W(λ)[1 − W(λ)/m] / [m²(1 − λ)²] with squared bias relative to the 10th percentile of π̂₀(λ), where W(λ) = #{pᵢ ≥ λ}. On our 20,000-gene transcriptome with true π₀ = 0.800, the cubic spline lands at π̂₀ = 0.807 and the closed-form bootstrap lands at π̂₀ = 0.800 (Figure 3-3(b)).
 
-**Figure 3-9. A missing value leaves one coordinate free.** (a) Color intensity encodes the abundances in Table 3-1 on a 0 to 10 scale; low measured entries (0 and 0.4) are labeled directly while a hatched dashed cell with a question mark distinguishes the unmeasured Y of U from zero. (b) In the two-protein plane, every point along the dashed line X = 0.4 agrees with the measured coordinate of U.
+![Three-panel figure showing the 20,000-gene p-value density histogram decomposed into 16,000 nulls and 4,000 signals, the Storey spline estimate of pi0 across lambda, and stacked horizontal bars comparing true and false discoveries across six procedures](../assets/figures/ch03_fig03_storey_pi0_power.png)
 
-Suppose the blank arose because the instrument failed during an unrelated interruption. Now suppose that Y usually goes undetected when its abundance is low. The observed table could be identical. Our beliefs about the missing value would differ.
+**Figure 3-3. Estimating the true-null floor recovers statistical power without losing FDR control across 20,000 genes.** (a) Density histogram of raw p-values in the 20,000-gene transcriptome simulation (16,000 true nulls in light blue forming the flat floor at 0.80; 4,000 true signals in dark blue spiking near zero). (b) Plug-in estimates π̂₀(λ) across λ = 0.05 to 0.95 (points) and the three-degree-of-freedom smoothing spline (solid curve) evaluating to 0.807 against the true 0.800 floor (dashed line). (c) Stacked true discoveries (S) and false discoveries (V) with realized FDP at level 0.05 across nominal testing, Storey q-values, BH, BY, Holm, and Bonferroni.
 
-### Three Assumptions About Missing Measurements
+Plugging π̂₀ into the step-up ratio defines the **q-value**, the minimum false discovery rate at which a given feature can be called significant ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)). Under the default `qvalue()` option (`pfdr = FALSE`), the monotone q-value at rank i scales the reverse-cummin BH adjusted p-value directly by π̂₀: q₍ᵢ₎ = π̂₀ × min(1, min over j ≥ i of (m/j)p₍ⱼ₎). Setting `pfdr = TRUE` divides additionally by 1 − (1 − p₍ⱼ₎)ᵐ to target the positive FDR conditional on R > 0, a factor essentially equal to one whenever m is large and p is small.
 
-Before choosing how to fill a blank, an analyst has to ask why the measurement disappeared: did the instrument pause at random, did a recorded experimental batch affect detection, or did the protein fall below the instrument's sensitivity limit? To formalize these three cases, let M equal 1 when Y is missing and 0 when it is measured. Writing the probability of M = 1 conditional on X and Y forces us to specify what determines observability.
+On the 10-gene table with π̂₀ = 0.60, multiplying BH adjusted p-values by 0.60 brings gene G5 down from 0.0700 to 0.0420, adding a fifth discovery (Table 3-2). At transcriptome scale, plugging π̂₀ = 0.807 into our 20,000-gene simulation expands discoveries from 2,096 under BH (2,008 true positives, 88 false positives, FDP 4.2%) to 2,254 under Storey q-values (2,138 true positives, 116 false positives, FDP 5.1%), recovering 130 additional true signals while tracking the 5% target closely (Figure 3-3(c)). By contrast, nominal p ≤ 0.05 calls 3,913 genes with 806 false positives (FDP 20.6%), BY drops to 813 calls (FDP 0.9%), and Holm and Bonferroni each retain only 153 calls (FDP 0.0%, power 3.8%).
 
-If Pr(M = 1 | X, Y) = p is constant across all values of X and Y, the measurement is missing completely at random. An interruption unrelated to specimen order could approximate this situation. Within a recorded batch, if Pr(M = 1 | X, Y) = Pr(M = 1 | X), it is missing at random given those observations. Comparing tumors with similar X in the same batch can then provide relevant evidence.
+### Local False Discovery Rate and Empirical-Bayes Mixtures
 
-If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value is missing not at random. An instrument that often misses low signals provides a plausible example. Among tumors with X close to 0.4, those with measured Y could have unusually high Y. Their average would overestimate a typical missing value. Observations alone rarely settle this distinction. Different mechanisms can occur in the same mass spectrometry dataset ([Lazar et al. 2016, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.5b00981)).
+An analyst selects a list of 2,096 genes at BH FDR = 0.05 and picks one gene sitting near the bottom of that list—say with raw p = 0.0071—for six months of CRISPR follow-up. Does that borderline gene carry a 5% chance of being a false positive? The answer is almost always no, and the discrepancy can be three- to fourfold.
 
-### Estimating a Missing Value From Neighbors
+To see why, model the entire genome's z-statistics as a two-groups mixture combining a null population and a non-null population ([Manly et al. 2004, Genome Research](https://doi.org/10.1101/gr.2156804); [Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Imagine two overlapping bell-shaped hills plotted on the same horizontal axis of observed z-statistics: a tall central hill of true nulls with density f₀(z) weighted by the prior fraction π₀, and a broader flanking distribution of true signals with density f₁(z) weighted by 1 − π₀. The observable mixture density across all tested genes is f(z) = π₀f₀(z) + (1 − π₀)f₁(z).
 
-**Imputation** replaces an unobserved entry with an estimate. Filling U with the mean of all observed Y values gives 30/6 = 5. That uses no information about X. It places U midway between two regions where most of the measurements occur.
+Given a single gene's observed test statistic z, Bayes' rule computes the **posterior probability** that this specific gene came from the null hill rather than the signal hill. That pointwise density ratio is the **local false discovery rate**, written lfdr(z) = π₀f₀(z) / f(z) = π₀f₀(z) / [π₀f₀(z) + (1 − π₀)f₁(z)]. Whereas tail-area FDR averages the null probability over all genes at least as extreme as the cutoff (comparing shaded tail areas beyond |z|), lfdr measures the null fraction right at the boundary slice |z| (comparing vertical heights of the null and total curves at that single point).
 
-The **k-nearest neighbors** (kNN) method instead identifies a small set of comparable observations. For U, only X is available to measure similarity. The absolute differences from A through F are 0.4, 0.4, 1.6, 7.6, 9.6 and 9.6. With two neighbors and equal weights the estimate is (0 + 2)/2 = 1. With three it is (0 + 2 + 2)/3 = 4/3. The letter k counts donors. It says nothing about how many subtypes exist (Figure 3-10).
+Because the signal density dominates deep in the far tail, extremely strong genes with lfdr below 0.01 drag the list-wide tail average down to 0.05, concealing much higher error risk at the cutoff itself. Evaluating our exact 20,000-gene mixture model (π₀ = 0.80, standard-normal null f₀(z) = N(0, 1), and symmetric non-null density f₁(z) = 0.5 N(+2.8, 1.25) + 0.5 N(−2.8, 1.25)) makes the gap unmistakable. At |z| = 4.00 (p = 0.00006), tail Fdr is 0.2% and local lfdr is 0.5%. At the nominal cutoff |z| = 1.96 (p = 0.0500), tail Fdr reaches 20.5% while local lfdr hits 63.5%—meaning nearly two out of three genes right at p = 0.05 are null. Right at the 5.0% tail-area FDR boundary (|z| = 2.69, p = 0.0071), the local false discovery rate is still 19.3%, nearly four times the 5% list average.
 
-![Distance from U along X and observed Y for six candidate donors](../assets/figures/ch03_fig10_donors_v2.png)
+<iframe src="../assets/animations/ch03-lfdr-vs-fdr.html" title="Tail false discovery rate versus local false discovery rate" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**Figure 3-10. The closest donors can disagree on Y.** Read each row across from the distance to U in (a) to the measured Y in (b). The two nearest donors (blue) tie on X but differ by two units on Y. C (gold) joins them in the three-neighbor estimate. Neither estimate uses D, E or F (light blue).
-
-With more proteins we might average squared differences over the coordinates measured in both samples and then take a square root. Dividing by the number of overlapping measurements makes distances less sensitive to the number available. A small distance based on a single shared protein remains less persuasive than a similarly small distance based on hundreds. Requiring sufficient overlap protects against accidental matches.
-
-<iframe src="../assets/animations/ch03-donor-radius.html" title="Expanding the search for donors around tumor U" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
-
-![Expanding the search for donors around tumor U](../assets/animations/ch03-donor-radius.png)
+![Two-groups mixture density for 20,000 genes comparing the shaded tail false discovery rate of 5.0 percent against the boundary local false discovery rate of 19.3 percent at |z| = 2.69](../assets/animations/ch03-lfdr-vs-fdr.png)
 
 </iframe>
 
-A and B enter the search together because they have the same X. The estimated Y jumps from 1 to 4/3 when C enters, and the mean stays fixed between arrivals even as the search widens.
+Under the 20,000-gene two-groups mixture with π₀ = 0.80, strong genes in the far tail pull the list-wide tail false discovery rate down to 5.0% at |z| = 2.69. Right at that boundary, the null density still accounts for 19.3% of the total height, so a borderline call is nearly four times more likely to be null than the 5% list average implies.
 
-In Table 3-1 the neighbors are tumors. One can instead compare proteins across the tumors in which both were measured, then use neighboring proteins within a specimen to estimate its missing entry. The orientation of the input matrix matters. Earlier work on gene expression used similarity among genes for this purpose ([Troyanskaya et al. 2001, Bioinformatics](https://doi.org/10.1093/bioinformatics/17.6.520)).
+Empirical-Bayes shrinkage methods push this two-groups logic one step further by working directly with each gene's effect estimate and its standard error rather than collapsing both into a single p-value ([Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). Two genes can share the exact same z score of 2.7 and identical p = 0.0071 while telling different biological stories: one may be a high-count transcript with a tightly measured log₂ fold change of 0.40 ± 0.15, whereas the other may be a noisy low-count transcript with an uncertain estimate of 2.70 ± 1.00. Adaptive shrinkage (`ash`) places a flexible unimodal prior centered at zero on the true effects βᵢ, learns that prior empirically across all genes, and shrinks imprecise noisy estimates more aggressively toward zero than well-measured ones.
 
----
+Adaptive shrinkage also resolves a conceptual awkwardness in genomics: in complex biological networks, very few genes have a true effect of literally 0.000000, so asking whether βᵢ = 0 can depend sensitively on how tightly the prior concentrates near zero. Instead of focusing exclusively on lfdr, `ash` summarizes gene-level certainty with the **local false sign rate** (lfsr), defined as the posterior probability that the estimated direction (up-regulated versus down-regulated) has the wrong sign ([Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). When validating an individual candidate gene from a screen, checking its local lfdr or lfsr prevents mistaking a 5% list average for 95% confidence in a borderline hit.
 
-## How k-Means Finds Groups Without Labels
+### Diagnostic p-Value Histograms and Null Calibration
 
-Set U aside for a moment. Imagine drawing each of the six complete tumors in a plane with coordinates X and Y. The distance from A to B is 2. The distance from A to D is √(8² + 8²) ≈ 11.31. How can these local comparisons define a partition of all six tumors?
+Every procedure derived so far—Bonferroni, Holm, BH, BY, and Storey q-values—rests on one foundational requirement: under the null hypothesis, p-values must be uniform on [0, 1] (or stochastically larger than uniform, meaning P(p ≤ t) ≤ t). If the null model itself is miscalibrated before multiplicity adjustment begins, no p-value adjustment formula can rescue the discovery list. Inspecting a 20-bin histogram of raw p-values before calling genes significant is therefore the single fastest quality-control diagnostic in differential expression, proteomics, and association scanning.
 
-### A Distance Is a Choice of Units
+Four recurring histogram shapes diagnose distinct calibration regimes across 20,000 genes (Figure 3-4). In a pure global null where zero genes respond and the test statistic is accurately calibrated (Figure 3-4(a)), all 20 bins hover flat around density 1.0; nominal p ≤ 0.05 produces roughly 1,000 false hits (1,001 in this draw), while BH properly calls zero genes. In a well-calibrated biological experiment with 20% active transcripts (Figure 3-4(b)), true signals create a sharp spike in the leftmost bin near zero while the remaining bins settle onto a flat horizontal floor near π₀ = 0.80, letting BH recover 2,096 discoveries at 4.2% FDP.
 
-The **Euclidean distance** between two tumors is the square root of the sum of squared differences across proteins. In two dimensions this is the hypotenuse of a right triangle. The horizontal leg measures the difference in X and the vertical leg measures the difference in Y. Additional proteins add additional squared terms.
+![Four-panel grid of 20-bin p-value density histograms across 20,000 genes contrasting a flat global null, a calibrated mixture peaking near zero with flat tail, an anti-conservative inflated null producing 233 false BH calls, and a conservative under-dispersed null losing power](../assets/figures/ch03_fig04_pvalue_diagnostics.png)
 
-Multiplying all X measurements by ten increases the contribution of X to squared distance by a factor of 100. For A and D, the squared distance changes from 8² + 8² = 128 to 80² + 8² = 6,464. This could happen through a change in units alone. Standardizing each protein can remove such arbitrary unit effects, but it also gives a noisy protein with little variation a chance to contribute as much as a precise one. The scientific question determines whether magnitude, relative variation or similarity of shape should dominate (Figure 3-11).
+**Figure 3-4. Raw p-value histograms diagnose test calibration before multiple-testing adjustment.** Each panel shows 20,000 simulated p-values in 0.05-wide bins against the dashed density-1.0 uniform baseline. (a) Well-calibrated global null (π₀ = 1.00, zero BH calls). (b) Calibrated transcriptome mixture (π₀ = 0.80, 2,096 BH calls at 4.2% FDP). (c) Anti-conservative pure null with inflated test-statistic SD = 1.35 (zero true signals yet 233 false BH calls and 2,943 nominal hits). (d) Conservative test statistics with over-estimated standard errors (SD = 0.78), creating a rising right tail near 1.0 that pushes estimated π₀ to 1.00 and cuts BH discoveries to 475.
 
-![A right triangle for tumors A and D beside the contribution of X to squared distance](../assets/figures/ch03_fig11_units_v2.png)
+The third pattern is an anti-conservative histogram (Figure 3-4(c)), simulated here from 20,000 pure-null genes whose z-statistics have standard deviation 1.35 instead of 1.00—a pattern that arises routinely from unmodeled batch effects (Chapter 2), cryptic population stratification (Chapter 7), or pseudoreplication across cells from the same donor. Instead of dropping sharply to a flat floor after the first bin, the density slopes steadily downward from left to right and dips below 1.0 across the right tail. Because BH interprets every excess p-value near zero as biological signal, it declares 233 false discoveries despite zero genuine effects, and nominal testing explodes to 2,943 hits. Estimating π̂₀ from that depressed right tail makes matters even worse, falsely shrinking π̂₀ below 0.75 and inflating false calls further.
 
-**Figure 3-11. Changing units changes the weight of a protein.** In (a), the legs have equal length. In (b), multiplying X by ten leaves Y unchanged and raises the share of squared distance due to X from one half to nearly all of it.
+The fourth pattern is a conservative histogram (Figure 3-4(d)), simulated by scaling test statistics by 0.78 (equivalent to over-estimating standard errors by 28%, as happens when variance shrinkage over-smooths small counts or discrete exact tests yield atoms near 1.0). The right half of the histogram climbs toward density 1.0 and slightly above, while true signals pull back from the extreme left bin. BH still protects FDR below 0.05, yet discoveries plunge from 2,096 down to 475 and Storey's π̂₀ caps at 1.00, erasing three-quarters of the assay's power.
 
-**Unsupervised clustering** seeks groups using a chosen definition of similarity without supplying the desired labels. A tumor's eventual response to a drug can remain hidden during clustering. The resulting groups may reflect treatment biology, tissue composition or the instrument used to measure them. No external outcome has told the algorithm which difference matters.
-
-### Why the Center Is a Mean
-
-**k-means clustering** partitions observations into k groups and represents each group by a center called a **centroid**. Its objective is the within-cluster sum of squares, often written WCSS. For each tumor, square its distance to its assigned center. Add those squared distances over all tumors. A good solution for a specified k makes this sum small.
-
-Why does the arithmetic mean minimize this sum of squared distances? Because squaring penalizes large misses much more heavily than small ones, shifting a center away from the group's balance point lengthens the farthest distances faster than it shortens the nearest ones; the arithmetic mean sits at the lowest bottom of the resulting quadratic bowl. To see this algebraically for one coordinate of n tumors, let m denote the mean and c a proposed center. Write each difference xᵢ − c as (xᵢ − m) + (m − c). Squaring gives two squared terms and a cross term. Summing the cross terms gives zero because the deviations xᵢ − m sum to zero. Consequently
-
-Σᵢ(xᵢ − c)² = Σᵢ(xᵢ − m)² + n(m − c)².
-
-The first term stays fixed as c moves. The second is smallest at c = m. Repeating the reasoning for every coordinate yields the vector of means. For A, B and C, the minimum along X occurs at 2/3 and the minimum along Y at 4/3 (Figure 3-12).
-
-![Squared deviations from a candidate center along X and Y](../assets/figures/ch03_fig12_loss_surface_v3.png)
-
-**Figure 3-12. Each coordinate has its own minimum.** (a) Concentric contours show the two-dimensional within-cluster sum of squares for tumors A, B and C, reaching its unique minimum of 5.33 at the mean center (2/3, 4/3). (b) One-dimensional slices along X (solid, minimum 2/3) and Y (dashed, minimum 4/3) separate the total loss into independent quadratic bowls whose minima locate the centroid.
-
-A different loss would imply a different center. For example, in one dimension a median minimizes the sum of absolute deviations.
-
-### Following Two Iterations
-
-Start with k = 2 and choose A and B as centers. Both have X = 0. A remains alone because all five other tumors lie closer to B. The new centers are (0, 0) and (6, 6), since the five tumors in the second group sum to 30 on each coordinate.
-
-Now B is 2 units from the first center and √52 from the second. C is √8 from the first and √32 from the second. Both move to the first group. D, E and F remain together. Recomputing the centers gives (2/3, 4/3) and (28/3, 26/3). A further assignment step leaves all memberships unchanged.
-
-For the first group the squared distances are 20/9, 8/9 and 20/9. Their sum is 16/3. The second group contributes the same amount, giving WCSS = 32/3. One center at (5, 5) would give WCSS = 204. The separation is large in these simulated data.
-
-With centers fixed, assigning each tumor to its closest center cannot increase the objective. With assignments fixed, replacing each center with its mean cannot increase it either. These two facts explain why alternating the operations produces a sequence of nonincreasing losses. Different initial centers can lead to different final partitions. Repeated starts address this dependence on initialization.
-
-<iframe src="../assets/animations/ch03-moving-centroids.html" title="Two iterations of k-means on six tumor specimens" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Two iterations of k-means on six tumor specimens](../assets/animations/ch03-moving-centroids.png)
-
-</iframe>
-
-The six tumor measurements stay fixed. During reassignment the connecting lines change partners. During the update the centers move to the means of their assigned tumors. Either step can lower the within-cluster sum of squares.
-
-### Estimating a Missing Value From a Cluster
-
-Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. The midpoint between the two X coordinates is 5. Values below 5 select the first group and values above 5 select the second. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases (Figure 3-13).
-
-![Two constant predicted Y levels separated by a boundary at X of five](../assets/figures/ch03_fig13_centroid_choice_v3.png)
-
-**Figure 3-13. A cluster supplies a prediction for an incomplete tumor.** (a) Shaded half-planes separate the six complete tumors (A, B, C versus D, E, F) at the X midpoint of 5, assigning each side its centroid Y level (1.33 or 8.67) and placing U at X = 0.4 inside Cluster 1. (b) Direct bar comparison contrasts three imputation rules for U: the all-tumor mean (5.00), the centroid or three-neighbor rule (1.33) and the two-neighbor rule (1.00). None of these values is an observed measurement of Y.
-
-The estimate equals the three-neighbor result here because the three donors happen to be exactly the members of one cluster. The rules can disagree. The two-neighbor estimate was 1, even though we used two clusters. A nearest-neighbor procedure chooses donors separately for each incomplete observation. A centroid procedure shares a group estimate among all observations assigned to that group.
-
-A more ambitious model estimates the groups and the missing entries together. Define loss by summing squared errors only over observed coordinates. With assignments fixed, each coordinate of a center is the mean of its observed entries in that cluster. With centers fixed, compare a tumor to all centers on the coordinates it actually has. If no member of a cluster has a measured Y, the data cannot locate its Y center.
-
-An alternative iterative strategy fills the missing entries with current fitted values, optimizes a complete-data k-means problem and updates the replacements. At the previous fit the added errors on the filled entries are zero. Elsewhere they are nonnegative. Decreasing this augmented loss therefore cannot increase the observed-entry loss from its previous value. This is the reasoning behind k-POD ([Chi et al. 2016, The American Statistician](https://doi.org/10.1080/00031305.2015.1086685)). The intermediate replacements are predictions. Treating them as new independent measurements would exaggerate precision.
+One critical caveat tempers visual histogram inspection: strong correlation across genes can bend a single dataset's p-value histogram into a sloped or U-shaped profile even when every individual gene's marginal null distribution is perfectly uniform ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Under high pairwise correlation, all genes in a co-regulated block can swing together in one random draw, shifting the empirical histogram left or right without any model misspecification. Checking sample-level principal components, batch records, and latent confounders (Chapter 2) alongside the p-value histogram separates genuine technical inflation from correlated sampling variation before deciding whether to refit the model or turn to an empirical null.
 
 ---
 
-## How Many Clusters Can the Measurements Support?
+## Covariate-Guided Power Through Independent Hypothesis Weighting
 
-Increasing k lets more centers follow the observed points. With one center per tumor the within-cluster sum of squares is zero. With only six tumors we can enumerate every partition and find the minimum for each k. Even a featureless cloud would show improvement. Selecting k therefore requires an additional criterion (Figure 3-14).
+Standard BH treats every gene identically: a transcript with an average of 500 mapped reads per sample faces the exact same p-value hurdle as a noisy transcript with an average of 2 reads per sample. Yet those two hypotheses have vastly different statistical power. Under a real fold change, the high-count gene produces tiny p-values readily, whereas the near-zero-count gene rarely clears multiplicity adjustment even when differentially expressed. Discarding low-count genes with an arbitrary manual filter helps slightly, yet hard filtering throws away genuine large effects in moderately expressed genes and requires choosing a cutoff by guesswork.
 
-![Minimum within-cluster sum of squares for every partition size from one to six](../assets/figures/ch03_fig14_within_cluster_v2.png)
+**Independent Hypothesis Weighting** (IHW) replaces manual filtering with data-driven, continuous hypothesis weights learned from an auxiliary **covariate** measured alongside each test ([Ignatiadis et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3885)). Examples of valid covariates include a gene's mean normalized read count pooled across all samples in RNA-seq (which carries zero information about group labels under the null), peptide detection frequency in proteomics, or minor allele frequency and genomic distance in expression quantitative trait locus mapping.
 
-**Figure 3-14. More centers reduce the minimum achievable error.** Panel (a) shows the full decrease. Panel (b) expands the vertical scale for two through six centers. Each point is the lowest cost among all ways to partition the six tumors into that many nonempty groups.
+To keep error control intact, every weight wⱼ must be nonnegative and the average weight across all m hypotheses must equal one, satisfying the unit weight budget Σ wⱼ = m (equivalently mean(w) = 1). Weighted BH then forms weighted p-values pⱼ / wⱼ and passes them directly to standard BH (`stats::p.adjust(p / w, method = "BH")`). Raising a gene's weight from 1.0 to 2.0 doubles its effective p-value budget, while lowering a noisy gene's weight from 1.0 to 0.2 tightens its hurdle fivefold so that false positives avoided in low-power strata pay for extra discoveries in high-power strata.
 
-### The Silhouette of One Tumor
+Learning those weights from the exact same p-values that are about to be tested would overfit noise and break FDR control. IHW prevents overfitting through two coupled safeguards verified in `nignatiadis/IHW` ([Ignatiadis et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3885)). First, it partitions all m hypotheses into covariate strata (bins) and splits hypotheses randomly into five cross-fitting folds (`nfolds = 5`). Weights applied to genes in fold f are learned exclusively from the complementary four folds, guaranteeing that each gene's weight is statistically independent of its own null p-value. Second, inside each training set, IHW estimates the concave cumulative distribution function of p-values in every bin using the Grenander estimator (the least concave majorant of the empirical CDF) and solves a convex linear program maximizing expected discoveries subject to the unit weight budget and a total-variation smoothness penalty across adjacent ordinal bins selected by nested cross-validation.
 
-Intuitively, a tumor is well clustered when it sits tightly next to its own group members and far away from every competing group. For a tumor i, let aᵢ be its mean distance to the other members of its group, and let bᵢ be the smallest of its mean distances to each competing group. The **silhouette coefficient** turns that gap bᵢ − aᵢ into a dimensionless score between −1 and +1 by dividing by the larger of the two distances.
+![Two-panel figure showing five-fold cross-fitted Grenander weights increasing from 0.16 to 2.10 across five expression quintiles alongside stacked discovery bars and an FDP threshold strip contrasting standard BH, 5-fold IHW, and a leaky z-binned covariate](../assets/figures/ch03_fig05_ihw_weighting.png)
 
-sᵢ = (bᵢ − aᵢ) / max(aᵢ, bᵢ).
+**Figure 3-5. Cross-fitted covariate weighting raises discovery power while an invalid covariate breaks FDR control.** (a) Mean five-fold cross-fitted Grenander weights (bars) and individual fold weights (points) across five mean-expression quintiles (Q1–Q5, 4,000 genes each, true non-null share rising from 2% to 40%), constrained to mean weight w = 1.0 (dashed line). (b) Stacked true discoveries (S) and false discoveries (V) at q* = 0.05 (left) paired with realized FDP against the 5% target line (right) comparing standard BH, five-fold cross-fitted IHW, and an invalid leaky covariate binned by observed |z|.
 
-B lies two units from both A and C, so a = 2. Its distances to D, E and F are 10, √136 and √164. Their mean is about 11.49. The silhouette is (11.49 − 2)/11.49 ≈ 0.83. This calculation uses distances between observations, even though k-means was fitted by minimizing squared distances to centers.
+Simulating 20,000 genes across five equal-sized expression quintiles (Q1 through Q5, 4,000 genes per bin, with true non-null fractions rising from 2% in Q1 to 40% in Q5 and mean true-null fraction 0.82) illustrates both the gain and the cardinal rule of IHW (Figure 3-5). Across the five holdout folds, the cross-fitted Grenander solver assigns low weights to sparse bins (mean weights 0.16 in Q1 and 0.21 in Q2) and reallocates budget to informative strata (0.79 in Q3, 1.75 in Q4, and 2.10 in Q5), keeping the mean weight across all 20,000 genes at 1.00 (Figure 3-5(a)). Standard BH recovers 1,996 discoveries (1,913 true positives, 83 false positives, realized FDP 4.2%). Five-fold cross-fitted IHW increases discoveries to 2,162 (2,074 true positives and 88 false positives)—adding 161 true discoveries while keeping realized FDP at 4.1% (Figure 3-5(b)).
 
-When a is small relative to b, the coefficient approaches 1. When a and b are alike, it approaches zero. A negative value indicates that a competing group is closer on average. A singleton has no other member, so the conventional score is zero. If both distances are zero the score is also defined as zero. A mean across tumors can conceal a small poorly separated group. Viewing scores by group preserves that information ([Rousseeuw 1987, Journal of Computational and Applied Mathematics](https://doi.org/10.1016/0377-0427%2887%2990125-7)).
+That guarantee vanishes immediately if the covariate leaks information about the test statistic under the null hypothesis. Repeating the exact same five-fold cross-fitting algorithm after stratifying genes by their observed |z| magnitude (or equivalently by group difference or condition-specific variance) breaks null uniformity inside every bin: null genes with large chance fluctuations land in high-weight bins and receive loose cutoffs. Even with five-fold cross-fitting intact, that leaky covariate drives false positives from 88 up to 605 among 3,273 calls, exploding realized FDP to 18.5%—nearly four times the 5% limit (Figure 3-5(b)). Before supplying any covariate to IHW, verify empirically that the p-value distribution remains flat on the right tail across all covariate bins and prove structurally that the covariate is invariant to permuting condition labels under the null.
 
-Figure 3-15 shows why the choice of distance matters. The distance from B to the center of D, E and F is about 11.47. The silhouette uses the mean of the three individual distances, 11.49. The two numbers are close here, but they can differ substantially when the other group is more dispersed.
+### Null Representations Across Omics and Limits of Control
 
-![Five segments from B and the distances grouped by cluster](../assets/figures/ch03_fig15_silhouette_v2.png)
+Across genomics, transcriptomics, proteomics, and metabolomics, multiple-testing methods often appear under completely different names—Benjamini–Hochberg adjusted p-values in RNA-seq, permutation q-values in gene set enrichment analysis (Chapter 13), and target-decoy competition in mass-spectrometry proteomics (Chapter 20). Viewing those fields together reveals a single three-step structure shared by almost every omics error-control workflow: first construct a representation of the null distribution, next quantify each feature's evidence against that null, and finally select a discovery threshold bounding the estimated false discovery proportion ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)).
 
-**Figure 3-15. Five distances determine the silhouette of B.** In (a), each segment starts at B. In (b), dashed marks locate the two group means. A and C are equally far from B, whereas the three distances to the other group vary.
+Omics disciplines diverge primarily in the first step—how the null is represented—because their assays differ in how well parametric theory matches measurement noise ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)). Three null families cover most modern applications.
 
-### A Probability Model for Clusters
+First, theoretical-null workflows derive exact or asymptotic null distributions analytically (such as Wald, likelihood-ratio, or negative-binomial tests in bulk RNA-seq and GWAS) and feed the resulting p-values into Bonferroni, Holm, BH, Storey q-values, or IHW. Theoretical nulls deliver high precision far into extreme tails such as 5 × 10⁻⁸, yet they fail silently whenever model assumptions break, as shown by the anti-conservative histogram in Figure 3-4(c).
 
-A hard assignment gives each tumor one label, hiding whether a specimen sits safely inside a cluster or straddles the boundary between two. A **Gaussian mixture model** instead preserves that uncertainty by giving each group a center, a spread and a population fraction, so each tumor receives soft membership probabilities derived from the relative heights of the overlapping group densities. For one protein a normal density is highest near its mean and decreases as the squared distance from the mean grows. A larger standard deviation spreads probability over a wider interval, lowering the peak. In several dimensions a covariance matrix also describes which proteins tend to vary together.
+Second, empirical-null and permutation workflows avoid trusting an analytical distribution when features are strongly correlated or sample sizes are modest. Permuting phenotype labels across samples preserves gene–gene correlation while generating null test statistics empirically (Chapter 13), and empirical-Bayes local FDR fits a data-driven null center and width directly to the central bulk of z-statistics when unmeasured confounders widen the null slightly beyond N(0, 1) ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082); [Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). Permutation nulls require enough independent biological replicates to form many distinct label shuffles and cannot easily resolve tiny tail probabilities without specialized sampling such as multilevel splitting.
 
-For a measurement vector x, write gⱼ(x) for its density under group j and πⱼ for the fraction of tumors in that group. All πⱼ are nonnegative and sum to one. The mixture density is the sum of πⱼgⱼ(x) over groups. The conditional probability of membership in group j is πⱼgⱼ(x) divided by that sum. For example, take a single standardized coordinate with group means of −1 and 1, equal fractions and a common standard deviation of 1. At zero the two weighted densities are equal, so each group has probability 1/2 (Figure 3-16).
+Third, **target-decoy competition** (TDC) and model-X knockoff methods bypass p-values altogether when scoring discrete matches such as peptide-spectrum assignments in bottom-up proteomics (Chapter 20) or conditional feature selection across correlated predictors ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)). Each real candidate (target) competes head-to-head against a synthetic negative control (a reversed or shuffled decoy peptide sequence, or a matched knockoff variable) constructed so that a true null target is equally likely to lose or beat its decoy. Above any score threshold t, the number of winning decoys D(t) directly estimates the unknown number of false target discoveries V(t), yielding the competition FDR estimate (D(t) + 1) / max(1, T(t)), where T(t) counts winning targets. Adding one to the decoy numerator provides finite-sample protection analogous to the discrete rank correction in permutation testing, while guaranteeing control only if decoy scores truly mirror false target scores.
 
-![Weighted normal densities aligned with the probability of membership in the first group](../assets/figures/ch03_fig16_membership_v2.png)
-
-**Figure 3-16. Density and membership answer different questions.** In (a), two equally frequent groups have the same variance. Their weighted densities add to the black curve. In (b), the first group’s share of that total falls as abundance increases. Both groups are equally probable at the midpoint.
-
-If all groups have equal fractions and the same spherical variance σ², the log density for a given group is a constant minus the squared distance to its center divided by 2σ². The closest center gives the most probable group under those assumptions. A mixture fit still sums over possible groups when evaluating the observed data. Ordinary k-means commits to a single group in its loss. A k-means sum of squares alone is insufficient to specify a mixture likelihood.
-
-### Deriving the Penalty in BIC
-
-Adding another Gaussian component always gives the model extra freedom to track the sample, raising the log likelihood even when the data contain only noise. Model selection therefore treats cluster choice as a tug-of-war between better fit and an explicit complexity fee for every extra parameter. For n independent tumors, multiplying their mixture densities and taking the logarithm gives a sum of log densities. Denote the maximized sum by ℓ and the number of independently estimated parameters by d. One common convention defines the **Bayesian information criterion** (BIC) as
-
-BIC = −2ℓ + d log n.
-
-Here log denotes the natural logarithm. Smaller values are preferred under this convention. A more flexible model can raise ℓ, but each additional parameter costs log n. Some software reports the negative of this expression and prefers larger values. Reading the definition prevents a reversal of the ranking.
-
-Where does the logarithm of sample size come from? For a regular model, more independent observations usually narrow the range of plausible values for one well-estimated parameter in proportion to 1/√n. Averaging likelihood over parameter values therefore discounts a narrow peak compared with a broad one of the same height. In d dimensions the volume near the peak scales approximately as n raised to −d/2. Taking logs and multiplying by −2 gives the penalty d log n, up to terms that do not grow with n ([Schwarz 1978, The Annals of Statistics](https://doi.org/10.1214/aos/1176344136)).
-
-Consider two proteins and k spherical Gaussian components with one common unknown variance. There are 2k mean coordinates, k − 1 free fractions and one variance. Thus d = 3k. For a separate simulated cohort of 100 tumors, suppose the two-group fit has ℓ = −310 and the three-group fit has ℓ = −300. Their BIC values are 620 + 6 log 100 ≈ 647.63 and 600 + 9 log 100 ≈ 641.45. The extra penalty is 3 log 100 ≈ 13.82. The third component wins when the gain in ℓ exceeds half that amount, about 6.91. If the new fit had reached only −305, its BIC would be about 651.45 and the conclusion would reverse (Figure 3-17).
-
-![Difference in BIC between three and two components against log likelihood gain](../assets/figures/ch03_fig17_bic_threshold_v3.png)
-
-**Figure 3-17. A third component must improve the fit enough to offset its cost.** (a) Diverging component bars at n = 100 contrast the fit improvement (−2Δℓ) against the fixed three-parameter complexity penalty (+13.82): a gain of 5 yields a net BIC increase of +3.82 (favoring two groups), whereas a gain of 10 yields −6.18 (favoring three groups). (b) Shaded decision regions along the crossover line show two groups preferred above zero and three preferred below zero beyond the tie at Δℓ = 6.91.
-
-A component with zero weight or two coincident components can violate the regularity assumptions behind this derivation. Very flexible mixtures can also concentrate around individual observations. Covariance restrictions, sensitivity to starting values and agreement in independent specimens matter when using BIC for mixture selection. Comparing values across different sets of observed proteins or different imputed datasets can confound a change of data with a change of model.
-
----
-
-## What Proteogenomic Studies Actually Compared
-
-A molecular subtype claim involves at least two decisions. One determines which numbers enter the data matrix. A second determines how the tumors are grouped. The two decisions can involve similar names and different mathematical operations.
-
-### From Missing Features to Molecular Subtypes
-
-In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma study, investigators limited missingness for integrated clustering and estimated the remaining missing values using five nearest neighbors before matrix factorization ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Five referred to the neighbors in the imputation procedure. It did not specify a number of tumor subtypes.
-
-A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. The breast cancer analysis discussed in Chapter 7 took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
-
-The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first coverage requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (Figure 3-18).
-
-![Acceptable ranges for measured coverage in two analyses](../assets/figures/ch03_fig18_coverage_v3.png)
-
-**Figure 3-18. The same percentage applies to different events.** (a) An example feature measured in 40 of 100 tumors is 40% measured and 60% missing. (b) On the aligned measured-percentage scale, the same 40% feature falls inside the shaded passing band of the general coverage rule (at least 30% measured) yet inside the excluded band of the integrated clustering rule (at most 30% missing, or at least 70% measured).
-
-### Testing Whether the Groups Depend on Imputation
-
-Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the root mean squared error is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
-
-Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (Figure 3-19).
-
-![Held-out Y values and predictions from two neighbors or all five remaining tumors](../assets/figures/ch03_fig19_holdout_v2.png)
-
-**Figure 3-19. Predictions can be tested where Y is known.** Each pair of lines holds out one measured Y from Table 3-1. The two lines begin at the same observed value and end at the two-neighbor prediction (upper) and the five-tumor mean (lower). Shorter lines indicate smaller errors. This test covers measured entries only.
-
-Randomly hiding abundant proteins primarily tests prediction for proteins that were detectable. If the actual blanks occur at low abundance, this experiment can be optimistic. Hiding values preferentially near the detection boundary tests a different assumption. Evaluating a new cohort also requires estimating centers and preprocessing parameters from the discovery cohort alone.
-
-A different check asks whether changing the imputation method moves tumors between clusters. Fit the partition again under each rule and compare which pairs of tumors stay together.
-
-Suppose U is assigned to a group from X and receives the group's mean Y. A later analysis declares the group homogeneous in Y. Part of that homogeneity was imposed when the blank was filled. A stronger argument would show the separation in measured Y values among independent tumors. The same concern returns when a phosphorylated peptide disappears after treatment. Before calling that loss a regulatory response, we need to know which molecules the experiment selected and how much of the parent protein was present.
+Every branch of this taxonomy shares hard boundaries that no threshold rule can cross. First, multiple-testing adjustment corrects random sampling fluctuation, never systematic bias: if drug samples sit predominantly in one processing batch (Chapter 2) or cases differ in genetic ancestry from controls (Chapter 7), genuine statistical signals of technical confounding pass BH, Storey, and IHW alike at q < 0.001. Second, valid control requires specifying the family of tests, covariates, and threshold rules prior to inspecting the winners; trying five normalizations, three covariates, and two error criteria until a favorite pathway crosses 0.05 turns the reported FDR into an understated post-selection artifact. Third, passing an FDR cutoff of 0.05 certifies only the expected error fraction of the entire selected list, not the probability that a single borderline candidate is real. Sound omics inference pairs careful experimental design and diagnostic calibration with an error-rate target matched to the downstream cost of follow-up, reporting raw test diagnostics, effect sizes, and gene-level certainty alongside adjusted discovery lists.

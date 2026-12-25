@@ -1,382 +1,209 @@
-# Chapter 11. Sample Quality Control, Relatedness, and Ancestry in Hail
+# Chapter 11. De Novo Variant Burden Tests, Covariate Adjustment, and Residuals
 
-One sample has a genotype at only 60% of the sites in a study. A second sample shares far more alleles with a stranger than expected. A third appears far from its neighbors on a plot of genetic variation. Which samples belong in the analysis?
+Whole-genome sequencing of twelve parent–offspring trios—six children diagnosed with a neurodevelopmental condition and six unaffected siblings—produces an eye-catching raw comparison. The six affected probands carry an average of 80.0 **de novo variant** (DNV) calls across the autosomes, whereas the six unaffected siblings carry an average of 63.0 calls. A two-sample comparison reports a surplus of +17.0 mutations per proband (p = 0.0221), seemingly pointing to a genome-wide elevation in germline **variant burden**.
 
-Each observation could signal a technical error. Each also has a biological or experimental explanation worth preserving. The first person may have been sequenced on a smaller panel. The second pair may be close relatives. The third person may represent a population poorly sampled by the study. A quality control decision can change both the reliability of an analysis and the people it describes.
+Before concluding that affected children experience higher mutation rates across the entire genome, examine the family records accompanying those sequencing libraries in Table 11-1. The fathers of the six affected probands averaged 35.0 years of age at conception (ranging from 28 to 40 years), whereas the fathers of the six unaffected siblings averaged 29.0 years (ranging from 23 to 35 years). Moreover, the proband libraries cover an average of 2.75 callable autosomal gigabases compared with 2.55 gigabases in the sibling libraries. Because human germline mutation counts rise steadily with father’s age at conception and scale directly with how much of the genome is callable, a raw difference between cases and siblings blends true disease risk with parental age and sequencing exposure.
 
-Chapter 10 followed a variant across people. We now turn that matrix in three ways. We read down one column to describe a specimen, compare two columns to investigate a relationship and study many columns together to identify directions of variation.
+**Table 11-1. Twelve parent–offspring trios with parental ages, callable autosomal sequence, observed WGS de novo variants, joint OLS fitted values, and raw residuals.**
+
+| Trio | Group | Paternal age (yr) | Maternal age (yr) | Callable sequence (Gb) | Observed DNVs | Joint fitted DNVs | Raw OLS residual |
+|---|---|---:|---:|---:|---:|---:|---:|
+| S1 | Sibling | 23 | 24 | 2.50 | 55 | 51 | +4 |
+| S2 | Sibling | 26 | 23 | 2.50 | 51 | 57 | −6 |
+| S3 | Sibling | 28 | 30 | 2.55 | 55 | 61 | −6 |
+| S4 | Sibling | 30 | 26 | 2.55 | 71 | 65 | +6 |
+| S5 | Sibling | 32 | 33 | 2.60 | 75 | 69 | +6 |
+| S6 | Sibling | 35 | 30 | 2.60 | 71 | 75 | −4 |
+| C1 | Case | 28 | 26 | 2.70 | 70 | 66 | +4 |
+| C2 | Case | 32 | 34 | 2.70 | 64 | 74 | −10 |
+| C3 | Case | 35 | 31 | 2.75 | 78 | 80 | −2 |
+| C4 | Case | 36 | 33 | 2.75 | 92 | 82 | +10 |
+| C5 | Case | 39 | 39 | 2.80 | 90 | 88 | +2 |
+| C6 | Case | 40 | 34 | 2.80 | 86 | 90 | −4 |
+
+Every regression, count model, residual calculation, and partial-regression comparison in this chapter reuses the exact twelve trios of Table 11-1. Watching the apparent +17.0 DNV gap shrink to +5.0 after paternal-age adjustment, flatten further once callable gigabases enter as a log exposure offset, and distort downward to +3.2 under naive two-step residualization turns abstract regression algebra into concrete genetic intuition.
 
 ---
 
-## What Makes a Sample Unusual?
+## Germline Biology and the Paternal Age Effect
 
-Suppose one laboratory sequenced a selected set of genes and another sequenced a larger set. Their samples share a file after a cohort merge. A uniform rule that flags every column with many blank entries could flag an entire laboratory, even if its measurements were excellent. What should a sample have been able to report (Figure 11-1)?
+De novo single-nucleotide variants arise anew in the parental germ cells (or very early in embryonic development) and are therefore absent from parental blood DNA while present constitutively in the child. Unlike inherited variants shared across generations, the total number of germline DNVs carried by a child depends strongly on parental sex and age at conception—a phenomenon known as the **paternal age effect**.
 
-![Capture panel target overlap and call rates under three denominator rules](../assets/figures/ch11_fig01_capture_panels_v2.png)
+The biological root of this asymmetry lies in gametogenesis (Figure 11-1(a)). In females, oogonia complete roughly 24 to 30 pre-meiotic DNA replications during fetal development and enter prolonged meiotic arrest before birth; regardless of whether a woman conceives at age 20 or age 40, her oocytes have undergone essentially the same fixed number of mitotic divisions. In males, by contrast, spermatogonial stem cells begin dividing continuously at puberty roughly every 16 days—about 23 mitotic replications per year—reaching roughly 375 cumulative divisions by age 30 and over 600 divisions by age 40. Every round of DNA synthesis and ongoing repair carries a small probability of copying error, so older fathers transmit steadily more point mutations to their offspring.
 
-**Figure 11-1. A comparison across capture panels.** (a) Panel A targets 60 sites nested inside Panel B's 100 targets, leaving 40 B-only sites. (b) Across Table 11-1's three denominator rules, Sample A jumps from 60% across all 100 rows to 100% on its own or shared targets, reversing the ranking against Sample B (98% to 98.3%).
+Whole-genome sequencing of 78 Icelandic parent–offspring trios quantified this germline clock with remarkable precision ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)). Across 4,933 confirmed DNVs, each trio averaged 63.2 de novo mutations—corresponding to a germline mutation rate of 1.20 × 10⁻⁸ per base pair per generation—and phased variants showed a 3.9:1 paternal-to-maternal ratio (55.4 paternal versus 14.2 maternal DNVs). Each additional year of father’s age added +2.01 DNVs per genome (SE = 0.17, P = 3.6 × 10⁻¹⁹), doubling paternal mutation load roughly every 16.5 years.
 
-The larger panel adds forty sites beyond the smaller design. Including those positions makes sample A look incomplete. Restricting the denominator to intended targets removes this design difference.
+Just as instructive statistically was the fate of mother’s age in the same Icelandic cohort. Because couples tend to be close in age, maternal age and paternal age correlated strongly at r = 0.83. When tested alone in a simple regression, maternal age appeared overwhelmingly significant at P = 1.9 × 10⁻¹²—easily fooling a naive analysis into attributing a large linear age slope to mothers. Once both parental ages entered a joint **multivariable regression**, maternal age collapsed to null (P = 0.49) while paternal age remained decisive (P = 3.3 × 10⁻⁸) ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)).
 
-### From VCF Fields to a Sample Summary
+Our twelve-trio teaching dataset in Table 11-1 reproduces this exact collinearity dynamic (Figure 11-1(b)). Paternal and maternal ages correlate at r = 0.843 across the twelve couples. Tested alone, maternal age appears strongly associated with DNV count (+2.11 DNVs per year, p = 0.0066); entered jointly alongside paternal age, the maternal slope collapses to −0.08 DNVs per year (p = 0.93) while the paternal slope remains strong at +2.36 DNVs per year (p = 0.0135).
 
-In a multisample Variant Call Format (VCF) file, a sample column holds repeated measurements at different loci. The genotype field GT records a call, DP measures read depth and GQ summarizes confidence in the genotype. Chapter 9 explained how a single call acquired these values. Sample quality control (QC) asks how their distributions compare across people.
+![Two-panel figure comparing continuous paternal versus fixed maternal germline cell divisions across age and contrasting marginal versus joint paternal and maternal age regression slopes](../assets/figures/ch11_fig01_germline_paternal_age.png)
 
-For a dense Hail MatrixTable, [sample QC](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.sample_qc) aggregates entries down each column. A count of heterozygotes uses the genotype. A mean depth uses the available depth values. If a low-quality genotype is set to missing while its depth remains present, the two summaries can refer to different sets of observations. Removing an entire entry from aggregation changes which fields remain available (Figure 11-2).
+**Figure 11-1. Continuous spermatogonial replication drives the paternal age effect and creates spurious marginal maternal-age slopes.** (a) Paternal spermatogonial stem cells accumulate roughly 23 mitotic divisions per year after puberty (driving a 3.9:1 paternal-to-maternal DNV ratio), whereas maternal oocytes remain fixed near 30 fetal divisions. (b) In the twelve-trio cohort of Table 11-1 (parental age correlation r = 0.843), maternal age alone displays a strong spurious slope (+2.11 DNVs/yr, p = 0.0066) that collapses to −0.08 DNVs/yr (p = 0.93) in joint regression with paternal age (+2.36 DNVs/yr, p = 0.0135).
 
-![One MatrixTable sample column showing separate GT call count and DP mean depth summaries](../assets/figures/ch11_fig02_column_summary_v2.png)
+Modern mega-cohorts have refined this biology to tens of thousands of families. Analysis of 41,421 SSC and SPARK trios (31,268 whole-exome and 9,848 whole-genome trios after quality control) confirmed the strong paternal dominance (~3:1 male-to-female phased ratio) while highlighting subtle maternal contributions and sex-aware burden modeling ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8)), extending large-scale neurodevelopmental and congenital-disease DNV studies by Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)), Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)), Richter et al. ([Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)), and Stankovic et al. ([Stankovic et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07931-x)).
 
-**Figure 11-2. What a sample summary aggregates.** Across three loci in one sample column, masking low-quality GT at L2 (`./.`) excludes L2 from the genotype call summary (2 called loci) while retaining its read depth (`18x`) in the three-locus depth average (`26.0x`).
+### Why Unadjusted Case–Sibling Burden Tests Fail
 
-A sparse VariantDataset has a separate [sample QC method](https://hail.is/docs/0.2/vds/hail.vds.sample_qc.html). A short list of nonreference records has no row for many confidently covered positions. Estimating coverage there requires reference information and a definition of the target region. Counting stored variant entries alone would confuse the number of variants carried with the number of sites assessed.
+In neurodevelopmental genetics, comparing de novo mutation counts between affected probands and their unaffected siblings—or between independent case trios and control trios—is a standard test of whether a variant class (such as protein-truncating variants, damaging missense substitutions, or conserved noncoding mutations) contributes to disease risk. Yet a raw comparison of mean DNV counts between cases and siblings routinely produces false-positive burden signals whenever any nuisance **covariate** differs between the two groups.
 
-### The Denominator of a Call Rate
+Two confounders dominate real sequencing cohorts. The first is parental age imbalance. Even within simplex families, birth order differs systematically between probands and siblings (for example, when families stop having additional children after a diagnosis, or when older-born siblings serve as controls), and across cohorts ascertained from different clinics, mean paternal age often shifts by one to five years. Because each year of paternal age adds roughly two whole-genome DNVs ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)), a seemingly minor 2-year difference in average father’s age injects +4.0 extra neutral DNVs per case purely from spermatogonial replication; in Table 11-1, the 6.0-year gap (35.0 versus 29.0 years) injects +12.0 extra DNVs per case before any disease mechanism operates.
 
-A call rate divides the number of called genotypes by the number of opportunities for a call. For a dense matrix Hail divides the number of defined, unfiltered genotypes by the number of rows. The distinction between filtering an entry and excluding a row matters. Filtering the entry removes its call from the numerator while the row still counts in the denominator.
+The second confounder is technical sequence exposure: differences in sequencing depth, target-capture kit in whole-exome studies, PCR-free versus PCR-amplified library chemistry, mappable callable base pairs, or parent-of-origin calling sensitivity ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8); [Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)). In Table 11-1, case libraries average 2.75 callable gigabases versus 2.55 gigabases for sibling libraries—a 7.8% expansion in searchable sequence that naturally produces roughly 7.8% more called mutations even at identical per-base mutation rates. Simply discarding trios outside a narrow matched age window throws away valuable statistical power and rarely removes coverage differences simultaneously. Modeling case status, parental age, and callable exposure jointly solves both problems while using every sequenced trio.
 
-Consider two panels in a simulated study. Panel A targets 60 sites, all within the 100 sites targeted by panel B. The combined matrix contains 100 rows. Sample A has a call at all 60 of its targets. Sample B has 98 calls, including 59 of the 60 shared targets. Table 11-1 compares three defensible questions.
+---
 
-**Table 11-1. The ranking of two samples depends on which sites were eligible.**
+## Regression Covariate Adjustment on Identical Age
 
-| Sites used for assessment | Sample A | Sample B |
-|---|---:|---:|
-| All rows of the merged matrix | 60/100 = 60% | 98/100 = 98% |
-| Each sample's own targets | 60/60 = 100% | 98/100 = 98% |
-| The shared targets | 60/60 = 100% | 59/60 ≈ 98.3% |
+What does it actually mean to "adjust for father’s age" in a regression model? Rather than modifying anyone’s DNA or guessing what a child’s mutations would have been in another family, regression **adjustment** poses one direct comparison: if an affected proband and an unaffected sibling had fathers of the exact same age, how many extra de novo variants would the proband carry? Geometrically, instead of collapsing all six cases into one flat horizontal mean (80.0) and all six siblings into another flat horizontal mean (63.0), the model fits two parallel slanted lines sharing the same paternal-age slope and measures the constant vertical distance between them at any fixed age.
 
-The first row asks about completeness in the merged dataset. The second measures success on each design. The third compares performance at the same intended sites. A restriction to shared targets sacrifices information, including one missing call unique to the larger panel. It can still be the right comparison when evaluating differences between laboratories.
+Formally, for trio i = 1, …, n, let yᵢ denote the observed DNV count, Cᵢ equal 1 for an affected case and 0 for an unaffected sibling, and Aᵢ denote father’s age in years. The additive linear regression model writes:
 
-If a third sample has 94 calls, four missing genotypes and two filtered entries among the 100 rows, its dense call rate is 94%. Dividing by 98 would silently remove the filtered positions from the question. A site with no row in this matrix cannot affect this metric at all (Figure 11-3).
+yᵢ = β₀ + β₁ Cᵢ + β₂ Aᵢ + εᵢ.
 
-![Dense matrix entry status counts and resulting call rates under two denominators](../assets/figures/ch11_fig03_call_rate_states_v2.png)
+Here β₂ represents the expected number of additional DNVs per year of paternal age among children of the same diagnostic group, and β₁ represents the vertical separation between the case line (β₀ + β₁ + β₂ A) and the sibling line (β₀ + β₂ A) at identical paternal age A.
 
-**Figure 11-3. Three states in the dense call-rate denominator.** (a) Among 100 dense matrix rows, 94 entries are called, 4 are missing and 2 are filtered. (b) Including all 100 rows gives Hail's dense call rate of 94.0%, whereas silently dropping the 2 filtered rows would inflate the figure to 95.9%.
+Fitting this joint model by ordinary least squares to the twelve trios of Table 11-1 yields exact, transparent estimates (Figure 11-2(a)): intercept β̂₀ = 5.00 DNVs, adjusted case difference β̂₁ = +5.00 DNVs (SE = 4.91, 95% CI −6.10 to +16.10, p = 0.335), and paternal age slope β̂₂ = +2.00 DNVs per year (SE = 0.49, 95% CI +0.89 to +3.11, p = 0.0028). Holding father’s age constant eliminates the statistically significant raw burst: the apparent surplus falls by more than two thirds from +17.0 (p = 0.0221) down to +5.0 (p = 0.335), whose 95% confidence interval comfortably spans zero.
 
-<iframe src="../assets/animations/ch11-call-rate.html" title="Changing the set of sites eligible for sample quality control" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+An exact algebraic identity explains why the raw estimate differed by precisely +12.0 DNVs. In ordinary least squares, the unadjusted two-group difference β̂₁,raw obeys the **omitted-variable bias** equation:
 
-![Changing the set of sites eligible for sample quality control](../assets/animations/ch11-call-rate.png)
+β̂₁,raw = β̂₁ + β̂₂ × (Ācase − Āsibling).
+
+Substituting our exact twelve-trio numbers gives +5.00 + 2.00 × (35.0 − 29.0) = +5.00 + 12.00 = +17.00 DNVs (Figure 11-2(b)). Omitted-variable bias equals zero only when either the omitted variable has no effect on the outcome (β̂₂ = 0) or its mean is balanced across groups (Ācase = Āsibling). Because paternal age strongly predicts DNV counts in every human cohort, even small mean age shifts bias unadjusted burden tests immediately.
+
+![Two-panel figure showing twelve-trio scatter with raw means versus parallel paternal-age regression lines and bar decomposition splitting the raw +17 difference into +12 age bias and +5 adjusted excess](../assets/figures/ch11_fig02_covariate_adjustment.png)
+
+**Figure 11-2. Joint linear regression compares cases and siblings at identical paternal age.** (a) Across the twelve trios of Table 11-1, unadjusted horizontal means differ by +17.0 DNVs (dashed amber bracket, 80 versus 63), whereas parallel joint fits with slope +2.00 DNVs/year reduce the fixed-age vertical gap to +5.0 DNVs. (b) Exact omitted-variable decomposition separates the raw +17.0 gap (95% CI 3.0 to 31.0) into +12.0 DNVs from the six-year paternal-age shift (2.0 × 6.0) and an adjusted case contrast of +5.0 DNVs (95% CI −6.1 to 16.1).
+
+<iframe src="../assets/animations/ch11-covariate-adjustment.html" title="Separating case mutation excess from father’s age" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Twelve parent-offspring trios transitioning from pooled raw de novo variant means to parallel paternal-age regression lines](../assets/animations/ch11-covariate-adjustment.png)
 
 </iframe>
 
-Every square represents a site. A missing genotype at a targeted site and a site outside the capture design both reduce completeness in the merged dataset. Restricting the comparison to shared targets removes the second source of difference.
-
-### What Heterozygosity Measures
-
-A heterozygote carries two different alleles. In a group of 100 called diploid genotypes at biallelic sites, suppose a sample has 62 reference homozygotes, 30 heterozygotes and eight alternate homozygotes. Its observed **heterozygosity** on these sites is 30/100 = 0.30. The ratio of heterozygotes to alternate homozygotes, another quantity in Hail's summary, is 30/8 = 3.75. The two numbers describe different features of the same sample (Figure 11-4).
-
-![Genotype class counts and expected heterozygosity curve 2p(1 - p)](../assets/figures/ch11_fig04_heterozygosity_v2.png)
-
-**Figure 11-4. Two summaries of the same heterozygotes.** (a) Among 100 called sites (62 reference homozygotes, 30 heterozygotes and 8 alternate homozygotes), heterozygosity is 30/100 = 0.30 and the Het/Alt-hom ratio is 30/8 = 3.75. (b) Under random pairing, expected heterozygosity 2p(1 − p) equals 0.50 at p = 0.5 and 0.18 at p = 0.1, predicting 34 heterozygotes versus 30 observed (relative deficit 0.118).
-
-What would count as unusually high heterozygosity? At a site where the alternate frequency is p, random pairing gives two ways to obtain one copy of each allele (maternal alternate with paternal reference, or the reverse). Their probabilities add to 2p(1 − p). That is 0.50 for p = 0.50 and only 0.0198 for p = 0.01. A panel rich in common markers will naturally yield many more heterozygotes. The comparison must use comparable sites and an appropriate reference for p.
-
-For a simple numerical example, suppose half the 100 sites have frequency 0.5 and half have frequency 0.1. The expected number of heterozygotes is 50 × 0.5 + 50 × 0.18 = 34. The observed count of 30 is four below expectation. A statistic of the form 1 − observed/expected is about 0.118. A positive value measures a deficit relative to that model. Loss of one allele at low depth, a poor choice of reference frequencies and parental relatedness can all produce a deficit.
-
-### Counting Transitions, Transversions, and Singletons
-
-At a single nucleotide, a change from A to G or C to T, or its reverse, is a transition. A change between a purine and a pyrimidine is a transversion. If a sample carries 60 transition alleles and 30 transversion alleles, its transition-to-transversion ratio is 2. This ratio depends on sequence context and on the regions surveyed. A zero denominator makes the ratio undefined (Figure 11-5).
-
-![Purine-pyrimidine transition versus transversion paths and cohort singleton count shift](../assets/figures/ch11_fig05_titv_singleton_v2.png)
-
-**Figure 11-5. Base substitutions and singleton counts.** (a) Transitions exchange purines (A, G) or pyrimidines (C, T) along vertical paths (Ti = 60), whereas transversions cross between classes along dashed paths (Tv = 30), giving Ti/Tv = 2.0. (b) Adding a second heterozygous carrier raises cohort AC from 1 to 2 and removes the allele from the first sample's singleton count without altering its reads.
-
-Counts of distinct variant sites and counts of alternate copies also differ. A 1/1 call at one biallelic site contributes one nonreference genotype and two alternate copies. It cannot be an allele observed only once. A 0/1 call can contain a singleton if no other accepted genotype in the cohort contains that allele.
-
-This last measurement depends on other samples. Suppose a second carrier joins the study. The original person's reads have not changed, yet one allele disappears from that person's singleton tally. An unusual count may reflect poor variant calls or a genuine lack of close comparisons in the reference set. Recomputing the summary after changing the cohort can therefore change the list of outliers.
-
-### Is an Outlier Technical or Biological?
-
-When comparing a sample metric across a batch, a single extreme specimen can distort the ordinary average and standard deviation, hiding the very anomaly we want to detect. Let five samples from one sequencing batch have mean depths 28, 29, 30, 31 and 80. The mean is 39.6, whereas the median is 30. The absolute distances from the median are 2, 1, 0, 1 and 50. Their median is 1. This **median absolute deviation** measures a typical distance from the middle with little influence from the extreme observation (Figure 11-6).
-
-![Sample mean depths comparing mean versus median and absolute deviations from the median](../assets/figures/ch11_fig06_mad_outlier_v2.png)
-
-**Figure 11-6. The influence of an unusually deep sample.** (a) One depth of 80 pulls the five-sample mean up to 39.6 (dashed line) while the median remains at 30 (solid line). (b) Absolute distances from the median (2, 1, 0, 1 and 50) have median 1 (MAD), isolating sample E without distortion.
-
-Why use this measure? The unusually deep sample has already moved the ordinary mean toward itself. The same sample also inflates the standard deviation used to judge its distance from that mean. A median and a median distance let us see the departure before deciding how much it matters. With few observations or many ties the median distance may be zero. Dividing by it would fail. Five observations illustrate arithmetic and cannot establish a reliable exclusion threshold.
-
-Investigating the unusual depth might reveal a second sequencing run for one participant. High heterozygosity accompanied by many reads supporting a small second allele fraction across the genome would prompt a different investigation, including possible sample mixture. Agreement between independent measurements matters. Compare coverage, allele balance, collection batch and assay design before attaching a cause to one unusual number.
+Pooled across all twelve trios, cases average 80 de novo variants and siblings average 63, a raw difference of +17. Spreading trios across paternal age reveals a six-year shift between case and sibling fathers; fitting parallel age slopes of +2.0 mutations per year reduces the fixed-age gap to +5.0.
 
 ---
 
-## What a Pedigree Predicts
+## Count Models, Sequence Mutability, and Exposure Offsets
 
-A **pedigree** records proposed relationships among people. Sequencing supplies a way to test the inheritance patterns that those relationships predict. Start with a child and two parents at one autosomal locus. Label the parents' four chromosome copies by their origins, even if some carry the same base.
+Ordinary linear regression approximates total whole-genome DNV counts (~50 to 100 mutations per child) reasonably well because counts are far from zero and nearly symmetric. When analysis zooms into coding exons, protein-truncating variants (PTVs), or a single candidate gene, however, most children carry 0, 1, or 2 mutations. Linear regression can predict impossible negative counts and ignores two defining biological properties of rare mutation counts: variance scales with the expected count, and a long, GC-rich gene mutates far more frequently by chance than a short gene.
 
-A reference homozygote and an alternate homozygote transmit different alleles. The child receives one of each allele at this site. The child's two copies retain separate parental origins.
+A **generalized linear model** (GLM) with a logarithmic link connects covariates smoothly to strictly positive expected counts μᵢ while keeping raw integer mutation counts yᵢ as the modeled outcome:
 
-### Alleles Identical in State and by Descent
+log(μᵢ) = β₀ + β₁ Cᵢ + β₂ Aᵢ + log(Eᵢ).
 
-A father carries two copies of A. Call them paternal copies 1 and 2. One child receives copy 1 and another receives copy 2. At this site both children received an A. Their paternal alleles are **identical by state** (IBS) because they have the same observed sequence. They came from different copies in this father (Figure 11-7).
+Exponentiating both sides shows that μᵢ / Eᵢ = exp(β₀ + β₁ Cᵢ + β₂ Aᵢ). The quantity Eᵢ represents each observation’s known mutation opportunity or exposure—such as callable autosomal gigabases in a trio WGS burden test, or expected baseline mutability in a gene-set test. Because log(Eᵢ) enters the linear predictor with its slope fixed at exactly 1 (never estimated from the data), it is an **offset** (matching `stats::glm(..., offset = log(E))` and `MASS::glm.nb`). Dividing both sides by Eᵢ reveals that exp(β₁) is the multiplicative **rate ratio** comparing cases against siblings at identical paternal age and identical callable exposure. Keeping integer counts yᵢ with a log offset preserves the exact discrete count likelihood and variance structure, whereas dividing yᵢ / Eᵢ into a continuous rate and fitting linear regression discards the count variance law.
 
-![Comparison of inheriting distinct paternal copies (IBS only) versus the same paternal copy (IBD1)](../assets/figures/ch11_fig07_ibs_vs_ibd_v2.png)
+In gene-level and gene-set burden tests—as implemented in `denovolyzeR` and calibrated across large cohorts such as SSC/SPARK ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8))—exposure reflects trinucleotide **sequence mutability** in addition to gene length: CpG dinucleotides undergo spontaneous deamination roughly tenfold faster than non-CpG sites, and stop-gain codons require specific triplet contexts. Given per-gene, per-consequence sequence-context mutation probabilities p(g, c) per haploid transmission (tabulated from trinucleotide models or site-specific mutation maps such as Roulette in `denovonear`), the expected diploid count across n sequenced probands is:
 
-**Figure 11-7. A shared base and a shared ancestral copy.** (a) When two children inherit distinct copies (1 and 2) from a homozygous A/A father, both carry A (identical by state, IBS) yet share zero copies by descent (IBD0). (b) When both inherit paternal copy 1, their shared A alleles are identical by descent (IBD1).
+λ = 2 × n × Σ p(g, c).
 
-Now let both children receive copy 1. Their paternal copies are **identical by descent** (IBD) through that parent. The nucleotide letters alone cannot distinguish the two histories. In a study of recent relatives we specify a reference generation or founder population. Tracing ancestry indefinitely would change the meaning of the question.
+The `denovolyzeR` burden test compares observed count O against this sequence-mutability expectation via the enrichment ratio O / λ and the exact upper-tail Poisson p-value P(X ≥ O | X ~ Poisson(λ)), computed in R as `ppois(O − 1, lambda, lower.tail = FALSE)`. Figure 11-3(a) shows why ignoring sequence mutability misleads gene discovery across n = 1,000 probands: observing O = 3 de novo PTVs in a compact gene (p = 2.0 × 10⁻⁶, λ = 0.004) represents a 750-fold enrichment at p = 1.06 × 10⁻⁸; the same 3 PTVs in a large chromatin gene (p = 2.0 × 10⁻⁵, λ = 0.04) yield 75-fold enrichment at p = 1.04 × 10⁻⁵; in a very large gene (λ = 0.40) they drop to p = 7.93 × 10⁻³; and in a giant multi-megabase target (λ = 2.00) 3 PTVs are completely unremarkable (1.5-fold, p = 0.323).
 
-For two outbred diploid individuals there can be zero, one or two pairs of copies shared by descent at an autosomal locus. We call these states IBD0, IBD1 and IBD2. Write k₀, k₁ and k₂ for their probabilities at a randomly chosen locus. The states are mutually exclusive and exhaustive in this model, so k₀ + k₁ + k₂ = 1.
+Under a Poisson GLM, the variance equals the mean, V(μ) = μ. Real sequencing cohorts frequently exhibit **overdispersion**—extra-Poisson count variance arising from unmeasured paternal exposures, batch differences across sequencing centers, or mosaic events—where observed spread exceeds μ. Replacing the Poisson family with a negative binomial GLM (`MASS::glm.nb`) introduces a **dispersion** parameter θ such that V(μ) = μ + μ² / θ (Figure 11-3(b)); as θ grows large, μ² / θ shrinks to zero and the model smoothly recovers Poisson variance, whereas moderate θ (such as θ = 20) widens standard errors realistically at higher expected counts so extra biological variance does not create false-positive burden calls.
 
-### Two Random Copies and the Kinship Coefficient
+Applying the Poisson log-link model to our twelve trios in Table 11-1 isolates every layer of confounding cleanly (Figure 11-3(c)). Without any covariates, cases exhibit a rate ratio of 80 / 63 = 1.270 (27.0% higher count, p = 0.0007). Adding paternal age drops the estimated rate ratio sharply to 1.071 (p = 0.427, paternal age slope +0.0283 log units per year, or +2.87% per year). Finally, adding `offset(log(callable_gb))` to account for the 7.8% wider callable sequence in case libraries (2.75 versus 2.55 Gb) lowers the per-gigabase rate ratio to 1.015 (p = 0.860)—virtually indistinguishable from 1.00.
 
-The **kinship coefficient** φ is the probability that a copy chosen at random from one individual and a copy chosen independently from the other are identical by descent. Draw one copy from each. Two choices on each side produce four equally likely pairs.
+![Three-panel count-model figure showing denovolyzeR Poisson probabilities across sequence mutabilities, Poisson versus Negative Binomial variance scaling, and twelve-trio case rate ratios across unadjusted, age-adjusted, and offset-adjusted Poisson models](../assets/figures/ch11_fig03_poisson_offset_glm.png)
 
-Under IBD0 none of those four pairs match by descent. Under IBD1 one pair matches. Under IBD2 two pairs match. Weighting the conditional probabilities 0, 1/4 and 2/4 by the three state probabilities gives
-
-φ = k₁/4 + k₂/2.
-
-The expected proportion of copies shared by descent, often reported as PI_HAT, is k₁/2 + k₂. Under these assumptions it equals 2φ. Two reports of 0.25 and 0.50 for one relationship may agree perfectly once we read the column names. The first may be a probability for two randomly drawn copies and the second a proportion of shared genetic material.
-
-### Why Siblings Differ From a Parent and Child
-
-Assume unrelated, noninbred parents and ordinary autosomal inheritance. A child receives one of a parent's two copies at every locus. Parent and child therefore share exactly one copy by descent. For two full siblings, condition on the first child's paternal copy. The second child has probability one half of receiving the same paternal copy. An independent maternal transmission gives another chance of one half.
-
-There are four equally probable combinations. Matching neither parent contributes a probability of 1/4 to IBD0. Matching the father alone or the mother alone contributes 1/2 to IBD1. Matching both contributes 1/4 to IBD2. Thus the kinship coefficient is (1/2)/4 + (1/4)/2 = 1/4. Parent and child have the same coefficient, entirely from IBD1.
-
-Half siblings share one parent. They can match through that parent with probability one half. Their probabilities for IBD0, IBD1 and IBD2 are (1/2, 1/2, 0), yielding kinship 1/8. For identical twins the probabilities are (0, 0, 1), yielding 1/2. For two individuals unrelated in the reference pedigree they are (1, 0, 0), yielding zero.
-
-Each probability refers to a random locus. Nearby loci can travel together through a meiosis. One pair of siblings may inherit more shared segments than another, so fractions measured over one genome fluctuate around pedigree expectations.
-
-Read across the same relationship in Figure 11-8. Compressing three probabilities into one coefficient loses the distinction between two ways of sharing DNA.
-
-![Autosomal IBD probabilities and corresponding pedigree kinship coefficients](../assets/figures/ch11_fig08_ibd_kinship_v2.png)
-
-**Figure 11-8. Distinct inheritance patterns can give the same kinship coefficient.** (a) The five equal-width bars show the probabilities of sharing zero, one or two copies by descent for unrelated pairs, half siblings, full siblings, a parent and child, and identical twins at a random autosomal locus. (b) The kinship coefficients for the same five relationships are 0, 0.125, 0.25, 0.25 and 0.50. Full siblings and a parent and child have the same expected kinship despite different sharing probabilities.
-
-### Mendelian Errors and a Misleading Match
-
-At a biallelic site, a parent called 0/0 and a child called 1/1 have no allele in common. The two calls conflict with ordinary transmission in the absence of mutation. If this happens once, inspect the reads and genotype likelihoods. If it happens repeatedly across independent, well-measured regions, the proposed relationship itself deserves scrutiny.
-
-The converse is weaker. A child called 0/1 could inherit 0 from a 0/0 parent and 1 from a 1/1 parent. The same child could also have two heterozygous parents. Compatible genotypes at a common site provide little evidence for one particular family. Comparing thousands of sites asks a more discriminating question (Figure 11-9).
-
-![Three aligned trio pedigrees showing two compatible trios and one Mendelian conflict](../assets/figures/ch11_fig09_mendelian_trio_v2.png)
-
-**Figure 11-9. Testing a reported parental relationship.** Standard trio pedigrees (squares for Parent 1, circles for Parent 2, diamonds for Child) show that both 0/0 × 1/1 and 0/1 × 0/1 parents are compatible with a 0/1 child, whereas a 1/1 child with a 0/0 parent shares zero alleles and creates a Mendelian conflict.
-
-A pedigree can also reverse the recorded parent and child. A pairwise kinship estimate is symmetric. It cannot tell who is older. A third family member, generation information or a verified record can resolve relationships that genotype sharing alone cannot orient.
-
-One wrong record can also create many apparent conflicts. [Manichaikul et al. 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq559) examined 602 people from 143 families in a genetic study of otitis media, a middle ear condition. They traced 14 relationship errors within one family to a problem with one person's pedigree record. If many discrepant pairs share one person, checking that person's record can be more informative than treating each discrepancy as a separate event.
+**Figure 11-3. Exposure offsets and count variance laws govern de novo burden inference.** (a) Across n = 1,000 probands, three observed PTVs yield p = 1.0 × 10⁻⁵ under λ = 0.04 (marine) but p = 0.008 under λ = 0.40 (dashed sky) and p = 0.32 under λ = 2.00 (amber). (b) Negative binomial variance V(μ) = μ + μ²/θ (dashed amber, θ = 20) grows quadratically above Poisson variance V(μ) = μ (marine) when extra-Poisson heterogeneity is present. (c) In the twelve-trio cohort, the Poisson case rate ratio falls from 1.270 unadjusted to 1.071 with paternal age and to 1.015 once callable gigabases enter as a log offset.
 
 ---
 
-## Estimating Relatedness From Genotypes
+## Residuals From Scratch and Their Biological Meaning
 
-We observe matches in state. We would like to estimate sharing by descent. Common alleles often match by chance, so counting every match as evidence of a recent common ancestor would overstate relatedness. Different estimators handle this background matching in different ways.
+Once a regression or count model predicts an expected mutation count ŷᵢ (or μ̂ᵢ) for every trio based on father’s age, group, and callable sequence, the next question is simple: how far did each individual child fall above or below that expectation? That signed gap is the **residual**. A positive residual means a child carries *more* de novo variants than expected for their father’s age and callable genome—potentially flagging paternal chemotherapy exposure, a DNA repair deficiency, germline hypermutation, or elevated false-positive calling in that library. A negative residual means *fewer* mutations than expected, reflecting ordinary Poisson sampling luck or reduced variant-calling sensitivity.
 
-Two opposite homozygotes share no allele in state. This pattern rules out an observed matching copy. Under ordinary transmission without error or mutation, such a pair must be in IBD0 here.
+In ordinary linear regression, one residual definition suffices, because every observation is modeled with the same error variance. In Poisson and negative binomial GLMs, however, count variance changes with the expected mean μ̂ᵢ, so software such as R’s `residuals.glm` provides three distinct residual scales, each answering a different diagnostic question:
 
-### What Opposite Homozygotes Reveal
+- **Response residual** (raw residual): r(raw) = yᵢ − μ̂ᵢ. Measured directly in mutation counts, it is immediately intuitive biologically—for Table 11-1’s joint OLS fit, proband C4 sits at 92 − 82 = +10 DNVs above expectation while proband C2 sits at 64 − 74 = −10 DNVs below expectation (Figure 11-4(a)). Its limitation is unequal scale: under Poisson variation, a surplus of +8 DNVs around expected count μ̂ = 50 (Poisson SD √50 = 7.07) is substantially more unusual than +8 DNVs around μ̂ = 90 (Poisson SD √90 = 9.49).
+- **Pearson residual**: r(P) = (yᵢ − μ̂ᵢ) / √V(μ̂ᵢ), which equals (yᵢ − μ̂ᵢ) / √μ̂ᵢ for Poisson and (yᵢ − μ̂ᵢ) / √(μ̂ᵢ + μ̂ᵢ²/θ) for negative binomial models. Dividing by the modeled standard deviation converts raw counts into approximate standard-deviation (z) units so children of young and old fathers share one variance scale, and the sum of squared Pearson residuals defines the Pearson χ² goodness-of-fit statistic.
+- **Deviance residual**: r(D) = sign(yᵢ − μ̂ᵢ) × √dᵢ, where each trio’s Poisson deviance contribution is dᵢ = 2 [yᵢ log(yᵢ / μ̂ᵢ) − (yᵢ − μ̂ᵢ)] (with 0 log 0 = 0, and analogous log-likelihood terms for negative binomial). Each squared deviance residual equals that observation’s exact contribution to the model’s residual deviance (Σ r(D)² = residual deviance).
 
-Consider opposite homozygotes, 0/0 and 1/1. They share no allele in state, a pattern called IBS0. Barring mutation and error, this is possible only under IBD0. Two unrelated people can nevertheless match by state. We need the probability of an opposite pair given IBD0.
+At large genome-wide counts (~50 to 90 DNVs), Pearson and deviance residuals agree closely: for proband C4 in the Poisson model (y = 92, μ̂ = 81.76), r(raw) = +10.24, r(P) = +1.133, and r(D) = +1.110 (Table 11-2). At small coding counts (such as μ̂ = 1.5 coding DNVs per child), however, Pearson residuals become strongly right-skewed while deviance residuals stay much closer to symmetric normal behavior (Figure 11-4(b)). Observing y = 0 against μ̂ = 1.5 gives r(P) = −1.225 versus r(D) = −1.732, whereas observing y = 4 gives r(P) = +2.041 versus r(D) = +1.687. Because deviance residuals curb this low-count skewness, R’s `residuals.glm` uses `type = "deviance"` by default.
 
-In a randomly mating population with alternate frequency p, the probabilities of the two homozygotes are (1 − p)² and p². Assuming independent draws under IBD0, either person can have the alternate homozygote. The probability of opposite homozygotes under IBD0 is therefore 2p²(1 − p)². It is 1/8 at p = 0.5 and 0.0162 at p = 0.1.
+**Table 11-2. Comparison of response, Pearson, and deviance residuals under Poisson count models.**
 
-Imagine 800 independent loci with p = 0.5. Unrelated pairs would have about 100 opposite calls. Siblings, with k₀ = 1/4, would have about 25. Dividing the observed number by the expected number under no sharing gives a simple estimate of k₀ in this idealization. Real loci have different frequencies, and genotyping errors can create spurious opposites. Hail's [identity by descent method](https://hail.is/docs/0.2/methods/relatedness.html#hail.methods.identity_by_descent) uses allele frequencies and several sharing categories to estimate the three proportions (Figure 11-10).
+| Residual type | Poisson formula | Scale and units | Low-count y = 0, μ̂ = 1.5 | Low-count y = 4, μ̂ = 1.5 | Trio C4 (y = 92, μ̂ = 81.76) | Primary diagnostic use |
+|---|---|---|---|---|---|---|
+| Response (raw) | yᵢ − μ̂ᵢ | Mutation counts | −1.500 | +2.500 | +10.24 | Direct biological surplus or deficit per child |
+| Pearson | (yᵢ − μ̂ᵢ) / √μ̂ᵢ | Approximate SD units | −1.225 | +2.041 | +1.133 | Variance standardization and Pearson χ² overdispersion check |
+| Deviance | sign(yᵢ − μ̂ᵢ) × √dᵢ | Signed log-likelihood root | −1.732 | +1.687 | +1.110 | Default GLM outlier detection and low-count symmetry |
 
-![Probability curve 2p²(1 − p)² and expected opposite homozygotes across 800 loci](../assets/figures/ch11_fig10_ibs0_opposites_v2.png)
+![Two-panel residual figure showing signed vertical excess and deficit sticks around the fitted diagonal for all twelve trios and comparing response, Pearson, and deviance residuals at expected count 1.5](../assets/figures/ch11_fig04_residuals_diagnostics.png)
 
-**Figure 11-10. Opposite homozygotes across 800 loci.** (a) Under IBD0, the probability of opposite homozygotes 2p²(1 − p)² equals 0.0162 at p = 0.1 and peaks at 0.125 when p = 0.5. (b) Across 800 independent loci with p = 0.5, unrelated pairs expect 100 opposite homozygotes, full siblings (k₀ = 1/4) expect 25 and parent–child pairs (k₀ = 0) expect 0.
+**Figure 11-4. Signed residuals measure mutation excess above expectation and behave differently across count regimes.** (a) Plotting observed WGS DNVs against joint fitted values places all twelve trios along one diagonal baseline y = ŷ; marine sticks mark mutation excess (led by C4 at +10) and amber sticks mark deficits (led by C2 at −10). (b) At small coding counts (μ̂ = 1.5), Pearson residuals (dashed amber) skew sharply rightward (+2.04 at y = 4 versus −1.22 at y = 0), whereas deviance residuals (solid marine) remain far more symmetric (+1.69 versus −1.73).
 
-Either person can carry the alternate homozygote, giving two possible orders. Across 800 such loci an unrelated pair expects a hundred opposites. Full siblings enter IBD0 only one quarter of the time, reducing the expectation to 25.
+<iframe src="../assets/animations/ch11-residuals-scale.html" title="Detaching signed residuals and scaling by expected spread" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-### How the KING Estimator Uses Heterozygotes
-
-A different family of estimators compares genotype distances with the observed amount of heterozygosity. At each jointly called biallelic site, encode a genotype as its number of alternate copies. The squared difference between two dosages is zero for a match, one for a heterozygote paired with a homozygote and four for opposite homozygotes.
-
-Let H₁ and H₂ count heterozygotes for the two people on these sites. Let B count sites at which both are heterozygous and O count opposite homozygotes. The number of sites at which exactly one person is heterozygous is H₁ + H₂ − 2B. Each contributes one unit to the sum D of squared dosage differences. Hence D = H₁ + H₂ − 2B + 4O.
-
-For two unrelated draws at a locus of frequency p, the expected squared difference is the sum of two genotype variances, 4p(1 − p). The expected heterozygosity of one person is 2p(1 − p). This factor of two explains the scale in the [between-family KING estimator used by Hail](https://hail.is/docs/0.2/methods/relatedness.html#hail.methods.king). It uses the smaller of the two heterozygote counts as its reference.
-
-Estimated φ = 1/2 − D / [4 × min(H₁, H₂)].
-
-Suppose H₁ = H₂ = 200, B = 120 and O = 10. Then D = 400 − 240 + 40 = 200, giving φ = 0.25. If all genotypes match and the denominator is positive, D is zero and the estimate reaches 0.5. When one sample has no heterozygotes the formula has no denominator. Excess genotype differences can also produce a negative estimate. A negative estimate describes the behavior of a statistic under its reference model. An IBD probability itself cannot be negative.
-
-Why use the smaller count? In the original KING method, the within-family formula used the mean of the two counts. [Manichaikul et al. 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq559) proposed using the smaller count for between-family comparisons because an excess of heterozygotes in one sample can inflate the estimate. In a second example let H₁ = 100, H₂ = 200, B = 80 and O = 5. Then D = 300 − 160 + 20 = 160. Using the mean gives 1/2 − 160/(4 × 150) ≈ 0.233. Using the smaller count gives 1/2 − 160/(4 × 100) = 0.100. The smaller denominator makes the subtraction larger. The difference between the results is a reason to examine why the two heterozygote counts differ (Figure 11-11).
-
-![KING squared dosage distance decomposition and within-family versus between-family kinship estimates](../assets/figures/ch11_fig11_king_baseline_v2.png)
-
-**Figure 11-11. The heterozygote baseline in KING.** (a) With H₁ = 100, H₂ = 200, B = 80 shared heterozygotes and O = 5 opposite homozygotes, squared dosage distance D = 160 decomposes into 140 one-heterozygote sites plus 20 from opposite homozygotes. (b) Dividing D by 4 times mean H (150) yields φ = 0.233, whereas dividing by 4 times min H (100) gives the between-family estimate φ = 0.100.
-
-Subtracting both contributions at each of the eighty shared heterozygous sites leaves 140 one-heterozygote sites, and five opposite homozygotes add four units apiece to give D = 160. The between-family calculation then divides that distance by four times the smaller heterozygote count before subtracting from one half.
-
-### Why Recent Kinship Can Resemble Shared Ancestry
-
-Before computing genetic similarity across a cohort, many estimators subtract the sample average dosage from every person's genotype, a step called centering. When all participants share one allele frequency, centering leaves unrelated individuals scattered symmetrically around zero so their products average to zero. When two populations with different allele frequencies are combined, however, subtracting one shared average shifts every person in the first group below zero and every person in the second group above zero. Imagine two equal-sized populations with allele frequencies 0.2 and 0.8 at a marker. The pooled frequency is 0.5, so the pooled expected dosage is one. In the first population the expected dosage is 0.4 and in the second it is 1.6. Subtracting one leaves mean deviations of −0.6 and +0.6 (Figure 11-12).
-
-![Expected dosages under pooled centering and resulting spurious residual cross-products](../assets/figures/ch11_fig12_pooled_covariance_v2.png)
-
-**Figure 11-12. A covariance induced by pooled centering.** (a) Two unrelated populations with allele frequencies 0.2 and 0.8 have expected dosages 0.4 and 1.6; subtracting the pooled mean of 1.0 leaves systematic deviations of −0.6 and +0.6. (b) Those shifts induce an expected residual product of +0.36 for two unrelated people from Population 1 and −0.36 for a cross-population pair.
-
-For two unrelated people sampled independently within the first population, the expected product of those deviations is (−0.6) × (−0.6) = 0.36. For a pair drawn one from each population it is −0.36. A calculation centered on the pooled mean has produced a positive signal of similarity among unrelated people.
-
-Across many markers, repeated shifts of this kind create structure in a genotype matrix. The next problem is to find directions that describe the shifts without being told which samples belong to which groups.
-
----
-
-## Principal Components From First Principles
-
-**Principal component analysis** (PCA) finds weighted combinations of measurements that vary as much as possible across observations, subject to a choice of scale and direction. Intuitively, if each person is plotted as a point in a cloud of marker dosages, the first principal axis points along the direction in which that cloud stretches widest, and the second axis points along the widest remaining spread perpendicular to the first. We can derive both axes for a small dataset without any software.
-
-### Centering Six Samples at Two Variants
-
-For this calculation give each person a row and each variant a column. This is the transpose of the usual Hail MatrixTable layout. Table 11-2 gives six simulated diploid samples and two biallelic markers. Each entry counts alternate copies.
-
-**Table 11-2. Six people occupy six different positions in a plane of genotype counts.**
-
-| Sample | Marker 1 | Marker 2 | Centered x | Centered y |
-|---|---:|---:|---:|---:|
-| A | 0 | 0 | −1 | −1 |
-| B | 0 | 1 | −1 | 0 |
-| C | 1 | 0 | 0 | −1 |
-| D | 1 | 2 | 0 | 1 |
-| E | 2 | 1 | 1 | 0 |
-| F | 2 | 2 | 1 | 1 |
-
-Each column of counts sums to six and has mean one. Subtracting its mean places the center of the cloud at the origin. A sample at the origin would carry one alternate copy at each marker. A zero in a centered column can therefore represent a heterozygote (Figure 11-13).
-
-![Raw and centered two-marker genotype scatter plots for six samples A through F](../assets/figures/ch11_fig13_centering_plane_v2.png)
-
-**Figure 11-13. Centering two genotype columns.** (a) Raw dosages for six people A through F from Table 11-2 center around mean (1, 1) (amber diamond). (b) Subtracting 1 from both coordinates shifts the center to the origin (0, 0) while preserving every pairwise distance.
-
-The squared horizontal coordinates sum to four and the squared vertical coordinates also sum to four. The products xy sum to two. Only A and F contribute nonzero products and both products are positive. The two markers tend to vary together in this small sample.
-
-### A Direction That Retains the Most Variation
-
-Imagine laying a ruler through the origin and reading each person's position along it. A ruler placed horizontally records x and discards y. A ruler at a 45-degree angle gives equal weight to the two coordinates. We want the ruler on which the projected points have the largest variance.
-
-A direction with horizontal and vertical components a and b gives each sample a score ax + by. We require a² + b² = 1 to keep the ruler at unit length. Otherwise doubling both coefficients would quadruple the variance without changing direction. The projected mean is zero because both input means are zero.
-
-Expanding the square and adding across the six people gives 4a² + 4ab + 4b² = 4 + 4ab. The square (a − b)² cannot be negative. It equals 1 − 2ab, so ab cannot exceed 1/2. Equal positive weights a = b = 1/√2 attain this bound. The first principal component has scores (x + y)/√2 and a sum of squares of six. It captures 6/8 = 75% of the variation in these two centered columns. A horizontal ruler would have captured only half (Figure 11-14).
-
-![Centered genotype projection onto 0 degree and 45 degree axes and projected sum-of-squares curve](../assets/figures/ch11_fig14_projection_variance_v2.png)
-
-**Figure 11-14. Two projections of six genotypes.** (a) Centered genotypes A through F project onto the horizontal axis (0°, SS = 4) and the 45° diagonal PC1 axis (SS = 6, dotted perpendiculars). (b) Across all candidate angles from 0° to 180°, projected sum of squares 4 + 2 sin(2θ) peaks at 6 (75% of total variation) at 45° and reaches its minimum of 2 (25%) at 135°.
-
-<iframe src="../assets/animations/ch11-principal-axis.html" title="Rotating a projection through six centered genotypes" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Rotating a projection through six centered genotypes](../assets/animations/ch11-principal-axis.png)
+![De novo variant residuals detaching from the fitted paternal-age line onto a zero baseline and rescaling into Pearson standard-deviation units](../assets/animations/ch11-residuals-scale.png)
 
 </iframe>
 
-The points stay fixed as a candidate direction rotates through the origin. The six projections spread farthest along the diagonal. Their squared scores then sum to six, leaving two of the original eight units of squared variation in the perpendicular direction.
+Subtracting each trio’s fitted value moves every observation onto a horizontal zero baseline where positive sticks show excess de novo mutations and negative sticks show deficits. Dividing by the square root of the expected count converts raw counts into Poisson Pearson residuals on a shared standard-deviation scale.
 
-### Why an Eigenvector Solves the Problem
+### Using Residuals to Detect Outliers and Overdispersion
 
-With thousands of markers, expanding every square by hand becomes impractical. The products we just computed can be organized into a matrix. Let X be the centered table with samples in rows and markers in columns. The transpose Xᵀ exchanges rows and columns. Multiplying Xᵀ by X takes each pair of marker columns, multiplies their values sample by sample and adds the products. For Table 11-2 the two rows of XᵀX are (4, 2) and (2, 4).
+Inspecting residuals turns a fitted burden model into an active quality-control instrument before any p-value is trusted. Three concrete residual checks catch the vast majority of technical artifacts and biological anomalies in family-sequencing cohorts.
 
-Let v be a column containing a and b. The six projected scores are Xv. Their sum of squares is (Xv)ᵀ(Xv) = vᵀXᵀXv. Dividing the cross-product matrix by the number of samples minus one gives the sample covariance matrix. The division changes the numerical variance while leaving the best direction unchanged.
+First, test whether the count model suffers from overdispersion by comparing the residual deviance or Pearson χ² statistic against residual degrees of freedom (df = n − p, where p is the number of estimated coefficients). Under a well-specified Poisson model, both ratios hover near 1.0. For our twelve-trio Poisson fit without offset (p = 3 coefficients, df = 9), the residual deviance is 6.02 (ratio 0.67) and all twelve Pearson residuals stay within −1.05 to +1.13 SD (Figure 11-4(a)), confirming no hidden extra-Poisson variance. In real multi-center cohorts of thousands of trios, however, combining lymphoblastoid cell-line DNA with whole-blood DNA or pooling sequencing centers commonly pushes deviance/df above 1.5 or 2.0—signaling that Poisson standard errors are anti-conservative and requiring negative binomial regression (`MASS::glm.nb`) plus explicit batch covariates.
 
-Why should the best direction have any special relationship to this matrix? Write S = XᵀX. Multiplying an arbitrary direction v by S generally rotates the arrow as well as stretching it, but along a principal axis the arrow keeps its exact direction and only changes length. To see why this happens at a maximum, note that a tiny change from v toward a perpendicular unit vector u rotates the axis. To first order in the angle t, the new vector is v + tu. Expanding its quadratic expression gives vᵀSv + 2t uᵀSv + t² uᵀSu. The length correction needed to keep the vector at unit length affects only terms of order t² or smaller in magnitude. If uᵀSv were nonzero, rotating slightly in one direction would increase the sum of squares.
+Second, scan deviance residuals for extreme individual trio outliers (commonly |r(D)| > 3). A single trio carrying 220 WGS DNVs when father’s age predicts 70 yields a massive positive deviance residual (+14.3) that can distort regression slopes and burden p-values across an entire study. Such extreme positive outliers have revealed genuine biological hypermutation—for instance, fathers with inherited DNA-repair defects or prior mutagenic chemotherapy—as well as technical sample swaps, cell-line passage mutations, or contamination. Extreme negative residuals similarly flag low-depth libraries or overly stringent variant filters where genuine DNVs were missed.
 
-At a maximum, Sv therefore has no component perpendicular to v. It must point along v, so Sv = λv. A nonzero vector with that property is an **eigenvector** and the multiplier λ is its **eigenvalue**. Multiplying both sides on the left by vᵀ gives vᵀSv = λ because the vector has unit length. The largest eigenvalue identifies the direction of greatest spread.
-
-### Scores, Loadings, and the Second Component
-
-Multiply the two rows (4, 2) and (2, 4) by the direction (1, 1)/√2. The result is (6, 6)/√2, six times the original direction. For the perpendicular direction (−1, 1)/√2 the result is (−2, 2)/√2. The second eigenvalue is two. The two sample variances are 6/5 and 2/5 because we have six people.
-
-Each weight defining an axis is a **loading**. Each person's coordinate on that axis is a **principal component score**. For B, whose centered coordinates are (−1, 0), the scores are −1/√2 and +1/√2. For C they are −1/√2 and −1/√2. B and C coincide on the first axis and separate on the second. Keeping only the leading component deliberately discards their difference (Figure 11-15).
-
-![Rotated PC1 and PC2 scores for samples A through F paired with eigenvalue bars](../assets/figures/ch11_fig15_pc_scores_v2.png)
-
-**Figure 11-15. Two samples tied on the first component.** (a) In rotated (PC1, PC2) coordinates, samples B and C coincide at PC1 = −1/√2 ≈ −0.71 (vertical guide) and separate along PC2 = ±0.71. (b) The two eigenvalues partition the total sum of squares of 8 into 6 (75%, sample variance 1.2) on PC1 and 2 (25%, sample variance 0.4) on PC2.
-
-Changing both signs in an eigenvector flips its axis. Two programs can produce mirror images while agreeing on every intersample distance. Equal eigenvalues admit an even larger ambiguity. Any orthogonal rotation within the tied subspace describes the same total variation.
-
-### From Two Columns to a Genome
-
-One way to compute the axes is the **singular value decomposition**. It writes a centered matrix as X = UΣVᵀ. The columns of V are perpendicular unit directions in marker space. The diagonal entries of Σ are nonnegative singular values. Multiplying X by V gives UΣ, the matrix of sample scores. Because UᵀU is the identity matrix, XᵀX = VΣ²Vᵀ. The squared singular values are precisely the eigenvalues we found above.
-
-For genotype counts, marker frequencies also affect the spread of each column. Hail's [Hardy–Weinberg normalized PCA](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.hwe_normalized_pca) uses a particular scaling. For m retained polymorphic biallelic markers let pⱼ be the frequency of the alternate allele among called diploid genotypes at marker j. For a dosage Gᵢⱼ the normalized entry is
-
-Mᵢⱼ = (Gᵢⱼ − 2pⱼ) / √[2pⱼ(1 − pⱼ)m].
-
-The first subtraction centers the column. The factor 2pⱼ(1 − pⱼ) is its expected variance under random pairing. Dividing by √m scales the contribution of all markers together. In the six-person example, m = 2 and both frequencies are one half. The denominator is exactly one. The normalized values coincide with the centered values in Table 11-2. At a monomorphic site the denominator would vanish.
-
-Hail assigns a missing entry zero on this centered scale. This is equivalent to substituting the marker mean before centering. It gives the entry no directional contribution. If many entries are missing, a sample can move toward the center of a plot. This imputation for a projection supplies no new called chromosomes for an allele frequency.
+Third, plot deviance residuals against candidate variables excluded from the model—such as maternal age, sequencing batch, mean insert size, GC bias, or sequencing center. If the fitted model has captured the systematic structure of the cohort, residuals form a featureless horizontal cloud centered at zero across every omitted variable. A lingering slope against an omitted technical metric immediately identifies missing covariates before downstream gene-level discovery begins.
 
 ---
 
-## When a Component Reflects Ancestry
+## Frisch–Waugh–Lovell Geometry of Partial Regression
 
-A principal component describes variation in the matrix supplied to the analysis. It has no built-in knowledge of migrations, pedigrees or laboratory batches. To interpret it as evidence of shared ancestry, we need to examine why particular variants and individuals contributed to it.
+Students learning multiple regression frequently ask an intuitive question: if adjusting for father’s age removes the paternal-age trend from de novo mutation counts, can we achieve the exact same result in two separate steps—first regressing mutation counts on father’s age, taking the residuals, and then comparing those residuals between cases and siblings? The **Frisch–Waugh–Lovell theorem** supplies an exact geometric answer: yes, *if and only if* you remove the linear effect of father’s age from *both* the mutation count y and the case indicator C.
 
-At a marker with different group frequencies, individual genotypes can still overlap. The difference in mean dosage can recur across markers. Pedigree and assay information help explain a direction that separates people.
+The intuition follows directly from linear projection. Think of **residualization** as stripping away everything that father’s age can linearly predict from a variable, leaving only the perpendicular component that carries zero correlation with father’s age. If we fit a simple regression of y on paternal age alone across the twelve trios of Table 11-1, the resulting age-adjusted count residuals eY = y − ŷ(age) measure how many extra or fewer DNVs each child carries relative to the pooled cohort age line (ranging from −7.5 for C2 to +11.3 for C4). Crucially, however, because case fathers are 6 years older on average (cor(C, age) = 0.60), part of the true case effect was absorbed into that pooled age line—and the raw case indicator C still carries its correlation with father’s age.
 
-### The Role of Allele Frequency and Linkage
+To compare only the age-independent variation in both variables, we perform a second auxiliary regression: regress case status C on paternal age alone and take its residuals eC = C − Ĉ(age). Biologically, eC measures how surprising each trio’s case status is given father’s age: a case with a young 28-year-old father (C1) has a large positive eC = +0.74, whereas an unaffected sibling with an older 35-year-old father (S6) has a large negative eC = −0.68.
 
-The two populations in our earlier example had different mean dosages. When many loci have such frequency differences, a linear combination can separate the samples even if the allele carried at any one locus is a poor guide to population history. A loading can be positive at one locus and negative at another. The axis can combine evidence in both directions.
+Finally, regress the count residuals eY on the case residuals eC through the origin. The Frisch–Waugh–Lovell theorem guarantees two exact identities:
 
-Nearby markers may carry much the same information. **Linkage disequilibrium** (LD) is an association between alleles at different loci. If a long chromosome segment is represented by a hundred nearly redundant markers, variation along that segment can receive roughly a hundred votes in a sum of squares. A large loading concentrated in one region deserves investigation before the axis is interpreted as genome-wide ancestry.
+1. The simple regression slope Σ(eC × eY) / Σ(eC²) equals the joint multivariable slope β̂₁ = +5.00 DNVs to machine precision (difference below 10⁻¹⁴ on Table 11-1).
+2. Every single trio’s final residual eY − 5.00 × eC equals its exact joint regression residual from Table 11-1 (+4, −6, −6, …, −4).
 
-LD pruning selects a subset of markers with limited pairwise correlation within specified windows. The squared correlation r² measures how much variation in one standardized dosage is accounted for by a linear prediction from the other. With r = 0.9, r² = 0.81. Removing a redundant marker changes the weighting of genomic regions. Marker frequency, genotyping reliability and long-range LD can still matter after pruning (Figure 11-16).
+One subtle accounting detail remains for inference: running a standalone simple regression `lm(eY ~ eC)` ignores the degree of freedom already spent estimating the age slope in the auxiliary step (using df = n − 2 = 10 instead of df = n − 3 = 9), understating the standard error slightly (4.655 instead of 4.655 × √(10/9) = 4.907). Fitting the joint model `lm(dnv ~ case + age_pat)` directly always gets both the slope and the degrees of freedom right automatically.
 
-![Squared dosage correlation curve and relative regional votes with and without LD pruning](../assets/figures/ch11_fig16_ld_pruning_v2.png)
+### Why Naive Two-Step Residualization Attenuates Effects
 
-**Figure 11-16. Linked markers and repeated weighting.** (a) Shared linear variance r² increases quadratically with dosage correlation r, reaching 0.81 at r = 0.9. (b) Without LD pruning, 100 tightly correlated markers in one chromosomal segment cast roughly 100 votes in a sum of squares compared with 1 vote after pruning or at an independent locus.
+Understanding the Frisch–Waugh–Lovell theorem exposes one of the most common silent bugs in bioinformatics pipelines. Across genomics, analysts frequently "regress out covariates" in a preprocessing script—fitting y on age, sex, or ancestry principal components, saving the residuals eY into a cleaned matrix, and then testing eY against raw case status C or genotype in a second script *without* residualizing C or keeping the covariates in the second model. Whenever the predictor of interest correlates with the regressed-out covariates, this naive one-sided residualization systematically shrinks the true biological effect toward zero—a distortion called **attenuation bias**.
 
-Pruning limits repeated contributions from strongly correlated markers within a genomic window, although the remaining loadings can still concentrate in a particular region.
+The algebra makes the shrinkage exact and unmistakable. Because the count residual eY is already perpendicular to father’s age, the covariance numerator between raw case status C and eY equals the exact Frisch–Waugh–Lovell numerator: Σ(C − C̄) × eY = Σ(eC × eY). What breaks is the denominator. Exact FWL divides by the residual variance of case status after removing age, Σ(eC²) = (1 − r²) × Σ(C − C̄)², where r = cor(C, age). Naive one-sided residualization instead divides by the larger, unadjusted variance Σ(C − C̄)²! Taking the ratio yields the exact attenuation law:
 
-### Fitting Axes and Projecting Relatives
+β̂₁,naive = (1 − r²) × β̂₁,joint.
 
-Imagine a cohort with 100 unrelated individuals and 40 members of one extended family. A direction that separates that family from everyone else may account for substantial variation. A close relative can resemble the family cluster because of recent inheritance even when the research question concerns population history over many generations.
+Our twelve-trio dataset in Table 11-1 displays this shrinkage with exact arithmetic (Figure 11-5(a)). Across the twelve trios, cor(case, age) = 0.60, so r² = 0.36 and 1 − r² = 0.64. The raw case sum of squares is Σ(C − 0.5)² = 3.00, whereas the age-residualized case sum of squares contracts to Σ(eC²) = 1.92 = 0.64 × 3.00. Regressing eY directly on raw case status C therefore produces an attenuated slope of 0.64 × (+5.00) = +3.20 DNVs (p = 0.419), erasing 36% of the true fixed-age effect even though the data contain zero measurement error! When predictor and covariate correlate as strongly as parental ages in the Icelandic cohort (r = 0.83, r² = 0.69), naive one-sided residualization retains only 1 − 0.83² = 31% of a true slope, discarding 69% of the signal (Figure 11-5(b)).
 
-A practical strategy is to learn the axes in a set of people who are mutually unrelated at the chosen resolution and who cover the diversity of interest. Save the allele definitions, frequencies, scaling and loadings from that set. For another individual, center and scale the same markers using the fitted values, then multiply by the same loadings. This operation is a **projection**. The new person receives coordinates without moving the axes.
+![Two-panel partial-regression figure comparing naive one-sided slope +3.20 against exact Frisch-Waugh-Lovell slope +5.00 on twelve trios and plotting the continuous 1 minus r squared attenuation curve](../assets/figures/ch11_fig05_fwl_vs_naive.png)
 
-For the first direction in Table 11-2, a new genotype vector (2, 0) becomes (1, −1) after subtracting the original means. Its first score is zero and its second score is −√2. The first score alone would place the person at the center despite an unusual combination of genotypes, whereas the second direction exposes that opposing deviation. Recalculating means or reversing an allele for the new sample would change the coordinate system.
+**Figure 11-5. Leaving the primary predictor unresidualized shrinks its slope by exactly 1 − r².** (a) Plotting age-adjusted count residuals eY over raw case status (open symbols at 0 and 1) yields an attenuated naive slope of +3.20 (dashed amber); sliding each trio horizontally to its age-residualized case coordinate eC (filled symbols) contracts the horizontal spread by 1 − 0.60² = 0.64 and tilts the regression line back to the exact joint slope +5.00 (solid marine). (b) Retained slope fraction (1 − r²) drops sharply with predictor–covariate correlation |r|, leaving 64% in the twelve-trio cohort (r = 0.60) and only 31% at r = 0.83.
 
-### How PC-Relate Uses Individual Allele Frequencies
+<iframe src="../assets/animations/ch11-fwl-residualization.html" title="Why residualizing only the outcome shrinks the slope" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-Return to the pair of unrelated people whose expected product of deviations was 0.36. If we could center each person's dosage at its own population expectation of 0.4, that expected product would fall to zero. Real populations do not divide neatly into two known groups. [Conomos et al. 2016, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2015.11.022) developed PC-Relate to estimate recent relatedness while accounting for population structure (Figure 11-17).
+![Partial regression of age-adjusted de novo variant residuals against raw case status versus age-adjusted case residuals](../assets/animations/ch11-fwl-residualization.png)
 
-![Pooled versus PC-Relate individual centering bars and expected residual covariance curves across allele frequency](../assets/figures/ch11_fig17_pcrelate_centering_v2.png)
+</iframe>
 
-**Figure 11-17. Changing the center in PC-Relate.** (a) Replacing the pooled mean (1.0) with each individual's PC-predicted expected dosage (2μ = 0.4) removes the spurious +0.36 residual cross-product between unrelated Population 1 individuals. (b) After removing ancestry structure, expected residual covariance 4φp(1 − p) scales linearly with kinship φ across allele frequency p.
+Regressing age-adjusted count residuals directly on unadjusted case status preserves the numerator but leaves a wide denominator of 3.00, shrinking the estimated slope to +3.20. Removing paternal age from case status contracts the horizontal spread to 1.92 (1 − r² = 0.64) and tilts the line back to the exact joint slope +5.00.
 
-At each marker, the method models the expected allele frequency for each person using that person's principal component coordinates. Let μᵢ be this estimated frequency for person i at the current marker. The dosage residual is rᵢ = Gᵢ − 2μᵢ. Set sᵢ = √[μᵢ(1 − μᵢ)]. For two people i and j, the [Hail PC-Relate estimator](https://hail.is/docs/0.2/methods/relatedness.html#hail.methods.pc_relate) sums the products rᵢrⱼ over eligible markers and divides by four times the sum of sᵢsⱼ over those markers.
-
-Where does four come from? In the simple case of a shared frequency p, write each dosage as two allele indicators. A cross-product of the two centered dosages contains four pairs of indicators. If a pair shares its allele by descent its covariance is p(1 − p). Independent copies contribute zero in this model. The average probability of sharing across the four pairs is φ. The expected dosage cross-product is therefore 4φp(1 − p). The denominator converts excess covariance back to the kinship scale.
-
-The choice of components matters. An axis dominated by one family could absorb some of the signal we wish to estimate. Too few axes can leave ancestry differences in the residuals. The marker set and the people who defined the axes are part of the relatedness analysis.
-
-How well can this procedure recognize a relative? Conomos and colleagues evaluated 955 people from 20 multigenerational Mexican American pedigrees in the T2D-GENES study. They used 40,297 markers from odd-numbered autosomes and four principal components. At a kinship threshold of about 0.022, the method flagged 99.63% of pairs reported as third-degree relatives or closer. First cousins are third-degree relatives. Calling them second-degree relatives would count as a success in this test. It would count as an error in a test of the exact degree. The investigators observed increasing overlap in estimated kinship for more distant relatives. Both comparisons also depend on the accuracy of the reported pedigrees.
-
-### A Study With Related Participants
-
-The harmonization study from Chapter 10 provides a concrete example of how the two calculations can inform each other. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) evaluated relatedness among 4,117 samples using the KING estimator in Hail. After quality filtering and LD pruning, the study used 200,403 single-nucleotide variants. The authors used a kinship threshold of 0.05 in constructing an unrelated subset for PCA.
-
-Imagine a graph in which each sample is a vertex and two vertices share an edge when their estimated kinship exceeds this threshold. An independent set contains no such pair. It is maximal when no additional vertex can be included without introducing an edge. Several maximal sets can exist. For a chain A to B to C, taking B alone or taking A and C both satisfy maximality. One choice retains more people.
-
-The investigators distinguished 3,419 individuals for fitting the components and 698 relatives for projection. They estimated axes across the combined sample of unrelated people and separately within regional groupings. The variants driving differences within one region need not dominate a comparison across the entire study. The counts refer to this stage of the analysis. The threshold reflects the purpose of that study and the estimator used there.
+For Poisson and negative binomial GLMs, two-step residualization fails even more severely: taking linear or deviance residuals from an age-only model destroys the discrete nonnegative count distribution, breaks the mean–variance relationship V(μ), and invalidates log-link rate ratios and log exposure offsets. Always include the primary predictor (`case`), adjustment covariates (`age_pat`, `sex`, `center`), and exposure offset (`offset(log(E))`) together inside one joint model.
 
 ---
 
-## Which Samples Belong in the Analysis?
+## Limits of Adjustment in De Novo Burden Studies
 
-The first question in sample QC is often phrased as a request for a list of people to remove. Our examples suggest a more precise question. Which observations can contribute to a specified analysis, and how should the analysis account for dependence among them?
+Joint covariate adjustment, sequence-mutability offsets, and residual diagnostics turn raw trio counts into disciplined biological inference, yet four structural limits bound what any burden regression can prove.
 
-In a complete family trio, both parents provide direct genotype information for transmission tests, whereas omitting a parent preserves the child's call but removes one parental observation because one parent's genotype cannot supply the other's. The same trio can support a transmission study while creating correlated observations in a population frequency study.
+First, regression removes confounding only for covariates that are accurately measured and entered with an appropriate functional form. When parental age at conception is missing for a subset of families, dropping incomplete trios can introduce selection bias if older or clinic-ascertained families report ages differently. Even with complete records, subtle nonlinear curvature at advanced paternal ages or localized C>G mutation clusters enriched in older mothers requires checking nonlinear spline terms or stratified parental-origin analyses rather than assuming one rigid linear slope across every mutational class ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8); [Stankovic et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07931-x)).
 
-### What an Ancestry Covariate Can Correct
+Second, standard Poisson and negative binomial trio models assume each de novo mutation arises independently in the parental germline. Both post-zygotic somatic mosaicism in the child (where an early embryonic mutation appears at intermediate allele balance rather than 50%) and parental **germline mosaicism** (where a single mutation in a parental germ-cell clone recurs across multiple siblings, Chapter 10) violate strict independence and create excess dispersion or clustered recurrence within families.
 
-Suppose an allele has frequency 0.2 in population A and 0.8 in population B. Within each population its frequency is identical in cases and controls. Now recruit cases in proportions 25% A and 75% B, and controls in proportions 75% A and 25% B. The case allele frequency becomes 0.25 × 0.2 + 0.75 × 0.8 = 0.65. The control frequency is 0.35. Recruitment alone has created a difference of 0.30 (Figure 11-18).
+Third, choosing covariates carelessly can create bias instead of removing it. A variable that occurs *downstream* of both genetic burden and diagnosis—such as cognitive test scores, seizure severity, or hospital admission count—acts as a collider; adjusting for a downstream consequence induces **collider bias**, manufacturing spurious associations between unrelated predictors or masking genuine genetic risk. Include only pre-exposure biological confounders (parental age, ancestry, sex) and technical measurement variables (callable base pairs, sequencing batch) determined before phenotype onset.
 
-![Ancestry composition of cases versus controls and stratified versus pooled allele frequencies](../assets/figures/ch11_fig18_stratification_v2.png)
-
-**Figure 11-18. An association created by recruitment.** (a) Cases draw 25% from Population A and 75% from Population B, whereas controls draw 75% from A and 25% from B. (b) Although allele frequencies are identical in cases and controls within Population A (0.20) and within Population B (0.80), pooling creates a spurious frequency gap of 0.30 (0.65 versus 0.35).
-
-This is **population stratification** in an association analysis. [Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847) showed how principal components could account for systematic differences in ancestry between comparison groups. In a regression, adding relevant components as covariates asks how the phenotype varies with genotype among individuals with comparable component values. The adjustment depends on how well the axes capture the confounding variation.
-
-If every case was processed on one instrument and every control on another, a component might also track the instrument. Without overlap in the design it can be impossible to separate a biological effect from the technical difference. A component plot gains meaning when compared with collection site, assay, family and coverage information. The axes reflect the particular people and markers included. They cannot determine an individual's social identity.
-
-### Keeping a Family Together
-
-A study of transmission needs relatives. Removing a parent to obtain an unrelated sample could eliminate the observation that makes the study informative. A population association study may instead select a subset or use a model that allows correlated outcomes among relatives. Principal components that adjust for broad ancestry differences do not in general eliminate dependence due to recent kinship.
-
-Suppose two samples have an estimated kinship near 0.5 and almost every genotype matches. The pair might represent two aliquots from one person or identical twins. Genotypes alone may be unable to resolve the difference. Accession records, collection dates and independent identity checks can distinguish explanations with very different consequences for consent and analysis.
-
-For each decision, separate the observed signal, a plausible explanation and the corroborating evidence. The decision may apply to one genotype, one assay, one pair of samples or one analysis. Excluding a person from every use of a resource is a much broader conclusion.
-
-### Revisiting the Original Sample
-
-The sample with a 60% call rate had a genotype at every target on its own panel (Figure 11-1). It can contribute to a comparison restricted to the shared targets. Treating the remaining positions as reference calls would invent forty observations. Excluding the sample would discard sixty valid ones.
-
-The unexpected pair calls for a comparison of IBD patterns and pedigree information. The point far from its neighbors calls for a study of the markers, relatives and technical variables that shaped the axes. In all three cases, the most useful result of quality control is an account of which measurements support which inferences.
+Fourth, pooling every genome-wide variant into a single total count buries sparse pathogenic signals beneath roughly sixty neutral noncoding mutations per child. Even when an autism proband carries a high-impact de novo protein-truncating variant in a dosage-sensitive brain gene, that single causal event raises their total genome-wide DNV count by only 1 out of 75 mutations—invisible against ±8 Poisson noise. Separating variants by functional consequence, evolutionary constraint, and gene-level sequence mutability (as in `denovolyzeR` and hierarchical Bayesian TADA models from Chapter 10) restores signal-to-noise ratio, while testing all 20,000 genes simultaneously demands the rigorous multiple-testing and false-discovery-rate controls developed in Chapter 3.

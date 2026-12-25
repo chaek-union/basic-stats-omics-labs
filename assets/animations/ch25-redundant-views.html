@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collinear redundancy across correlated omics modalities</title>
+</head>
+<body>
+<noscript><img src="ch25-redundant-views.png" alt="Collinear redundancy across correlated omics modalities" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Across forty-eight donors, RNA and ATAC share Factor 1 (r = 0.85) alongside Proteomics.",
+      "Across forty-eight donors, RNA and ATAC share Factor 1 (r = 0.85) alongside Proteomics."
+    ],
+    [
+      5,
+      "Dropping RNA alone lets ATAC carry Factor 1, moving clinical R squared by −0.7 points.",
+      "Dropping RNA alone lets ATAC carry Factor 1, moving clinical R squared by −0.7 points."
+    ],
+    [
+      10,
+      "Restoring RNA and dropping ATAC alone lets RNA cover Factor 1 (−4.3 points).",
+      "Restoring RNA and dropping ATAC alone lets RNA cover Factor 1 (−4.3 points)."
+    ],
+    [
+      15,
+      "Adding the two single-view drops predicts a combined loss of only −5.0 percentage points.",
+      "Adding the two single-view drops predicts a combined loss of only −5.0 percentage points."
+    ],
+    [
+      20,
+      "Dropping both RNA and ATAC removes Factor 1 completely, lowering R squared by −39.1 points.",
+      "Dropping both RNA and ATAC removes Factor 1 completely, lowering R squared by −39.1 points."
+    ],
+    [
+      25,
+      "The −39.1 point joint drop is 7.8 times the single-drop sum, exposing collinear redundancy.",
+      "The −39.1 point joint drop is 7.8 times the single-drop sum, exposing collinear redundancy."
+    ]
+  ],
+  "alt": [
+    "A three-view multi-omics network where RNA and ATAC share a strong r = 0.85 correlation feeding Factor 1 while Proteomics drives Factor 2, paired with a live change-in-R-squared bar chart. Dropping RNA alone yields −0.7 percentage points, dropping ATAC alone yields −4.3 percentage points, and dropping both RNA and ATAC together causes a −39.1 percentage-point drop far exceeding their −5.0 additive sum.",
+    "A three-view multi-omics network where RNA and ATAC share a strong r = 0.85 correlation feeding Factor 1 while Proteomics drives Factor 2, paired with a live change-in-R-squared bar chart. Dropping RNA alone yields −0.7 percentage points, dropping ATAC alone yields −4.3 percentage points, and dropping both RNA and ATAC together causes a −39.1 percentage-point drop far exceeding their −5.0 additive sum."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Demonstrate collinear redundancy: single drops barely move R2, joint drop collapses R2.
+    const pDropRNA  = ease(4,7) * (1 - ease(9,11))
+    const pDropATAC = ease(10,13) * (1 - ease(18,20))
+    const pDropBoth = ease(19,23)
+
+    const rnaOff  = Math.max(pDropRNA, pDropBoth)
+    const atacOff = Math.max(pDropATAC, pDropBoth)
+
+    // Panel 0: Modality network with r = 0.85 redundancy bridge
+    panel(0, 'Correlated views share Factor 1', ()=>{
+      // Bridge between RNA and ATAC
+      const bridgeAlpha = (1 - rnaOff) * (1 - atacOff)
+      opacity(0.2 + 0.8*bridgeAlpha, ()=>{
+        line(64, 96, 64, 146, violet, 3.2)
+        box(32, 110, 64, 22, '#f4eff8', 5)
+        text(64, 121, 'r = 0.85', 11, violet)
+      })
+
+      // View cards (RNA, ATAC, Proteomics)
+      function vcard(y, name, col, off){
+        opacity(1 - 0.65*off, ()=>{
+          box(20, y-15, 88, 30, '#f4f8fa', 6)
+          line(20, y-15, 108, y-15, col, 1.8)
+          line(20, y+15, 108, y+15, col, 1.8)
+          text(64, y, name, 12, ink)
+        })
+        if(off>0.15){
+          opacity(off, ()=>{
+            line(26, y-10, 102, y+10, coral, 2.2)
+            line(26, y+10, 102, y-10, coral, 2.2)
+          })
+        }
+      }
+      vcard(80, 'RNA', blue, rnaOff)
+      vcard(162, 'ATAC', jade, atacOff)
+      vcard(216, 'Proteomics', coral, 0)
+
+      // Arrows to Factor 1 & Factor 2
+      const f1Alive = 1 - pDropBoth
+      opacity(1 - rnaOff,  ()=> line(108, 80, 198, 114, blue, 2.0))
+      opacity(1 - atacOff, ()=> line(108, 162, 198, 128, jade, 2.0))
+      line(108, 216, 198, 216, coral, 2.0)
+
+      // Factor 1 box (stays alive when only ONE of RNA/ATAC is dropped, collapses when BOTH dropped)
+      box(200, 96, 106, 48, f1Alive>0.3 ? '#e6eff7' : '#fbece8', 8)
+      text(253, 112, 'Factor 1', 13, f1Alive>0.3 ? blue : coral)
+      const f1State = pDropBoth>0.5 ? 'collapsed'
+        : pDropRNA>0.5 ? 'ATAC covers'
+        : pDropATAC>0.5 ? 'RNA covers'
+        : 'RNA + ATAC'
+      text(253, 130, f1State, 11, f1Alive>0.3 ? deep : coral)
+
+      // Factor 2 box (always intact)
+      box(200, 196, 106, 40, '#fdf4e7', 8)
+      text(253, 210, 'Factor 2', 13, ink)
+      text(253, 226, 'Proteomics intact', 11, quiet)
+
+      const foot0 = pDropBoth>0.5 ? 'Both views removed: Factor 1 lost'
+        : pDropRNA>0.5 ? 'RNA dropped: ATAC substitutes'
+        : pDropATAC>0.5 ? 'ATAC dropped: RNA substitutes'
+        : 'Full 3-view model (64.2% R²)'
+      footer(foot0, pDropBoth>0.5 ? coral : deep)
+    })
+
+    // Panel 1: Live Change in clinical R2 (pp) bars
+    panel(1, 'Change in clinical R² (pp)', ()=>{
+      const xZero = 286, xMin = 104
+      const toX = v => xZero + (v / 45) * (xZero - xMin)
+
+      // Grid and zero axis
+      for(const g of [0, -15, -30, -45]){
+        const gx = toX(g)
+        line(gx, 56, gx, 220, g===0?ink:soft, g===0?1.3:1, g===0?[]:[])
+        text(gx, 232, g===0?'0':'\u2212'+Math.abs(g), 11, quiet)
+      }
+
+      const rows = [
+        {name:'Drop RNA',   val:-0.7,  prog:ease(5,8),   col:blue},
+        {name:'Drop ATAC',  val:-4.3,  prog:ease(11,14), col:jade},
+        {name:'Single sum', val:-5.0,  prog:ease(15,18), col:violet},
+        {name:'Drop both',  val:-39.1, prog:ease(20,24), col:coral}
+      ]
+      rows.forEach((r, idx)=>{
+        const y = 78 + idx * 38
+        text(xMin - 8, y, r.name, 12, ink, 'right')
+        const cur = r.val * r.prog
+        const bx = toX(cur)
+        const bw = Math.max(2, xZero - bx)
+        opacity(r.prog>0.02?1:0.15, ()=>{
+          box(bx, y-11, bw, 22, r.col, 4)
+          const labelTxt = '\u2212' + Math.abs(cur).toFixed(1)
+          const lx = Math.abs(cur) > 12 ? (bx + bw/2) : (bx - 6)
+          const align = Math.abs(cur) > 12 ? 'center' : 'right'
+          text(lx, y, labelTxt, 11, Math.abs(cur)>12?white:ink, align)
+        })
+      })
+
+      const foot1 = t<15 ? 'Single-view drops stay small'
+        : t<20 ? 'Additive sum predicts only \u22125.0 pp'
+        : 'Joint drop \u221239.1 pp = 7.8\u00d7 single sum'
+      footer(foot1, t>=20 ? coral : deep)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

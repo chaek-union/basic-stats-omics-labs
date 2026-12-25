@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Slingshot aligns shared stems across branching lineages</title>
+</head>
+<body>
+<noscript><img src="ch19-slingshot-shrinkage.png" alt="How Slingshot aligns shared stems across branching lineages" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Four clusters partition the twelve cells into stem P, transition T, Lineage A, and Lineage B.",
+      "Four clusters partition the twelve cells into stem P, transition T, Lineage A, and Lineage B."
+    ],
+    [
+      5,
+      "Stage 1 links the four cluster centroids with a minimum spanning tree using covariance-scaled Mahalanobis distances.",
+      "Stage 1 links the four cluster centroids with a minimum spanning tree using covariance-scaled Mahalanobis distances."
+    ],
+    [
+      10,
+      "Stage 2 fits an independent principal curve along each lineage from stem P through T to A or B.",
+      "Stage 2 fits an independent principal curve along each lineage from stem P through T to A or B."
+    ],
+    [
+      14,
+      "Without shrinkage, distal branch cells pull the two curves 0.50 units apart across the shared stem.",
+      "Without shrinkage, distal branch cells pull the two curves 0.50 units apart across the shared stem."
+    ],
+    [
+      18,
+      "Cosine shrinkage blends each curve toward the average stem with weight w(λ) equal to 1 early and 0 after T3.",
+      "Cosine shrinkage blends each curve toward the average stem with weight w(λ) equal to 1 early and 0 after T3."
+    ],
+    [
+      25,
+      "The shared progenitor stem merges to a gap of 0.00 while Lineage A and Lineage B remain free after bifurcation.",
+      "The shared progenitor stem merges to a gap of 0.00 while Lineage A and Lineage B remain free after bifurcation."
+    ]
+  ],
+  "alt": [
+    "Left panel displays twelve cells in four clusters P, T, A, and B, builds the cluster minimum spanning tree P to T to A and B, fits separate lineage curves that split by 0.50 units on the shared stem, and shrinks them onto one shared stem. Right panel plots the cosine shrinkage kernel dropping smoothly from 1 to 0 at branch point T3 as stem separation falls to 0.00.",
+    "Left panel displays twelve cells in four clusters P, T, A, and B, builds the cluster minimum spanning tree P to T to A and B, fits separate lineage curves that split by 0.50 units on the shared stem, and shrinks them onto one shared stem. Right panel plots the cosine shrinkage kernel dropping smoothly from 1 to 0 at branch point T3 as stem separation falls to 0.00."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Slingshot two-stage lineage inference: cluster MST + cosine-shrunk simultaneous principal curves.
+const pts = [
+  [0.0,0.00,blue], [0.9,0.25,blue], [1.8,0.20,blue],
+  [2.6,1.00,jade], [3.1,1.75,jade], [3.2,2.55,jade],
+  [2.6,3.10,deep], [1.7,3.35,deep], [0.7,2.95,deep],
+  [4.2,2.25,coral],[5.1,1.35,coral],[5.6,0.25,coral]
+]
+const cents = [
+  ['P',0.90,0.15,blue], ['T',2.97,1.77,jade], ['A',1.67,3.13,deep], ['B',4.97,1.28,coral]
+]
+// Precomputed smooth unshrunk curves A & B and shared average stem (10 sample points each)
+const stemT = [0, 0.2, 0.4, 0.6, 0.8, 1.0]
+const rawA = [[0.0,0.00],[0.88,0.28],[1.78,0.44],[2.52,1.10],[3.02,1.88],[3.22,2.58],[2.62,3.12],[1.72,3.32],[0.72,2.98]]
+const rawB = [[0.0,0.00],[0.95,0.08],[1.92,0.20],[2.78,0.92],[3.26,1.65],[3.46,2.28],[4.22,2.24],[5.10,1.35],[5.60,0.26]]
+const avgS = rawA.slice(0,6).map((p,i)=>[(p[0]+rawB[i][0])/2,(p[1]+rawB[i][1])/2])
+const wCos = [1, 1, 1, 0.85, 0.42, 0.0]
+
+panel(0, 'Cluster MST and principal curves', () => {
+  const mx = v => 28 + ((v + 0.4) / 6.6) * 276
+  const my = v => 228 - ((v + 0.3) / 4.0) * 168
+  line(26, 228, 306, 228, rule, 1.2)
+  line(26, 56, 26, 228, rule, 1.2)
+
+  // Stage 1: Mahalanobis cluster MST P-T, T-A, T-B (t=4..10)
+  const kMST = ease(4, 9)
+  const mstFade = 1 - 0.55 * ease(12, 15)
+  opacity(kMST * mstFade, () => {
+    [[0,1],[1,2],[1,3]].forEach(([u,v]) => {
+      const a = cents[u], b = cents[v]
+      line(mx(a[1]), my(a[2]), mix(mx(a[1]), mx(b[1]), kMST), mix(my(a[2]), my(b[2]), kMST), ink, 2.4)
+    })
+  })
+
+  // Stage 2: Unshrunk curves appear (t=10..15), then cosine shrinkage pulls stem together (t=17..24)
+  const kCurve = ease(10, 15)
+  const kShrink = ease(17, 24)
+  const drawCurve = (arr, col, isA) => {
+    const nSeg = arr.length - 1
+    const ptsOut = arr.map((pt, i) => {
+      if (i < 6) {
+        const w = wCos[i] * kShrink
+        return [mix(pt[0], avgS[i][0], w), mix(pt[1], avgS[i][1], w)]
+      }
+      return pt
+    })
+    p.beginPath()
+    const lim = kCurve * nSeg
+    for (let i = 0; i <= nSeg; i++) {
+      if (i === 0) p.moveTo(mx(ptsOut[0][0]), my(ptsOut[0][1]))
+      else if (i <= lim) p.lineTo(mx(ptsOut[i][0]), my(ptsOut[i][1]))
+      else if (i - 1 < lim) {
+        const f = lim - (i - 1)
+        p.lineTo(mix(mx(ptsOut[i-1][0]), mx(ptsOut[i][0]), f), mix(my(ptsOut[i-1][1]), my(ptsOut[i][1]), f))
+      }
+    }
+    p.strokeStyle = col; p.lineWidth = 3; p.stroke()
+  }
+  if (kCurve > 0) {
+    // Dashed ghost of unshrunk stem once shrinkage begins
+    opacity(kShrink * 0.45, () => {
+      for (let i = 0; i < 5; i++) {
+        line(mx(rawA[i][0]), my(rawA[i][1]), mx(rawA[i+1][0]), my(rawA[i+1][1]), deep, 1.3, [3, 3])
+        line(mx(rawB[i][0]), my(rawB[i][1]), mx(rawB[i+1][0]), my(rawB[i+1][1]), coral, 1.3, [3, 3])
+      }
+    })
+    drawCurve(rawA, deep, true)
+    drawCurve(rawB, coral, false)
+  }
+
+  // Cells & centroids
+  pts.forEach(pt => circle(mx(pt[0]), my(pt[1]), 4.2, pt[2], white, 1))
+  cents.forEach(c => {
+    circle(mx(c[1]), my(c[2]), 6.5, c[3], ink, 1.5)
+    const ox = c[0] === 'P' ? -15 : c[0] === 'A' ? -15 : c[0] === 'T' ? 14 : 15
+    const oy = c[0] === 'P' ? 10 : c[0] === 'A' ? -12 : c[0] === 'T' ? 0 : 10
+    text(mx(c[1]) + ox, my(c[2]) + oy, c[0], 12, ink)
+  })
+
+  const msg = t < 10 ? 'Stage 1: Mahalanobis cluster MST'
+    : t < 17 ? 'Independent curves split on stem'
+    : 'Cosine shrinkage unifies shared stem'
+  footer(msg, t >= 17 ? deep : ink)
+})
+
+panel(1, 'Cosine shrinkage weight w(λ)', () => {
+  const kShrink = ease(17, 24)
+  const x0 = 46, x1 = 302, y0 = 64, y1 = 190
+  line(x0, y1, x1, y1, rule, 1.2)
+  line(x0, y0, x0, y1, rule, 1.2)
+  for (const v of [0, 0.5, 1]) {
+    const yy = y1 - v * (y1 - y0)
+    line(x0, yy, x1, yy, soft, 1)
+    text(x0 - 8, yy, v.toFixed(1), 11, quiet, 'right')
+  }
+  const xb = x0 + 0.58 * (x1 - x0)
+  line(xb, y0, xb, y1, coral, 1.2, [4, 3])
+  text(xb, y0 - 9, 'Branch T3', 11, coral)
+  text(x0 + 55, y1 + 14, 'Shared stem', 11, deep)
+  text(x1 - 55, y1 + 14, 'Distal branches', 11, quiet)
+
+  // Cosine weight curve
+  p.beginPath()
+  for (let s = 0; s <= 100; s++) {
+    const u = s / 100
+    const w = u <= 0.32 ? 1 : u <= 0.58 ? 0.5 * (1 + Math.cos(Math.PI * (u - 0.32) / 0.26)) : 0
+    const xx = x0 + u * (x1 - x0), yy = y1 - w * (y1 - y0)
+    if (s === 0) p.moveTo(xx, yy); else p.lineTo(xx, yy)
+  }
+  p.strokeStyle = deep; p.lineWidth = 2.6; p.stroke()
+
+  // Live stem gap readout bar
+  const gap = mix(0.50, 0.00, kShrink)
+  text(46, 222, 'Shared-stem gap:', 12, quiet, 'left')
+  box(156, 214, 108, 14, soft, 4)
+  box(156, 214, 108 * (gap / 0.50), 14, coral, 4)
+  text(302, 222, gap.toFixed(2), 12, gap > 0.05 ? coral : deep, 'right')
+
+  footer(kShrink < 0.1 ? 'Shrinkage off   ·   gap 0.50'
+    : 'Cosine shrinkage   ·   stem gap ' + gap.toFixed(2), kShrink > 0.8 ? deep : coral)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Converting a correlation into an edge</title>
+</head>
+<body>
+<noscript><img src="ch14-bio-expression-cutoff.png" alt="Converting a correlation into an edge" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Each point gives RNA measurements for A and B in one donor.",
+      "Simulated data. Each point gives RNA measurements for A and B in one donor."
+    ],
+    [
+      5,
+      "The mean lines divide the scatterplot. Donors 2 and 3 fall on opposite sides of the two means.",
+      "The mean lines divide the scatterplot. Donors 2 and 3 fall on opposite sides of the two means."
+    ],
+    [
+      10,
+      "The two negative products reduce the sum to 4. Both centered sums of squares equal 5.",
+      "The two negative products reduce the sum to 4. Both centered sums of squares equal 5."
+    ],
+    [
+      16,
+      "The correlation of 0.80 clears a cutoff of 0.75. The graph contains an edge.",
+      "The correlation of 0.80 clears a cutoff of 0.75. The graph contains an edge."
+    ],
+    [
+      22,
+      "Raising the cutoff to 0.85 removes the edge. The four measurements have stayed in place.",
+      "Raising the cutoff to 0.85 removes the edge. The four measurements have stayed in place."
+    ]
+  ],
+  "alt": [
+    "Four paired measurements give a correlation of 0.8. Changing the cutoff from 0.75 to 0.85 removes the edge without changing any point.",
+    "Four paired measurements give a correlation of 0.8. Changing the cutoff from 0.75 to 0.85 removes the edge without changing any point."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const sum=xs=>xs.reduce((a,b)=>a+b,0)
+    const center=xs=>xs.map(x=>x-sum(xs)/xs.length)
+    const dot=(a,b)=>sum(a.map((x,i)=>x*b[i]))
+    function corr(a,b){
+      const x=center(a),y=center(b)
+      return dot(x,y)/Math.sqrt(dot(x,x)*dot(y,y))
+    }
+
+    const a=[1,2,3,4],b=[2,4,3,5],r=corr(a,b)
+    const cut=Math.round(100*mix(.75,.85,ease(20,25)))/100, on=r>=cut
+    panel(0,'RNA in four donors',()=>{
+      const X=x=>48+53*(x-.5),Y=y=>226-42*(y-1.5)
+      line(48,226,280,226);line(48,226,48,58)
+      text(292,226,'A',13,deep);text(27,56,'B',13,deep)
+      opacity(ease(4,6),()=>{
+        line(X(2.5),58,X(2.5),226,quiet,1.3,[4,4])
+        line(48,Y(3.5),277,Y(3.5),quiet,1.3,[4,4])
+      })
+      a.forEach((x,i)=>{
+        const y=b[i],g=ease(7+i*1.6,9+i*1.6)
+        const col=(x-2.5)*(y-3.5)>0?jade:coral
+        text(X(x),238,x,12,quiet);text(34,Y(y),y,12,quiet)
+        opacity(.21*g,()=>box(Math.min(X(x),X(2.5)),Math.min(Y(y),Y(3.5)),Math.abs(X(x)-X(2.5)),Math.abs(Y(y)-Y(3.5)),col))
+        opacity(ease(.5*i,1.5+.5*i),()=>{
+          circle(X(x),Y(y),6,col,ink,1)
+          text(X(x)+(i===1?-11:11),Y(y)-8,'D'+(i+1),12,ink,i===1?'right':'left')
+        })
+      })
+      footer(t<10?'Each point is one donor':'Sum of centered products = '+dot(center(a),center(b)))
+    })
+    panel(1,'Correlation threshold',()=>{
+      const xx=x=>38+252*(x-.6)/.4
+      line(38,178,290,178,ink,1.4)
+      for(let i=6;i<=10;i++){
+        const x=xx(i/10)
+        line(x,178,x,184,quiet);text(x,197,(i/10).toFixed(1),12)
+      }
+      line(xx(cut),158,xx(cut),178,coral,3)
+      text(xx(cut),146,'Cutoff '+cut.toFixed(2),13,quiet)
+      opacity(ease(13,16),()=>{
+        circle(xx(r),178,6,deep)
+        text(xx(r),222,'r = '+r.toFixed(2),14,deep)
+        if(on)line(88,91,240,91,deep,4)
+      })
+      for(let i=0;i<2;i++){circle(88+i*152,91,19,soft,deep);text(88+i*152,91,'AB'[i],16)}
+      footer(t<13?'Waiting for all four donors':on?'0.80 ≥ '+cut.toFixed(2)+'   •   Edge retained':'0.80 < '+cut.toFixed(2)+'   •   Edge excluded')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
