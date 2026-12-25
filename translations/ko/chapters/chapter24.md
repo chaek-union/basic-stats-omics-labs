@@ -74,7 +74,7 @@ W의 첫 열에 4를 곱하고 H의 첫 행을 4로 나눠도 모든 적합값(f
 
 **그림 24-4. 음수를 0으로 바꾸면 기준 아래의 차이가 사라집니다.** 실선은 기준값 8에 대한 log₂ 비입니다. 점선은 절단 처리한 값입니다. 8보다 작은 모든 양수는 변환한 척도에서 이제 기준과 일치합니다.
 
-Clinical Proteomic Tumor Analysis Consortium(CPTAC)의 유방암 연구는 체세포 복제수(somatic copy number), RNA, 단백질, 인산화, 아세틸화 측정값을 모았습니다([Krug et al. 2020](https://doi.org/10.1016/j.cell.2020.10.036)). 단백질 기반 측정에서는 여러 시료를 한꺼번에 측정하는 다중화 실험(multiplexed experiment)마다 공통 기준 시료를 썼습니다. RNA 측정에서는 계산으로 설정한 기준값(computational reference)을 썼습니다. 분해에 앞서 환자 식별자를 대응시키고 서로 비교할 수 있는 대비를 정했습니다.
+Clinical Proteomic Tumor Analysis Consortium(CPTAC)의 유방암 연구는 체세포 사본 수(somatic copy number), RNA, 단백질, 인산화, 아세틸화 측정값을 모았습니다([Krug et al. 2020](https://doi.org/10.1016/j.cell.2020.10.036)). 단백질 기반 측정에서는 여러 시료를 한꺼번에 측정하는 다중화 실험(multiplexed experiment)마다 공통 기준 시료를 썼습니다. RNA 측정에서는 계산으로 설정한 기준값(computational reference)을 썼습니다. 분해에 앞서 환자 식별자를 대응시키고 서로 비교할 수 있는 대비를 정했습니다.
 
 ### 표준화하면 생물학적 질문이 바뀝니다
 
