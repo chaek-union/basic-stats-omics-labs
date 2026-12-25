@@ -18,47 +18,47 @@
   "steps": [
     [
       0,
-      "One mean fits all four windows. The vertical gaps are the residuals.",
+      "하나의 평균값으로 네 분석 창의 관측값을 모두 설명합니다. 관측값과 평균값 사이의 수직 거리는 잔차(residual)를 나타냅니다.",
       "One mean fits all four windows. The vertical gaps are the residuals."
     ],
     [
       5,
-      "A boundary after window 1 fits the first observation exactly, while the other three share a mean.",
+      "1번 분석 창 뒤에 경계를 두면 첫 관측값은 정확히 맞고 나머지 세 관측값은 하나의 평균을 공유합니다.",
       "A boundary after window 1 fits the first observation exactly, while the other three share a mean."
     ],
     [
       10,
-      "Shifting the boundary one window to the right leaves each observation only 0.1 from its fitted mean.",
+      "경계를 오른쪽으로 한 분석 창 옮기면 각 관측값이 추정된 구간 평균에서 0.1만 떨어집니다.",
       "Shifting the boundary one window to the right leaves each observation only 0.1 from its fitted mean."
     ],
     [
       15,
-      "A cut after window 3 leaves the first three observations in one segment.",
+      "3번 분석 창 뒤에서 자르면 처음 세 관측값이 한 구간에 함께 들어갑니다.",
       "A cut after window 3 leaves the first three observations in one segment."
     ],
     [
       19,
-      "At the middle cut, the reduction in squared error is exactly one.",
+      "가운데 경계에서 제곱오차 감소량은 정확히 1입니다.",
       "At the middle cut, the reduction in squared error is exactly one."
     ],
     [
       22,
-      "Adding a boundary penalty keeps the fitted means fixed while raising the total cost of every split.",
+      "경계 벌점을 더해도 추정된 구간 평균은 그대로 유지되지만 모든 분할의 총비용이 올라갑니다.",
       "Adding a boundary penalty keeps the fitted means fixed while raising the total cost of every split."
     ],
     [
       23,
-      "At a penalty of 0.2 the split costs 0.24, less than 1.04 for one mean.",
+      "벌점이 0.2일 때 분할 총비용은 0.24로 단일 평균 비용 1.04보다 작습니다.",
       "At a penalty of 0.2 the split costs 0.24, less than 1.04 for one mean."
     ],
     [
       27,
-      "At a penalty of 1.2 the split costs 1.24. The single mean costs only 1.04.",
+      "벌점이 1.2일 때 분할 총비용은 1.24로 올라가므로 비용이 1.04인 단일 구간 모형이 선택됩니다.",
       "At a penalty of 1.2 the split costs 1.24. The single mean costs only 1.04."
     ]
   ],
   "alt": [
-    "Four fixed measurements have the smallest residuals with a cut after window 2. A penalty above one erases the improvement.",
+    "고정된 네 관측값은 2번 분석 창 뒤에서 자를 때 잔차가 가장 작습니다. 벌점이 1을 넘으면 분할에 따른 개선 효과가 사라집니다.",
     "Four fixed measurements have the smallest residuals with a cut after window 2. A penalty above one erases the improvement."
   ]
 }
