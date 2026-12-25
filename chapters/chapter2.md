@@ -180,7 +180,7 @@ Within A, the two drug values average 7 and the four vehicle values average 8. W
 
 A **covariate** is a variable recorded for an observation and used as a predictor in a model. Let B equal 1 for batch B and 0 for batch A. Let D equal 1 for drug and 0 for vehicle. A regression with these two predictors estimates a common drug difference while allowing a shift between batches. For these data, the fitted mean log₂ intensity is 8 + 6B − D.
 
-The drug group has a larger fraction of samples in B. The difference in fractions is 4/6 − 2/6 = 1/3. The six-unit batch shift therefore contributes 6 × 1/3 = 2 units to the pooled contrast. Adding this contribution to the within-batch difference gives −1 + 2 = 1 (**Figure 2-4**).
+The drug group has a larger fraction of samples in B. The difference in fractions is 4/6 − 2/6 = 1/3. The six-unit batch shift therefore contributes 6 × 1/3 = 2 units to the pooled contrast. Adding this contribution to the within-batch difference gives −1 + 2 = 1 (**Figure 2-4**). This sign reversal between within-batch comparisons and the pooled comparison is an instance of Simpson's paradox driven by unequal batch allocation.
 
 ![The protein mean falls from vehicle to drug in both batches but rises after pooling](../assets/figures/ch02_fig04_protein_reversal.png)
 
@@ -192,7 +192,7 @@ The drug group has a larger fraction of samples in B. The difference in fraction
 
 </iframe>
 
-The drug group contains four samples from batch B, where protein abundance is higher. The vehicle group contains only two. Subtracting the fitted batch shift moves all six cultures from B downward, and the solid line connects the adjusted means.
+The drug group contains four samples from batch B, where measured protein intensity is higher. The vehicle group contains only two. Subtracting the fitted batch shift moves all six cultures from B downward, and the solid line connects the adjusted means.
 
 **Adjustment** compares fitted outcomes at common values of the other predictors. For instance, give A and B equal weight in both conditions. The average fitted log₂ intensity becomes (8 + 14)/2 = 11 for vehicle and (7 + 13)/2 = 10 for drug. Any common weighting gives the same contrast here because the two batch-specific differences agree.
 
@@ -218,7 +218,7 @@ In batch A, both expected counts equal 80. The drug sample has twice the size fa
 
 Biological replicates from different donors vary more than pure sequencing-depth chance alone predicts. For a given gene, DESeq2 models a count with a negative binomial distribution. Its variance is μ + αμ². The **dispersion** α describes variation beyond Poisson sampling. Dividing by the Poisson variance μ gives 1 + αμ. At α = 0.05, means of 40, 80 and 160 therefore give three, five and nine times the Poisson variance. With μ = 80 and α = 0.05, the variance is 80 + 0.05 × 6,400 = 400. DESeq2 uses information across genes to stabilize dispersion estimation ([Love et al. 2014, Genome Biology](https://doi.org/10.1186/s13059-014-0550-8)). The four expectations above illustrate a model. Estimating its uncertainty requires the observed replicate counts.
 
-For a gene count matrix, supply untransformed integer counts with sample columns in the same order as the metadata rows. Reserve variance-stabilizing or regularized log transformations for analyses such as PCA. Because sequencing depth scales raw counts by a known multiplier rather than an unknown biological effect, its logarithm enters the model with a fixed slope of one. In the fitted count model, log₂ μ equals log₂ s plus the linear predictor on the log₂ scale. The first term is an **offset**. Its coefficient is fixed at one. A batch coefficient, in contrast, must be estimated.
+For a gene count matrix, supply untransformed integer counts with sample columns in the same order as the metadata rows. Reserve variance-stabilizing or regularized log transformations for analyses such as PCA. Because the size factor s scales raw counts by a known relative normalization multiplier reflecting library size and composition rather than an unknown biological effect, its logarithm log₂ s enters the model as an **offset** with its regression coefficient fixed at one. In the fitted count model, log₂ μ equals log₂ s plus the linear predictor on the log₂ scale. A batch coefficient, in contrast, must be estimated.
 
 Suppose the fitted dataset is named `dds`. The formula `~ batch + condition` refers to two columns in the sample sheet. Code both as factors and choose A and vehicle as reference levels. An intercept enters by default. In the numerical example the predictor for log₂ q is log₂ 80 + B − D. The batch coefficient is +1 and the drug coefficient is −1. For this additive model, `results(dds, contrast = c("condition", "drug", "vehicle"))` requests drug relative to vehicle. Swapping the last two names reverses the sign. The [DESeq2 guide](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html) describes factor coding and contrasts.
 
