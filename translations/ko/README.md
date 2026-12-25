@@ -16,7 +16,7 @@
 
 이 책은 분자생물학과 유전학의 기초 지식을 전제로 하며 생물학적 질문이 요구하는 지점에서 통계적 추론과 수학적 원리를 전개합니다. 모든 오믹스 분석은 관측값이 어떻게 만들어지는지 살피는 데서 출발합니다. 염기 판독과 정렬의 불확실성을 실제 서열 차이와 가려내고 모형을 적합하기 전에 배치 교란을 알아차리며 수천 개 가설을 함께 검정할 때 생기는 위양성을 제어해야 비로소 생물학적 신호를 읽을 수 있습니다. 이러한 측정의 기초 위에서 시퀀싱 read는 개인의 유전형을 집단 내 allele 빈도와 시료 품질, 혈연관계, 유전적 계통으로 연결하고 이어서 대규모 집단과 가계에서의 연관성 추론, 위험도 점수 계산, 검정 보정, 공변량 보정 burden 모형화로 이어집니다.
 
-DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은 성격의 통계적 질문을 마주하게 됩니다. 유전자 집합과 전사인자 motif의 enrichment를 평가하고 gene co-expression 모듈과 gene regulatory network를 복원하며 단일세포 발생 trajectory를 재구성하는 일은 모두 적절한 배경 집합, null distribution, 동역학 모형을 어떻게 정하는지에 달려 있습니다. 같은 확률적 추론은 질량분석 단백질체 분석, 인산화 단백질체에서의 인산화효소 활성 추론, 암 genome의 mutation 시그니쳐와 copy number 시그니쳐, 멀티오믹스 분자 아형 분류로 확장됩니다. 마지막으로 분석 파이프라인과 예측 모형이 숨겨진 자료 누출에 기대지 않고 실제 생물학적 신호를 포착하는지 점검하는 data lineage 감사와 ablation study로 논의를 마무리합니다.
+DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은 성격의 통계적 질문을 마주하게 됩니다. 유전자 집합과 전사인자 motif의 enrichment를 평가하고 gene co-expression 모듈과 gene regulatory network를 복원하며 단일세포 발생 trajectory를 재구성하는 일은 모두 적절한 배경 집합, null distribution, 동역학 모형을 어떻게 정하는지에 달려 있습니다. 같은 확률적 추론은 질량분석 단백질체 분석, 인산화 단백질체에서의 인산화효소 활성 추론, 암 genome의 mutation 시그니쳐와 copy number 시그니쳐, 멀티오믹스 분자 아형 분류로 확장됩니다. 마지막으로 분석 파이프라인과 예측 모형이 숨겨진 데이터 누수에 기대지 않고 실제 생물학적 신호를 포착하는지 점검하는 데이터 계보 감사와 ablation study로 논의를 마무리합니다.
 
 ---
 
@@ -46,7 +46,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 * [22장. 암의 mutation 시그니쳐](chapters/chapter22.md)
 * [23장. 암의 copy number 시그니쳐와 whole-genome doubling](chapters/chapter23.md)
 * [24장. 분자 아형과 멀티오믹스 통합](chapters/chapter24.md)
-* [25장. 오믹스 파이프라인과 모형의 data lineage 및 ablation 연구](chapters/chapter25.md)
+* [25장. 오믹스 파이프라인과 모형의 데이터 계보(data lineage) 및 ablation 연구](chapters/chapter25.md)
 * [용어 해설](glossary.md)
 
 ---
