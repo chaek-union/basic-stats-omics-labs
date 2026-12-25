@@ -18,8 +18,8 @@
   "steps": [
     [
       0,
-      "Simulated model means. Each circle represents one RNA library and each symbol stands for 20 expected counts.",
-      "Simulated model means. Each circle represents one RNA library and each symbol stands for 20 expected counts."
+      "Each circle represents one RNA library and each symbol stands for 20 expected counts.",
+      "Each circle represents one RNA library and each symbol stands for 20 expected counts."
     ],
     [
       5,
@@ -38,8 +38,8 @@
     ],
     [
       20,
-      "Divide the B drug mean of 160 by its size factor of 2. This gives 80 at standard size.",
-      "Divide the B drug mean of 160 by its size factor of 2. This gives 80 at standard size."
+      "Dividing the B drug mean of 160 by its size factor of 2 gives 80 at standard size.",
+      "Dividing the B drug mean of 160 by its size factor of 2 gives 80 at standard size."
     ],
     [
       25,
@@ -130,7 +130,7 @@
       opacity(k,()=>text(x,y+100,'q = '+q,16,deep))
     })
     const ratio=rows[1].q/rows[0].q
-    const msg=t<9?'Expected counts at each library size':t<24?'Scale each mean by its size factor':'Drug / vehicle = '+ratio+' in A and B'
+    const msg=t<9?'Expected counts at each library size':t<24?'Each mean scaled by its size factor':'Drug / vehicle = '+ratio+' in A and B'
     text(W/2,H-(narrow?50:33),msg,15,deep)
 
     p.restore()

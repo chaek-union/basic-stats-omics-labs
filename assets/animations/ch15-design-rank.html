@@ -18,8 +18,8 @@
   "steps": [
     [
       0,
-      "Simulated study. Read each culture vertically to compare its batch B indicator with its drug indicator.",
-      "Simulated study. Read each culture vertically to compare its batch B indicator with its drug indicator."
+      "Reading each culture vertically compares its batch B indicator with its drug indicator.",
+      "Reading each culture vertically compares its batch B indicator with its drug indicator."
     ],
     [
       5,
@@ -28,13 +28,13 @@
     ],
     [
       10,
-      "Consider another allocation. Assign every A culture to vehicle and every B culture to drug.",
-      "Consider another allocation. Assign every A culture to vehicle and every B culture to drug."
+      "In an alternative allocation, every A culture receives vehicle and every B culture receives drug.",
+      "In an alternative allocation, every A culture receives vehicle and every B culture receives drug."
     ],
     [
       15,
-      "The indicators now coincide. Suppose the fitted difference between the two groups is 5 log2 units.",
-      "The indicators now coincide. Suppose the fitted difference between the two groups is 5 log2 units."
+      "The two indicators now coincide, leaving one combined 5 log2-unit difference between groups.",
+      "The two indicators now coincide, leaving one combined 5 log2-unit difference between groups."
     ],
     [
       20,
@@ -118,7 +118,7 @@
       if(active)text(u,y+64,'≠',13,ink)
     })
     const center=(x(0)+x(11))/2-25
-    text(center,y+135,n?n+' mismatches between indicators':'The two indicator rows coincide',15,ink)
+    text(center,y+135,n?n+(n===1?' mismatch':' mismatches')+' between indicators':'The two indicator rows coincide',15,ink)
     text(center,y+161,'Rank with intercept    '+rank+' of 3',15,deep)
     const ox=narrow?99:522,oy=narrow?532:236,unit=narrow?34:26
     const total=5

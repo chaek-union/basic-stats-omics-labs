@@ -18,8 +18,8 @@
   "steps": [
     [
       0,
-      "Simulated data. Read the culture IDs in order of increasing PC1 score.",
-      "Simulated data. Read the culture IDs in order of increasing PC1 score."
+      "The twelve culture IDs are arranged in order of increasing PC1 score.",
+      "The twelve culture IDs are arranged in order of increasing PC1 score."
     ],
     [
       5,
@@ -28,13 +28,13 @@
     ],
     [
       10,
-      "Follow B1 down to its extraction day. Its rank stays at 7.",
-      "Follow B1 down to its extraction day. Its rank stays at 7."
+      "Culture B1 drops into its extraction day row while keeping rank 7.",
+      "Culture B1 drops into its extraction day row while keeping rank 7."
     ],
     [
       15,
-      "Add the ranks on each day’s row. The four day 1 cultures have ranks 1, 4, 7 and 10.",
-      "Add the ranks on each day’s row. The four day 1 cultures have ranks 1, 4, 7 and 10."
+      "Summing the ranks along each day’s row gives 22 for day 1 from ranks 1, 4, 7 and 10.",
+      "Summing the ranks along each day’s row gives 22 for day 1 from ranks 1, 4, 7 and 10."
     ],
     [
       20,
@@ -134,7 +134,7 @@
         text(x,y,s.rank,narrow?11:13)
       })
     })
-    const note=t<4?'Order all twelve cultures':t<9?'Adjacent ranks for A6 and B1':t<19?'B1 carries rank 7 to day 1':'Expected sum per day   '+expected[0]
+    const note=t<4?'Twelve cultures ordered by PC1':t<9?'Adjacent ranks for A6 and B1':t<19?'B1 carries rank 7 to day 1':'Expected sum per day   '+expected[0]
     text(narrow?W/2:180,H-(narrow?96:34),note,15,deep)
     if(t>=19)text(narrow?W/2:522,H-(narrow?53:34),t<25?'Deviation = sum − '+expected[0]:'Kruskal–Wallis    H = '+round(stat,3),16,deep)
 

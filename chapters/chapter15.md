@@ -19,7 +19,7 @@ A **batch effect** is a systematic difference associated with how samples were p
 
 </iframe>
 
-Follow the first control specimen through both assays. Two reads come from one library fragment, and two injections draw on one digest. The study still has six independent donors per group.
+The first control specimen enters both assays. Two reads come from one library fragment, and two injections draw on one digest. The study still has six independent donors per group.
 
 **Exploratory data analysis** (EDA) uses plots, numerical summaries and the experimental record to find patterns and alternative explanations for them. A useful starting point is a sample sheet with a unique harvest ID linking the assays. Before examining a single gene, match those IDs to the columns of the count matrix and to the protein measurements. A join by file order can silently attach a drug label to the wrong culture.
 
@@ -65,7 +65,7 @@ An RNA molecule can contribute fewer reads near its 5′ end even when its remai
 
 </iframe>
 
-Follow three copies of one transcript through poly(A) selection. Each break leaves a shorter piece attached to the tail. The aligned reads show how coverage can fall near the 5′ end even when the original molecules had the same length.
+Three copies of one transcript pass through poly(A) selection. Each break leaves a shorter piece attached to the tail. The aligned reads show how coverage can fall near the 5′ end even when the original molecules had the same length.
 
 A [gene body coverage profile](https://docs.seqera.io/multiqc/modules/rseqc) places transcripts of different lengths on a common 5′ to 3′ scale. A loss of upstream coverage across many genes warrants a check of RNA integrity and handling time. A protocol designed to measure 3′ ends produces a similar pattern by design. Controlled degradation experiments have shown how RNA quality can distort expression estimates after poly(A) selection ([Sigurgeirsson et al. 2014, PLOS ONE](https://doi.org/10.1371/journal.pone.0091851)). Compare like protocols before identifying a failed library.
 
@@ -87,7 +87,7 @@ Repeated injections of one pooled digest by liquid chromatography coupled to mas
 
 </iframe>
 
-Follow one peptide across five injections of the same pooled digest. In this simulation, two peaks fall below the reporting threshold. A missing value alone cannot establish that the protein was absent.
+Five injections of the same pooled digest measure one peptide repeatedly. In this simulation, two peaks fall below the reporting threshold. A missing value alone cannot establish that the protein was absent.
 
 A missing intensity carries no measurement of zero abundance. Replacing every missing value with the same low number can make the samples with the most missing peptides cluster together. Compare the score plot for well-observed proteins with the pattern of missingness itself. In a peptide-level analysis, measurements from the same donor share biological variation. Models for mass spectrometry can account for the experimental design and repeated measurements ([Choi et al. 2014, Bioinformatics](https://doi.org/10.1093/bioinformatics/btu305)).
 
@@ -162,7 +162,7 @@ Order all twelve PC1 scores from smallest to largest. A6 and B1 differ by six sc
 
 </iframe>
 
-Follow sample B1. Its PC1 score of 3 gives it rank 7 among all 12 samples. It keeps that rank when it joins the other three samples from extraction day 1.
+Sample B1 has a PC1 score of 3, which places it at rank 7 among all 12 samples. It keeps that rank when it joins the other three samples from extraction day 1.
 
 The mean rank is (12 + 1)/2 = 6.5, so each day has an expected sum of 4 × 6.5 = 26. For each group, square the difference between the observed and expected sums and divide by its sample size. With no ties, multiplying the total by 12/[N(N + 1)] gives the Kruskal–Wallis statistic for N observations. Here H = 12/(12 × 13) × (16/4 + 0/4 + 16/4) = 0.615. Tied observations receive their average rank and require a correction to the variance of the ranks.
 
@@ -192,7 +192,7 @@ The drug group has a larger fraction of samples in B. The difference in fraction
 
 </iframe>
 
-The drug group contains four samples from batch B, where protein abundance is higher. The vehicle group contains only two. Follow the six cultures from B as the fitted batch shift is subtracted. The solid line connects the adjusted means.
+The drug group contains four samples from batch B, where protein abundance is higher. The vehicle group contains only two. Subtracting the fitted batch shift moves all six cultures from B downward, and the solid line connects the adjusted means.
 
 **Adjustment** compares fitted outcomes at common values of the other predictors. For instance, give A and B equal weight in both conditions. The average fitted log₂ intensity becomes (8 + 14)/2 = 11 for vehicle and (7 + 13)/2 = 10 for drug. Any common weighting gives the same contrast here because the two batch-specific differences agree.
 
@@ -216,9 +216,9 @@ Suppose q is 80 for vehicle and 40 for drug in A, and 160 for vehicle and 80 for
 
 In batch A, both expected counts equal 80. The drug sample has twice the size factor of the vehicle sample. Dividing each model mean by its size factor reveals a drug-to-vehicle ratio of 0.5 in each batch.
 
-For a given gene, DESeq2 models a count with a negative binomial distribution. Its variance is μ + αμ². The **dispersion** α describes variation beyond Poisson sampling. Dividing by the Poisson variance μ gives 1 + αμ. At α = 0.05, means of 40, 80 and 160 therefore give three, five and nine times the Poisson variance. With μ = 80 and α = 0.05, the variance is 80 + 0.05 × 6,400 = 400. DESeq2 uses information across genes to stabilize dispersion estimation ([Love et al. 2014, Genome Biology](https://doi.org/10.1186/s13059-014-0550-8)). The four expectations above illustrate a model. Estimating its uncertainty requires the observed replicate counts.
+Biological replicates from different donors vary more than pure sequencing-depth chance alone predicts. For a given gene, DESeq2 models a count with a negative binomial distribution. Its variance is μ + αμ². The **dispersion** α describes variation beyond Poisson sampling. Dividing by the Poisson variance μ gives 1 + αμ. At α = 0.05, means of 40, 80 and 160 therefore give three, five and nine times the Poisson variance. With μ = 80 and α = 0.05, the variance is 80 + 0.05 × 6,400 = 400. DESeq2 uses information across genes to stabilize dispersion estimation ([Love et al. 2014, Genome Biology](https://doi.org/10.1186/s13059-014-0550-8)). The four expectations above illustrate a model. Estimating its uncertainty requires the observed replicate counts.
 
-For a gene count matrix, supply untransformed integer counts with sample columns in the same order as the metadata rows. Reserve variance-stabilizing or regularized log transformations for analyses such as PCA. In the fitted count model, log₂ μ equals log₂ s plus the linear predictor on the log₂ scale. The first term is an **offset**. Its coefficient is fixed at one. A batch coefficient, in contrast, must be estimated.
+For a gene count matrix, supply untransformed integer counts with sample columns in the same order as the metadata rows. Reserve variance-stabilizing or regularized log transformations for analyses such as PCA. Because sequencing depth scales raw counts by a known multiplier rather than an unknown biological effect, its logarithm enters the model with a fixed slope of one. In the fitted count model, log₂ μ equals log₂ s plus the linear predictor on the log₂ scale. The first term is an **offset**. Its coefficient is fixed at one. A batch coefficient, in contrast, must be estimated.
 
 Suppose the fitted dataset is named `dds`. The formula `~ batch + condition` refers to two columns in the sample sheet. Code both as factors and choose A and vehicle as reference levels. An intercept enters by default. In the numerical example the predictor for log₂ q is log₂ 80 + B − D. The batch coefficient is +1 and the drug coefficient is −1. For this additive model, `results(dds, contrast = c("condition", "drug", "vehicle"))` requests drug relative to vehicle. Swapping the last two names reverses the sign. The [DESeq2 guide](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html) describes factor coding and contrasts.
 
@@ -248,7 +248,7 @@ In the alternative experiment, every sample in batch B receives treatment. Incre
 
 How much precision did the original imbalance cost? For the additive protein model, a batch with v vehicle cultures and d drug cultures contributes v × d/(v + d) to the information about the drug effect in units of inverse residual variance. Add the contributions across batches. The balanced design gives 3, and the observed design gives 8/3. Standard errors vary inversely with the square root of that sum, so the observed standard error is √(9/8) ≈ 1.06 times the balanced one. This calculation assumes independent errors with common variance. With complete confounding both contributions are zero.
 
-The **design matrix** has a row for each sample and a column for each coefficient. Its rank counts linearly independent columns. This use of rank differs from ordering observations in a rank test. In Table 15-1 the intercept, batch and drug columns have rank three. In the alternative design the rank falls to two. Dropping the batch column would give the entire difference to treatment. No new observation would justify that choice.
+Each column in the experimental table acts like one independent dial the model can turn, so when two columns become identical the model loses a dial and cannot separate the two effects. The **design matrix** has a row for each sample and a column for each coefficient. Its rank counts linearly independent columns. This use of rank differs from ordering observations in a rank test. In Table 15-1 the intercept, batch and drug columns have rank three. In the alternative design the rank falls to two. Dropping the batch column would give the entire difference to treatment. No new observation would justify that choice.
 
 Inspect the cross-tabulation and the columns from `model.matrix(~ batch + condition, data = samples)` together. For a matrix named `X`, `qr(X)[["rank"]]` gives a numerical rank to compare with `ncol(X)`. A single culture in an otherwise empty combination can restore full rank for the additive model while leaving the separation of the two effects highly dependent on that culture. Check replication and the influence of individual samples as well.
 
