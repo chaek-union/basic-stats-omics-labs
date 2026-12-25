@@ -250,11 +250,11 @@
 
 **Genomic inflation factor**. Genome 전체 검정에서 관찰된 자유도 1 카이제곱 검정통계량의 중앙값을 이론적 null 중앙값 0.4549로 나눈 비이며 λ_GC로 표기합니다. (9장)
 
-**Genotype** (유전형). 한 유전자좌에서 개인이나 시료에 배정된 allele의 조합입니다. (4장, 5장, 6장, 7장)
+**Genotype**. 한 유전자좌에서 개인이나 시료에 배정된 allele의 조합입니다. (4장, 5장, 6장, 7장)
 
-**Genotype likelihood** (유전형 우도). 후보 유전형과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
+**Genotype likelihood** (genotype 우도). 후보 genotype과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
 
-**Genotype quality**. 유전형을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
+**Genotype quality**. Genotype을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
 
 **Germline mosaicism**. 한 사람의 생식세포 중 일부에 유전적 변화가 있는 상태입니다. 혈액에서는 이 변화가 검출되지 않을 수 있습니다. (10장, 11장)
 
@@ -500,7 +500,7 @@
 
 **Phred score**. 오류 확률에 밑이 10인 로그를 취한 뒤 −10을 곱한 점수입니다. (1장, 5장)
 
-**PL field**. 자료가 가장 강하게 지지하는 유전형을 기준으로 유전형 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
+**PL field**. 자료가 가장 강하게 지지하는 genotype을 기준으로 genotype 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
 
 **Ploidy**. 세포에 들어 있는 염색체 세트의 수입니다. 특정 유전자좌를 다룰 때는 genotype이 나타내는 염색체 사본 수를 뜻하기도 합니다. (4장, 6장, 23장)
 
@@ -676,7 +676,7 @@
 
 **Variant burden**. 정해진 조건을 충족하는 variant를 개인이나 집단이 얼마나 지니고 있는지 나타내는 지표입니다. 집계 규칙과 분모를 함께 정합니다. (10장, 11장)
 
-**Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 유전형도 담을 수 있습니다. (4장, 5장, 6장, 7장)
+**Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 genotype도 담을 수 있습니다. (4장, 5장, 6장, 7장)
 
 **Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 가중 인접도, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
 
