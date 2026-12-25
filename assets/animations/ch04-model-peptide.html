@@ -18,13 +18,13 @@
   "steps": [
     [
       0,
-      "Start near the control peak. The control density is higher, giving positive evidence on the control-first scale.",
-      "Start near the control peak. The control density is higher, giving positive evidence on the control-first scale."
+      "Near the control peak, the control density is higher, giving positive evidence on the control-first scale.",
+      "Near the control peak, the control density is higher, giving positive evidence on the control-first scale."
     ],
     [
       6,
-      "Move the marker across possible log ratios for this peptide. Both densities change.",
-      "Move the marker across possible log ratios for this peptide. Both densities change."
+      "Moving the marker across possible log ratios for this peptide changes both densities.",
+      "Moving the marker across possible log ratios for this peptide changes both densities."
     ],
     [
       12,
@@ -33,8 +33,8 @@
     ],
     [
       17,
-      "Move to −0.4. Read both heights at the same horizontal position.",
-      "Move to −0.4. Read both heights at the same horizontal position."
+      "As the marker reaches −0.4, both curve heights appear at the same horizontal position.",
+      "As the marker reaches −0.4, both curve heights appear at the same horizontal position."
     ],
     [
       24,
@@ -103,8 +103,8 @@ for(const y of [0,.2,.4]){
   line(left,Y(y),right,Y(y),y?rule:ink,1)
   text(left-5,Y(y),round(y),11,ink,'right')
 }
-for(const z of [-4,-2,0,2,4])text(X(z),base+15,z,12)
-text(X(0),base+40,'Log ratio   '+x.toFixed(2),15)
+for(const z of [-4,-2,0,2,4])text(X(z),base+15,String(z).replace('-','−'),12)
+text(X(0),base+40,'Log ratio   '+x.toFixed(2).replace('-','−'),15)
 line(X(x),base-172,X(x),base,ink,1.6,[4,3])
 for(const [m,c,d] of [[control,blue,[]],[perturbed,coral,[6,4]]]){
   p.beginPath()
@@ -120,12 +120,12 @@ for(const [i,name,col,val] of [[0,'Control',blue,C],[1,'Perturbed',coral,P]]){
   text(u+194,y,val.toFixed(3),15,ink,'right')
 }
 text(u+97,v+78,'ln (control / perturbed)',14,quiet)
-text(u+97,v+116,Math.abs(score)<.005?'0.00':score.toFixed(2),25,deep)
+text(u+97,v+116,Math.abs(score)<.005?'0.00':score.toFixed(2).replace('-','−'),25,deep)
 const Z=z=>u+97+18*z
 line(Z(-5),v+156,Z(5),v+156,quiet)
 for(const z of [-5,0,5]){
   line(Z(z),v+150,Z(z),v+162)
-  text(Z(z),v+176,z,12)
+  text(Z(z),v+176,String(z).replace('-','−'),12)
 }
 circle(Z(score),v+156,6,mark,ink)
 

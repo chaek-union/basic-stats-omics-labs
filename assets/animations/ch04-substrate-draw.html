@@ -105,16 +105,16 @@ for(const [i,val] of v.entries()){
   const active=current.ids.includes(i)
   text(sx(i),sy-26,'S'+(i+1),12,quiet)
   circle(sx(i),sy,narrow?17:21,active?mark:soft,active?ink:rule)
-  text(sx(i),sy,(val/10).toFixed(1),narrow?12:14)
+  text(sx(i),sy,(val/10).toFixed(1).replace('-','−'),narrow?12:14)
 }
 const X=s=>W/2+(s/40-ref/10)*(W-88), base=narrow?477:250
 const dy=narrow?38:14
 const Y=s=>base-(s.level-.5)*dy
-const mean=(current.sum/40).toFixed(3)
+const mean=(current.sum/40).toFixed(3).replace('-','−')
 text(W/2,sy+(narrow?57:42),'Set '+count+' of 70       Mean '+mean,14,ink)
 line(X(-32)-12,base,X(8)+12,base)
 line(W/2,base-6*dy-8,W/2,base,quiet,1,[3,3])
-for(const s of [-32,-12,8])text(X(s),base+13,s/40,12)
+for(const s of [-32,-12,8])text(X(s),base+13,String(s/40).replace('-','−'),12)
 for(const s of shown){
   const r=extreme(s)?5.4:narrow?2.8:4
   circle(X(s.sum),Y(s),r,extreme(s)?mark:blue,ink,.8)

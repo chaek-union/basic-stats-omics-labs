@@ -101,7 +101,7 @@ In principle the modified and unmodified forms contain complementary information
 
 </iframe>
 
-Imagine that both sites start at 60% occupancy. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
+Both sites start at 60% occupancy in this illustration. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
 
 ### Estimating the Contrast
 
@@ -173,7 +173,7 @@ Choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selecti
 
 </iframe>
 
-Watch what happens when site 5 replaces site 4. The mean moves from −0.80 to −0.75. The measured values stay fixed throughout the comparison.
+When site 5 replaces site 4, the mean moves from −0.80 to −0.75. The measured values stay fixed throughout the comparison.
 
 ### Deciding What Is Random
 
@@ -261,7 +261,7 @@ A **likelihood ratio** compares how well the same observation fits two models. I
 
 </iframe>
 
-Read each point as a different condition for the same peptide. The score crosses zero where the two densities agree. It need not cross there when the measured log ratio itself is zero.
+Each point corresponds to a different condition for the same peptide. The score crosses zero where the two densities agree. It need not cross there when the measured log ratio itself is zero.
 
 For independent observations the joint likelihood is a product. Taking logarithms turns that product into a sum. Two independent observations each favoring perturbation fourfold would give a ratio of 16. Two estimates derived from the same peptide can carry largely the same evidence. Adding them as independent terms would overstate the case.
 
