@@ -36,7 +36,7 @@ Within a gene, length is often similar across samples. Across genes, a long tran
 
 ### From Counts to a Response Variable
 
-A gene-by-sample matrix has a column for each specimen. A contrast can condense several columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty (Figure 5-3).
+A gene-by-sample matrix has a column for each specimen. A contrast summarizes a biological comparison (such as treated versus control) by condensing several sample columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty (Figure 5-3).
 
 ![The same mean can hide very different replicates](../assets/figures/ch05_fig03_replicates_v2.png)
 
@@ -133,9 +133,9 @@ In Table 5-1, y is the log₂ fold change of each gene. The network weight x is 
 
 The four target changes average (2 + 1 − 2 − 1) / 4 = 0. After weighting, the same four genes give (2 + 1 + 2 + 1) / 4 = 1.5 (Figure 5-8). Including E and F in the denominator would answer a different question. Neither gene belongs to this regulon.
 
-![Four targets agree after their signs are applied](../assets/figures/ch05_fig08_contributions_v2.png)
+![Four targets agree after their signs are applied](../assets/figures/ch05_fig08_contributions_v3.png)
 
-**Figure 5-8. Four targets agree after their signs are applied.** Circles show the observed changes in Table 5-1. Diamonds show the signed products. A and B keep their values, C and D change sign, and E and F have zero weight.
+**Figure 5-8. Four targets agree after their signs are applied.** (a) Paired bars compare each gene's observed log₂ fold change y against its signed contribution xy from Table 5-1: A and B keep their values, C and D flip sign, and unassigned genes E and F become zero. (b) Across regulon targets A–D, the unsigned mean cancels to 0.0 whereas the signed mean reaches +1.5.
 
 ### The Direction of the Regression
 
@@ -145,7 +145,7 @@ Imagine placing each gene on a graph with network weight on the horizontal axis 
 
 ### How a Regression Estimates Activity
 
-In a **linear regression**, a response y is approximated by an intercept a plus a slope b times a predictor x. Here each point is a gene. The intercept describes a fitted background and the slope estimates the change associated with one unit of network weight. The residual e is what remains, so y = a + bx + e.
+In a **linear regression**, a straight line approximates the measured response y from a predictor x as an intercept a plus a slope b times x. Here each point is a gene: the intercept sets a fitted background level, and the slope estimates how much expression changes per unit of network weight. Fitting the model means choosing the line that passes closest to the measured genes; each point on that line is a **fitted value**, and the leftover gap e between the measured gene and the line is the **residual**, so y = a + bx + e.
 
 Least squares minimizes the sum of squared residuals. For a fixed slope, the residuals average to zero at the best intercept, so a equals the mean of y minus b times the mean of x. Subtracting the means from both variables reduces the problem to a line through the origin. The best slope equals the sum of the products of centered x and y divided by the sum of squared centered x values. The numerator measures whether the variables move together. The denominator accounts for the scale and spread of x.
 
@@ -159,7 +159,7 @@ Figure 5-9 follows each gene from its network weight to its fitted response. The
 
 ### Deriving the Least-Squares Slope
 
-Let x̄ and ȳ be the sample means. For any slope b write the fitted value as a + bxᵢ. Increasing the intercept a moves every prediction up by the same amount. If the residuals have a positive mean, shifting the line up by that mean reduces the sum of squares. The best intercept must make their sum zero, which gives a = ȳ − bx̄.
+To choose a single best line across all six genes, least squares scores every candidate line by its total squared mismatch, the sum of squared residuals. Squaring prevents positive and negative misses from canceling out and penalizes large errors more strongly than small ones. Let x̄ and ȳ be the sample means. For any slope b write the fitted value as a + bxᵢ. Increasing the intercept a moves every prediction up by the same amount. If the residuals have a positive mean, shifting the line up by that mean reduces the sum of squares. The best intercept must make their sum zero, which gives a = ȳ − bx̄.
 
 After substitution the residual becomes (yᵢ − ȳ) − b(xᵢ − x̄). Define Sxx as the sum of squared centered x values, Syy as the corresponding sum for y, and Sxy as the sum of their centered products. Expanding and collecting the squares gives
 
@@ -167,9 +167,9 @@ S(b) = Syy − 2b Sxy + b² Sxx.
 
 For Table 5-1 this is 12 − 12b + 4b². Completing the square gives 3 + 4(b − 1.5)². The minimum is 3 and occurs at b = 1.5. In general, differentiating gives −2 Sxy + 2b Sxx. Equating the slope of this loss to zero gives b = Sxy/Sxx whenever Sxx is positive. If every gene has the same weight, Sxx is zero. No comparison among weights is possible, however many genes we observed (Figure 5-10).
 
-![The least-squares line lies between two equally poor fits](../assets/figures/ch05_fig10_loss_v2.png)
+![The least-squares line lies between two equally poor fits](../assets/figures/ch05_fig10_loss_v3.png)
 
-**Figure 5-10. The least-squares line lies between two equally poor fits.** At slopes 0 and 3 the sum of squared residuals is 12. The lowest point of the curve gives a slope of 1.5 and a residual sum of squares of 3.
+**Figure 5-10. The least-squares line lies between two equally poor fits.** (a) Three candidate slopes through the origin overlaid on the six genes from Table 5-1: a flat line (b = 0) and an overly steep line (b = 3.0) both miss the targets badly, whereas b = 1.5 passes through the group means. (b) The sum of squared residuals S(b) = 3 + 4(b − 1.5)² equals 12 at slopes 0 and 3 and reaches its minimum of 3 at b = 1.5.
 
 ### Why the Slope Has a Sampling Distribution
 
@@ -189,25 +189,25 @@ After fitting a line, the residuals obey two constraints. Their sum is zero beca
 
 </iframe>
 
-Write A through F for the residuals of the six genes. The weighted sum requires A + B = C + D, so C = A + B − D. The ordinary sum then fixes F = −2(A + B) − E. Choosing A, B, D and E determines the entire set.
+Denoting the residuals of the six genes by A through F, the weighted sum requires A + B = C + D, so C = A + B − D. The ordinary sum then fixes F = −2(A + B) − E. Choosing A, B, D and E determines the entire set.
 
-A **degree of freedom** counts an independent direction of variation left after constraints are imposed. Under independent errors with common variance, fitting two coefficients absorbs two directions of noise along with the signal. Dividing the residual sum of squares by four estimates the original variance in this example. Dividing by six would systematically underestimate it.
+A **degree of freedom** counts how many independent values are still free to vary after model constraints lock the rest in place. Here six genes supply six residuals, but fitting an intercept and a slope ties two of them down, leaving four independent directions of noise. Under independent errors with common variance, fitting two coefficients absorbs two directions of noise along with the signal. Dividing the residual sum of squares by four estimates the original variance in this example. Dividing by six would systematically underestimate it.
 
 ### From the Slope to a t Statistic
 
 Two TFs can have the same slope even when their targets differ greatly in consistency. The four target residuals in Table 5-1 have magnitude 0.5. The two background residuals have magnitude 1. The sum of squared residuals is therefore 3. Estimating two coefficients uses two degrees of freedom, leaving 6 − 2 = 4. The estimated residual variance is 3/4.
 
-A **standard error** measures how much an estimate would vary across repeated observations under the model. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing 1.5 by 0.433 gives a **t statistic** of approximately 3.46. Doubling every y doubles the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 cannot be read as a 3.46-fold increase in TF abundance (Figure 5-11).
+A **standard error** measures how much an estimate would vary across repeated experiments under the model; a wide standard error means the slope is uncertain. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing the estimated slope by its standard error turns it into a dimensionless signal-to-noise ratio, the **t statistic**: 1.5 / 0.433 ≈ 3.46. Doubling every y doubles both the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 therefore measures consistency relative to noise rather than a 3.46-fold increase in TF abundance (Figure 5-11).
 
-![The slope and its uncertainty change together](../assets/figures/ch05_fig11_scale_v2.png)
+![The slope and its uncertainty change together](../assets/figures/ch05_fig11_scale_v3.png)
 
-**Figure 5-11. The slope and its uncertainty change together.** Each point marks a fitted slope. The line extends one standard error to either side. Doubling every response doubles both distances from the estimate to the endpoints.
+**Figure 5-11. The slope and its uncertainty change together.** (a) Fitted slopes and ±1 standard error intervals for the original responses (1.50 ± 0.433) and for doubled responses (3.00 ± 0.866). (b) Dividing slope by standard error yields the same t statistic of 3.46 in both conditions because the scale factor cancels.
 
 The univariate linear model in [decoupleR](https://bioc-release.r-universe.dev/decoupleR/doc/manual.html) uses the slope t statistic as its activity score. DoRothEA supplies the relationships. The inference method determines how those relationships become numbers.
 
 ### Where Student’s t Distribution Comes From
 
-If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal. Its numerator is a weighted sum of normal errors. In practice the same data also estimate σ. Occasionally the residuals happen to be very small, making the ratio unusually large. This additional variability matters most with few residual degrees of freedom.
+If errors are independent normal variables with known common standard deviation σ, the centered slope divided by σ/√Sxx is standard normal because its numerator is a weighted sum of normal errors. In practice, however, σ is unknown and must be estimated from the same few genes. When the residuals happen by chance to look unusually tight, the estimated denominator shrinks and the ratio spikes, producing heavier tails than a normal bell curve, especially when few residual degrees of freedom remain.
 
 The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the errors onto the fitted line and onto the perpendicular residual directions separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
 
@@ -227,21 +227,21 @@ A very large response in one gene can dominate a signed average. Another regulat
 
 ### Rank Enrichment and VIPER
 
-A few exceptionally large expression changes can dominate products of weights and changes. A rank-based method first orders genes along a response and asks whether a regulator's targets occur unusually often near the expected extremes. If the most induced gene changes from a fourfold to a fortyfold increase while keeping first place, its log₂ change rises from 2 to about 5.32 while its rank stays the same (Figure 5-13).
+A few exceptionally large expression changes can dominate products of weights and changes. To resist single-gene outliers, a rank-based method replaces raw fold changes with each gene's position in the sorted list and asks whether a regulator's targets cluster unusually often near the expected extremes. If the most induced gene jumps from a fourfold to a fortyfold increase while keeping first place, its log₂ change rises from 2 to about 5.32 while its rank stays the same (Figure 5-13).
 
-![The highest response can grow without changing the order](../assets/figures/ch05_fig13_ranks_v2.png)
+![The highest response can grow without changing the order](../assets/figures/ch05_fig13_ranks_v3.png)
 
-**Figure 5-13. The highest response can grow without changing the order.** The solid profile uses the six log₂ changes from Table 5-1, ordered by response. Only A changes in the dashed profile, from fourfold to fortyfold. Genes with equal responses remain tied.
+**Figure 5-13. The highest response can grow without changing the order.** (a) Log₂ fold changes of the six genes from Table 5-1 when gene A is fourfold (2.00) versus fortyfold (5.32), with all other genes unchanged. (b) Descending ranks match exactly across both profiles (1, 2.5, 2.5, 4.5, 4.5, 6), preserving both gene A's top rank and the ties between B/E and D/F.
 
 VIPER, short for Virtual Inference of Protein-activity by Enriched Regulon analysis, uses an analytic rank-based enrichment statistic. Its signed component rewards activated targets near the induced end and repressed targets near the opposite end. It can also use information about enrichment at either extreme when the regulatory direction is uncertain. Confidence weights modulate how much individual targets contribute ([Alvarez et al. 2016, Nature Genetics](https://doi.org/10.1038/ng.3593)). A large score depends on the network and on which genes were ranked. Removing weakly expressed genes changes the reference population.
 
 ### Shared Targets and Multiple Regression
 
-Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x. It can estimate the sum b₁ + b₂, because any two coefficients with that sum give the same predictions. For the six genes, (1.5, 0), (0.75, 0.75) and (0, 1.5) all reproduce the fitted line. No amount of algebra can determine the two separate activities from these data (Figure 5-14).
+Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x, which depends only on the sum b₁ + b₂. Because any split with the same total produces the exact same prediction for every gene, the separate contributions are unidentifiable: for the six genes, (1.5, 0), (0.75, 0.75) and (0, 1.5) all reproduce the fitted line, and no amount of algebra can separate the two activities from these data (Figure 5-14).
 
-![Many pairs of slopes give the same fitted responses](../assets/figures/ch05_fig14_nonidentifiability_v2.png)
+![Many pairs of slopes give the same fitted responses](../assets/figures/ch05_fig14_nonidentifiability_v3.png)
 
-**Figure 5-14. Many pairs of slopes give the same fitted responses.** The line shows pairs of coefficients that sum to 1.5. With identical predictors, moving anywhere along it leaves the predicted response for every gene unchanged.
+**Figure 5-14. Many pairs of slopes give the same fitted responses.** (a) Stacked contributions of regulator A (b₁) and regulator B (b₂) for three pairs, (1.5, 0), (0.75, 0.75) and (0, 1.5), all summing to the same combined slope of 1.5. (b) All equivalent pairs lie along the diagonal ridge b₁ + b₂ = 1.5, leaving every gene's predicted response unchanged.
 
 With nearly identical weights, a small number of unique targets can determine which TF receives the larger coefficient. This instability is **multicollinearity**. A separate regression for each TF can assign high scores to both. A joint model asks how much unique information remains after accounting for the other regulator. Comparing the two results can reveal how much of the interpretation rests on shared genes.
 
@@ -249,11 +249,11 @@ With nearly identical weights, a small number of unique targets can determine wh
 
 Suppose one regulator's weights can be predicted from the weights of a second. Regress the first weight vector on the second with an intercept. The residual vector contains the part unique to the first predictor in this linear comparison. Remove the second predictor's contribution from the response in the same way. The slope between the two residual vectors is the first regulator's coefficient in the joint model.
 
-If the second predictor explains 90% of the first predictor's centered sum of squares, only 10% remains for estimating its separate effect. With the same residual noise, the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients (Figure 5-15).
+If the second predictor explains 90% of the first predictor's centered sum of squares (R² = 0.90), only the remaining 10% (1 − R² = 0.10) is unique information available to estimate its separate effect. Because that effective predictor spread shrinks tenfold, with the same residual noise the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10 ≈ 3.16. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients (Figure 5-15).
 
-![Shared target weights reduce precision](../assets/figures/ch05_fig15_precision_v2.png)
+![Shared target weights reduce precision](../assets/figures/ch05_fig15_precision_v3.png)
 
-**Figure 5-15. Shared target weights reduce precision.** The horizontal axis gives the fraction of variation in the first predictor explained by the second. At 90% the standard error is about 3.16 times its value with uncorrelated predictors, for the same noise and predictor scale.
+**Figure 5-15. Shared target weights reduce precision.** (a) Partition of regulator A's predictor variation into the fraction shared with B (R²) and the unique fraction remaining for A (1 − R²) at 0%, 50% and 90% overlap. (b) Standard error multiplier 1 / √(1 − R²) rises from 1.00× at 0% overlap to 1.41× at 50% and 3.16× at 90% for the same noise and predictor scale.
 
 <iframe src="../assets/animations/ch05-projection.html" title="The part of a regulatory profile that distinguishes two factors" loading="lazy" style="display:block;width:100%;height:455px;margin:1.5em 0 1em;border:0">
 
@@ -285,7 +285,7 @@ Cluster purity is the fraction of observations assigned to the majority class wi
 
 </iframe>
 
-The ten cells keep their original labels throughout. Purity rises from 0.8 to 1 as the clusters split. To compare two activity scores, hold the cell labels and the clustering procedure fixed.
+The ten cells keep their original labels throughout. Purity rises from 0.8 to 1 as the clusters split. Comparing two activity scores therefore requires keeping the cell labels and the clustering procedure fixed.
 
 ### The Unit of Evidence
 
