@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "With X kept in its own group, six edges lie inside communities.",
+      "X를 별도 집단에 두면 연결 여섯 개가 community 안에 있습니다.",
       "With X kept in its own group, six edges lie inside communities."
     ],
     [
       7,
-      "Adding X to ABC makes CX internal.",
+      "X를 ABC에 넣으면 CX가 내부 연결이 됩니다.",
       "Adding X to ABC makes CX internal."
     ],
     [
       14,
-      "Moving X to DEF trades CX for XD.",
+      "X를 DEF로 옮기면 CX 대신 XD가 내부 연결이 됩니다.",
       "Moving X to DEF trades CX for XD."
     ],
     [
       22,
-      "Both two-group partitions have the same modularity.",
+      "두 집단으로 나누는 두 분할의 modularity는 같습니다.",
       "Both two-group partitions have the same modularity."
     ]
   ],
   "alt": [
-    "Moving X across a community boundary. Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.",
+    "X를 community 경계 너머로 옮기기. X를 어느 쪽에 배정해도 X에 붙은 두 연결 중 하나가 내부 연결로 바뀝니다. Degree에 따른 벌점도 같으므로 점수로는 우열을 가릴 수 없습니다.",
     "Moving X across a community boundary. Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie."
   ]
 }
@@ -158,9 +158,9 @@ panel(1,'Observed minus expected',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

@@ -18,7 +18,7 @@
   "steps": [
     [
       0,
-      "이 표본의 대립유전자 목록에는 T와 G가 있다. 국소 유전자형 0/1은 T와 G를 가리킨다.",
+      "이 표본의 allele 목록에는 T와 G가 있다. 국소 유전형 0/1은 T와 G를 가리킨다.",
       "This sample lists T and G. Its local genotype 0/1 names those two alleles."
     ],
     [
@@ -92,7 +92,7 @@
       box(x-18,y-17,36,34,colors[b],6)
       text(x,y,b,18,white)
     }
-    panel(0,L('대립유전자 목록','Allele lists'),()=>{
+    panel(0,L('Allele 목록','Allele lists'),()=>{
       text(17,93,L('국소','Local'),13,quiet,'left')
       text(17,200,L('공유','Shared'),13,quiet,'left')
       local.forEach((b,i)=>{
@@ -110,7 +110,7 @@
       if(t>11&&t<=16)line(X(1),114,X(1),178,coral,2,[4,4])
       footer(t<20?L('표본의 염기   T / G','Sample alleles   T / G'):'LA  =  ['+map.join(', ')+']')
     })
-    panel(1,L('한 사람의 유전자형','One person’s genotype'),()=>{
+    panel(1,L('한 사람의 유전형','One person’s genotype'),()=>{
       const row=(y,label,code,a,b)=>{
         text(21,y,label,14,quiet,'left');text(133,y,code,16)
         base(218,y,a);base(272,y,b)

@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "Each gene in Module 1 is standardized to mean zero and unit variance across the eight donors.",
+      "모듈 1의 각 유전자를 여덟 공여자에 걸쳐 평균 0, 분산 1로 표준화합니다.",
       "Each gene in Module 1 is standardized to mean zero and unit variance across the eight donors."
     ],
     [
       6,
-      "Singular value decomposition extracts the dominant consensus axis PC1, capturing 82.7% of module variance.",
+      "Singular value decomposition으로 모듈의 대표 축 PC1을 추출합니다. 이 축은 모듈 분산의 82.7%를 설명합니다.",
       "Singular value decomposition extracts the dominant consensus axis PC1, capturing 82.7% of module variance."
     ],
     [
       12,
-      "An eigenvector carries an arbitrary sign, so the raw SVD output can point opposite to average module expression.",
+      "고유벡터의 부호는 임의로 정해지므로 부호 조정 전 SVD 결과는 모듈의 평균 발현량과 반대 방향일 수 있습니다.",
       "An eigenvector carries an arbitrary sign, so the raw SVD output can point opposite to average module expression."
     ],
     [
       16,
-      "Because its correlation with mean standardized expression is −0.998, WGCNA negates the vector.",
+      "평균 표준화 발현량과의 상관계수가 −0.998이므로 WGCNA는 벡터의 부호를 뒤집습니다.",
       "Because its correlation with mean standardized expression is −0.998, WGCNA negates the vector."
     ],
     [
       22,
-      "Sign alignment locks ME₁ onto the module consensus profile with correlation +0.998 against the gene average.",
+      "부호를 정렬한 ME₁은 모듈의 대표 프로파일과 같은 방향이 되며 유전자 평균과의 상관계수는 +0.998입니다.",
       "Sign alignment locks ME₁ onto the module consensus profile with correlation +0.998 against the gene average."
     ],
     [
       26,
-      "The aligned module eigengene summarizes the pathway across donors and correlates at −0.983 with clinical severity.",
+      "부호를 정렬한 module eigengene은 여덟 공여자에서 경로를 요약하며 임상 중증도와의 상관계수는 −0.983입니다.",
       "The aligned module eigengene summarizes the pathway across donors and correlates at −0.983 with clinical severity."
     ]
   ],
   "alt": [
-    "Left panel plots standardized expression profiles of Module 1 genes G1 through G4 across eight donors with their mean dashed line, then overlays raw PC1 with inverted sign before flipping it onto aligned ME1. Right panel shows the eigenvalue variance breakdown (82.7%, 16.4%, 0.9%, and 0.1%) and reports cor(ME1, trait) = −0.983 across the eight donors.",
+    "왼쪽 패널은 모듈 1의 유전자 G1부터 G4의 표준화 발현 프로파일을 여덟 공여자에 걸쳐 그리고 평균을 점선으로 표시합니다. 이어서 부호가 반대인 조정 전 PC1을 겹친 뒤 부호를 뒤집어 ME1에 맞춥니다. 오른쪽 패널은 고윳값별 분산 비율(82.7%, 16.4%, 0.9%, 0.1%)과 여덟 공여자에서 구한 cor(ME1, 형질) = −0.983을 보여 줍니다.",
     "Left panel plots standardized expression profiles of Module 1 genes G1 through G4 across eight donors with their mean dashed line, then overlays raw PC1 with inverted sign before flipping it onto aligned ME1. Right panel shows the eigenvalue variance breakdown (82.7%, 16.4%, 0.9%, and 0.1%) and reports cor(ME1, trait) = −0.983 across the eight donors."
   ]
 }

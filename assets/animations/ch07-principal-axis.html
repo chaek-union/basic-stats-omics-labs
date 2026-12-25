@@ -18,17 +18,17 @@
   "steps": [
     [
       0,
-      "모의 자료의 점 하나는 한 사람이다. 두 좌위의 대체 대립유전자 수에서 각각 평균 1을 뺐다.",
+      "모의 자료의 점 하나는 한 사람이다. 두 표지에서 센 alternate allele의 사본 수에서 각각 평균 1을 뺐다.",
       "Simulated data. Each point represents one person after subtracting one from each marker count to center the two columns."
     ],
     [
       4,
-      "가로축에 내린 여섯 점수의 제곱합은 4다. 두 열을 합친 제곱합 8의 절반이다.",
+      "가로축에 사영한 여섯 점수의 제곱합은 4다. 두 열을 합친 제곱합 8의 절반이다.",
       "Horizontal projection gives a sum of four squared score units, half the total of eight across both columns."
     ],
     [
       9,
-      "점을 고정한 채 축을 돌린다. 각 사람이 축에 투영된 위치를 기준으로 점수를 다시 계산한다.",
+      "점을 고정한 채 축을 돌린다. 각 사람이 축에 사영된 위치를 기준으로 점수를 다시 계산한다.",
       "As the axis rotates with the people held in place, each projected position determines that person’s new score."
     ],
     [
@@ -38,12 +38,12 @@
     ],
     [
       25,
-      "두 열에 같은 가중치를 주면 변동의 75%를 보존한다. 이것이 이 표본의 첫 주성분 방향이다.",
+      "두 열에 같은 가중치를 주면 변동의 75%를 보존한다. 이것이 이 시료들의 첫째 주성분 방향이다.",
       "Equal positive weights retain 75% of the variation. This direction gives the first principal component in these samples."
     ]
   ],
   "alt": [
-    "중심화한 여섯 사람의 유전자형을 한 축에 투영한다. 축을 45도 기울이면 점수 제곱합이 6으로 가장 커져 전체 변동의 75%를 설명한다.",
+    "중심화한 여섯 사람의 유전형을 한 축에 사영한다. 축을 45도 기울이면 점수 제곱합이 6으로 가장 커져 전체 변동의 75%를 설명한다.",
     "Projecting six centered genotypes onto the diagonal maximizes the sum of squared scores at six, or 75% of total variation."
   ]
 }
@@ -93,7 +93,7 @@
     const ss=scores.reduce((s,x)=>s+x*x,0)
     const all=data.reduce((s,[x,y])=>s+x*x+y*y,0)
     const X=x=>164+70*x,Y=y=>145-70*y
-    panel(0,L('중심화한 두 좌위','Two centered markers'),()=>{
+    panel(0,L('중심화한 두 표지','Two centered markers'),()=>{
       for(let j=-1;j<=1;j++){
         line(X(j),Y(1.2),X(j),Y(-1.2),j?soft:rule,1)
         line(X(-1.2),Y(j),X(1.2),Y(j),j?soft:rule,1)
@@ -111,9 +111,9 @@
         text(X(x)+[-16,-16,16,-16,16,16][j],Y(y)+[10,-10,10,-10,10,-10][j],'ABCDEF'[j],12)
         opacity(k,()=>circle(X(u),Y(v),3.8,mark,deep,1))
       })
-      footer(L('투영축의 각도    ','Projection angle    ')+round(angle)+'°')
+      footer(L('사영 축의 각도    ','Projection angle    ')+round(angle)+'°')
     })
-    panel(1,L('표본별 투영 점수','Projection scores'),()=>{
+    panel(1,L('시료별 사영 점수','Projection scores'),()=>{
       line(155,78,155,234,rule,1)
       text(49,63,'−√2',12,quiet);text(155,63,'0',12,quiet);text(261,63,'√2',12,quiet)
       scores.forEach((score,j)=>{

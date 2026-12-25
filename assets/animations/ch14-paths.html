@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each cell represents an unordered pair of proteins other than X.",
+      "각 칸은 X가 아닌 단백질들의 비순서쌍 하나를 나타냅니다.",
       "Each cell represents an unordered pair of proteins other than X."
     ],
     [
       7,
-      "Within a triangle, the shortest path is a single edge.",
+      "한 삼각형 안에서는 최단 경로가 연결 하나입니다.",
       "Within a triangle, the shortest path is a single edge."
     ],
     [
       14,
-      "Each pair on opposite sides uses X as an intermediate.",
+      "서로 반대쪽에 있는 쌍은 모두 X를 중간에 거칩니다.",
       "Each pair on opposite sides uses X as an intermediate."
     ],
     [
       22,
-      "Nine of fifteen shortest paths pass through X.",
+      "최단 경로 열다섯 개 중 아홉 개가 X를 지납니다.",
       "Nine of fifteen shortest paths pass through X."
     ]
   ],
   "alt": [
-    "Counting the paths through X. Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.",
+    "X를 지나는 경로 세기. 한 쌍이 매개 중심성에 기여하는 값은 최대 1입니다. 각 삼각형 안에 세 쌍씩 있으므로 나머지 아홉 쌍은 X를 거쳐야 합니다.",
     "Counting the paths through X. Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X."
   ]
 }
@@ -160,9 +160,9 @@ panel(1,'Endpoint pairs',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each letter denotes one protein. The first three records close a triangle.",
+      "글자 하나가 단백질 하나를 나타냅니다. 처음 세 기록이 삼각형을 완성합니다.",
       "Each letter denotes one protein. The first three records close a triangle."
     ],
     [
       7,
-      "CX and XD link the two sides through X.",
+      "CX와 XD가 X를 통해 양쪽을 잇습니다.",
       "CX and XD link the two sides through X."
     ],
     [
       14,
-      "The final three records close a second triangle.",
+      "마지막 세 기록이 두 번째 삼각형을 완성합니다.",
       "The final three records close a second triangle."
     ],
     [
       22,
-      "Counting endpoints gives twice the number of interactions.",
+      "끝점을 세면 상호작용 수의 두 배가 됩니다.",
       "Counting endpoints gives twice the number of interactions."
     ]
   ],
   "alt": [
-    "Building a network from an interaction list. Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.",
+    "상호작용 목록에서 네트워크 만들기. 비순서쌍 여덟 개에는 연결의 끝점이 열여섯 개 있습니다. 두 단백질이 모두 지도에 이미 있어도 상호작용을 하나 추가할 때마다 모든 노드의 이웃 수를 더한 값이 2씩 늘어납니다.",
     "Building a network from an interaction list. Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map."
   ]
 }
@@ -155,9 +155,9 @@ panel(1,'Seven proteins',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

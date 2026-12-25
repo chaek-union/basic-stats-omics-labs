@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each draw chooses three proteins and records how many edges join them.",
+      "추출할 때마다 단백질 세 개를 고르고 그 사이의 연결 수를 기록합니다.",
       "Each draw chooses three proteins and records how many edges join them."
     ],
     [
       7,
-      "Each triple contributes one observation to the distribution.",
+      "세 단백질의 조합마다 분포에 관찰값을 하나씩 더합니다.",
       "Each triple contributes one observation to the distribution."
     ],
     [
       14,
-      "The matching rule keeps two degree-two proteins and one degree-three protein.",
+      "매칭 규칙에 따라 degree가 2인 단백질 두 개와 3인 단백질 한 개를 유지합니다.",
       "The matching rule keeps two degree-two proteins and one degree-three protein."
     ],
     [
       22,
-      "Both triangles remain eligible. The denominator falls from 35 to 20.",
+      "두 삼각형은 모두 여전히 가능합니다. 분모는 35에서 20으로 줄어듭니다.",
       "Both triangles remain eligible. The denominator falls from 35 to 20."
     ]
   ],
   "alt": [
-    "Counting every placement of three labels. The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.",
+    "후보 라벨 세 개의 모든 배치 세기. Degree를 매칭해도 두 삼각형은 남습니다. 후보 라벨을 놓을 자리를 제한하면 다른 집합 열다섯 개가 빠져 꼬리에 해당하는 비율이 높아집니다.",
     "Counting every placement of three labels. The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail."
   ]
 }
@@ -158,9 +158,9 @@ panel(1,t<18?'All placements':'Restricting the degrees',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

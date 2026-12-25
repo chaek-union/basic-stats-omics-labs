@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Monte Carlo simulation draws whole triples with replacement from the 35 possibilities.",
+      "몬테카를로 모의실험에서는 가능한 35가지 중 세 단백질의 조합을 통째로 복원 추출합니다.",
       "Monte Carlo simulation draws whole triples with replacement from the 35 possibilities."
     ],
     [
       7,
-      "Each point uses all draws up to that point.",
+      "각 점은 그때까지 뽑은 결과를 모두 사용합니다.",
       "Each point uses all draws up to that point."
     ],
     [
       14,
-      "The probability estimate includes the observed triangle.",
+      "확률 추정값에는 관찰한 삼각형도 들어갑니다.",
       "The probability estimate includes the observed triangle."
     ],
     [
       22,
-      "An exact reference is available only because this example is small.",
+      "정확한 기준값을 구할 수 있는 것은 이 예가 작기 때문입니다.",
       "An exact reference is available only because this example is small."
     ]
   ],
   "alt": [
-    "Watching a Monte Carlo estimate settle. The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.",
+    "몬테카를로 추정값이 안정되는 과정 살펴보기. 수평 기준선은 정확한 확률입니다. 표집 방법이 올바르더라도 모의실험에서 구한 비율은 이 선을 여러 번 넘나들 수 있습니다.",
     "Watching a Monte Carlo estimate settle. The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct."
   ]
 }
@@ -166,9 +166,9 @@ panel(1,'Upper-tail estimate',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

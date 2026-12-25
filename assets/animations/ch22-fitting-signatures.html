@@ -18,32 +18,32 @@
   "steps": [
     [
       0,
-      "모의 자료에서 검은 선은 관측값이다. A와 B에 50개씩 배분하면 첫 채널은 6개 모자라고 셋째는 6개 많다.",
+      "모의 자료입니다. 검은 선은 관측값입니다. A와 B에 50건씩 배분하면 채널 I은 6건 모자라고 채널 III은 6건 많습니다.",
       "Simulated data. The black marks show observed counts. Equal contributions leave channel I six short and channel III six over."
     ],
     [
       6,
-      "B에서 A로 10개를 옮기면 두 바깥 채널의 오차가 함께 줄어든다.",
+      "기대하는 mutation 10건을 B에서 A로 옮기면 양쪽 끝 채널의 예측값이 함께 관측값에 가까워집니다.",
       "Shifting ten expected mutations from B to A brings the two outer channels toward their observed counts together."
     ],
     [
       12,
-      "두 시그니처가 채널 II에 부여한 확률은 모두 0.20이다. 어떤 비율에서도 이 채널의 예측값은 20이다.",
+      "두 시그니처가 채널 II에 부여한 확률은 모두 0.20입니다. 어떻게 섞어도 이 채널의 예측값은 20건입니다.",
       "Both signatures assign probability 0.20 to channel II. Its predicted count stays at 20 for every mixture."
     ],
     [
       16,
-      "A의 기여가 70개로 늘면 두 잔차의 부호가 바뀐다. 제곱오차의 합은 다시 72가 된다.",
+      "A의 기여분이 70건이 되면 두 잔차의 부호가 바뀝니다. 제곱오차의 합은 다시 72가 됩니다.",
       "At 70 mutations from A, the residuals reverse signs. The sum of squared errors returns to 72."
     ],
     [
       22,
-      "첫 종양은 A 60개와 B 40개를 섞을 때 모든 채널이 일치한다.",
+      "첫 번째 종양에서는 A 60건과 B 40건을 섞을 때 세 채널이 모두 일치합니다.",
       "For the first tumor the mixture of 60 from A and 40 from B matches all three channels."
     ]
   ],
   "alt": [
-    "세 채널의 관측치와 예측치를 비교한다. A가 60개, B가 40개를 기여할 때 제곱오차가 0이 된다.",
+    "세 채널의 관측값과 예측값을 비교합니다. Mutation 100건으로 만든 모의 목록에서 A가 60건, B가 40건을 기여할 때 예측값이 세 관측값과 모두 일치합니다.",
     "In a simulated catalog of 100 substitutions, the prediction matches all three observed counts at 60 mutations from A and 40 from B."
   ]
 }
@@ -89,7 +89,7 @@
     const a=50+10*(ease(5,11)+ease(15,20)-ease(22,27)), b=100-a
     const A=[.7,.2,.1], B=[.1,.2,.7], observed=[46,20,34]
     const loss=q=>observed.reduce((v,y,i)=>v+(y-q*A[i]-(100-q)*B[i])**2,0)
-    panel(0,L('채널별 돌연변이 수','Mutations per channel'),()=>{
+    panel(0,L('채널별 mutation 수','Mutations per channel'),()=>{
       dotLabel(26,63,blue,'A');dotLabel(80,63,jade,'B')
       line(157,57,157,69,ink,2.4);text(166,63,L('관측값','Observed'),12,quiet,'left')
       observed.forEach((o,i)=>{

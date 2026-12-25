@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "At β = 1, edge weight equals similarity directly, leaving weak noisy links visible across all eight genes.",
+      "β = 1일 때 연결 가중치는 유사도와 같으므로 잡음으로 생긴 약한 연결이 여덟 유전자 전체에 그대로 보입니다.",
       "At β = 1, edge weight equals similarity directly, leaving weak noisy links visible across all eight genes."
     ],
     [
       6,
-      "Raising β curves the response downward, shrinking weak correlations much faster than strong ones.",
+      "β를 높이면 반응 곡선이 아래로 휘어 약한 상관이 강한 상관보다 훨씬 빠르게 줄어듭니다.",
       "Raising β curves the response downward, shrinking weak correlations much faster than strong ones."
     ],
     [
       12,
-      "Between β = 1 and β = 6, the noisy pair at s = 0.30 collapses toward zero while s = 0.90 stays high.",
+      "β = 1에서 β = 6 사이에 s = 0.30인 잡음 쌍은 0에 가까워지고 s = 0.90인 쌍은 높은 값을 유지합니다.",
       "Between β = 1 and β = 6, the noisy pair at s = 0.30 collapses toward zero while s = 0.90 stays high."
     ],
     [
       16,
-      "At β = 6, s = 0.90 retains weight 0.53 while s = 0.30 drops to 0.001, isolating Modules 1 and 2.",
+      "β = 6에서 s = 0.90은 가중치 0.53을 유지하고 s = 0.30은 0.001로 떨어져 모듈 1과 2가 구분됩니다.",
       "At β = 6, s = 0.90 retains weight 0.53 while s = 0.30 drops to 0.001, isolating Modules 1 and 2."
     ],
     [
       22,
-      "Pushing β further to 12 keeps only the strongest core edges and thins peripheral links such as G4.",
+      "β를 12까지 더 높이면 가장 강한 핵심 연결만 남고 G4 같은 주변부 유전자의 연결은 가늘어집니다.",
       "Pushing β further to 12 keeps only the strongest core edges and thins peripheral links such as G4."
     ],
     [
       27,
-      "Soft thresholding balances noise suppression against connectivity without a discontinuous hard step.",
+      "소프트 임계화는 값을 불연속적으로 자르지 않으면서 잡음 억제와 연결성 사이의 균형을 맞춥니다.",
       "Soft thresholding balances noise suppression against connectivity without a discontinuous hard step."
     ]
   ],
   "alt": [
-    "Left panel plots weighted adjacency a = s to the power beta alongside a dashed hard cutoff at 0.70, tracking s = 0.30 and s = 0.90 as beta moves from 1 to 6 and 12. Right panel updates edge widths in the eight-gene signed network, showing background bridges fading while Modules 1 and 2 remain dense at beta = 6 and peripheral links thinning at beta = 12.",
+    "왼쪽 패널은 0.70의 하드 임계값(점선)과 함께 인접 가중치 a = sᵝ를 그리고 β가 1에서 6, 12로 바뀔 때 s = 0.30과 s = 0.90인 점을 따라갑니다. 오른쪽 패널은 여덟 유전자의 부호 있는 네트워크에서 연결의 굵기를 갱신합니다. β = 6에서는 배경 연결이 옅어지고 모듈 1과 2의 연결은 촘촘하게 남으며 β = 12에서는 주변부 연결이 가늘어집니다.",
     "Left panel plots weighted adjacency a = s to the power beta alongside a dashed hard cutoff at 0.70, tracking s = 0.30 and s = 0.90 as beta moves from 1 to 6 and 12. Right panel updates edge widths in the eight-gene signed network, showing background bridges fading while Modules 1 and 2 remain dense at beta = 6 and peripheral links thinning at beta = 12."
   ]
 }

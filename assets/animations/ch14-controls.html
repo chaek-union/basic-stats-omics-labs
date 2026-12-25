@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Begin with the same triple on two identical maps.",
+      "똑같은 두 지도에서 같은 세 단백질의 조합으로 시작합니다.",
       "Begin with the same triple on two identical maps."
     ],
     [
       7,
-      "In the first map move the labels only.",
+      "첫 번째 지도에서는 라벨만 옮깁니다.",
       "In the first map move the labels only."
     ],
     [
       14,
-      "In the second map keep the labels but switch partners.",
+      "두 번째 지도에서는 라벨을 그대로 두고 상대를 바꿉니다.",
       "In the second map keep the labels but switch partners."
     ],
     [
       22,
-      "The two controls preserve different features of the original observation.",
+      "두 대조 방법은 원래 관찰의 서로 다른 특징을 보존합니다.",
       "The two controls preserve different features of the original observation."
     ]
   ],
   "alt": [
-    "Choosing what a control can change. A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.",
+    "대조 분석에서 무엇을 바꿀지 정하기. 후보 라벨을 재배열하면 측정한 모든 연결을 유지합니다. 연결을 재배치하면 고정된 후보 집합 안에서 어떤 쌍이 연결되는지 바뀔 수 있습니다. 두 대조 방법은 서로 다른 질문에 답합니다.",
     "Choosing what a control can change. A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions."
   ]
 }
@@ -153,9 +153,9 @@ panel(1,'Same candidates, new map',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

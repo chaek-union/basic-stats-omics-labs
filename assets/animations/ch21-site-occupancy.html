@@ -18,32 +18,32 @@
   "steps": [
     [
       0,
-      "모의 자료에서 고리 모양 하나가 단백질 한 분자다. P는 해당 부위의 인산기를 뜻한다.",
+      "접힌 사슬 하나는 단백질 분자 하나를 나타내고 P는 해당 부위에 붙은 인산기를 나타냅니다.",
       "Each folded chain represents a protein molecule, and P marks a phosphate at the site."
     ],
     [
       5,
-      "두 부위 모두 단백질 열 개 중 여섯 개가 인산화된 상태에서 시작한다고 가정한다.",
+      "두 부위 모두 처음에는 단백질 분자 10개 중 6개가 인산화되어 있습니다.",
       "Six of ten molecules initially carry the modification at each site."
     ],
     [
       9,
-      "S1에서는 단백질 수와 인산화된 분자 수가 모두 절반이 된다. 세 개를 다섯 개로 나누면 여전히 60%다.",
+      "S1에서는 단백질 분자 수와 인산화된 분자 수가 모두 절반이 됩니다. 5개 중 3개이므로 점유율은 여전히 60%입니다.",
       "At S1 both counts halve. Three modified molecules out of five still give 60% occupancy."
     ],
     [
       16,
-      "S2에서는 단백질 열 개가 그대로 있고 인산화된 분자 수만 여섯 개에서 네 개로 줄어든다.",
+      "S2에서는 단백질 분자 10개가 그대로 있고 인산화된 분자만 6개에서 4개로 줄어듭니다.",
       "At S2 the protein count stays at ten. The modified count falls from six to four."
     ],
     [
       23,
-      "단백질 양으로 보정한 뒤 S1의 점유율은 그대로다. S2의 점유율은 처음의 2/3로 떨어진다.",
+      "단백질 존재량으로 보정하면 S1의 점유율은 처음 그대로이고 S2의 점유율은 처음의 2/3로 낮아집니다.",
       "After adjustment for protein abundance, S1 retains its original occupancy. S2 falls to two thirds of its starting value."
     ]
   ],
   "alt": [
-    "두 가상 부위 모두 처리 전 단백질 10개 중 6개가 인산화되어 있다. 처리 후 S1은 5개 중 3개, S2는 10개 중 4개다.",
+    "가상의 두 부위 모두 처리 전 단백질 분자 10개 중 6개가 인산화되어 있습니다. 처리 후 S1은 5개 중 3개로 점유율이 그대로이고 S2는 10개 중 4개로 낮아집니다.",
     "At simulated site S1, six of ten and three of five give the same occupancy. At S2, occupancy falls from six of ten to four of ten."
   ]
 }
@@ -100,7 +100,7 @@
       })
       p.restore()
     }
-    for(let i=0;i<2;i++)panel(i,i?L('S2   단백질 양 일정','S2   Same protein abundance'):L('S1   단백질 양 감소','S1   Less protein'),()=>{
+    for(let i=0;i<2;i++)panel(i,i?L('S2   단백질 존재량 일정','S2   Same protein abundance'):L('S1   단백질 존재량 감소','S1   Less protein'),()=>{
       const total=i?10:5, end=i?4:3
       for(let j=0;j<2;j++){
         const y=60+j*96

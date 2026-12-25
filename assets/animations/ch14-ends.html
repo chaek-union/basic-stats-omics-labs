@@ -18,28 +18,28 @@
   "steps": [
     [
       0,
-      "Every edge has two ends. There are sixteen ends in all.",
+      "모든 연결에는 끝점이 두 개 있습니다. 끝점은 모두 열여섯 개입니다.",
       "Every edge has two ends. There are sixteen ends in all."
     ],
     [
       7,
-      "Seven ends belong to ABC, two to X and seven to DEF.",
+      "끝점 일곱 개는 ABC에, 두 개는 X에, 일곱 개는 DEF에 속합니다.",
       "Seven ends belong to ABC, two to X and seven to DEF."
     ],
     [
       14,
-      "The areas of the three blocks give the expected internal fraction.",
+      "세 구역의 넓이를 합하면 내부 연결 비율의 기댓값이 됩니다.",
       "The areas of the three blocks give the expected internal fraction."
     ],
     [
       22,
-      "Subtracting the area fraction from the observed internal-edge fraction gives the modularity contribution.",
+      "관찰한 내부 연결 비율에서 넓이의 비율을 빼면 modularity 기여분을 얻습니다.",
       "Subtracting the area fraction from the observed internal-edge fraction gives the modularity contribution."
     ]
   ],
   "alt": [
-    "Comparing internal edges with a degree baseline. Each endpoint occupies one position on each axis of the square. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.",
-    "Comparing internal edges with a degree baseline. Each endpoint occupies one position on each axis of the square. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling."
+    "내부 연결을 degree에 따른 기준값과 비교하기. 16 × 16개의 순서쌍을 나타낸 정사각형에서는 연결 끝점 열여섯 개를 가로축과 세로축에 똑같이 늘어놓습니다. 대각선에 놓인 구역은 독립적으로 뽑은 두 끝점이 같은 집단에 속하는 순서쌍을 셉니다.",
+    "Comparing internal edges with a degree baseline. The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -165,9 +165,9 @@ panel(1,'Two independent ends',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

@@ -18,38 +18,38 @@
   "steps": [
     [
       0,
-      "Both W and H begin strictly positive on Table 7-1, so no entry is locked at zero. Initial predictions differ from (12, 4, 8) with KL = 2.43.",
-      "Both W and H begin strictly positive on Table 7-1, so no entry is locked at zero. Initial predictions differ from (12, 4, 8) with KL = 2.43."
+      "표 24-1의 자료에서 W와 H의 모든 원소를 양수로 시작하면 0에 묶이는 원소가 없습니다. 첫 예측값은 (12, 4, 8)과 다르고 KL은 2.43입니다.",
+      "Both W and H begin strictly positive on Table 24-1, so no entry is locked at zero. Initial predictions differ from (12, 4, 8) with KL = 2.43."
     ],
     [
       2,
-      "Iteration 1 holds W fixed and scales each loading in H using column ratios v/WH, moving tumor A toward program P.",
+      "첫 번째 반복에서는 W를 고정하고 열별 비 v/WH로 H의 성분 가중치를 조정합니다. 종양 A에서 프로그램 P의 비중이 커집니다.",
       "Iteration 1 holds W fixed and scales each loading in H using column ratios v/WH, moving tumor A toward program P."
     ],
     [
       4,
-      "Predictions WH are recomputed with the new H before row ratios update W, allowing profiles and loadings to co-evolve.",
+      "새 H로 예측값 WH를 다시 계산한 뒤 행별 비로 W를 갱신합니다. 프로필과 성분 가중치를 함께 학습합니다.",
       "Predictions WH are recomputed with the new H before row ratios update W, allowing profiles and loadings to co-evolve."
     ],
     [
       10,
-      "Iterations 2 and 3 continue alternating H and W updates. Cycle and Immune predictions close in on 12 and 4 as KL drops sharply.",
+      "두 번째와 세 번째 반복에서도 H와 W를 번갈아 갱신합니다. Cycle과 Immune의 예측값이 12와 4에 가까워지고 KL이 크게 줄어듭니다.",
       "Iterations 2 and 3 continue alternating H and W updates. Cycle and Immune predictions close in on 12 and 4 as KL drops sharply."
     ],
     [
       18,
-      "Later iterations make smaller multiplicative adjustments as ratios approach one and every factor stays strictly positive.",
+      "비가 1에 가까워지면서 뒤로 갈수록 곱셈 갱신의 폭이 작아집니다. 모든 원소는 계속 양수입니다.",
       "Later iterations make smaller multiplicative adjustments as ratios approach one and every factor stays strictly positive."
     ],
     [
       26,
-      "After six alternating iterations, W[Cyc,P] reaches 3.53, H[P,A] reaches 3.25, predictions match Table 7-1, and KL drops from 2.43 to 0.008.",
-      "After six alternating iterations, W[Cyc,P] reaches 3.53, H[P,A] reaches 3.25, predictions match Table 7-1, and KL drops from 2.43 to 0.008."
+      "여섯 번 반복한 뒤 W[Cyc,P]는 3.53, H[P,A]는 3.25입니다. 예측값은 표 24-1과 거의 일치하고 KL은 2.43에서 0.008로 줄었습니다.",
+      "After six alternating iterations, W[Cyc,P] reaches 3.53, H[P,A] reaches 3.25, predictions match Table 24-1, and KL drops from 2.43 to 0.008."
     ]
   ],
   "alt": [
-    "Starting from strictly positive factors W and H on Table 7-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations.",
-    "Starting from strictly positive factors W and H on Table 7-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations."
+    "모든 원소가 양수인 W와 H에서 시작해 W를 고정하고 H를 갱신한 뒤 새 예측값으로 W를 갱신합니다. 여섯 번 반복하는 동안 일반화 KL 발산이 2.43에서 0.008로 줄어듭니다.",
+    "Starting from strictly positive factors W and H on Table 24-1 allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -91,7 +91,7 @@
     p.save()
     box(0,0,W,H,soft)
     p.lineCap='round';p.lineJoin='round'
-    // Full positive-start alternating Brunet NMF updates on Table 7-1 (V = [[12,4],[4,12],[8,8]]).
+    // Full positive-start alternating Brunet NMF updates on Table 24-1 (V = [[12,4],[4,12],[8,8]]).
 const V=[[12,4],[4,12],[8,8]]
 function mul(W,H){
   return W.map(r=>[r[0]*H[0][0]+r[1]*H[1][0],r[0]*H[0][1]+r[1]*H[1][1]])

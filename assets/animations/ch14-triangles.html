@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "The neighbors of C are A, B and X.",
+      "C의 이웃은 A, B, X입니다.",
       "The neighbors of C are A, B and X."
     ],
     [
       7,
-      "Only AB closes a triangle with C.",
+      "C와 삼각형을 이루는 연결은 AB뿐입니다.",
       "Only AB closes a triangle with C."
     ],
     [
       14,
-      "The two neighbors of X have no direct link.",
+      "X의 두 이웃은 직접 연결되지 않습니다.",
       "The two neighbors of X have no direct link."
     ],
     [
       22,
-      "Both neighbors of A are connected to each other.",
+      "A의 두 이웃은 서로 연결되어 있습니다.",
       "Both neighbors of A are connected to each other."
     ]
   ],
   "alt": [
-    "Testing whether neighbors are linked. The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.",
+    "이웃끼리 연결되었는지 확인하기. C에서 분모에 들어가는 가능한 쌍은 세 개입니다. X와 A에서는 각각 한 쌍뿐이라 연결 하나에 따라 계수가 0에서 1까지 바뀝니다.",
     "Testing whether neighbors are linked. The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure."
   ]
 }
@@ -159,9 +159,9 @@ panel(1,'Links between neighbors',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

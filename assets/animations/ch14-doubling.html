@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Normalize both models to one at degree five.",
+      "Degree가 5일 때 두 모형의 값이 모두 1이 되도록 맞춥니다.",
       "Normalize both models to one at degree five."
     ],
     [
       7,
-      "Both curves reach one eighth at degree ten.",
+      "Degree가 10일 때 두 곡선 모두 8분의 1에 이릅니다.",
       "Both curves reach one eighth at degree ten."
     ],
     [
       14,
-      "Double the degree again and compare the two ratios.",
+      "Degree를 다시 두 배로 늘려 두 비를 비교합니다.",
       "Double the degree again and compare the two ratios."
     ],
     [
       22,
-      "An exponential has a constant ratio for equal additions to the degree.",
+      "지수함수에서는 degree에 같은 값을 더할 때마다 비가 일정합니다.",
       "An exponential has a constant ratio for equal additions to the degree."
     ]
   ],
   "alt": [
-    "Comparing two kinds of tail decay. For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.",
+    "꼬리에서 확률이 감소하는 두 방식 비교하기. 지수가 3인 거듭제곱 법칙에서는 degree가 두 배가 되면 빈도는 8분의 1이 됩니다. 지수분포형 꼬리에서는 어느 값에서 두 배로 늘리느냐에 따라 감소하는 비율이 다릅니다.",
     "Comparing two kinds of tail decay. For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins."
   ]
 }
@@ -162,9 +162,9 @@ for(let j=0;j<2;j++){
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

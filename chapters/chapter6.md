@@ -385,7 +385,7 @@ Selection acts through differences in reproductive contribution. A study may est
 
 ### From an Effect per Copy to Variation Across People
 
-A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, population variance depends on both how strongly each copy shifts the trait (β²) and how often carriers and non-carriers differ across people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
+A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, population variance depends on both how strongly each copy shifts the trait (β²) and how much the number of copies varies among people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
 
 Var(βG) = 2p(1 − p)β².
 

@@ -34,7 +34,7 @@ A count matrix usually places genes in rows and barcodes in columns. A column ma
 
 ### Why Many Entries Are Zero
 
-Suppose a cell contains m copies of a transcript and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (**Figure 18-3**).
+Suppose a cell contains m copies of a **transcript**, the RNA molecule made when a gene is transcribed, and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (**Figure 18-3**).
 
 ![The chance of an empty count falls as copy number rises](../assets/figures/ch18_fig03_missed_rna_v2.png)
 
@@ -129,7 +129,7 @@ A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the re
 
 ![Two splits give different errors for the same six cells](../assets/figures/ch18_fig07_split_residuals_v2.png)
 
-**Figure 18-7. Two splits give different errors for the same six cells.** The horizontal lines give the predictions. Each vertical segment spans the residual for one cell. (a) A cut at 2.5 on TF A separates the low and high responses. (b) Both values of TF B occur among low and high responses.
+**Figure 18-7. Two splits give different errors for the same six cells.** The horizontal lines give the predictions. Each vertical segment spans the residual for one cell. (a) A cut at 2.5 on TF A separates cells with low and high target expression. (b) Both values of TF B occur among cells with low and high target expression.
 
 <iframe src="../assets/animations/ch18-split-search.html" title="Testing all five possible splits on TF A" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
 
@@ -145,7 +145,7 @@ For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m
 
 Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to [n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
 
-For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B the size factor is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (**Figure 18-8**).
+For TF A the weight set by the two group sizes is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B that weight is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (**Figure 18-8**).
 
 ![Balanced groups give more weight to a fixed difference in means](../assets/figures/ch18_fig08_size_penalty_v2.png)
 
@@ -153,7 +153,7 @@ For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. 
 
 ### Random Forests and Variable Importance
 
-A single tree can change abruptly if one influential cell is removed. To stabilize those predictions, a **random forest** fits many diverse trees (each trained on a resampled set of cells and allowed to consider only a random subset of candidate predictors at every split) and averages their outputs. Averaging their predictions reduces the variation attributable to any one tree. A measure of variable importance accumulates reductions in prediction error credited to splits on that TF across the forest.
+A single tree can change abruptly if one influential cell is removed. To stabilize those predictions, a **random forest** fits many diverse trees (each trained on a resampled set of cells and allowed to consider only a random subset of candidate predictors at every split) and averages their outputs. Averaging their predictions reduces the variation attributable to any one tree. A measure of **variable importance** accumulates reductions in prediction error credited to splits on that TF across the forest.
 
 If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
 
@@ -169,7 +169,7 @@ Random subsets of predictors give different regulators a chance to compete at di
 
 ### Why Boosting Can Give a Different Ranking
 
-Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 18-10**).
+Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this approach, called **boosting**, to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 18-10**).
 
 ![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch18_fig10_boosting_path_v2.png)
 

@@ -18,32 +18,32 @@
   "steps": [
     [
       0,
-      "Each circle represents one cell in a hypothetical study. The number identifies it within a donor.",
+      "원 하나가 가상 연구의 세포 하나입니다. 숫자는 공여자별로 매긴 세포 번호입니다.",
       "Each circle represents one cell in a hypothetical study. The number identifies it within a donor."
     ],
     [
       4,
-      "Holding out one cell per donor puts all three donors on both sides. A donor-specific signal can persist in the test set.",
+      "공여자마다 세포를 하나씩 평가용으로 분리하면 세 공여자가 모두 양쪽에 들어갑니다. 공여자 특이적 신호가 평가 데이터에도 남을 수 있습니다.",
       "Holding out one cell per donor puts all three donors on both sides. A donor-specific signal can persist in the test set."
     ],
     [
       7,
-      "Changing the allocation before fitting keeps every cell from donors 1 and 2 in training.",
+      "모형을 적합하기 전에 배정을 바꾸면 공여자 1과 2의 모든 세포가 학습 데이터에 들어갑니다.",
       "Changing the allocation before fitting keeps every cell from donors 1 and 2 in training."
     ],
     [
       15,
-      "Reserving all cells from donor 3 for testing requires learning the regulon again using only the training cells.",
+      "공여자 3의 세포를 모두 평가용으로 분리하면 학습용 세포만으로 regulon을 다시 학습해야 합니다.",
       "Reserving all cells from donor 3 for testing requires learning the regulon again using only the training cells."
     ],
     [
       21,
-      "Freezing the target list before scoring donor 3 tests whether the program recurs in an unseen donor.",
+      "표적 목록을 고정한 뒤 공여자 3의 점수를 구하면 학습에 쓰지 않은 공여자에서도 이 프로그램이 나타나는지 시험할 수 있습니다.",
       "Freezing the target list before scoring donor 3 tests whether the program recurs in an unseen donor."
     ]
   ],
   "alt": [
-    "Cells from three donors start on both sides. All cells from donor 3 move to the test set and all other cells to training.",
+    "처음에는 공여자 3명의 세포가 학습용과 평가용 양쪽에 있습니다. 공여자 3의 세포는 모두 평가용으로, 나머지 세포는 모두 학습용으로 이동합니다.",
     "Cells from three donors start on both sides. All cells from donor 3 move to the test set and all other cells to training."
   ]
 }
