@@ -146,9 +146,9 @@ read 수가 이례적으로 많은 이유를 조사하다 보면 한 참여자�
 
 **그림 11-8. 상염색체 한 유전자좌에서 부모가 지닌 네 사본.** 부모 두 사람에게는 염색체 사본이 모두 네 개 있습니다. 동형접합인 부모에게서 두 자녀가 서로 다른 사본을 물려받아도 염기는 같을 수 있습니다.
 
-<iframe src="../assets/animations/ch11-080.html" title="부모에게서 각각 한 allele → 자녀의 genotype → 물려받은 두 사본" loading="lazy" style="display:block;width:100%;height:290px;margin:1.5em 0 1em;border:0">
+<iframe src="../assets/animations/ch11-080.html" title="부모에게서 allele 하나씩 → 자녀의 genotype → 물려받은 사본 두 개" loading="lazy" style="display:block;width:100%;height:290px;margin:1.5em 0 1em;border:0">
 
-![부모에게서 각각 한 allele → 자녀의 genotype → 물려받은 두 사본](../assets/animations/ch11-080.png)
+![부모에게서 allele 하나씩 → 자녀의 genotype → 물려받은 사본 두 개](../assets/animations/ch11-080.png)
 
 </iframe>
 

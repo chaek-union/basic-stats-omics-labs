@@ -14,13 +14,13 @@ North 팀은 시료마다 필드가 하나씩 있는 텍스트 한 줄을 보여
 
 South의 세 사람이 모두 기준 서열과 일치한다고 판정됐다고 합시다. 기준 서열에 있는 allele을 reference allele, 그와 다른 allele을 alternate allele이라고 합니다. 그러면 염색체 여섯 사본이 추가되고 alternate allele의 사본은 하나도 추가되지 않습니다. 기준 서열과 다른 판정이 나온 위치만 보고하는 실험실이라면 이 행을 생략할 수 있습니다.
 
-이번에는 세 시료 모두 판정에 필요한 만큼 해당 위치를 읽지 못했다고 합시다. 기준 서열과 다른 판정이 나온 위치만 나열한다면 두 상황에서 보고서가 어떻게 다를까요?
+이번에는 세 시료 모두 coverage가 낮아 해당 위치에서 판정할 수 없었다고 합시다. 기준 서열과 다른 판정이 나온 위치만 나열한다면 두 상황에서 보고서가 어떻게 다를까요?
 
 ### 빈칸이 가질 수 있는 세 가지 의미
 
 Variant Call Format(VCF)에서는 genotype을 기록하는 GT 필드에 정수 번호를 씁니다. T가 C로 바뀌는 위치에서 0은 T, 1은 C를 가리킵니다. 이배체에서 0/0은 두 사본 모두 기준 서열과 일치한다고 판정한 결과입니다. 판정에 불확실성이 따르더라도 어떤 genotype인지 명시한 것입니다. 반면 이배체의 ./.는 genotype이 결측이라는 뜻입니다. allele을 적을 자리는 두 개지만 어느 쪽에도 값이 배정되지 않았습니다.
 
-세 번째 경우에는 해당 위치 자체가 파일에 없습니다. 한 시료에서라도 기준 서열과 다른 allele이 관찰된 위치만 보고하는 실험실을 생각해 봅시다. South에서 세 시료 모두 기준 서열과 일치한다는 강한 근거를 얻었을 수도 있고, 모든 시료에서 판정에 필요한 만큼 읽지 못했을 수도 있습니다. 두 경우에 똑같은 파일이 만들어질 수 있습니다(그림 10-1).
+세 번째 경우에는 해당 위치 자체가 파일에 없습니다. 한 시료에서라도 기준 서열과 다른 allele이 관찰된 위치만 보고하는 실험실을 생각해 봅시다. South에서 세 시료 모두 기준 서열과 일치한다는 강한 근거를 얻었을 수도 있고, 모든 시료에서 판정에 필요한 coverage를 확보하지 못했을 수도 있습니다. 두 경우에 똑같은 파일이 만들어질 수 있습니다(그림 10-1).
 
 ![모두 기준 서열과 일치해도, 모두 결측이어도 L1이 빠집니다.](../assets/figures/ch10_fig01_lost_row_v2.png)
 
@@ -64,7 +64,7 @@ Hail의 [VCF 가져오기 기능](https://hail.is/docs/0.2/methods/impex.html#ha
 
 <iframe src="../assets/animations/ch10-sample-order.html" title="순서가 바뀔 때 시료 열의 이동 경로 따라가기" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-![순서가 바뀔 때 시료 열의 이동 경로 따라가기](../assets/animations/ch10-sample-order.png)
+![자료를 그대로 유지한 채 A와 C의 자리를 바꾸면 두 파일 모두 A, B, C 순서가 됩니다.](../assets/animations/ch10-sample-order.png)
 
 </iframe>
 
@@ -98,7 +98,7 @@ Hail의 [VCF 가져오기 기능](https://hail.is/docs/0.2/methods/impex.html#ha
 
 <iframe src="../assets/animations/ch10-repeat-gap.html" title="같은 염기가 네 번 이어진 구간에서 결실 위치 옮기기" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-![같은 염기가 네 번 이어진 구간에서 결실 위치 옮기기](../assets/animations/ch10-repeat-gap.png)
+![빈칸을 네 곳 중 어디에 두어도 A 세 개가 똑같이 남습니다.](../assets/animations/ch10-repeat-gap.png)
 
 </iframe>
 
@@ -120,7 +120,7 @@ read 수나 우도를 담은 배열에서도 두 목록을 구별해야 합니�
 
 <iframe src="../assets/animations/ch10-local-alleles.html" title="시료별 allele 번호를 공통 목록의 번호로 바꾸기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![시료별 allele 번호를 공통 목록의 번호로 바꾸기](../assets/animations/ch10-local-alleles.png)
+![G의 시료별 번호 1은 공통 목록에서 2가 됩니다.](../assets/animations/ch10-local-alleles.png)
 
 </iframe>
 
@@ -148,7 +148,7 @@ read 수나 우도를 담은 배열에서도 두 목록을 구별해야 합니�
 
 Genome VCF(gVCF)는 시료에서 alternate allele이 관찰되지 않은 위치의 근거도 남길 수 있습니다. 많은 프로그램이 기준 서열과 일치한다는 판정의 신뢰도가 비슷한 연속 구간을 **reference block** 하나로 압축합니다. 레코드에는 시작 좌표와 구간에 포함되는 마지막 좌표를 표시합니다. 끝 좌표는 흔히 INFO의 END 필드에 기록합니다. 시료 필드는 구간 전체의 근거를 요약합니다. 이 모형에서는 `<NON_REF>` 같은 기호로 구체적인 종류를 정하지 않은 alternate allele을 나타낼 수 있습니다. 실제로 관찰한 특정 치환을 가리키는 기호는 아닙니다.
 
-블록은 요약이므로 필드의 의미를 살펴야 합니다. 블록 안에서 위치별 read 수의 최솟값과 특정 위치의 read 수가 답하는 질문은 다릅니다. 한 영역 안에는 판정하지 못한 구간이나 기록이 빈 구간도 있을 수 있습니다. 분석 기준에 따라 기준 서열과 일치하는 genotype으로 받아들일 근거가 있는 블록에서만 reference allele 사본을 셀 수 있습니다.
+블록은 요약이므로 필드의 의미를 살펴야 합니다. 블록 안에서 위치별 read 수의 최솟값과 해당 위치의 read 수가 답하는 질문은 다릅니다. 한 영역 안에는 판정하지 못한 구간이나 기록이 빈 구간도 있을 수 있습니다. 분석 기준에 따라 기준 서열과 일치하는 genotype으로 받아들일 근거가 있는 블록에서만 reference allele 사본을 셀 수 있습니다.
 
 다른 시료에서 새 variant를 발견했을 때 블록을 보면 이 위치에 어떤 근거가 있었는지 되짚어 볼 수 있습니다. variant가 있는 위치만 담은 파일에서는 이 정보가 사라질 수 있습니다.
 
@@ -180,7 +180,7 @@ D의 판정을 복원하려면 앞쪽으로 얼마나 멀리 찾아봐야 할까
 
 <iframe src="../assets/animations/ch10-reference-blocks.html" title="Reference block에서 100번 위치의 이배체 판정 복원하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![Reference block에서 100번 위치의 이배체 판정 복원하기](../assets/animations/ch10-reference-blocks.png)
+![D와 E의 블록은 100번 위치를 포함하지만 F의 블록은 포함하지 않습니다.](../assets/animations/ch10-reference-blocks.png)
 
 </iframe>
 
@@ -241,7 +241,7 @@ L1에서 아직 판정하지 못한 두 사람에게는 염색체 사본이 총 
 
 <iframe src="../assets/animations/ch10-missing-copies.html" title="L1에서 여섯 사람 전체의 빈도가 가질 수 있는 범위 구하기" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-![L1에서 여섯 사람 전체의 빈도가 가질 수 있는 범위 구하기](../assets/animations/ch10-missing-copies.png)
+![판정하지 못한 사본이 네 개라서 코호트 전체에서 이 allele의 빈도는 1/12에서 5/12까지 가능합니다.](../assets/animations/ch10-missing-copies.png)
 
 </iframe>
 
@@ -267,7 +267,7 @@ L2에서 North는 염색체 여섯 개 중 alternate allele 세 사본을, South
 
 <iframe src="../assets/animations/ch10-study-weight.html" title="L2에서 가중치의 단위를 연구에서 염색체로 바꾸기" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-![L2에서 가중치의 단위를 연구에서 염색체로 바꾸기](../assets/animations/ch10-study-weight.png)
+![판정한 사본마다 같은 가중치를 주면 추정값이 0.375에서 0.400으로 올라갑니다.](../assets/animations/ch10-study-weight.png)
 
 </iframe>
 
@@ -325,7 +325,7 @@ L1에서 두 연구의 판정을 합치면 C는 singleton입니다. 평가할 �
 
 <iframe src="../assets/animations/ch10-first-hit.html" title="표본을 늘려 가며 첫 사본을 관찰하는 시점 따라가기" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-![표본을 늘려 가며 첫 사본을 관찰하는 시점 따라가기](../assets/animations/ch10-first-hit.png)
+![allele의 빈도가 0.001이면 염색체 3,000개씩 뽑은 표본 중 약 95%에 이 allele이 있습니다.](../assets/animations/ch10-first-hit.png)
 
 </iframe>
 
