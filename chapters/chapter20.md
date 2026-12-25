@@ -12,7 +12,7 @@ Mass spectrometry (MS) separates ions according to their mass relative to their 
 
 A genome describes sequences a cell could use. The set of proteins present in the cell at a particular time is its **proteome**. It changes as the cell grows, responds to signals and degrades molecules. A tumor specimen also contains several kinds of cells. An increase in an immune protein could reflect an influx of lymphocytes or a change within the cells already present.
 
-For a marker confined to lymphocytes, let f be their fraction among all cells and p the mean amount per lymphocyte. At a fixed total cell count, the signal per cell in the mixture is proportional to fp. One measurement leaves many possible combinations of f and p (Figure 20-1).
+For a marker confined to lymphocytes, let f be their fraction among all cells and p the mean amount per lymphocyte. At a fixed total cell count, the signal per cell in the mixture is proportional to fp. One measurement leaves many possible combinations of f and p (**Figure 20-1**).
 
 ![Lymphocyte fraction against protein per lymphocyte](../assets/figures/ch20_fig01_bulk_signal_v3.png)
 
@@ -22,7 +22,7 @@ For a marker confined to lymphocytes, let f be their fraction among all cells an
 
 Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at rate b through degradation or dilution. When there are P molecules, the production rate is aR and the loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
 
-With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while turnover stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (Figure 20-2).
+With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while turnover stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 20-2**).
 
 ![Protein trajectories after a change in translation or loss](../assets/figures/ch20_fig02_turnover_v3.png)
 
@@ -34,7 +34,7 @@ With R fixed, doubling the translation rate doubles the steady-state amount. Hal
 
 A protein consists of amino acids joined by peptide bonds. In **bottom-up proteomics**, a protein mixture is digested into shorter chains called peptides. A protease such as trypsin tends to cut on the carboxyl side of lysine or arginine. As a result, knowing the amino acid sequence lets us predict many of the peptides that a given protein could produce. Cleavage can be incomplete. The chemical state of a residue can change the mass of a peptide.
 
-The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (Figure 20-3). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a protein group ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
+The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (**Figure 20-3**). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a protein group ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
 
 ![Candidate proteins P and Q share u, but only P contains the observed peptide v](../assets/figures/ch20_fig03_shared_peptides_v3.png)
 
@@ -54,7 +54,7 @@ In **liquid chromatography** a solvent carries the peptide mixture through a col
 
 A mass spectrometer needs electrically charged particles, or ions. Electrospray produces charged droplets, from which peptide ions emerge as solvent evaporates. An electric field acts on charge, while a particle's inertia depends on mass. Consequently the measurable motion depends on a ratio. The instrument reports the **mass-to-charge ratio**, written m/z, where z denotes the charge number. An ion with twice the mass and twice the charge can have the same m/z.
 
-For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons gives an ion with charge number 2. Using a proton mass of about 1.0073 daltons gives (1,000 + 2 × 1.0073)/2 ≈ 501.0073. With three protons, (1,000 + 3 × 1.0073)/3 ≈ 334.3406. Two peaks need not represent two proteins. Isotopes provide a clue. A mass difference near one dalton produces spacing near 0.5 for charge two and near 0.33 for charge three (Figure 20-4).
+For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons gives an ion with charge number 2. Using a proton mass of about 1.0073 daltons gives (1,000 + 2 × 1.0073)/2 ≈ 501.0073. With three protons, (1,000 + 3 × 1.0073)/3 ≈ 334.3406. Two peaks need not represent two proteins. Isotopes provide a clue. A mass difference near one dalton produces spacing near 0.5 for charge two and near 0.33 for charge three (**Figure 20-4**).
 
 ![Two isotope series with identical isotope mass increments but different charge numbers](../assets/figures/ch20_fig04_isotope_spacing_v2.png)
 
@@ -64,7 +64,7 @@ For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons giv
 
 A mass spectrum displays signal intensity against m/z at a particular time. A chromatogram follows signal against time. An extracted ion chromatogram takes a narrow interval of m/z and follows it across successive scans. Together, the two coordinates help separate ions with similar masses that emerge from the column at different times.
 
-Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple area estimate joins adjacent observations by straight lines. The area of each one-second strip is the mean of its two heights times one second. Adding 2 + 7 + 8 + 3 gives 20 intensity-seconds. The peak height was 10. A broader peak of the same height could have twice the area. For comparable measurements of the same peptide, integrated area can serve as a measure of relative abundance (Figure 20-5).
+Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple area estimate joins adjacent observations by straight lines. The area of each one-second strip is the mean of its two heights times one second. Adding 2 + 7 + 8 + 3 gives 20 intensity-seconds. The peak height was 10. A broader peak of the same height could have twice the area. For comparable measurements of the same peptide, integrated area can serve as a measure of relative abundance (**Figure 20-5**).
 
 ![Two traces of height ten, with durations of four and eight seconds](../assets/figures/ch20_fig05_peak_width_v3.png)
 
@@ -82,7 +82,7 @@ Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the tw
 
 ### Why a Second Spectrum Helps Identify the Sequence
 
-A survey scan, often called MS1, locates possible precursor ions. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (Figure 20-6).
+A survey scan, often called MS1, locates possible precursor ions. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (**Figure 20-6**).
 
 ![Three aligned fragments and their corresponding mass differences](../assets/figures/ch20_fig06_fragment_ladder_v3.png)
 
@@ -120,7 +120,7 @@ Suppose a peptide gives areas 100 and 200 in tumors A and B. A second peptide fr
 
 Different peptides from one tumor help estimate its protein abundance. They do not increase the number of patients. Treating those three ratios as three independent pairs of patients would underestimate the uncertainty of a population comparison.
 
-The peptide with the largest peak area need not show the largest fold change. In Figure 20-7 the first peptide gains 100 units and the second gains only 20. What happens to that difference when each gain is compared with its starting value?
+The peptide with the largest peak area need not show the largest fold change. In **Figure 20-7** the first peptide gains 100 units and the second gains only 20. What happens to that difference when each gain is compared with its starting value?
 
 ![Paired areas for two peptides and log ratios for all three](../assets/figures/ch20_fig07_peptide_pairs_v2.png)
 
@@ -132,7 +132,7 @@ In a label-free experiment separate runs can be compared by matching peptide sig
 
 If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
 
-Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called ratio compression (Figure 20-8). Repeating the arithmetic with more decimal places cannot correct contamination by a coisolated precursor.
+Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called ratio compression (**Figure 20-8**). Repeating the arithmetic with more decimal places cannot correct contamination by a coisolated precursor.
 
 ![Observed B-to-A ratio as both channels receive more background signal](../assets/figures/ch20_fig08_interference_v3.png)
 
@@ -150,7 +150,7 @@ The number of rows often exceeds the number of tumors. Even if two proteins carr
 
 ## What a Blank Can Tell Us
 
-Six tumors have measured values for two proteins. A seventh has only one value. Table 20-1 contains simulated abundances on a common transformed scale. Zero is a valid measurement on this scale. The question mark identifies an unmeasured value (Figure 20-9).
+Six tumors have measured values for two proteins. A seventh has only one value. **Table 20-1** contains simulated abundances on a common transformed scale. Zero is a valid measurement on this scale. The question mark identifies an unmeasured value (**Figure 20-9**).
 
 **Table 20-1. Two protein measurements locate each complete tumor in a plane.**
 
@@ -182,7 +182,7 @@ If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value
 
 **Imputation** replaces an unobserved entry with an estimate. Filling U with the mean of all observed Y values gives 30/6 = 5. That uses no information about X. It places U midway between two regions where most of the measurements occur.
 
-The **k-nearest neighbors** (kNN) method instead identifies a small set of comparable observations. For U, only X is available to measure similarity. The absolute differences from A through F are 0.4, 0.4, 1.6, 7.6, 9.6 and 9.6. With two neighbors and equal weights the estimate is (0 + 2)/2 = 1. With three it is (0 + 2 + 2)/3 = 4/3. The letter k counts donors. It says nothing about how many subtypes exist (Figure 20-10).
+The **k-nearest neighbors** (kNN) method instead identifies a small set of comparable observations. For U, only X is available to measure similarity. The absolute differences from A through F are 0.4, 0.4, 1.6, 7.6, 9.6 and 9.6. With two neighbors and equal weights the estimate is (0 + 2)/2 = 1. With three it is (0 + 2 + 2)/3 = 4/3. The letter k counts donors. It says nothing about how many subtypes exist (**Figure 20-10**).
 
 ![Distance from U along X and observed Y for six candidate donors](../assets/figures/ch20_fig10_donors_v2.png)
 
@@ -198,7 +198,7 @@ With more proteins we might average squared differences over the coordinates mea
 
 A and B enter the search together because they have the same X. The estimated Y jumps from 1 to 4/3 when C enters, and the mean stays fixed between arrivals even as the search widens.
 
-In Table 20-1 the neighbors are tumors. One can instead compare proteins across the tumors in which both were measured, then use neighboring proteins within a specimen to estimate its missing entry. The orientation of the input matrix matters. Earlier work on gene expression used similarity among genes for this purpose ([Troyanskaya et al. 2001, Bioinformatics](https://doi.org/10.1093/bioinformatics/17.6.520)).
+In **Table 20-1** the neighbors are tumors. One can instead compare proteins across the tumors in which both were measured, then use neighboring proteins within a specimen to estimate its missing entry. The orientation of the input matrix matters. Earlier work on gene expression used similarity among genes for this purpose ([Troyanskaya et al. 2001, Bioinformatics](https://doi.org/10.1093/bioinformatics/17.6.520)).
 
 ---
 
@@ -210,7 +210,7 @@ Set U aside for a moment. Imagine drawing each of the six complete tumors in a p
 
 The **Euclidean distance** between two tumors is the square root of the sum of squared differences across proteins. In two dimensions this is the hypotenuse of a right triangle. The horizontal leg measures the difference in X and the vertical leg measures the difference in Y. Additional proteins add additional squared terms.
 
-Multiplying all X measurements by ten increases the contribution of X to squared distance by a factor of 100. For A and D, the squared distance changes from 8² + 8² = 128 to 80² + 8² = 6,464. This could happen through a change in units alone. Standardizing each protein can remove such arbitrary unit effects, but it also gives a noisy protein with little variation a chance to contribute as much as a precise one. The scientific question determines whether magnitude, relative variation or similarity of shape should dominate (Figure 20-11).
+Multiplying all X measurements by ten increases the contribution of X to squared distance by a factor of 100. For A and D, the squared distance changes from 8² + 8² = 128 to 80² + 8² = 6,464. This could happen through a change in units alone. Standardizing each protein can remove such arbitrary unit effects, but it also gives a noisy protein with little variation a chance to contribute as much as a precise one. The scientific question determines whether magnitude, relative variation or similarity of shape should dominate (**Figure 20-11**).
 
 ![A right triangle for tumors A and D beside the contribution of X to squared distance](../assets/figures/ch20_fig11_units_v2.png)
 
@@ -226,7 +226,7 @@ Why does the arithmetic mean minimize this sum of squared distances? Because squ
 
 Σᵢ(xᵢ − c)² = Σᵢ(xᵢ − m)² + n(m − c)².
 
-The first term stays fixed as c moves. The second is smallest at c = m. Repeating the reasoning for every coordinate yields the vector of means. For A, B and C, the minimum along X occurs at 2/3 and the minimum along Y at 4/3 (Figure 20-12).
+The first term stays fixed as c moves. The second is smallest at c = m. Repeating the reasoning for every coordinate yields the vector of means. For A, B and C, the minimum along X occurs at 2/3 and the minimum along Y at 4/3 (**Figure 20-12**).
 
 ![Squared deviations from a candidate center along X and Y](../assets/figures/ch20_fig12_loss_surface_v3.png)
 
@@ -254,7 +254,7 @@ The six tumor measurements stay fixed. During reassignment the connecting lines 
 
 ### Estimating a Missing Value From a Cluster
 
-Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. The midpoint between the two X coordinates is 5. Values below 5 select the first group and values above 5 select the second. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases (Figure 20-13).
+Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. The midpoint between the two X coordinates is 5. Values below 5 select the first group and values above 5 select the second. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases (**Figure 20-13**).
 
 ![Two constant predicted Y levels separated by a boundary at X of five](../assets/figures/ch20_fig13_centroid_choice_v3.png)
 
@@ -270,7 +270,7 @@ An alternative iterative strategy fills the missing entries with current fitted 
 
 ## How Many Clusters Can the Measurements Support?
 
-Increasing k lets more centers follow the observed points. With one center per tumor the within-cluster sum of squares is zero. With only six tumors we can enumerate every partition and find the minimum for each k. Even a featureless cloud would show improvement. Selecting k therefore requires an additional criterion (Figure 20-14).
+Increasing k lets more centers follow the observed points. With one center per tumor the within-cluster sum of squares is zero. With only six tumors we can enumerate every partition and find the minimum for each k. Even a featureless cloud would show improvement. Selecting k therefore requires an additional criterion (**Figure 20-14**).
 
 ![Minimum within-cluster sum of squares for every partition size from one to six](../assets/figures/ch20_fig14_within_cluster_v2.png)
 
@@ -286,7 +286,7 @@ B lies two units from both A and C, so a = 2. Its distances to D, E and F are 10
 
 When a is small relative to b, the coefficient approaches 1. When a and b are alike, it approaches zero. A negative value indicates that a competing group is closer on average. A singleton has no other member, so the conventional score is zero. If both distances are zero the score is also defined as zero. A mean across tumors can conceal a small poorly separated group. Viewing scores by group preserves that information ([Rousseeuw 1987, Journal of Computational and Applied Mathematics](https://doi.org/10.1016/0377-0427%2887%2990125-7)).
 
-Figure 20-15 shows why the choice of distance matters. The distance from B to the center of D, E and F is about 11.47. The silhouette uses the mean of the three individual distances, 11.49. The two numbers are close here, but they can differ substantially when the other group is more dispersed.
+**Figure 20-15** shows why the choice of distance matters. The distance from B to the center of D, E and F is about 11.47. The silhouette uses the mean of the three individual distances, 11.49. The two numbers are close here, but they can differ substantially when the other group is more dispersed.
 
 ![Five segments from B and the distances grouped by cluster](../assets/figures/ch20_fig15_silhouette_v2.png)
 
@@ -296,7 +296,7 @@ Figure 20-15 shows why the choice of distance matters. The distance from B to th
 
 A hard assignment gives each tumor one label, hiding whether a specimen sits safely inside a cluster or straddles the boundary between two. A **Gaussian mixture model** instead preserves that uncertainty by giving each group a center, a spread and a population fraction, so each tumor receives soft membership probabilities derived from the relative heights of the overlapping group densities. For one protein a normal density is highest near its mean and decreases as the squared distance from the mean grows. A larger standard deviation spreads probability over a wider interval, lowering the peak. In several dimensions a covariance matrix also describes which proteins tend to vary together.
 
-For a measurement vector x, write gⱼ(x) for its density under group j and πⱼ for the fraction of tumors in that group. All πⱼ are nonnegative and sum to one. The mixture density is the sum of πⱼgⱼ(x) over groups. The conditional probability of membership in group j is πⱼgⱼ(x) divided by that sum. For example, take a single standardized coordinate with group means of −1 and 1, equal fractions and a common standard deviation of 1. At zero the two weighted densities are equal, so each group has probability 1/2 (Figure 20-16).
+For a measurement vector x, write gⱼ(x) for its density under group j and πⱼ for the fraction of tumors in that group. All πⱼ are nonnegative and sum to one. The mixture density is the sum of πⱼgⱼ(x) over groups. The conditional probability of membership in group j is πⱼgⱼ(x) divided by that sum. For example, take a single standardized coordinate with group means of −1 and 1, equal fractions and a common standard deviation of 1. At zero the two weighted densities are equal, so each group has probability 1/2 (**Figure 20-16**).
 
 ![Weighted normal densities aligned with the probability of membership in the first group](../assets/figures/ch20_fig16_membership_v2.png)
 
@@ -314,7 +314,7 @@ Here log denotes the natural logarithm. Smaller values are preferred under this 
 
 Where does the logarithm of sample size come from? For a regular model, more independent observations usually narrow the range of plausible values for one well-estimated parameter in proportion to 1/√n. Averaging likelihood over parameter values therefore discounts a narrow peak compared with a broad one of the same height. In d dimensions the volume near the peak scales approximately as n raised to −d/2. Taking logs and multiplying by −2 gives the penalty d log n, up to terms that do not grow with n ([Schwarz 1978, The Annals of Statistics](https://doi.org/10.1214/aos/1176344136)).
 
-Consider two proteins and k spherical Gaussian components with one common unknown variance. There are 2k mean coordinates, k − 1 free fractions and one variance. Thus d = 3k. For a separate simulated cohort of 100 tumors, suppose the two-group fit has ℓ = −310 and the three-group fit has ℓ = −300. Their BIC values are 620 + 6 log 100 ≈ 647.63 and 600 + 9 log 100 ≈ 641.45. The extra penalty is 3 log 100 ≈ 13.82. The third component wins when the gain in ℓ exceeds half that amount, about 6.91. If the new fit had reached only −305, its BIC would be about 651.45 and the conclusion would reverse (Figure 20-17).
+Consider two proteins and k spherical Gaussian components with one common unknown variance. There are 2k mean coordinates, k − 1 free fractions and one variance. Thus d = 3k. For a separate simulated cohort of 100 tumors, suppose the two-group fit has ℓ = −310 and the three-group fit has ℓ = −300. Their BIC values are 620 + 6 log 100 ≈ 647.63 and 600 + 9 log 100 ≈ 641.45. The extra penalty is 3 log 100 ≈ 13.82. The third component wins when the gain in ℓ exceeds half that amount, about 6.91. If the new fit had reached only −305, its BIC would be about 651.45 and the conclusion would reverse (**Figure 20-17**).
 
 ![Difference in BIC between three and two components against log likelihood gain](../assets/figures/ch20_fig17_bic_threshold_v3.png)
 
@@ -334,7 +334,7 @@ In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma 
 
 A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. The breast cancer analysis taken up in Chapter 24 took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
 
-The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first coverage requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (Figure 20-18).
+The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first coverage requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (**Figure 20-18**).
 
 ![Acceptable ranges for measured coverage in two analyses](../assets/figures/ch20_fig18_coverage_v3.png)
 
@@ -344,7 +344,7 @@ The lung study used different inclusion rules for different questions. In its ge
 
 Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the root mean squared error is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
 
-Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (Figure 20-19).
+Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (**Figure 20-19**).
 
 ![Held-out Y values and predictions from two neighbors or all five remaining tumors](../assets/figures/ch20_fig19_holdout_v2.png)
 

@@ -4,7 +4,7 @@ An allele at one marker is associated with two extra centimeters of adult height
 
 The second marker might lie near another gene involved in bone growth. It might also travel through families on the same stretch of chromosome as the first marker. If so, some of what we learn from the second marker may already be in the first. A third possibility is that recruitment brought taller people with similar ancestry into the study.
 
-In Figure 8-1, a child inherits both markers and a third allele that the study did not measure.
+In **Figure 8-1**, a child inherits both markers and a third allele that the study did not measure.
 
 ![Two markers can travel together through a family](../assets/figures/ch08_fig01_shared_segment_v2.png)
 
@@ -22,9 +22,9 @@ If both analyses use exactly the same participants, a person’s height stays fi
 
 ### Which Allele Does the Column Count?
 
-The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in Figure 8-1(b) show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
+The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in **Figure 8-1b** show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
 
-In Table 8-1, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 7. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
+In **Table 8-1**, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 7. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
 
 **Table 8-1. The same six simulated heights can be grouped by either marker.**
 
@@ -45,7 +45,7 @@ Let X denote the G count and Y the height in centimeters. The additive **linear 
 
 The population slope β is a parameter. A rule for calculating a slope from a sample is an estimator. The number that rule gives for the six people in the table is an **estimate**, written β̂. A column named BETA or Estimate generally contains that last quantity. Drawing another sample can change it even if the population slope stays the same.
 
-Suppose each of six independent measurements falls 1 cm above or below its population mean of 160 + 2X cm, with equal probability. With two people at each G count there are 64 equally likely patterns of deviations. Figure 8-2 shows why the middle slope occurs more often than either extreme.
+Suppose each of six independent measurements falls 1 cm above or below its population mean of 160 + 2X cm, with equal probability. With two people at each G count there are 64 equally likely patterns of deviations. **Figure 8-2** shows why the middle slope occurs more often than either extreme.
 
 ![A single population slope gives a distribution of estimates](../assets/figures/ch08_fig02_sampling_v2.png)
 
@@ -57,11 +57,11 @@ A comparison across people cannot tell us how tall person C would have grown wit
 
 For any proposed line, subtract its prediction from each observed height. Least squares chooses the line that minimizes the sum of those squared residuals. At a fixed slope, moving the line up or down until the residuals sum to zero gives the best intercept. The line then goes through the two sample means, one copy and 162 cm.
 
-Write x = X − 1 and y = Y − 162. The residual at slope b is y − bx. Expanding the sum of squares gives Σy² − 2bΣxy + b²Σx². In Table 8-1 the centered heights are −3, −1, 1, −1, 1 and 3. The products with the centered G counts are 3, 1, 0, 0, 1 and 3. They sum to 8, and Σx² = 4.
+Write x = X − 1 and y = Y − 162. The residual at slope b is y − bx. Expanding the sum of squares gives Σy² − 2bΣxy + b²Σx². In **Table 8-1** the centered heights are −3, −1, 1, −1, 1 and 3. The products with the centered G counts are 3, 1, 0, 0, 1 and 3. They sum to 8, and Σx² = 4.
 
 The expression becomes 22 − 16b + 4b² = 6 + 4(b − 2)². Its smallest value is 6 at b = 2. More generally the minimizing slope is β̂ = Σxy / Σx², provided the allele count varies. The fitted intercept is 162 − 2 × 1 = 160 cm. The three fitted heights are 160, 162 and 164 cm.
 
-The vertical gaps in Figure 8-3(a) contribute to a single point on the curve in Figure 8-3(b).
+The vertical gaps in **Figure 8-3a** contribute to a single point on the curve in **Figure 8-3b**.
 
 ![The residual sum of squares is smallest at 2 cm per G](../assets/figures/ch08_fig03_least_squares_v2.png)
 
@@ -69,7 +69,7 @@ The vertical gaps in Figure 8-3(a) contribute to a single point on the curve in 
 
 ### Two Slopes From the Same Heights
 
-Now sort the same observations by T count, Z. People A and C form the zero group, B and E the one group, and D and F the two group. Their mean heights are 161, 162 and 163 cm. With z = Z − 1, the products zy sum to 4 and Σz² = 4. The slope is 1 cm per T. In Figure 8-4, locate B and D. They have the same height but move into different groups when we count T.
+Now sort the same observations by T count, Z. People A and C form the zero group, B and E the one group, and D and F the two group. Their mean heights are 161, 162 and 163 cm. With z = Z − 1, the products zy sum to 4 and Σz² = 4. The slope is 1 cm per T. In **Figure 8-4**, locate B and D. They have the same height but move into different groups when we count T.
 
 ![Regrouping the same six people changes the slope](../assets/figures/ch08_fig04_marker_slopes_v2.png)
 
@@ -91,7 +91,7 @@ At marker 1 the six residuals are −1, 1, 1, −1, −1 and 1 cm. We fitted an 
 
 For a test of β = 0, the t statistic is 2/0.612 ≈ 3.27. Under normally distributed errors the two-sided P value from a t distribution with four degrees of freedom is about 0.031. The corresponding 95% interval is 2 ± 2.776 × 0.612, or about 0.30 to 3.70 cm per copy. This interval describes uncertainty in the slope. Predicting one person’s height also requires accounting for variation around the line.
 
-For T, the residual sum of squares is 18 cm². The genotype spread is still 4, so the standard error is √[(18/4)/4] ≈ 1.06 cm per copy. The corresponding 95% interval runs from −1.94 to 3.94 cm per copy. The estimates in Figure 8-5 differ in precision even though the two fits use exactly the same people.
+For T, the residual sum of squares is 18 cm². The genotype spread is still 4, so the standard error is √[(18/4)/4] ≈ 1.06 cm per copy. The corresponding 95% interval runs from −1.94 to 3.94 cm per copy. The estimates in **Figure 8-5** differ in precision even though the two fits use exactly the same people.
 
 ![The smaller slope also has a wider confidence interval](../assets/figures/ch08_fig05_intervals_v2.png)
 
@@ -119,7 +119,7 @@ A **multivariate regression** models several outcomes jointly. A study of standi
 
 To calculate the adjusted slope by least squares, first fit height to the adjustment variables alone, including an intercept. Keep each person’s residual height. Fit the allele count to the same variables and keep the residual count. The slope of residual height on residual count is the genotype coefficient in the full model. Removing the age and center averages from height alone would leave the original genotype spread in the denominator.
 
-For the twelve people recruited at two centers, the mean G counts are 2/3 and 4/3. Figure 8-6 shows what happens when we adjust height alone and when we center both variables within each study center.
+For the twelve people recruited at two centers, the mean G counts are 2/3 and 4/3. **Figure 8-6** shows what happens when we adjust height alone and when we center both variables within each study center.
 
 ![Centering both variables recovers the within-center slope](../assets/figures/ch08_fig06_adjustment_v2.png)
 
@@ -135,7 +135,7 @@ Rescaling the phenotype changes the coefficient. Dividing centered heights by a 
 
 For a binary outcome, **logistic regression** models the logarithm of the odds. If p is the probability of an event, the odds are p/(1 − p). A slope of 0.20 on the natural log scale gives an odds ratio of exp(0.20) ≈ 1.22 per copy at fixed covariates. Starting from p = 0.10, multiplying the odds 1/9 by 1.22 gives a probability near 0.119. Starting from 0.50 gives about 0.550. The same coefficient produces different probability changes.
 
-The probability change in Figure 8-7 is the difference between the two probabilities, expressed in percentage points.
+The probability change in **Figure 8-7** is the difference between the two probabilities, expressed in percentage points.
 
 ![A fixed odds ratio produces the largest probability changes near the middle](../assets/figures/ch08_fig07_odds_v2.png)
 
@@ -149,7 +149,7 @@ A binary trait alone does not establish the scale. A linear model fitted to a ze
 
 Person F carries both G and T on each chromosome copy. Person A carries neither. Those two people alone account for the entire positive sum of products between the centered genotype columns. How much of the T slope could come from the tendency of G and T to occur together?
 
-Figure 8-8 shows how each row of Table 8-1 can arise from two chromosome copies.
+**Figure 8-8** shows how each row of **Table 8-1** can arise from two chromosome copies.
 
 ![The six people carry twelve copies of the chromosome segment](../assets/figures/ch08_fig08_six_pairs_v2.png)
 
@@ -175,7 +175,7 @@ Each counted allele occurs on 6/12 chromosomes. Under independence the expected 
 
 A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Chapter 4 describes the additional information needed to infer phase in that situation.
 
-Figure 8-9 shows both possible arrangements of the same four alleles.
+**Figure 8-9** shows both possible arrangements of the same four alleles.
 
 ![One G and one T can occur together or apart](../assets/figures/ch08_fig09_phase_v2.png)
 
@@ -183,11 +183,11 @@ Figure 8-9 shows both possible arrangements of the same four alleles.
 
 ### Counting Pairs of Dosages
 
-With one row per person we can calculate a correlation without resolving phase. The centered columns in Table 8-1 are x = (−1, −1, 0, 0, 1, 1) and z = (−1, 0, −1, 1, 0, 1). Their correlation is Σxz / √(Σx² × Σz²) = 2/√(4 × 4) = 0.5. Squaring gives 0.25. A fitted line using one count explains a quarter of the sample variation in the other count.
+With one row per person we can calculate a correlation without resolving phase. The centered columns in **Table 8-1** are x = (−1, −1, 0, 0, 1, 1) and z = (−1, 0, −1, 1, 0, 1). Their correlation is Σxz / √(Σx² × Σz²) = 2/√(4 × 4) = 0.5. Squaring gives 0.25. A fitted line using one count explains a quarter of the sample variation in the other count.
 
 How can the same genotypes give 1/9 and 1/4? A dosage adds the indicators on two chromosomes. Multiplying two dosages gives four products. Two pair alleles on the same chromosome and two reach across the pair. If chromosomes pair independently from one population, the cross-chromosome covariances vanish in expectation. Both the covariance and each variance double, leaving the population correlation unchanged. In six people, the pairing need not reflect that expectation.
 
-Trace each dashed link in Figure 8-10 from the first marker to the second.
+Trace each dashed link in **Figure 8-10** from the first marker to the second.
 
 ![A dosage product pairs alleles in four ways](../assets/figures/ch08_fig10_dosage_products_v2.png)
 
@@ -209,7 +209,7 @@ Subtracting half the first equation from the second leaves 0 = 0.75v. The **cond
 
 For the person in the opening question, the joint prediction relative to zero copies at both sites is 2 × 1 + 0 × 1 = 2 cm. Adding the marginal slopes would give 3 cm. The difference arises because T partly predicts G. Even the joint fit leaves open whether G itself affects growth or tags an unmeasured variant.
 
-If T carries information about height beyond G, people with more T copies than their G count predicts might also be taller. Figure 8-11 puts this comparison on the horizontal axis.
+If T carries information about height beyond G, people with more T copies than their G count predicts might also be taller. **Figure 8-11** puts this comparison on the horizontal axis.
 
 ![The part of T dosage unexplained by G has a flat association with height](../assets/figures/ch08_fig11_conditional_v2.png)
 
@@ -219,7 +219,7 @@ If T carries information about height beyond G, people with more T copies than t
 
 For predictors with equal sums of squares and correlation r, the same elimination divides by 1 − r². At r = 0.99, that denominator is only 0.0199. A small change in one marginal estimate can then move the joint coefficients in opposite directions. At r = 1, identical centered columns tell us only their combined coefficient. Many pairs of weights predict the same heights.
 
-In Figure 8-12 we increase the second marginal estimate by 0.02 cm per copy while keeping the first fixed.
+In **Figure 8-12** we increase the second marginal estimate by 0.02 cm per copy while keeping the first fixed.
 
 ![A small change in one marginal estimate can move two joint weights in opposite directions](../assets/figures/ch08_fig12_instability_v2.png)
 
@@ -235,7 +235,7 @@ A weight that fits a discovery sample closely may fit the next sample poorly. Th
 
 **Shrinkage** pulls estimates toward a reference value, often zero. Accepting some bias can reduce variation across training samples enough to improve predictions. The target is the error in new people. The smallest residual sum of squares in the discovery sample favors the unpenalized fit by construction.
 
-Figure 8-13 uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the mean squared error is (2a − 2)² + 2a².
+**Figure 8-13** uses five equally likely slope estimates of 0, 1, 2, 3 and 4 cm per copy. The population slope is 2. Multiplying each estimate by a factor a gives a mean of 2a and a variance of 2a². For a one-copy contrast the mean squared error is (2a − 2)² + 2a².
 
 ![A biased estimate can have a smaller mean squared error](../assets/figures/ch08_fig13_bias_variance_v2.png)
 
@@ -265,7 +265,7 @@ Charging a flat fee per unit of weight instead of a squared fee leaves a sharp t
 
 Set v = 0 and suppose u is positive. Balancing the slope of the loss against the penalty gives u = 2 − λ. At λ = 0.5 this gives u = 1.5. The initial gain per unit from increasing v is 1 − 0.5 × 1.5 = 0.25. It falls below the penalty of 0.5. Moving v in the negative direction also increases the objective. The solution is (1.5, 0).
 
-For 0 ≤ λ ≤ 2, the initial gain for v is λ/2, so v stays at zero. At λ = 2 the first weight reaches zero too. Figure 8-14 follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
+For 0 ≤ λ ≤ 2, the initial gain for v is λ/2, so v stays at zero. At λ = 2 the first weight reaches zero too. **Figure 8-14** follows both solutions as λ increases from 0 to 2. The numerical values of λ refer to different penalties. Matching their numbers does not match the amount of shrinkage.
 
 ![Ridge and lasso take different paths from the same joint fit](../assets/figures/ch08_fig14_penalty_paths_v2.png)
 
@@ -305,21 +305,21 @@ Each line contains the weights that satisfy one equation. Their intersection sat
 
 A **polygenic score** is a weighted sum of allele dosages across variants. For disease susceptibility the term **polygenic risk score** (PRS) is common. Each scoring row must specify the variant, the allele to count and a signed weight. A discovery GWAS estimates associations. A scoring method selects or modifies weights. A target genotype file supplies the counts for each new person.
 
-Apply the two sets of weights from Figure 8-14 to the genotypes in Table 8-1. People C and D each carry one G. Their T counts differ by two. Does that difference matter for the prediction in Figure 8-15?
+Apply the two sets of weights from **Figure 8-14** to the genotypes in **Table 8-1**. People C and D each carry one G. Their T counts differ by two. Does that difference matter for the prediction in **Figure 8-15**?
 
 ![Two prediction rules can agree for one genotype and disagree for another](../assets/figures/ch08_fig15_predictions_v2.png)
 
 **Figure 8-15. Two prediction rules can agree for one genotype and disagree for another.** The vertical axis measures predicted height relative to a person with neither allele. Letters locate the six people on the ridge predictions. The other combinations have no observations in Table 8-1. (a) At zero G copies, only ridge responds to T. (b) At one G, ridge gives C and D scores of 1.25 and 1.75 cm. Lasso gives both 1.50 cm. (c) With two copies of each allele, both scores reach 3 cm.
 
-The agreement at one copy of each allele is especially easy to miss. Ridge gives 1.25 + 0.25 = 1.50 cm and lasso gives 1.50 + 0 = 1.50 cm. The two rules make different predictions for four of the six people in Table 8-1.
+The agreement at one copy of each allele is especially easy to miss. Ridge gives 1.25 + 0.25 = 1.50 cm and lasso gives 1.50 + 0 = 1.50 cm. The two rules make different predictions for four of the six people in **Table 8-1**.
 
-The disease score in Table 8-2 uses a different set of sites and a different unit.
+The disease score in **Table 8-2** uses a different set of sites and a different unit.
 
 ### Which Copies Enter the Sum?
 
-The three weights in Table 8-2 are on the natural log odds scale. The variant names stand for distinct, already matched sites. In a real file, matching requires consistent genomic coordinates, reference assembly and strand. At an A/T or C/G site, a strand reversal can leave the same pair of letters. Frequency information can sometimes resolve the direction. A site with unresolved orientation should be excluded.
+The three weights in **Table 8-2** are on the natural log odds scale. The variant names stand for distinct, already matched sites. In a real file, matching requires consistent genomic coordinates, reference assembly and strand. At an A/T or C/G site, a strand reversal can leave the same pair of letters. Frequency information can sometimes resolve the direction. A site with unresolved orientation should be excluded.
 
-Reading both strands in Figure 8-16 shows why allele letters alone can leave the orientation unresolved.
+Reading both strands in **Figure 8-16** shows why allele letters alone can leave the orientation unresolved.
 
 ![A strand change can preserve the same allele pair](../assets/figures/ch08_fig16_strand_v2.png)
 
@@ -357,7 +357,7 @@ Standardizing a score also changes the scale. With reference mean 0.10 and stand
 
 The discovery sample supplies the association estimates. A validation sample can guide the choice of penalty or variant threshold. Once that choice is fixed, a separate test sample estimates performance. If the same outcomes guide tuning and evaluation, a lucky setting can look better than it will in new people. Close relatives split across samples can inflate apparent performance as well.
 
-Which penalty would we choose from the training errors alone? Figure 8-17 shows how the decision changes when we use the validation sample instead.
+Which penalty would we choose from the training errors alone? **Figure 8-17** shows how the decision changes when we use the validation sample instead.
 
 ![Validation selects a different penalty from training](../assets/figures/ch08_fig17_validation_v2.png)
 
@@ -375,7 +375,7 @@ In the height study by Yengo and colleagues, the 12,111 variants accounted for a
 
 Return to the two markers. Suppose the conditional height difference stays at 2 cm per G and zero per T, with equal genotype variances. If the dosage correlation falls from 0.5 to 0.1 in another population, the expected marginal T slope falls from 1 to 0.2 cm per copy. A score built around T would lose information even though the relationship between G and height had stayed exactly the same. The centimeter we first attributed to T depended on which chromosomes carried it.
 
-In Figure 8-18, both populations have 20 copies of T among 40 chromosomes, but fewer of those copies accompany G in the second population.
+In **Figure 8-18**, both populations have 20 copies of T among 40 chromosomes, but fewer of those copies accompany G in the second population.
 
 ![The same allele frequencies can conceal different amounts of LD](../assets/figures/ch08_fig18_tagging_v2.png)
 

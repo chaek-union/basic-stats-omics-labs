@@ -2,7 +2,7 @@
 
 A protein appears to double in abundance after treatment. Yet within each processing batch, the treated cultures have a lower mean log₂ signal than the controls. Both observations come from the same twelve cultures. Which comparison tells us how the cultures responded?
 
-In this constructed experiment, each donor contributes one primary cell culture. Six cultures receive a drug and six receive vehicle. The laboratory splits each harvest for bulk RNA sequencing (RNA-seq) and mass spectrometry. It processes the harvests in batches A and B. Four of the six treated cultures enter the second batch (Table 2-1). An instrument that gives stronger signals in B would favor the treated group even if the drug had no effect.
+In this constructed experiment, each donor contributes one primary cell culture. Six cultures receive a drug and six receive vehicle. The laboratory splits each harvest for bulk RNA sequencing (RNA-seq) and mass spectrometry. It processes the harvests in batches A and B. Four of the six treated cultures enter the second batch (**Table 2-1**). An instrument that gives stronger signals in B would favor the treated group even if the drug had no effect.
 
 **Table 2-1. The two conditions contribute different numbers of cultures to each batch.**
 
@@ -11,7 +11,7 @@ In this constructed experiment, each donor contributes one primary cell culture.
 | A | A1, A3, A4, A6 | A2, A5 |
 | B | B2, B5 | B1, B3, B4, B6 |
 
-A **batch effect** is a systematic difference associated with how samples were processed or measured. The allocation in Table 2-1 makes a batch effect a possible explanation. It supplies no evidence yet that the instrument changed. What would happen if the laboratory exchanged one vehicle sample in A for one drug sample in B before processing? The numbers of donors and measurements would stay the same, but both conditions would experience the same mix of batches.
+A **batch effect** is a systematic difference associated with how samples were processed or measured. The allocation in **Table 2-1** makes a batch effect a possible explanation. It supplies no evidence yet that the instrument changed. What would happen if the laboratory exchanged one vehicle sample in A for one drug sample in B before processing? The numbers of donors and measurements would stay the same, but both conditions would experience the same mix of batches.
 
 <iframe src="../assets/animations/ch02-sample-units.html" title="Counting donors across two assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -31,7 +31,7 @@ A1 has a high fraction of uniquely mapped reads. B6 has a lower fraction. Could 
 
 [MultiQC](https://docs.seqera.io/multiqc/reports) collects results from other programs. Its General Statistics table depends on the logs and settings available for that run. A blank cell can mean that a log was missing. A sample name can refer to a mate file, a library or a merged sample. For paired-end data, two files can describe the same set of fragments. Check the sample names and the reporting unit before adding counts.
 
-Table 2-2 follows one library through common reports. In FastQC, the number of sequences measures depth. FASTQ base qualities refer to the confidence in individual base calls. STAR evaluates how reads align to a reference genome. A counting program then asks whether an alignment supports a particular annotated feature. Each row suggests an observation that could distinguish explanations for an unusual value.
+**Table 2-2** follows one library through common reports. In FastQC, the number of sequences measures depth. FASTQ base qualities refer to the confidence in individual base calls. STAR evaluates how reads align to a reference genome. A counting program then asks whether an alignment supports a particular annotated feature. Each row suggests an observation that could distinguish explanations for an unusual value.
 
 **Table 2-2. RNA-seq quality measures refer to different stages and denominators.**
 
@@ -53,7 +53,7 @@ Suppose the [STAR log](https://docs.seqera.io/multiqc/modules/star) reports 20 m
 
 In a stranded protocol the orientation of a fragment tells the counter which DNA strand produced the transcript. A library can align well but lose many assignments if the counting convention reverses that orientation. Compare the two orientation fractions in the RSeQC strand report with the library protocol before interpreting the assignment rate.
 
-An RNA molecule can contribute fewer reads near its 5′ end even when its remaining sequence aligns perfectly. Suppose the molecule breaks before selection with oligo(dT). The fragment bearing the poly(A) tail can bind the capture reagent. Upstream fragments lack that tail (Figure 2-1).
+An RNA molecule can contribute fewer reads near its 5′ end even when its remaining sequence aligns perfectly. Suppose the molecule breaks before selection with oligo(dT). The fragment bearing the poly(A) tail can bind the capture reagent. Upstream fragments lack that tail (**Figure 2-1**).
 
 ![Intact and broken transcripts during poly(A) selection](../assets/figures/ch02_fig01_rna_coverage.png)
 
@@ -71,7 +71,7 @@ A [gene body coverage profile](https://docs.seqera.io/multiqc/modules/rseqc) pla
 
 ### When a Peptide Goes Missing
 
-A missing protein intensity raises a different question. Did the digest contain the expected peptide, and could the instrument detect it? In the sequence R–AGLQVK–TFSER–G, trypsin can cleave after the initial arginine, the internal lysine and the next arginine. Cleavage after lysine releases AGLQVK. A **missed cleavage** at that position leaves AGLQVKTFSER. At the same charge, the longer peptide has a higher mass-to-charge ratio (Figure 2-2).
+A missing protein intensity raises a different question. Did the digest contain the expected peptide, and could the instrument detect it? In the sequence R–AGLQVK–TFSER–G, trypsin can cleave after the initial arginine, the internal lysine and the next arginine. Cleavage after lysine releases AGLQVK. A **missed cleavage** at that position leaves AGLQVKTFSER. At the same charge, the longer peptide has a higher mass-to-charge ratio (**Figure 2-2**).
 
 ![Two digestion products of the same protein segment](../assets/figures/ch02_fig02_peptide_detection.png)
 
@@ -103,7 +103,7 @@ Subtract the mean of each feature across samples. A **loading** gives the weight
 
 To see the calculation, take just two transformed RNA features with means of 10. In this constructed example the two features have equal variance and positive covariance. PC1 adds their centered values and divides by √2. PC2 subtracts the second centered value from the first and divides by √2. For A1 the centered values are about −7.12 and −4.19. Their sum gives a score of −8.00 after division. Reversing both loadings on an axis reverses its scores and preserves every distance.
 
-Table 2-3 joins the scores to the sample sheet. The last column comes from the other half of each harvest. The protein measurement played no part in constructing the RNA axes.
+**Table 2-3** joins the scores to the sample sheet. The last column comes from the other half of each harvest. The protein measurement played no part in constructing the RNA axes.
 
 **Table 2-3. Twelve simulated harvests link RNA scores, alignment quality and protein intensity.**
 
@@ -122,7 +122,7 @@ Table 2-3 joins the scores to the sample sheet. The last column comes from the o
 | B5 | Vehicle | 2 | 79 | 7 | −1.81 | 14.5 |
 | B6 | Drug | 3 | 78 | 8 | 0.08 | 14.0 |
 
-The first axis accounts for 88.7% of the combined variance of the two RNA features. The second accounts for 11.3%. Treatment separates the cultures more clearly on the smaller axis (Figure 2-3). In a larger dataset, inspect further components and the genes with large absolute loadings. A strong contribution from genes with long transcripts could motivate a comparison of gene body coverage across libraries.
+The first axis accounts for 88.7% of the combined variance of the two RNA features. The second accounts for 11.3%. Treatment separates the cultures more clearly on the smaller axis (**Figure 2-3**). In a larger dataset, inspect further components and the genes with large absolute loadings. A strong contribution from genes with long transcripts could motivate a comparison of gene body coverage across libraries.
 
 ![RNA score map aligned with mapping percentage, PC1 rank and extraction day](../assets/figures/ch02_fig03_score_tracks.png)
 
@@ -146,7 +146,7 @@ A separate regression of PC2 on condition gives R² = 0.757. This association co
 
 ### What Does a Rank Test Detect?
 
-A slope expresses a change in score units. Suppose instead that a laboratory asks whether higher mapping percentages generally accompany lower scores. A **rank** records position in the ordered sample. Spearman correlation is the ordinary Pearson correlation of the ranks of two variables. In Table 2-3 the Pearson correlation between mapping percentage and PC1 is −0.985. The Spearman correlation is −0.972. The inverse ordering persists when the distances between observations disappear.
+A slope expresses a change in score units. Suppose instead that a laboratory asks whether higher mapping percentages generally accompany lower scores. A **rank** records position in the ordered sample. Spearman correlation is the ordinary Pearson correlation of the ranks of two variables. In **Table 2-3** the Pearson correlation between mapping percentage and PC1 is −0.985. The Spearman correlation is −0.972. The inverse ordering persists when the distances between observations disappear.
 
 Extraction day calls for a different comparison. Treating day as a number would ask about a trend with time. Treating it as a factor allows the middle day to differ from both others. A one-way analysis of variance tests equality of the three means. The usual parametric F reference distribution assumes independent, normally distributed errors with the same variance in each group. For a mean comparison with unequal variances, Welch’s analysis of variance allows group-specific variances.
 
@@ -154,7 +154,7 @@ With two independent groups the analogous mean comparison is Welch’s t test. A
 
 The **Kruskal–Wallis test** uses ranks pooled across groups. Under the null of identical distributions, independent observations have exchangeable group labels. This nonparametric test requires no normal model for the scores. It can detect differences in mean rank arising from differences in distribution shape. A location interpretation is clearest when the groups have similarly shaped distributions with similar spread.
 
-Order all twelve PC1 scores from smallest to largest. A6 and B1 differ by six score units but occupy adjacent ranks, 6 and 7 (Figure 2-3(b)). The four cultures from extraction day 1 occupy positions 1, 4, 7 and 10. Their sum is 22. The other days have sums of 26 and 30. On the original score scale, the day means are −1, 0 and 1. Each day includes two cultures from each batch.
+Order all twelve PC1 scores from smallest to largest. A6 and B1 differ by six score units but occupy adjacent ranks, 6 and 7 (**Figure 2-3b**). The four cultures from extraction day 1 occupy positions 1, 4, 7 and 10. Their sum is 22. The other days have sums of 26 and 30. On the original score scale, the day means are −1, 0 and 1. Each day includes two cultures from each batch.
 
 <iframe src="../assets/animations/ch02-rank-sums.html" title="How PC1 scores become Kruskal–Wallis rank sums" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -174,13 +174,13 @@ A screen of five components against ten sample characteristics produces 50 compa
 
 ## Why the Protein Contrast Reverses
 
-Return to the protein intensities in Table 2-3. The six vehicle values sum to 60 and the six drug values sum to 66. Their mean log₂ intensities differ by 11 − 10 = 1. On the original scale this corresponds to a ratio of geometric means of 2.
+Return to the protein intensities in **Table 2-3**. The six vehicle values sum to 60 and the six drug values sum to 66. Their mean log₂ intensities differ by 11 − 10 = 1. On the original scale this corresponds to a ratio of geometric means of 2.
 
 Within A, the two drug values average 7 and the four vehicle values average 8. Within B, the corresponding means are 13 and 14. Each difference is −1, a ratio of 0.5. How can the pooled difference have the opposite sign?
 
 A **covariate** is a variable recorded for an observation and used as a predictor in a model. Let B equal 1 for batch B and 0 for batch A. Let D equal 1 for drug and 0 for vehicle. A regression with these two predictors estimates a common drug difference while allowing a shift between batches. For these data, the fitted mean log₂ intensity is 8 + 6B − D.
 
-The drug group has a larger fraction of samples in B. The difference in fractions is 4/6 − 2/6 = 1/3. The six-unit batch shift therefore contributes 6 × 1/3 = 2 units to the pooled contrast. Adding this contribution to the within-batch difference gives −1 + 2 = 1 (Figure 2-4).
+The drug group has a larger fraction of samples in B. The difference in fractions is 4/6 − 2/6 = 1/3. The six-unit batch shift therefore contributes 6 × 1/3 = 2 units to the pooled contrast. Adding this contribution to the within-batch difference gives −1 + 2 = 1 (**Figure 2-4**).
 
 ![The protein mean falls from vehicle to drug in both batches but rises after pooling](../assets/figures/ch02_fig04_protein_reversal.png)
 
@@ -225,14 +225,14 @@ Suppose the fitted dataset is named `dds`. The formula `~ batch + condition` ref
 Changing the order of the two additive terms leaves the fitted means unchanged for a full-rank design. The default reported coefficient can change with the last term, so name the comparison explicitly. The scientific question determines which other variables belong in the formula.
 
 - For `~ batch + age + condition`, numeric age in years adds a constant log fold change per year. Entering numbers for unrelated batches would impose an analogous trend with no physical justification.
-- For `~ donor + condition`, a paired experiment must provide within-donor contrasts. In Table 2-3 each donor receives one condition. Giving each donor a separate intercept would absorb the condition difference.
+- For `~ donor + condition`, a paired experiment must provide within-donor contrasts. In **Table 2-3** each donor receives one condition. Giving each donor a separate intercept would absorb the condition difference.
 - For `~ batch * condition`, the asterisk expands to `batch + condition + batch:condition`. With the stated references, the condition coefficient gives the drug effect in A. Add the interaction coefficient to obtain the effect in B. Estimating both effects requires the relevant combinations of batch and condition.
 
 For a prespecified coefficient, a Wald test compares its estimate with zero relative to its standard error. A likelihood ratio test can compare the interaction model with the additive model to ask whether treatment effects differ across batches. Interpret adjusted P values across the genes tested for the stated question. A batch-corrected plot can illustrate structure, but fitting the model to the original counts retains the link between the mean, the variance and the measured libraries.
 
 ### When the Experiment Cannot Separate Two Effects
 
-Imagine that all six vehicle cultures entered A and all six drug cultures entered B. The batch indicator and drug indicator would match in every row. This is **complete confounding**. A five-unit difference could come from a batch shift of six and a drug effect of −1. It could equally come from a batch shift of four and a drug effect of +1 (Figure 2-5).
+Imagine that all six vehicle cultures entered A and all six drug cultures entered B. The batch indicator and drug indicator would match in every row. This is **complete confounding**. A five-unit difference could come from a batch shift of six and a drug effect of −1. It could equally come from a batch shift of four and a drug effect of +1 (**Figure 2-5**).
 
 ![Allocations of twelve cultures with balanced, unequal and absent overlap between conditions](../assets/figures/ch02_fig05_design_overlap.png)
 
@@ -248,10 +248,10 @@ In the alternative experiment, every sample in batch B receives treatment. Incre
 
 How much precision did the original imbalance cost? For the additive protein model, a batch with v vehicle cultures and d drug cultures contributes v × d/(v + d) to the information about the drug effect in units of inverse residual variance. Add the contributions across batches. The balanced design gives 3, and the observed design gives 8/3. Standard errors vary inversely with the square root of that sum, so the observed standard error is √(9/8) ≈ 1.06 times the balanced one. This calculation assumes independent errors with common variance. With complete confounding both contributions are zero.
 
-Each column in the experimental table acts like one independent dial the model can turn, so when two columns become identical the model loses a dial and cannot separate the two effects. The **design matrix** has a row for each sample and a column for each coefficient. Its rank counts linearly independent columns. This use of rank differs from ordering observations in a rank test. In Table 2-1 the intercept, batch and drug columns have rank three. In the alternative design the rank falls to two. Dropping the batch column would give the entire difference to treatment. No new observation would justify that choice.
+Each column in the experimental table acts like one independent dial the model can turn, so when two columns become identical the model loses a dial and cannot separate the two effects. The **design matrix** has a row for each sample and a column for each coefficient. Its rank counts linearly independent columns. This use of rank differs from ordering observations in a rank test. In **Table 2-1** the intercept, batch and drug columns have rank three. In the alternative design the rank falls to two. Dropping the batch column would give the entire difference to treatment. No new observation would justify that choice.
 
 Inspect the cross-tabulation and the columns from `model.matrix(~ batch + condition, data = samples)` together. For a matrix named `X`, `qr(X)[["rank"]]` gives a numerical rank to compare with `ncol(X)`. A single culture in an otherwise empty combination can restore full rank for the additive model while leaving the separation of the two effects highly dependent on that culture. Check replication and the influence of individual samples as well.
 
 A published experiment illustrates what a shared control can supply. In a reanalysis of growth factor receptor network data, Zhang and colleagues examined batches with separate perturbations of the HER2, EGFR and wild-type KRAS signaling proteins. Each batch also included cells carrying a green fluorescent protein vector. Before adjustment the control profiles separated by batch. After ComBat-seq adjustment the controls clustered together and the perturbations separated from the controls ([Zhang et al. 2020, NAR Genomics and Bioinformatics](https://doi.org/10.1093/nargab/lqaa078)). The shared vector gave each perturbation a local reference. The study could not directly measure how the same perturbation would behave in a batch where it was absent.
 
-The twelve cultures in Table 2-1 supply a stronger comparison for the drug. Both batches contain vehicle and drug cultures, and the estimated protein difference is negative in each. The experiment leaves room for a small increase as well as a substantial decrease. Processing more independent cultures from each condition in both batches would narrow that uncertainty. Reinjecting the same digest would tell us how repeatable the instrument was.
+The twelve cultures in **Table 2-1** supply a stronger comparison for the drug. Both batches contain vehicle and drug cultures, and the estimated protein difference is negative in each. The experiment leaves room for a small increase as well as a substantial decrease. Processing more independent cultures from each condition in both batches would narrow that uncertainty. Reinjecting the same digest would tell us how repeatable the instrument was.

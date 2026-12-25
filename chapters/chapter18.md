@@ -8,7 +8,7 @@ Each answer describes a source of variation in single-cell RNA sequencing (scRNA
 
 ## How Individual Cells Become an Expression Matrix
 
-Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. For either gene, (20 + 0)/2 = (10 + 10)/2 = 10. Pooling erases the information about which genes occur together (Figure 18-1).
+Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. For either gene, (20 + 0)/2 = (10 + 10)/2 = 10. Pooling erases the information about which genes occur together (**Figure 18-1**).
 
 ![Equal bulk means can conceal opposite patterns of coexpression](../assets/figures/ch18_fig01_pooling_v3.png)
 
@@ -16,7 +16,7 @@ Suppose a bulk tumor measurement contains equal amounts of RNA from two cell pop
 
 ### Cell Barcodes and Molecular Counts
 
-In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference (Figure 18-2).
+In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference (**Figure 18-2**).
 
 ![A barcode and a UMI answer different counting questions](../assets/figures/ch18_fig02_molecule_tags_v2.png)
 
@@ -34,7 +34,7 @@ A count matrix usually places genes in rows and barcodes in columns. A column ma
 
 ### Why Many Entries Are Zero
 
-Suppose a cell contains m copies of a transcript and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (Figure 18-3).
+Suppose a cell contains m copies of a transcript and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (**Figure 18-3**).
 
 ![The chance of an empty count falls as copy number rises](../assets/figures/ch18_fig03_missed_rna_v2.png)
 
@@ -48,7 +48,7 @@ The question in Chapter 17 was how to score the targets of a regulator given a n
 
 ## What Counts as Evidence for a Regulatory Edge?
 
-If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them (Figure 18-4).
+If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them (**Figure 18-4**).
 
 ![Two regulatory histories can produce the same coexpression](../assets/figures/ch18_fig04_common_input_v3.png)
 
@@ -72,7 +72,7 @@ Take two genes X and Y with values (1, 1), (1, 3), (3, 1) and (3, 3) in four cel
 
 Pooled across eight cells, both genes have mean 6. The means of the two cell types are four units below or above 6 on both coordinates. Each group contributes a positive between-type product of 16. Using the population divisor eight, the pooled covariance is 16 and each variance is 1 + 16 = 17. The pooled correlation is 16/17 ≈ 0.94 despite a correlation of zero within each type.
 
-The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question (Figure 18-5).
+The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question (**Figure 18-5**).
 
 ![Cell identity can account for a pooled correlation](../assets/figures/ch18_fig05_pooled_cells_v2.png)
 
@@ -90,7 +90,7 @@ The two groups move without changing shape. When their centers coincide, every b
 
 A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance, leaving a linear correlation of zero even when the TF level predicts the target perfectly. **Mutual information** captures such curved or switch-like relationships by comparing the probability of each pair of values with the product of their individual probabilities expected under independence. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
 
-Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction (Figure 18-6).
+Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction (**Figure 18-6**).
 
 ![A linear correlation of zero can hide a predictable response](../assets/figures/ch18_fig06_joint_mass_v3.png)
 
@@ -112,7 +112,7 @@ Suppose we hide the expression of one target gene and try to predict it from can
 
 GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** works like a sequence of yes-or-no threshold questions (such as whether TF A exceeds 2.5) that divide cells into smaller groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
 
-Table 18-1 shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
+**Table 18-1** shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
 
 **Table 18-1. A split between the third and fourth cells separates two expression levels.**
 
@@ -125,7 +125,7 @@ Table 18-1 shows six cells ordered by the expression of TF A. The target has mea
 | 5 | 4 | 0 | 7 |
 | 6 | 5 | 1 | 7 |
 
-A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor (Figure 18-7).
+A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor (**Figure 18-7**).
 
 ![Two splits give different errors for the same six cells](../assets/figures/ch18_fig07_split_residuals_v2.png)
 
@@ -145,7 +145,7 @@ For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m
 
 Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to [n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
 
-For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B the size factor is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (Figure 18-8).
+For TF A the size factor is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B the size factor is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (**Figure 18-8**).
 
 ![Balanced groups give more weight to a fixed difference in means](../assets/figures/ch18_fig08_size_penalty_v2.png)
 
@@ -159,7 +159,7 @@ If a second TF tracks A almost exactly, trees can substitute one for the other. 
 
 ### Why Randomizing the Trees Can Help
 
-Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ² (Figure 18-9).
+Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ² (**Figure 18-9**).
 
 ![Correlated errors limit the benefit of averaging](../assets/figures/ch18_fig09_forest_floor_v2.png)
 
@@ -169,7 +169,7 @@ Random subsets of predictors give different regulators a chance to compete at di
 
 ### Why Boosting Can Give a Different Ranking
 
-Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (Figure 18-10).
+Unlike a random forest that averages independent trees in parallel, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this family of methods to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 18-10**).
 
 ![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch18_fig10_boosting_path_v2.png)
 
@@ -185,7 +185,7 @@ A regulator that predicts a target may share an upstream signal with it. The seq
 
 A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
 
-RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer (Figure 18-11).
+RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer (**Figure 18-11**).
 
 ![A promoter search can miss a distant motif](../assets/figures/ch18_fig11_motif_window_v2.png)
 
@@ -199,7 +199,7 @@ RcisTarget compares the early areas obtained for different motifs. A normalized 
 
 The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
 
-In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether a sequence pattern is unusually common near the genes. The annotation asks which protein could recognize it (Figure 18-12).
+In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether a sequence pattern is unusually common near the genes. The annotation asks which protein could recognize it (**Figure 18-12**).
 
 ![The highest enrichment score can belong to an unrelated motif](../assets/figures/ch18_fig12_motif_link_v3.png)
 
@@ -207,7 +207,7 @@ In the original study, a motif had to score above 3.0 and carry an annotation li
 
 ### What Recovery Would Look Like by Chance
 
-For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement, like drawing 50 marbles from an urn containing 20 marked and 980 unmarked marbles. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution** (Figure 18-13).
+For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement, like drawing 50 marbles from an urn containing 20 marked and 980 unmarked marbles. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution** (**Figure 18-13**).
 
 ![Eight hits lie far beyond the usual count in a random ranking](../assets/figures/ch18_fig13_motif_tail_v2.png)
 
@@ -223,7 +223,7 @@ Once a target set has been proposed, we can ask where its members fall in the ex
 
 ### Two Rankings With Different Meanings
 
-Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell. For example, the same three targets might occupy ranks 1, 3 and 8 in cell A and ranks 3, 4 and 8 in cell B (Figure 18-14).
+Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell. For example, the same three targets might occupy ranks 1, 3 and 8 in cell A and ranks 3, 4 and 8 in cell B (**Figure 18-14**).
 
 ![The same targets can occupy different expression ranks](../assets/figures/ch18_fig14_rank_tracks_v3.png)
 
@@ -231,7 +231,7 @@ Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew i
 
 ### The Area Under a Recovery Curve
 
-Keep these two rankings and set the cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff (Figure 18-15).
+Keep these two rankings and set the cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff (**Figure 18-15**).
 
 ![Earlier hits increase the area even when hit counts match](../assets/figures/ch18_fig15_recovery_v2.png)
 
@@ -253,7 +253,7 @@ A shallowly sequenced cell may have fewer detected genes than the chosen cutoff.
 
 A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
 
-In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity (Figure 18-16).
+In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity (**Figure 18-16**).
 
 ![Breaking a tie can give a silent target a positive score](../assets/figures/ch18_fig16_tie_orders_v3.png)
 
@@ -267,7 +267,7 @@ A program observed in hundreds of cells may come from a single patient. Evidence
 
 ### What Reappeared in Independent Lesions
 
-The original SCENIC study ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)) examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2 (Figure 18-17).
+The original SCENIC study ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)) examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2 (**Figure 18-17**).
 
 ![The two tumor collections share a cycling program](../assets/figures/ch18_fig17_cycling_v3.png)
 
@@ -277,7 +277,7 @@ The recurrence of a proliferation program in distinct tumors changes what can be
 
 ### Which Evidence Is Independent?
 
-A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells measures memorization rather than generalization. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (Figure 18-18).
+A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells measures memorization rather than generalization. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (**Figure 18-18**).
 
 ![Holding out a whole donor changes the test of recurrence](../assets/figures/ch18_fig18_donors_v3.png)
 

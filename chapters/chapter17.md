@@ -1,6 +1,6 @@
 # Chapter 17. Inferring Transcription Factor Activity From Gene Expression
 
-A cytokine reaches a cell, a signaling cascade modifies a transcription factor, and the protein accumulates in the nucleus. Within an hour, dozens of genes change expression. The messenger RNA (mRNA) encoding the transcription factor barely changes. Which RNA measurement best captures the response (Figure 17-1)?
+A cytokine reaches a cell, a signaling cascade modifies a transcription factor, and the protein accumulates in the nucleus. Within an hour, dozens of genes change expression. The messenger RNA (mRNA) encoding the transcription factor barely changes. Which RNA measurement best captures the response (**Figure 17-1**)?
 
 ![Two RNA measurements after a cytokine signal](../assets/figures/ch17_fig01_signal_v2.png)
 
@@ -24,7 +24,7 @@ A late sample can contain abundant RNA even when both genes have stopped produci
 
 ### What an RNA Sequencing Count Measures
 
-In a typical bulk RNA sequencing experiment, RNA molecules from a specimen contribute fragments to a sequencing library. Sequencing produces short reads that can be assigned to genes or transcripts using their sequences. A gene count is the number of assigned units under a specified counting rule. The same read may match multiple isoforms. In paired-end sequencing, two reads can come from a single fragment (Figure 17-2).
+In a typical bulk RNA sequencing experiment, RNA molecules from a specimen contribute fragments to a sequencing library. Sequencing produces short reads that can be assigned to genes or transcripts using their sequences. A gene count is the number of assigned units under a specified counting rule. The same read may match multiple isoforms. In paired-end sequencing, two reads can come from a single fragment (**Figure 17-2**).
 
 ![Two reads can describe one fragment](../assets/figures/ch17_fig02_fragment_v2.png)
 
@@ -36,7 +36,7 @@ Within a gene, length is often similar across samples. Across genes, a long tran
 
 ### From Counts to a Response Variable
 
-A gene-by-sample matrix has a column for each specimen. A contrast summarizes a biological comparison (such as treated versus control) by condensing several sample columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty (Figure 17-3).
+A gene-by-sample matrix has a column for each specimen. A contrast summarizes a biological comparison (such as treated versus control) by condensing several sample columns into one estimated difference per gene. For example, two control replicates with normalized values of 18 and 22 give a mean of 20. Two treated replicates with values of 36 and 44 give a mean of 40. The ratio of those means is two. If the treated values were 1 and 79, the same mean would conceal far greater uncertainty (**Figure 17-3**).
 
 ![The same mean can hide very different replicates](../assets/figures/ch17_fig03_replicates_v2.png)
 
@@ -52,7 +52,7 @@ An RNA measurement captures molecules that have accumulated by the time of sampl
 
 ### Binding, Regulation, and the Time of Measurement
 
-A binding site may be inaccessible in one cell type and exposed in another. A bound factor may require a coactivator to recruit the transcriptional machinery. Two cells with identical concentrations of a TF can therefore transcribe different genes. Conversely, different signaling pathways can converge on the same downstream response (Figure 17-4).
+A binding site may be inaccessible in one cell type and exposed in another. A bound factor may require a coactivator to recruit the transcriptional machinery. Two cells with identical concentrations of a TF can therefore transcribe different genes. Conversely, different signaling pathways can converge on the same downstream response (**Figure 17-4**).
 
 ![A binding site can be exposed in only one cell type](../assets/figures/ch17_fig04_access_v2.png)
 
@@ -62,7 +62,7 @@ For a target transcript, the change in abundance over a short interval is approx
 
 ### From One Target to a Regulon
 
-A **regulon** is a set of genes assigned to a common regulator. A positive regulatory edge means that more activity of the regulator is expected to increase transcription of the target in the modeled context. A negative edge means that the regulator represses the target. A rise in an activated target and a fall in a repressed target can thus support the same biological conclusion (Figure 17-5).
+A **regulon** is a set of genes assigned to a common regulator. A positive regulatory edge means that more activity of the regulator is expected to increase transcription of the target in the modeled context. A negative edge means that the regulator represses the target. A rise in an activated target and a fall in a repressed target can thus support the same biological conclusion (**Figure 17-5**).
 
 ![A regulator can drive two targets in opposite directions](../assets/figures/ch17_fig05_regulon_v2.png)
 
@@ -78,7 +78,7 @@ A TF can bind near a gene without changing its transcription. The reverse is pos
 
 ### Four Ways to Nominate a Target
 
-Early regulatory maps brought together individual experiments that tested particular TF–gene pairs. Genome-wide assays and computational inference expanded the number of candidate relationships. The evidence supplied by these approaches differs. Chromatin immunoprecipitation followed by sequencing (ChIP-seq) locates DNA fragments associated with a protein. A motif search finds sequences compatible with binding. Expression data can identify genes that covary with a regulator. A targeted perturbation tests whether expression changes following altered regulator function, although part of the response may be indirect (Figure 17-6).
+Early regulatory maps brought together individual experiments that tested particular TF–gene pairs. Genome-wide assays and computational inference expanded the number of candidate relationships. The evidence supplied by these approaches differs. Chromatin immunoprecipitation followed by sequencing (ChIP-seq) locates DNA fragments associated with a protein. A motif search finds sequences compatible with binding. Expression data can identify genes that covary with a regulator. A targeted perturbation tests whether expression changes following altered regulator function, although part of the response may be indirect (**Figure 17-6**).
 
 ![Two paths can explain a perturbation response](../assets/figures/ch17_fig06_evidence_v2.png)
 
@@ -92,7 +92,7 @@ The original collection grouped TF–target evidence into confidence levels A th
 
 Restricting a network to the strongest evidence can leave only a handful of measured targets for a poorly studied regulator. Expanding the network adds information when the new targets respond coherently. It can dilute the signal when an interaction is inactive in the tissue being studied. Reporting both the evidence levels and the number of observed targets makes these cases distinguishable.
 
-Consider a hypothetical factor with eight A targets and four B targets. The original study sought the most stringent evidence cutoff that still supplied at least ten targets. A alone supplies eight. Including B brings the count to twelve, and B becomes the confidence level of the assembled regulon. The eight individual A edges retain their original ratings. The minimum of ten was a choice in the construction of that resource ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)) (Figure 17-7).
+Consider a hypothetical factor with eight A targets and four B targets. The original study sought the most stringent evidence cutoff that still supplied at least ten targets. A alone supplies eight. Including B brings the count to twelve, and B becomes the confidence level of the assembled regulon. The eight individual A edges retain their original ratings. The minimum of ten was a choice in the construction of that resource ([Garcia-Alonso et al. 2019, Genome Research](https://doi.org/10.1101/gr.240663.118)) (**Figure 17-7**).
 
 ![Adding level B edges keeps the original A ratings intact](../assets/figures/ch17_fig07_confidence_v2.png)
 
@@ -118,7 +118,7 @@ If both edges are entered as activating, the two observed changes cancel in a si
 
 Suppose expression rises from 20 to 40 normalized units in treated cells. The fold change is 40/20 = 2 and the log₂ fold change is 1. A fall from 40 to 20 gives −1. The log scale makes equal proportional changes in opposite directions comparable. Reversing the definition of treated and control reverses every sign in the contrast.
 
-In Table 17-1, y is the log₂ fold change of each gene. The network weight x is 1 for activation, −1 for repression and 0 for a gene without an edge to this TF in the chosen network. A zero describes the information available to the model. It does not prove biological independence.
+In **Table 17-1**, y is the log₂ fold change of each gene. The network weight x is 1 for activation, −1 for repression and 0 for a gene without an edge to this TF in the chosen network. A zero describes the information available to the model. It does not prove biological independence.
 
 **Table 17-1. Opposite changes in activated and repressed targets support the same regulator.**
 
@@ -131,7 +131,7 @@ In Table 17-1, y is the log₂ fold change of each gene. The network weight x is
 | E | 0 | 1 | 0 |
 | F | 0 | −1 | 0 |
 
-The four target changes average (2 + 1 − 2 − 1) / 4 = 0. After weighting, the same four genes give (2 + 1 + 2 + 1) / 4 = 1.5 (Figure 17-8). Including E and F in the denominator would answer a different question. Neither gene belongs to this regulon.
+The four target changes average (2 + 1 − 2 − 1) / 4 = 0. After weighting, the same four genes give (2 + 1 + 2 + 1) / 4 = 1.5 (**Figure 17-8**). Including E and F in the denominator would answer a different question. Neither gene belongs to this regulon.
 
 ![Four targets agree after their signs are applied](../assets/figures/ch17_fig08_contributions_v3.png)
 
@@ -139,7 +139,7 @@ The four target changes average (2 + 1 − 2 − 1) / 4 = 0. After weighting, th
 
 ### The Direction of the Regression
 
-In a conventional expression analysis one might fix a gene and ask how its abundance depends on treatment across patients. Here we fix a regulator and ask whether genes with different regulatory weights have different responses. The six observations in Table 17-1 are genes. The single slope summarizes a pattern across them. That change of observational unit determines what the residuals mean.
+In a conventional expression analysis one might fix a gene and ask how its abundance depends on treatment across patients. Here we fix a regulator and ask whether genes with different regulatory weights have different responses. The six observations in **Table 17-1** are genes. The single slope summarizes a pattern across them. That change of observational unit determines what the residuals mean.
 
 Imagine placing each gene on a graph with network weight on the horizontal axis and expression change on the vertical axis. The two activated genes have horizontal coordinate 1 and average height 1.5. The repressed pair has coordinate −1 and average height −1.5. The background pair lies at zero with mean zero. A rising line passes through all three group means even though none of the individual measurements sits exactly on it.
 
@@ -149,9 +149,9 @@ In a **linear regression**, a straight line approximates the measured response y
 
 Least squares minimizes the sum of squared residuals. For a fixed slope, the residuals average to zero at the best intercept, so a equals the mean of y minus b times the mean of x. Subtracting the means from both variables reduces the problem to a line through the origin. The best slope equals the sum of the products of centered x and y divided by the sum of squared centered x values. The numerator measures whether the variables move together. The denominator accounts for the scale and spread of x.
 
-Both means in Table 17-1 are zero. The products sum to 6, and the squared weights sum to 4. Thus b = 6 / 4 = 1.5. The intercept is zero and the expected changes are 1.5, 1.5, −1.5, −1.5, 0 and 0. This agreement with the signed target average depends on the balanced weights. When activated targets greatly outnumber repressed targets, centering and the choice of background matter.
+Both means in **Table 17-1** are zero. The products sum to 6, and the squared weights sum to 4. Thus b = 6 / 4 = 1.5. The intercept is zero and the expected changes are 1.5, 1.5, −1.5, −1.5, 0 and 0. This agreement with the signed target average depends on the balanced weights. When activated targets greatly outnumber repressed targets, centering and the choice of background matter.
 
-Figure 17-9 follows each gene from its network weight to its fitted response. The two background genes contribute to the residual variation even though their weights are zero.
+**Figure 17-9** follows each gene from its network weight to its fitted response. The two background genes contribute to the residual variation even though their weights are zero.
 
 ![A gene can influence the residual variance without moving the slope](../assets/figures/ch17_fig09_fit_v2.png)
 
@@ -165,7 +165,7 @@ After substitution the residual becomes (yᵢ − ȳ) − b(xᵢ − x̄). Defin
 
 S(b) = Syy − 2b Sxy + b² Sxx.
 
-For Table 17-1 this is 12 − 12b + 4b². Completing the square gives 3 + 4(b − 1.5)². The minimum is 3 and occurs at b = 1.5. In general, differentiating gives −2 Sxy + 2b Sxx. Equating the slope of this loss to zero gives b = Sxy/Sxx whenever Sxx is positive. If every gene has the same weight, Sxx is zero. No comparison among weights is possible, however many genes we observed (Figure 17-10).
+For **Table 17-1** this is 12 − 12b + 4b². Completing the square gives 3 + 4(b − 1.5)². The minimum is 3 and occurs at b = 1.5. In general, differentiating gives −2 Sxy + 2b Sxx. Equating the slope of this loss to zero gives b = Sxy/Sxx whenever Sxx is positive. If every gene has the same weight, Sxx is zero. No comparison among weights is possible, however many genes we observed (**Figure 17-10**).
 
 ![The least-squares line lies between two equally poor fits](../assets/figures/ch17_fig10_loss_v3.png)
 
@@ -195,9 +195,9 @@ A **degree of freedom** counts how many independent values are still free to var
 
 ### From the Slope to a t Statistic
 
-Two TFs can have the same slope even when their targets differ greatly in consistency. The four target residuals in Table 17-1 have magnitude 0.5. The two background residuals have magnitude 1. The sum of squared residuals is therefore 3. Estimating two coefficients uses two degrees of freedom, leaving 6 − 2 = 4. The estimated residual variance is 3/4.
+Two TFs can have the same slope even when their targets differ greatly in consistency. The four target residuals in **Table 17-1** have magnitude 0.5. The two background residuals have magnitude 1. The sum of squared residuals is therefore 3. Estimating two coefficients uses two degrees of freedom, leaving 6 − 2 = 4. The estimated residual variance is 3/4.
 
-A **standard error** measures how much an estimate would vary across repeated experiments under the model; a wide standard error means the slope is uncertain. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing the estimated slope by its standard error turns it into a dimensionless signal-to-noise ratio, the **t statistic**: 1.5 / 0.433 ≈ 3.46. Doubling every y doubles both the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 therefore measures consistency relative to noise rather than a 3.46-fold increase in TF abundance (Figure 17-11).
+A **standard error** measures how much an estimate would vary across repeated experiments under the model; a wide standard error means the slope is uncertain. For the slope, its squared value is the residual variance divided by the centered sum of squares of x. Here the standard error is √(0.75/4) ≈ 0.433. Dividing the estimated slope by its standard error turns it into a dimensionless signal-to-noise ratio, the **t statistic**: 1.5 / 0.433 ≈ 3.46. Doubling every y doubles both the slope and its standard error, leaving the t statistic unchanged. A score of 3.46 therefore measures consistency relative to noise rather than a 3.46-fold increase in TF abundance (**Figure 17-11**).
 
 ![The slope and its uncertainty change together](../assets/figures/ch17_fig11_scale_v3.png)
 
@@ -211,7 +211,7 @@ If errors are independent normal variables with known common standard deviation 
 
 The sum of the squares of ν independent standard normal variables has a chi-squared distribution with ν degrees of freedom. Under the normal linear model, projecting the errors onto the fitted line and onto the perpendicular residual directions separates independent normal components. The residual sum of squares divided by σ² therefore has a chi-squared distribution with n − 2 degrees of freedom and is independent of the fitted slope.
 
-Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. Write Z = (b − β) / (σ / √Sxx) and Q = Σᵢeᵢ² / σ². For the six genes, t = Z / √(Q / 4). With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70 (Figure 17-12).
+Dividing a standard normal variable by the square root of an independent chi-squared variable divided by its degrees of freedom gives **Student’s t distribution**. Write Z = (b − β) / (σ / √Sxx) and Q = Σᵢeᵢ² / σ². For the six genes, t = Z / √(Q / 4). With four degrees of freedom the middle 95% extends approximately from −2.776 to 2.776. The model-based 95% interval for the slope is 1.5 ± 2.776 × 0.433, or about 0.30 to 2.70 (**Figure 17-12**).
 
 ![Estimating the error scale gives heavier tails](../assets/figures/ch17_fig12_tails_v2.png)
 
@@ -227,7 +227,7 @@ A very large response in one gene can dominate a signed average. Another regulat
 
 ### Rank Enrichment and VIPER
 
-A few exceptionally large expression changes can dominate products of weights and changes. To resist single-gene outliers, a rank-based method replaces raw fold changes with each gene's position in the sorted list and asks whether a regulator's targets cluster unusually often near the expected extremes. If the most induced gene jumps from a fourfold to a fortyfold increase while keeping first place, its log₂ change rises from 2 to about 5.32 while its rank stays the same (Figure 17-13).
+A few exceptionally large expression changes can dominate products of weights and changes. To resist single-gene outliers, a rank-based method replaces raw fold changes with each gene's position in the sorted list and asks whether a regulator's targets cluster unusually often near the expected extremes. If the most induced gene jumps from a fourfold to a fortyfold increase while keeping first place, its log₂ change rises from 2 to about 5.32 while its rank stays the same (**Figure 17-13**).
 
 ![The highest response can grow without changing the order](../assets/figures/ch17_fig13_ranks_v3.png)
 
@@ -237,7 +237,7 @@ VIPER, short for Virtual Inference of Protein-activity by Enriched Regulon analy
 
 ### Shared Targets and Multiple Regression
 
-Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x, which depends only on the sum b₁ + b₂. Because any split with the same total produces the exact same prediction for every gene, the separate contributions are unidentifiable: for the six genes, (1.5, 0), (0.75, 0.75) and (0, 1.5) all reproduce the fitted line, and no amount of algebra can separate the two activities from these data (Figure 17-14).
+Suppose regulators A and B have identical weights on every measured gene. A joint regression predicts a background plus b₁x + b₂x, which depends only on the sum b₁ + b₂. Because any split with the same total produces the exact same prediction for every gene, the separate contributions are unidentifiable: for the six genes, (1.5, 0), (0.75, 0.75) and (0, 1.5) all reproduce the fitted line, and no amount of algebra can separate the two activities from these data (**Figure 17-14**).
 
 ![Many pairs of slopes give the same fitted responses](../assets/figures/ch17_fig14_nonidentifiability_v3.png)
 
@@ -249,7 +249,7 @@ With nearly identical weights, a small number of unique targets can determine wh
 
 Suppose one regulator's weights can be predicted from the weights of a second. Regress the first weight vector on the second with an intercept. The residual vector contains the part unique to the first predictor in this linear comparison. Remove the second predictor's contribution from the response in the same way. The slope between the two residual vectors is the first regulator's coefficient in the joint model.
 
-If the second predictor explains 90% of the first predictor's centered sum of squares (R² = 0.90), only the remaining 10% (1 − R² = 0.10) is unique information available to estimate its separate effect. Because that effective predictor spread shrinks tenfold, with the same residual noise the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10 ≈ 3.16. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients (Figure 17-15).
+If the second predictor explains 90% of the first predictor's centered sum of squares (R² = 0.90), only the remaining 10% (1 − R² = 0.10) is unique information available to estimate its separate effect. Because that effective predictor spread shrinks tenfold, with the same residual noise the coefficient variance is multiplied by 1/0.1 = 10 and the standard error by √10 ≈ 3.16. A regulator with several unique targets can therefore be easier to distinguish than a regulator with hundreds of shared targets. If the predictors agree exactly, no amount of precision on those shared targets can identify separate coefficients (**Figure 17-15**).
 
 ![Shared target weights reduce precision](../assets/figures/ch17_fig15_precision_v3.png)
 
@@ -267,7 +267,7 @@ The length of the perpendicular segment measures how much of profile A remains a
 
 ## When Activity Scores Separate Cell Types
 
-A regulator can appear more active in a tissue sample simply because cells that express its targets are more abundant there. Cell identity is part of the interpretation (Figure 17-16).
+A regulator can appear more active in a tissue sample simply because cells that express its targets are more abundant there. Cell identity is part of the interpretation (**Figure 17-16**).
 
 ![Cell composition changes the amount of target RNA in bulk](../assets/figures/ch17_fig16_mixture_v2.png)
 
@@ -291,7 +291,7 @@ The ten cells keep their original labels throughout. Purity rises from 0.8 to 1 
 
 The usual reference distribution for a regression t statistic assumes independent errors with common variance and, for an exact small-sample test, normally distributed errors. Genes from the same pathway can violate those assumptions. A t statistic can remain a useful summary of agreement while its nominal probability exaggerates the evidence.
 
-For a comparison of patients, a patient supplies a biological replicate. Thousands of target genes or cells from one person cannot supply thousands of independent patient responses. Evidence for a treatment effect comes from reproducible changes across the appropriate biological units (Figure 17-17).
+For a comparison of patients, a patient supplies a biological replicate. Thousands of target genes or cells from one person cannot supply thousands of independent patient responses. Evidence for a treatment effect comes from reproducible changes across the appropriate biological units (**Figure 17-17**).
 
 ![Cells from the same patient share a biological source](../assets/figures/ch17_fig17_replication_v2.png)
 

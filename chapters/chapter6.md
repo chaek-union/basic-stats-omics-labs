@@ -20,7 +20,7 @@ Suppose instead that none of the three samples had enough coverage for a call. H
 
 The Variant Call Format (VCF) uses integer indices for the genotype field GT. At a T-to-C site the index 0 refers to T and 1 refers to C. A diploid 0/0 call reports two reference copies. It is a positive assertion about the genotype, with whatever uncertainty accompanied the call. A diploid ./. records a missing genotype. Two allele slots exist in the notation and neither has an assigned allele.
 
-A third situation arises when the entire site is absent from a file. Imagine a laboratory that reports a site only if at least one of its samples carries a nonreference allele. South might have obtained three excellent reference calls. Alternatively, coverage might have failed in every sample. Both histories can produce the same file (Figure 6-1).
+A third situation arises when the entire site is absent from a file. Imagine a laboratory that reports a site only if at least one of its samples carries a nonreference allele. South might have obtained three excellent reference calls. Alternatively, coverage might have failed in every sample. Both histories can produce the same file (**Figure 6-1**).
 
 ![All reference calls and all missing calls both lead to omission of L1.](../assets/figures/ch06_fig01_lost_row_v3.png)
 
@@ -36,7 +36,7 @@ A person's study membership belongs on the column. A genomic annotation shared b
 
 To find the frequency at one variant, keep its row fixed and visit the entries across columns. To find the call rate of one person, keep a column fixed and visit entries down the rows. Both operations reduce many values to one summary. Hail calls this reduction an aggregation. Chapter 7 follows the second direction.
 
-Consider the first three people at two sites, L1 and L2. Two calls across the first row supply four chromosomes. Down the last column, one call in two opportunities gives sample C a call rate of 1/2 (Figure 6-2).
+Consider the first three people at two sites, L1 and L2. Two calls across the first row supply four chromosomes. Down the last column, one call in two opportunities gives sample C a call rate of 1/2 (**Figure 6-2**).
 
 ![Dosage dots for A, B and C highlight two complete calls across L1 and one down C.](../assets/figures/ch06_fig02_aggregation_v2.png)
 
@@ -54,7 +54,7 @@ North contributes three specimen columns. South supplies three different people.
 
 Suppose one file describes chromosome 1 and another describes chromosome 2 for A, B and C in that order. With 80 rows in the first file and 120 in the second, the combined matrix has 200 rows and three columns. A locus on chromosome 1 gains no additional people when chromosome 2 arrives.
 
-Hail's [VCF importer](https://hail.is/docs/0.2/methods/impex.html#hail.methods.import_vcf) supports a collection of files partitioned by variants. The sample identities and order must agree, as must the interpretation of the fields. If the second file orders its samples C, B, A, simply borrowing the first header would assign C's observations to A. A header can name a column. It cannot move its data (Figure 6-3).
+Hail's [VCF importer](https://hail.is/docs/0.2/methods/impex.html#hail.methods.import_vcf) supports a collection of files partitioned by variants. The sample identities and order must agree, as must the interpretation of the fields. If the second file orders its samples C, B, A, simply borrowing the first header would assign C's observations to A. A header can name a column. It cannot move its data (**Figure 6-3**).
 
 ![C and A exchange positions around B before rows from chromosomes 1 and 2 are stacked.](../assets/figures/ch06_fig03_sample_order_v2.png)
 
@@ -74,7 +74,7 @@ In the second file, sample C moves with its data column so that both sets of row
 
 Now suppose North has columns A, B, C and South has D, E, F. Each contains 100 distinct row keys, of which 80 occur in both. Joining the columns creates six columns. The number of rows depends on a choice about which variants are eligible.
 
-An **inner join** keeps the intersection, giving 80 rows. An **outer join** keeps the union, giving 100 + 100 − 80 = 120. For the 20 North-only rows, the three South entries lack observations from that file. The reverse holds for the 20 South-only rows. Hail's [column union](https://hail.is/docs/0.2/hail.MatrixTable.html#hail.MatrixTable.union_cols) uses an inner row join by default. Its outer option leaves the new entry fields missing where a row was absent. The inputs need compatible field types and keys (Figure 6-4).
+An **inner join** keeps the intersection, giving 80 rows. An **outer join** keeps the union, giving 100 + 100 − 80 = 120. For the 20 North-only rows, the three South entries lack observations from that file. The reverse holds for the 20 South-only rows. Hail's [column union](https://hail.is/docs/0.2/hail.MatrixTable.html#hail.MatrixTable.union_cols) uses an inner row join by default. Its outer option leaves the new entry fields missing where a row was absent. The inputs need compatible field types and keys (**Figure 6-4**).
 
 ![Eighty shared rows lie between twenty North-only and twenty South-only rows.](../assets/figures/ch06_fig04_row_support_v2.png)
 
@@ -88,7 +88,7 @@ Before adding columns, establish that the sample sets are disjoint. A participan
 
 At the same reference position, a row with alleles [T, C] and a row with alleles [T, G] have different keys. Joining on position alone would equate two biologically distinct substitutions. Joining on the complete row key keeps them apart. To describe a single site with three alleles we would need to construct a common allele list and translate the genotypes into it.
 
-The reverse problem occurs in a run of repeated bases. In a stretch of four consecutive As, deleting any one A can leave exactly the same sequence. Laboratories may record the deletion at different positions. Normalization chooses a consistent representation, usually trimming redundant sequence and moving an indel to the leftmost equivalent position on the same reference assembly (Figure 6-5).
+The reverse problem occurs in a run of repeated bases. In a stretch of four consecutive As, deleting any one A can leave exactly the same sequence. Laboratories may record the deletion at different positions. Normalization chooses a consistent representation, usually trimming redundant sequence and moving an indel to the leftmost equivalent position on the same reference assembly (**Figure 6-5**).
 
 ![Replacing T with C and replacing T with G produce distinct alleles. Deleting the first or last A of AAAA leaves AAA.](../assets/figures/ch06_fig05_equivalence_v2.png)
 
@@ -112,7 +112,7 @@ A **local allele map** gives the shared index of each allele in the sample's own
 
 The distinction extends to arrays of read counts and likelihoods. A depth for the second local allele belongs to G. A likelihood for two copies of G must occupy the slot for the corresponding global genotype if the array is expanded. A row can be rectangular and still contain local fields.
 
-Why keep a separate list for each sample? With m alleles there are m ways to choose two identical copies and m(m − 1)/2 ways to choose two different copies without regard to order. Together these give m(m + 1)/2 possible unphased diploid genotypes. The local list [T, G] needs three likelihoods. The shared list [T, C, G] needs six. At a site with 100 alleles, a full array would need 5,050 values per person. Keeping the local list also tells us which genotypes the original caller considered. A missing likelihood for C/C gives us no reason to assign that genotype probability zero ([Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746)) (Figure 6-6).
+Why keep a separate list for each sample? With m alleles there are m ways to choose two identical copies and m(m − 1)/2 ways to choose two different copies without regard to order. Together these give m(m + 1)/2 possible unphased diploid genotypes. The local list [T, G] needs three likelihoods. The shared list [T, C, G] needs six. At a site with 100 alleles, a full array would need 5,050 values per person. Keeping the local list also tells us which genotypes the original caller considered. A missing likelihood for C/C gives us no reason to assign that genotype probability zero ([Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746)) (**Figure 6-6**).
 
 ![TT, TG and GG occupy three solid cells in the 3×3 shared lower-triangular grid beside three unmeasured C-containing cells.](../assets/figures/ch06_fig06_likelihood_space_v3.png)
 
@@ -136,7 +136,7 @@ A matrix with a million sites and ten thousand samples has 1,000,000 × 10,000 =
 
 A **dense matrix** allocates a place for every row and column combination. An explicit missing value can occupy that place. A **sparse matrix** stores selected entries and a rule for interpreting omitted positions. In an ordinary numerical matrix, an omitted value often means zero. Genetic data require a more precise rule. Zero alternate copies and zero information are distinct observations.
 
-A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (Figure 6-7).
+A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (**Figure 6-7**).
 
 ![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks omitted non-variant positions.](../assets/figures/ch06_fig07_sparsity_v3.png)
 
@@ -158,7 +158,7 @@ Hail's [VariantDataset](https://hail.is/docs/0.2/vds/index.html), abbreviated VD
 
 A combiner can bring together compatible gVCFs and existing VariantDatasets. At a site with several alternative alleles across samples it constructs a shared allele representation while retaining sample-specific information. The reference blocks remain available separately. Keeping them as intervals avoids expanding long runs of reference calls each time more samples arrive.
 
-Return to locus L1. The North file contains a T-to-C substitution and the calls A = 0/1, B = 0/0 and a missing call (./.) for C. In South, imagine a reference block for D covering positions 90 through 120 and one for E covering positions 100 through 109 on the same chromosome. L1 lies at position 100. Both blocks support a diploid reference call and pass the same quality criteria. F has a block ending at position 99 and no evidence at 100 (Figure 6-8).
+Return to locus L1. The North file contains a T-to-C substitution and the calls A = 0/1, B = 0/0 and a missing call (./.) for C. In South, imagine a reference block for D covering positions 90 through 120 and one for E covering positions 100 through 109 on the same chromosome. L1 lies at position 100. Both blocks support a diploid reference call and pass the same quality criteria. F has a block ending at position 99 and no evidence at 100 (**Figure 6-8**).
 
 ![Variant entries and reference blocks resolve four calls at L1, leaving C and F unresolved.](../assets/figures/ch06_fig08_vds_v2.png)
 
@@ -172,7 +172,7 @@ To recover a genotype at L1, first look for a variant entry for the sample at po
 
 The original North genotypes supply one copy of C among four called copies. D and E add four reference copies. With all six people considered, AC = 1, AN = 8 and AF = 1/8. The maximum AN would be 12. Two of the six people still lack calls. Hail's [conversion to a dense MatrixTable](https://hail.is/docs/0.2/vds/hail.vds.to_dense_mt.html) makes the sample positions explicit at variant sites. The uncertainty for F survives the change in representation.
 
-How far upstream must we search to recover D's call? Suppose we split each long block into pieces of at most 15 bases, retaining its original summary in each piece. D's first piece now spans 90 through 104. Any piece covering 100 must start at 100 − 15 + 1 = 86 or later because a piece starting at 85 ends by 99. A reader can therefore limit its search for starts to positions 86 through 100. Splitting blocks creates more records but shortens the search, an example of the tradeoff described by [Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746). The evidence for the genotype stays the same (Figure 6-9).
+How far upstream must we search to recover D's call? Suppose we split each long block into pieces of at most 15 bases, retaining its original summary in each piece. D's first piece now spans 90 through 104. Any piece covering 100 must start at 100 − 15 + 1 = 86 or later because a piece starting at 85 ends by 99. A reader can therefore limit its search for starts to positions 86 through 100. Splitting blocks creates more records but shortens the search, an example of the tradeoff described by [Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746). The evidence for the genotype stays the same (**Figure 6-9**).
 
 ![D spans 90 through 120. Its first piece ends at 104. The earliest possible start for a 15-base block covering 100 is 86.](../assets/figures/ch06_fig09_search_limit_v2.png)
 
@@ -188,7 +188,7 @@ At position 100, D contributes two reference copies from a block that began earl
 
 ### The Evidence That a Merge Cannot Recover
 
-Suppose instead that South supplied only a variant-only VCF. An outer join keeps L1 but offers no basis for assigning D and E two reference copies each. From the files alone we can report the observed ratio 1/4 in North, with South unassessed. Substituting three reference calls for the missing South entries would give 1/10. Replacing C's explicit missing call as well gives the first student's 1/12. Neither replacement follows from the observed data (Figure 6-10).
+Suppose instead that South supplied only a variant-only VCF. An outer join keeps L1 but offers no basis for assigning D and E two reference copies each. From the files alone we can report the observed ratio 1/4 in North, with South unassessed. Substituting three reference calls for the missing South entries would give 1/10. Replacing C's explicit missing call as well gives the first student's 1/12. Neither replacement follows from the observed data (**Figure 6-10**).
 
 ![Four diploid genotype-tile rows paired with AF bars show dilution from 0.250 (1/4) to 0.125 (1/8) with blocks and unsupported 0.100 (1/10) or 0.083 (1/12) without them.](../assets/figures/ch06_fig10_evidence_v3.png)
 
@@ -212,7 +212,7 @@ AN = Σᵢ cᵢmᵢ,   AC = Σᵢ cᵢdᵢ,   AF = AC/AN when AN > 0.
 
 For N diploid people and K accepted calls, AN = 2K and the maximum possible value is 2N. A 0/0 contributes (AC, AN) = (0, 2), a 0/1 contributes (1, 2) and a 1/1 contributes (2, 2). A missing diploid call contributes (0, 0). In particular, changing ./. to 0/0 changes AN alone at that row. Changing ./. to 0/1 changes both counts.
 
-At a second locus, L2, suppose the calls for A through F are 0/0, 0/1, 1/1, 0/0, ./. and 0/1. Try counting from left to right. After D the totals are AC = 3 and AN = 8. E leaves both totals unchanged (Figure 6-11).
+At a second locus, L2, suppose the calls for A through F are 0/0, 0/1, 1/1, 0/0, ./. and 0/1. Try counting from left to right. After D the totals are AC = 3 and AN = 8. E leaves both totals unchanged (**Figure 6-11**).
 
 ![A missing call adds neither count. At L2 the path pauses at three alternate copies among eight after D and E, then ends at four among ten.](../assets/figures/ch06_fig11_increments_v2.png)
 
@@ -222,7 +222,7 @@ We use complete calls throughout. A partial call such as 0/. requires an explici
 
 ### One Cohort and Two Denominators
 
-Table 6-1 brings the calls at both autosomal loci together. The symbols 0 and 1 refer to the reference and first alternate allele at each respective site. Both loci are within the intended scope of both studies. The calls already reflect the available reference evidence and quality filters.
+**Table 6-1** brings the calls at both autosomal loci together. The symbols 0 and 1 refer to the reference and first alternate allele at each respective site. Both loci are within the intended scope of both studies. The calls already reflect the available reference evidence and quality filters.
 
 **Table 6-1. Six diploid people supply different numbers of observations at two loci.**
 
@@ -231,7 +231,7 @@ Table 6-1 brings the calls at both autosomal loci together. The symbols 0 and 1 
 | L1 | 0/1 | 0/0 | ./. | 0/0 | 0/0 | ./. | 1 | 8 | 0.125 |
 | L2 | 0/0 | 0/1 | 1/1 | 0/0 | ./. | 0/1 | 4 | 10 | 0.400 |
 
-The maximum is 12 at both sites. At L1 two people lack calls, so AN = 12 − 4 = 8. At L2 one lacks a call, so AN = 12 − 2 = 10. The alternate count at L2 is 0 + 1 + 2 + 0 + 1 = 4. If the only missing call at L2 were later established as 0/0, the estimate would become 4/12. A 0/1 would give 5/12. If it were 1/1, it would become 6/12. Knowing the missing person's ploidy alone cannot distinguish those outcomes (Figure 6-12).
+The maximum is 12 at both sites. At L1 two people lack calls, so AN = 12 − 4 = 8. At L2 one lacks a call, so AN = 12 − 2 = 10. The alternate count at L2 is 0 + 1 + 2 + 0 + 1 = 4. If the only missing call at L2 were later established as 0/0, the estimate would become 4/12. A 0/1 would give 5/12. If it were 1/1, it would become 6/12. Knowing the missing person's ploidy alone cannot distinguish those outcomes (**Figure 6-12**).
 
 ![Five observed L2 genotype tiles and three dashed hypothetical calls for E yield full-cohort AFs of 0.333, 0.417 and 0.500 around the observed 0.400.](../assets/figures/ch06_fig12_missing_e_v3.png)
 
@@ -251,7 +251,7 @@ Coverage can vary with local sequence, alignment difficulty and capture design. 
 
 ### Why an Average of Frequencies Can Fail
 
-At L2 North contributed three alternate copies among six chromosomes. South contributed one among four. Intuitively, a weighted average lets the larger denominator pull the combined estimate closer to the study that supplied more chromosomes. The simple mean of their frequencies is (0.50 + 0.25)/2 = 0.375. The combined estimate is 0.400. A mean over studies gives each study one vote. A mean over chromosomes gives the study with six called copies more influence (Figure 6-13).
+At L2 North contributed three alternate copies among six chromosomes. South contributed one among four. Intuitively, a weighted average lets the larger denominator pull the combined estimate closer to the study that supplied more chromosomes. The simple mean of their frequencies is (0.50 + 0.25)/2 = 0.375. The combined estimate is 0.400. A mean over studies gives each study one vote. A mean over chromosomes gives the study with six called copies more influence (**Figure 6-13**).
 
 ![Four summary bars and the linear weighting curve show how equal study weights (0.375) differ from equal chromosome weights (0.400) between South (0.250) and North (0.500).](../assets/figures/ch06_fig13_weight_v3.png)
 
@@ -277,7 +277,7 @@ Each called chromosome gets the same weight in the pooled estimate. The marker m
 
 At L1 seven of the eight called copies are T and one is C. Hail's [call statistics](https://hail.is/docs/0.2/aggregators.html#hail.expr.aggregators.call_stats) use the ordered allele list [T, C], yielding AC = [7, 1], AF = [0.875, 0.125] and AN = 8. Adding the counts gives eight. Adding the two frequencies gives one. These checks can detect a denominator error even when every entry looks plausible.
 
-For [T, C, G], consider calls 0/2, 1/2 and 0/0. The resulting count vector is [3, 1, 2] and AN is six. An alternate-only AC field in a VCF contains [1, 2]. Taking the first component from each array would compare different alleles. Nor does adding the two alternate counts give the number of carriers. Here two people carry three nonreference copies between them (Figure 6-14).
+For [T, C, G], consider calls 0/2, 1/2 and 0/0. The resulting count vector is [3, 1, 2] and AN is six. An alternate-only AC field in a VCF contains [1, 2]. Taking the first component from each array would compare different alleles. Nor does adding the two alternate counts give the number of carriers. Here two people carry three nonreference copies between them (**Figure 6-14**).
 
 ![Three diploid genotype cards tally into ordered allele counts of 3 T, 1 C and 2 G, distinguishing Hail AC [3, 1, 2] from VCF AC [1, 2].](../assets/figures/ch06_fig14_allele_counts_v3.png)
 
@@ -287,7 +287,7 @@ The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) gives 
 
 ### What Filtering Does to a Reported Frequency
 
-Suppose B's heterozygous call at L2 fails a revised quality criterion. Its removal takes away one alternate copy and two total copies. The new estimate is 3/8 = 0.375. If instead D's reference call alone had failed, the result would have been 4/8 = 0.5. The same reduction in AN can move AF either way (Figure 6-15).
+Suppose B's heterozygous call at L2 fails a revised quality criterion. Its removal takes away one alternate copy and two total copies. The new estimate is 3/8 = 0.375. If instead D's reference call alone had failed, the result would have been 4/8 = 0.5. The same reduction in AN can move AF either way (**Figure 6-15**).
 
 ![AF bars move from 0.400 to 0.375 without B or 0.500 without D, explained by stacked ALT and REF chromosome copy counts dropping from AN = 10 to AN = 8.](../assets/figures/ch06_fig15_filter_v3.png)
 
@@ -315,7 +315,7 @@ Some software counts a nonreference allele observed once as a private allele in 
 
 Imagine that an allele has frequency p = 0.001 in a comparison population. A randomly sampled chromosome misses it with probability 0.999. Under independent draws the probability that all n chromosomes miss it is (1 − p) raised to the power n. The probability of at least one observation is therefore 1 − (1 − p)ⁿ.
 
-With 100 called chromosomes the chance of observing the allele at least once is about 9.5%. With 3,000 it is about 95.0%. The population frequency has stayed constant. The description “observed only in the discovery study” will often change as the reference panel grows (Figure 6-16).
+With 100 called chromosomes the chance of observing the allele at least once is about 9.5%. With 3,000 it is about 95.0%. The population frequency has stayed constant. The description “observed only in the discovery study” will often change as the reference panel grows (**Figure 6-16**).
 
 ![Detection rises from 9.5 percent at 100 chromosomes to 95.0 percent at 3,000.](../assets/figures/ch06_fig16_detection_v2.png)
 
@@ -335,7 +335,7 @@ The curve gives the probability of detection across repeated samples. A study mo
 
 The **minor allele frequency** (MAF) at a biallelic site is the smaller of p and 1 − p. If the alternate allele has frequency 0.998, the reference allele is rare and the MAF is 0.002. The reference sequence supplies a coordinate system. It does not guarantee that its allele is more frequent or ancestral.
 
-As a study convention, we might call a variant rare below 1% MAF, low frequency from 1% up to 5%, and common at 5% or above. Different analyses choose different boundaries. At multiallelic sites, name the particular allele and its frequency before applying a threshold. Pooling several rare alleles can obscure the distinction (Figure 6-17).
+As a study convention, we might call a variant rare below 1% MAF, low frequency from 1% up to 5%, and common at 5% or above. Different analyses choose different boundaries. At multiallelic sites, name the particular allele and its frequency before applying a threshold. Pooling several rare alleles can obscure the distinction (**Figure 6-17**).
 
 ![Minor allele frequency peaks at one half and falls to 0.002 at an alternate frequency of 0.998.](../assets/figures/ch06_fig17_minor_v2.png)
 
@@ -363,7 +363,7 @@ For p = 0.10 and s = 0.02, the predicted frequency is 0.098/0.998 ≈ 0.09820. T
 
 Human autosomal alleles occur in pairs. A diploid model must assign fitness to both homozygotes and the heterozygote. A recessive fitness cost can be largely hidden in heterozygotes when an allele is rare. Random transmission in a finite population also produces genetic drift. A low count in today's cohort cannot identify s without assumptions about mutation, dominance and population history.
 
-Repeated application of the same rule gives the trajectory over 50 generations. At a starting frequency of zero or one, no change is possible under selection alone because only one type is present (Figure 6-18).
+Repeated application of the same rule gives the trajectory over 50 generations. At a starting frequency of zero or one, no change is possible under selection alone because only one type is present (**Figure 6-18**).
 
 ![The deterministic trajectory declines. The one-generation loss is small near frequencies of zero and one and largest near the middle.](../assets/figures/ch06_fig18_fitness_v2.png)
 
@@ -373,7 +373,7 @@ Repeated application of the same rule gives the trajectory over 50 generations. 
 
 An **effect size** measures how much a specified outcome differs with genotype under a model. Let Y be a quantitative trait and G the number of alternate copies. If the predicted trait value is α + βG, the slope β measures the expected difference per additional copy. A study measuring height in centimeters might report β = 0.5 cm. Reporting the same height in millimeters changes β to 5. It leaves reproductive fitness unchanged.
 
-Suppose the predicted height with zero copies is 170 cm. With two copies the prediction is 171 cm. How much does that tell us about a particular person? The answer depends on the spread of heights within each genotype group (Figure 6-19).
+Suppose the predicted height with zero copies is 170 cm. With two copies the prediction is 171 cm. How much does that tell us about a particular person? The answer depends on the spread of heights within each genotype group (**Figure 6-19**).
 
 ![The means rise from 170 to 170.5 to 171 cm, but the three groups overlap.](../assets/figures/ch06_fig19_units_v2.png)
 
@@ -393,7 +393,7 @@ Consider hypothetical effects of 0.5 and 0.1 trait units per copy at frequencies
 
 The distinction arises because so few people carry the rare allele. To express any of these contributions as a fraction of trait variance, we also need the total phenotypic variance. Correlation among loci can complicate the attribution of variance to individual variants.
 
-The ratio is 0.0018/0.0004995 ≈ 3.60. Comparing the two values on a single scale makes the reversal visible (Figure 6-20).
+The ratio is 0.0018/0.0004995 ≈ 3.60. Comparing the two values on a single scale makes the reversal visible (**Figure 6-20**).
 
 ![Variance curves across log allele frequency paired with zero-based bars show that effect 0.1 at p = 0.10 (0.0018) contributes 3.60× more variance than effect 0.5 at p = 0.001 (0.0004995).](../assets/figures/ch06_fig20_variance_v3.png)
 

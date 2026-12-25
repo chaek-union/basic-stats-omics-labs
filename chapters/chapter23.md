@@ -1,6 +1,6 @@
 # Chapter 23. Copy Number Signatures and Whole-Genome Doubling in Cancer
 
-A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (Figure 23-1).
+A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (**Figure 23-1**).
 
 ![A common AB ancestor gives rise to AB or AA.](../assets/figures/ch23_fig01_origins_v2.png)
 
@@ -20,7 +20,7 @@ Begin with one interval from each parent. Call these parental intervals A and B.
 
 Here A and G denote DNA bases. Imagine an inherited site where one chromosome carries A and the other carries G. A normal cell of this individual has two copies of the interval but only one copy of the G allele. A tissue specimen contains DNA from many cells. The sequencing instrument examines fragments drawn from this pool. Thirty fragments overlapping the site provide thirty observations of the pool. They do not imply thirty chromosome copies in any one cell.
 
-If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (Figure 23-2).
+If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (**Figure 23-2**).
 
 ![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch23_fig02_reads_v3.png)
 
@@ -30,7 +30,7 @@ If every tumor cell gains a second copy of the A-bearing chromosome, the interva
 
 Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
 
-If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (Figure 23-3).
+If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (**Figure 23-3**).
 
 ![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch23_fig03_libraries_v2.png)
 
@@ -48,7 +48,7 @@ At a heterozygous site in the matched normal specimen, call the parental alleles
 
 ### What Is Being Counted?
 
-A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (Figure 23-4).
+A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (**Figure 23-4**).
 
 ![Two copy profiles rise from two to three over different spans.](../assets/figures/ch23_fig04_extent_v3.png)
 
@@ -58,7 +58,7 @@ Microscopy made it possible to recognize abnormal chromosome numbers and large r
 
 ### The Two Numbers Behind a Segment
 
-A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (Figure 23-5).
+A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (**Figure 23-5**).
 
 ![AAB and ABB have opposite major alleles and B fractions of one third and two thirds.](../assets/figures/ch23_fig05_alleles_v2.png)
 
@@ -66,7 +66,7 @@ A segment with two copies of one parental allele and one copy of the other has t
 
 **Loss of heterozygosity** (LOH) occurs when a tumor lineage loses one of the two distinguishable alleles at positions that were heterozygous in the normal tissue. At total copy number two, a state of (2, 0) represents copy-neutral LOH relative to a diploid baseline. The remaining allele is present twice. If that allele contains an inactivating mutation in a tumor suppressor, both remaining copies may carry the mutation.
 
-Table 23-1 shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
+**Table 23-1** shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
 
 **Table 23-1. Parental copy counts distinguish states with identical total dosage.**
 
@@ -95,7 +95,7 @@ The vertical bars mark the residuals between the four observations and the fitte
 
 ### Choosing a Boundary by Comparing All Possible Splits
 
-For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (Figure 23-6).
+For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (**Figure 23-6**).
 
 ![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch23_fig06_splits_v3.png)
 
@@ -121,7 +121,7 @@ A useful first question is whether a cell that contributes twice as much DNA sho
 
 The **B-allele frequency** (BAF) at an informative heterozygous site is the fraction of measured alleles assigned to B. With unbiased sampling, its expected value is the mixed B count divided by the mixed total. In symbols, E(BAF) = [ρb + (1 − ρ)] / [ρC + 2(1 − ρ)]. A tumor with complete loss of B can therefore show an appreciable B fraction in a tissue specimen.
 
-Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (Figure 23-7).
+Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (**Figure 23-7**).
 
 ![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch23_fig07_mixture_v3.png)
 
@@ -149,7 +149,7 @@ In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome
 
 R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
 
-For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (Figure 23-8).
+For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (**Figure 23-8**).
 
 ![Doubling the segment together with the genome moves a point along the diagonal. Local loss moves it below the diagonal.](../assets/figures/ch23_fig08_depth_v2.png)
 
@@ -167,7 +167,7 @@ To quantify how much better one biological hypothesis explains the same sequenci
 
 20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
 
-With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (Figure 23-9).
+With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (**Figure 23-9**).
 
 ![The peak narrows at 100 reads, but two loss models remain much closer than loss and balance.](../assets/figures/ch23_fig09_likelihood_v2.png)
 
@@ -187,7 +187,7 @@ With q = 0.5, the 32 ordered sequences of five independent reads are equally lik
 
 Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectation is (1 − ρ)/2, giving ρ = 0.6. In a (1, 0) segment the expectation is (1 − ρ)/(2 − ρ). Equating this expression to 0.2 gives ρ = 0.75. Two different combinations of copy state and purity explain the same allele measurement exactly.
 
-Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (Figure 23-10).
+Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (**Figure 23-10**).
 
 ![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch23_fig10_joint_v3.png)
 
@@ -203,7 +203,7 @@ If two solutions continue to fit, a sharper numerical optimizer will not create 
 
 A single division error can change the baseline against which every later gain and loss must be read. Subsequent losses can obscure the original doubling.
 
-Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (Figure 23-11).
+Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (**Figure 23-11**).
 
 ![AAB is reachable from AB and from AABB.](../assets/figures/ch23_fig11_baseline_v2.png)
 
@@ -229,7 +229,7 @@ In an advanced cancer cohort, investigators measured the fraction of the autosom
 
 A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
 
-For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (Figure 23-12).
+For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (**Figure 23-12**).
 
 ![The qualifying segment spans 60 percent of the genome but represents 20 percent of the segments.](../assets/figures/ch23_fig12_length_v2.png)
 
@@ -239,7 +239,7 @@ Independent gains can mimic the pattern. The investigators evaluated this altern
 
 ### The Order of Loss and Gain
 
-Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (Figure 23-13).
+Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (**Figure 23-13**).
 
 ![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch23_fig13_damage_v3.png)
 
@@ -255,7 +255,7 @@ A single 60 Mb segment can dominate the length calculation above. In a catalog i
 
 ### How Three Measurements Produce 48 Channels
 
-A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). Table 23-2 shows how the possible combinations yield 48 channels.
+A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). **Table 23-2** shows how the possible combinations yield 48 channels.
 
 **Table 23-2. Allelic state restricts which total copy numbers are possible.**
 
@@ -265,7 +265,7 @@ A **copy number signature** describes the relative occurrence of different kinds
 | LOH with copies remaining | 1, 2, 3–4, 5–8, 9 or more | 5 | 25 |
 | Both alleles present | 2, 3–4, 5–8, 9 or more | 5 | 20 |
 
-The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (Figure 23-14).
+The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (**Figure 23-14**).
 
 ![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch23_fig14_channels_v3.png)
 
@@ -275,7 +275,7 @@ The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length gro
 
 Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
 
-The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (Figure 23-15).
+The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (**Figure 23-15**).
 
 ![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch23_fig15_poisson_v2.png)
 
@@ -285,7 +285,7 @@ The final reference contained 21 pan-cancer signatures. During curation the inve
 
 ### Why Doubling Can Replace a Signature
 
-CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (Figure 23-16).
+CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (**Figure 23-16**).
 
 ![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch23_fig16_rebin_v3.png)
 
@@ -301,7 +301,7 @@ These comparisons address different questions. Doubling every allele count in a 
 
 A gain can leave a second record in the point mutations carried by the gained chromosome. A mutation already present on the copied stretch can be copied with it.
 
-Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (Figure 23-17).
+Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (**Figure 23-17**).
 
 ![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch23_fig17_multiplicity_v3.png)
 
@@ -311,7 +311,7 @@ Suppose A and B each carry a mutation at a different site before a gain of A. Tw
 
 A somatic mutation initially occurs on one copy. If that copy doubles, two copies can carry the mutation. The **mutation multiplicity** is the number of mutated copies per cancer cell carrying the event. For a clonal mutation absent from normal cells and present in m copies in every tumor cell, the expected variant allele fraction is ρm / [ρC + 2(1 − ρ)].
 
-In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (Figure 23-18).
+In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (**Figure 23-18**).
 
 ![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch23_fig18_dilution_v3.png)
 
@@ -321,7 +321,7 @@ In a pure, balanced four-copy segment, a mutation carried on two copies has expe
 
 Consider an idealized diploid lineage that doubles once and retains all four copies. Suppose mutations arise at the same rate per copy per unit time throughout the history. A clonal mutation acquired on either original copy before doubling appears twice in the final cell. A later mutation appears once. Count each distinct mutated position once when classifying the events by multiplicity.
 
-Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (Figure 23-19).
+Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (**Figure 23-19**).
 
 ![Aligned lineages and cumulative mutation opportunities change slope at the same time.](../assets/figures/ch23_fig19_clock_v2.png)
 
@@ -339,6 +339,6 @@ Subsequent losses can erase duplicated copies. Low tumor purity can make single-
 
 ### Molecular Time and Calendar Time
 
-A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As Figure 23-17 illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
+A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As **Figure 23-17** illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
 
 Changing mutation rates make a fraction of mutations different from a fraction of elapsed years. The two-copy region at the start of this chapter illustrates the value of combining evidence. Depth estimates dosage, allelic imbalance reveals a missing parental contribution, the rest of the genome supplies the ploidy context, and mutation multiplicity helps order the events. Together they can distinguish histories that a total copy number of two leaves unresolved.

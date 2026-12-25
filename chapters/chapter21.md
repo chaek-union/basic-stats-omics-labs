@@ -16,7 +16,7 @@ Two molecules of the same protein can carry different chemical modifications. A 
 
 The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. Phosphoproteomics examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
 
-Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (Figure 21-1).
+Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (**Figure 21-1**).
 
 ![Two sites on protein P move in opposite directions](../assets/figures/ch21_fig01_site_pairs_v2.png)
 
@@ -28,7 +28,7 @@ Imagine 10,000 copies of a protein. At a particular position only 100 carry phos
 
 **Phosphopeptide enrichment** selectively retains peptides carrying phosphate from a complex digest. One approach uses immobilized metal ion affinity chromatography (IMAC). Positively charged metal ions held on a support can interact with phosphate groups. A second approach exploits binding to a metal oxide such as titanium dioxide. Peptides differ in their affinities. Some unmodified acidic peptides can also bind, and different modified sequences can be recovered with different efficiencies ([Baker 2013, Methods in Molecular Biology](https://doi.org/10.1007/978-1-62703-613-9_18), [Montoya et al. 2011, Methods](https://doi.org/10.1016/j.ymeth.2011.02.004)).
 
-In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell (Figure 21-2).
+In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell (**Figure 21-2**).
 
 ![Composition of the enriched fraction as more unmodified peptides coelute](../assets/figures/ch21_fig02_capture_v2.png)
 
@@ -46,7 +46,7 @@ A blank after enrichment can occur when the protein is rare, the modified fracti
 
 A single phosphorylation adds about 79.966 daltons to the neutral mass of a peptide. At charge two the expected shift in m/z is about 39.983. Two peptides with the same sequence and one phosphate each can therefore have identical precursor masses even if the phosphate occupies a different residue in each.
 
-Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence (Figure 21-3).
+Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence (**Figure 21-3**).
 
 ![Phosphate retention by fragments beginning at the first residue](../assets/figures/ch21_fig03_prefix_mass_v2.png)
 
@@ -68,7 +68,7 @@ A cut between G and T separates the two candidate sites. If the A–S–G fragme
 
 For a well-localized site in a consistently measured peptide, a simple model of intensity is I = c × P × f. Here P is total protein abundance, f is the fraction of molecules carrying the modification, and c collects factors such as ionization efficiency. If c stays constant, the log₂ ratio of phosphopeptide intensities equals the log₂ protein ratio plus the log₂ ratio of modified fractions. Subtraction on a log scale removes a multiplicative abundance effect.
 
-In Table 21-1 the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules (Figure 21-4).
+In **Table 21-1** the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules (**Figure 21-4**).
 
 ![Paired log changes for two sites relative to the line of equal change](../assets/figures/ch21_fig04_adjustment_v2.png)
 
@@ -87,7 +87,7 @@ A peptide with two candidate serines can carry an accurately measured phosphate 
 
 **Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
 
-Let r be the treated-to-control phosphopeptide ratio and g the corresponding protein ratio. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of Table 21-1 gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (Figure 21-5).
+Let r be the treated-to-control phosphopeptide ratio and g the corresponding protein ratio. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 21-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 21-5**).
 
 ![Two possible starting occupancies for site S2](../assets/figures/ch21_fig05_occupancy_v2.png)
 
@@ -113,7 +113,7 @@ Write L for a measured log phosphopeptide change and G for the log change of its
 
 Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
 
-The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. The two estimates have equal variance when 2 Cov(L, G) = Var(G), here at a covariance of 0.02. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share (Figure 21-6).
+The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. The two estimates have equal variance when 2 Cov(L, G) = Var(G), here at a covariance of 0.02. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share (**Figure 21-6**).
 
 ![Variance of the adjusted log change across the possible covariances](../assets/figures/ch21_fig06_covariance_v2.png)
 
@@ -125,7 +125,7 @@ Subtraction also makes a choice about the size of the adjustment. Suppose a plot
 
 A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
 
-At steady state these rates are equal. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (Figure 21-7). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
+At steady state these rates are equal. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 21-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
 
 ![Balance of phosphate addition and removal under two rate changes](../assets/figures/ch21_fig07_equilibrium_v2.png)
 
@@ -155,7 +155,7 @@ What would count as a correct answer? In a perturbation experiment we can ask wh
 
 Let s be the mean log₂ change among m measured substrates, p the mean across all eligible sites and d their standard deviation. A commonly used score is z = (s − p)√m / d ([Wiredja et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx415)). Under a simple independent background model, the variance of a sum of m observations is m times the variance of one. Dividing the sum by m divides its variance by m². The standard deviation of a mean is therefore d/√m.
 
-Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the standard error is 0.6/√4 = 0.3 and z = (−0.8 + 0.2)/0.3 = −2 (Figure 21-8). If every phosphosite falls by the same additional amount on the log scale, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
+Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the standard error is 0.6/√4 = 0.3 and z = (−0.8 + 0.2)/0.3 = −2 (**Figure 21-8**). If every phosphosite falls by the same additional amount on the log scale, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
 
 ![Sampling uncertainty and kinase score as the set grows](../assets/figures/ch21_fig08_precision_v2.png)
 
@@ -181,7 +181,7 @@ The **null hypothesis** in the eight-site calculation says that, conditional on 
 
 The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m. For four of eight sites, the factor 1 − 4/8 halves the variance relative to S²/4. When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
 
-In Figure 21-9 each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
+In **Figure 21-9** each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
 
 ![Measured changes at eight sites and the exact distribution of four-site means](../assets/figures/ch21_fig09_substrate_null_v2.png)
 
@@ -193,7 +193,7 @@ Under a different model the four substrate measurements vary together from exper
 
 To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the sharp null of no treatment effect, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two experiments answer different questions.
 
-The two curves in Figure 21-10 describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the effective number of independent measurements falls.
+The two curves in **Figure 21-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the effective number of independent measurements falls.
 
 ![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch21_fig10_shared_precision_v2.png)
 
@@ -203,7 +203,7 @@ The two curves in Figure 21-10 describe the same four sites. As the sites fluctu
 
 Suppose a study reports results for 100 kinases and every null hypothesis is true. With individually calibrated continuous p-values, the expected number below 0.05 is 100 × 0.05 = 5. This expectation follows by adding probabilities and does not require independence. It is easy to find one apparently impressive score by inspecting a long list.
 
-The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions (Figure 21-11).
+The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions (**Figure 21-11**).
 
 ![Five ordered p-values and the first three ranks at higher resolution](../assets/figures/ch21_fig11_rank_cutoff_v2.png)
 
@@ -223,7 +223,7 @@ Two questions arise when we use those interactions. How strongly does a measurem
 
 Suppose measurements from two groups overlap and we have lost the group labels. A Gaussian mixture model (GMM) describes the observations with a weighted sum of normal densities. Each component has its own mean and standard deviation. Its weight is the fraction of observations we expect from that component before seeing a measurement. The weights sum to one.
 
-Let L(x) and R(x) be normal densities with means −1 and +1 and standard deviation 1. Suppose the left group contributes three quarters of the observations. The density at x is then 0.75 L(x) + 0.25 R(x). The area under the sum is one. Even two groups can produce a single peak (Figure 21-12).
+Let L(x) and R(x) be normal densities with means −1 and +1 and standard deviation 1. Suppose the left group contributes three quarters of the observations. The density at x is then 0.75 L(x) + 0.25 R(x). The area under the sum is one. Even two groups can produce a single peak (**Figure 21-12**).
 
 ![Weighted normal components, their sum and the chance of membership in the right component](../assets/figures/ch21_fig12_mixture_v2.png)
 
@@ -249,7 +249,7 @@ A p-value from a comparison with control and a probability of component membersh
 
 Consider two fitted states with equal weights. At a measured log ratio, the height of each normal curve is the probability density under that state, in units of inverse log ratio. The area over an interval gives the probability of a measurement in that interval.
 
-A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a log ratio of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (Figure 21-13).
+A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a log ratio of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 21-13**).
 
 ![Control and perturbed density at the same observed value](../assets/figures/ch21_fig13_evidence_v2.png)
 
@@ -269,7 +269,7 @@ For independent observations the joint likelihood is a product. Taking logarithm
 
 A machine has seven hours available. A job of type X takes two hours and earns three points. A job of type Y takes three hours and earns four points. How many jobs of each type should we finish to earn the most points?
 
-Let x and y count completed jobs. The time constraint is 2x + 3y ≤ 7. The objective is to maximize 3x + 4y. Both expressions are linear and the choices are nonnegative integers. These features define an integer linear program (ILP). Figure 21-14 separates the time constraint from the requirement to finish whole jobs.
+Let x and y count completed jobs. The time constraint is 2x + 3y ≤ 7. The objective is to maximize 3x + 4y. Both expressions are linear and the choices are nonnegative integers. These features define an integer linear program (ILP). **Figure 21-14** separates the time constraint from the requirement to finish whole jobs.
 
 ![Feasible integer plans below a time boundary with a line through the best whole-number plan](../assets/figures/ch21_fig14_integer_v2.png)
 
@@ -289,13 +289,13 @@ A variable restricted to zero or one represents a yes-or-no decision. A network 
 
 ### An Integer Decision About a Path
 
-PHONEMeS-ILP selects a subnetwork from the PKN. A measured site contributes evidence about whether the proposed subnetwork predicts its state correctly. A confident observation can carry more weight than an ambiguous one. To see how the search works, consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example (Figure 21-15).
+PHONEMeS-ILP selects a subnetwork from the PKN. A measured site contributes evidence about whether the proposed subnetwork predicts its state correctly. A confident observation can carry more weight than an ambiguous one. To see how the search works, consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example (**Figure 21-15**).
 
 ![Paths from the receptor to two phosphosites through A and B](../assets/figures/ch21_fig15_routes_v2.png)
 
 **Figure 21-15. Only one site distinguishes the routes.** Read each network from left to right. (a) Route A predicts responses at both sites. (b) Route B reaches only site 2. The faded branch in each panel belongs to the alternative route. Only B agrees with the observed lack of response at S1.
 
-If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. Table 21-2 shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
+If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. **Table 21-2** shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
 
 **Table 21-2. Missing evidence creates two equally good explanations for a phosphosite response.**
 
@@ -320,7 +320,7 @@ This example gives every mismatch the same cost and charges for entire routes. T
 
 Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound allows two, but the binary restriction still permits only one. A shared site can be predicted once even when several paths reach it.
 
-When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (Figure 21-16).
+When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (**Figure 21-16**).
 
 ![Costs of selecting neither, one or both routes as the penalty rises](../assets/figures/ch21_fig16_route_penalty_v2.png)
 
@@ -330,7 +330,7 @@ With r binary route choices, the number of possible subsets before constraints a
 
 ### Tracing the Effects of mTOR Inhibition
 
-In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change (Figure 21-17).
+In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change (**Figure 21-17**).
 
 ![Established and hypothetical paths to sites responding to mTOR inhibition](../assets/figures/ch21_fig17_candidate_links_v2.png)
 

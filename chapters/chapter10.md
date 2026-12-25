@@ -24,13 +24,13 @@ A **de novo variant** (DNV) is a sequence change that arose anew in a lineage. I
 
 At an autosomal site, suppose the child has 15 reads carrying the reference allele and 14 carrying the alternate allele. The mother has 32 reference reads and the father has 31. Now replace the father's 31 reads with a single reference read. The child's evidence for two alleles stays the same. How much evidence remains against transmission from the father?
 
-Suppose the father is heterozygous and each read independently samples either copy with equal probability. The chance that all n reads show the reference allele is (1/2)ⁿ. It is about 4.7 × 10⁻¹⁰ for the father in Figure 10-1(a) and 1/2 for the same father in Figure 10-1(b). These probabilities describe the reads under an assumed genotype. They do not give the probability that the father is heterozygous.
+Suppose the father is heterozygous and each read independently samples either copy with equal probability. The chance that all n reads show the reference allele is (1/2)ⁿ. It is about 4.7 × 10⁻¹⁰ for the father in **Figure 10-1a** and 1/2 for the same father in **Figure 10-1b**. These probabilities describe the reads under an assumed genotype. They do not give the probability that the father is heterozygous.
 
 ![Parental coverage changes the evidence for a de novo call](../assets/figures/ch10_fig01_trio_reads_v2.png)
 
 **Figure 10-1. Parental coverage changes the evidence for a de novo call.** (a) Each line represents one read. The colored block marks the allele at the same site in each person. (b) With one paternal read, ordinary transmission remains plausible. (c) A father with germline mosaicism can transmit the allele even when his blood cells lack it. The two sperm illustrate possible genotypes. Their relative frequencies are unknown.
 
-Figure 10-1(c) illustrates a limit of sequencing blood more deeply. An early mutation in a precursor of sperm cells can leave the alternate allele in some sperm and absent from blood. This is one form of **germline mosaicism**. The child could inherit the allele from that parent and still meet the study's criteria for a candidate DNV. The trio reads alone cannot establish when the mutation arose or which parent contributed the altered copy.
+**Figure 10-1c** illustrates a limit of sequencing blood more deeply. An early mutation in a precursor of sperm cells can leave the alternate allele in some sperm and absent from blood. This is one form of **germline mosaicism**. The child could inherit the allele from that parent and still meet the study's criteria for a candidate DNV. The trio reads alone cannot establish when the mutation arose or which parent contributed the altered copy.
 
 Sample identity, relationships and coverage from Chapter 7 enter the analysis before any counting begins. A site must offer a reasonable chance of detecting the allele in the child and excluding ordinary transmission from either parent. A missing parental call cannot establish absence.
 
@@ -46,7 +46,7 @@ Counting each carrier once changes the proband-to-sibling ratio from 5/1 to 3/1.
 
 Siblings share parents and much of their genetic background. A comparison within families can account for some differences in ancestry and recruitment. Birth order, parental age at each birth and DNA quality can still differ. Several changes in one child can share a technical cause.
 
-To compare carrier status, start with the children in Family 1 of Figure 10-2. The proband carries two qualifying variants and the sibling carries none. Family 3 has just one event, yet both families give the same answer to the paired question. Only the proband is a carrier.
+To compare carrier status, start with the children in Family 1 of **Figure 10-2**. The proband carries two qualifying variants and the sibling carries none. Family 3 has just one event, yet both families give the same answer to the paired question. Only the proband is a carrier.
 
 ![Each discordant pair contributes one observation](../assets/figures/ch10_fig02_discordant_pairs_v2.png)
 
@@ -72,7 +72,7 @@ The authors explicitly counted events in this comparison. A child born to older 
 
 ### The Four Cells of a Fisher Exact Test
 
-Table 10-1 reconstructs an event comparison using the autosomal single-nucleotide variant and small insertion or deletion totals from Turner et al. (2017), Table 1, as the reference pool. The severe missense counts come from their Results. The remaining cells follow by subtraction. This reconstruction makes the choice of background explicit.
+**Table 10-1** reconstructs an event comparison using the autosomal single-nucleotide variant and small insertion or deletion totals from Turner et al. (2017), Table 1, as the reference pool. The severe missense counts come from their Results. The remaining cells follow by subtraction. This reconstruction makes the choice of background explicit.
 
 **Table 10-1. Severe missense events within an autosomal mutation pool.**
 
@@ -94,7 +94,7 @@ Write C(n, k) for the number of ways to choose k distinct objects from n without
 
 P(X = x) = C(64,060, x) × C(63,483, 41 − x) / C(127,543, 41).
 
-A smaller pool makes the dependence easier to see: unlike coin flips, each draw without replacement removes one slot from the pool and shifts the proportion left for the next draw. Start with ten positions in each group. Figure 10-3 tracks the chance of a case position on the next draw after zero to five successive draws from one group.
+A smaller pool makes the dependence easier to see: unlike coin flips, each draw without replacement removes one slot from the pool and shifts the proportion left for the next draw. Start with ten positions in each group. **Figure 10-3** tracks the chance of a case position on the next draw after zero to five successive draws from one group.
 
 ![Conditional case-draw trajectories and remaining pool composition after five consecutive draws](../assets/figures/ch10_fig03_successive_draws_v3.png)
 
@@ -118,7 +118,7 @@ To see why, moving one severe event from the sibling group to the proband group 
 
 Under H₀, θ = 1. The sum of the combinatorial factors is C(a + b, s) because every set of s events has exactly one split. This recovers the hypergeometric law. A value of θ above one puts progressively greater weight on tables with many severe events in probands. Inverting the two one-sided tests over candidate values of θ gives an exact conditional confidence interval. The sample cross-product ratio and a conditional maximum likelihood estimate can differ in small samples.
 
-For a visible example of this reweighting, take ten positions in each group and six qualifying labels. Figure 10-4 compares equal odds with twofold odds.
+For a visible example of this reweighting, take ten positions in each group and six qualifying labels. **Figure 10-4** compares equal odds with twofold odds.
 
 ![Doubling the odds moves the most likely split](../assets/figures/ch10_fig04_odds_tilt_v2.png)
 
@@ -130,7 +130,7 @@ For an enrichment alternative specified in advance, add the probabilities for x 
 
 The calculation is exact under its sampling model. Several events may come from one child or from a cluster of nearby mutations. If those events share a tendency to be classified as severe, exchanging labels one event at a time gives an unreliable reference distribution. A family-level analysis can instead exchange the two children's complete records within each family when the design justifies that exchange. Conditioning on total mutations alone does not remove every effect of age or sequencing quality.
 
-Figure 10-5 separates the observed table from the more extreme tables. The first table alone supplies over half of the one-sided probability.
+**Figure 10-5** separates the observed table from the more extreme tables. The first table alone supplies over half of the one-sided probability.
 
 ![The enrichment tail starts at 28](../assets/figures/ch10_fig05_hyper_tail_v2.png)
 
@@ -158,7 +158,7 @@ Condition on the observed total m. The probability of x events in cases is the p
 
 The result is a **binomial distribution** with m trials and success probability p₀ = A/(A + B). Here a success means that a qualifying event belongs to the case group. If an event can occur at any of the equally observed children, a larger group receives more events under the null.
 
-Take equal groups with a mean of three events each. Figure 10-6 keeps only outcomes with six events in total. Dividing each joint probability by the probability of a total of six rescales all seven probabilities by the same factor.
+Take equal groups with a mean of three events each. **Figure 10-6** keeps only outcomes with six events in total. Dividing each joint probability by the probability of a total of six rescales all seven probabilities by the same factor.
 
 ![Conditioning selects one diagonal of the joint distribution](../assets/figures/ch10_fig06_poisson_slice_v2.png)
 
@@ -180,7 +180,7 @@ For the PTV data the estimated case share is 366/401. The odds of a case event a
 
 The interval comes from asking which candidate shares avoid rejection in both one-sided tests at 0.025. Its coverage refers to repeated sampling under the model. The equal-tailed interval and a two-sided p-value ordered by individual outcome probabilities use slightly different tail conventions. For discrete data they need not give identical decisions at every boundary.
 
-Figure 10-7 shows why equal distances on a probability scale would give unequal distances on a rate ratio scale. The transformation becomes steeper as the case share approaches one.
+**Figure 10-7** shows why equal distances on a probability scale would give unequal distances on a rate ratio scale. The transformation becomes steeper as the case share approaches one.
 
 ![A symmetric change in case share can produce an asymmetric change in the rate ratio](../assets/figures/ch10_fig07_rate_interval_v2.png)
 
@@ -206,7 +206,7 @@ Of 1,252 informative alleles, 626 transmissions are expected under Mendelian seg
 
 Consider equal numbers of cases and sibling controls. Each group has ten recorded mutations of all kinds. Five of the six qualifying events are in cases. If six labels occupy distinct positions among those twenty mutations, the probability of five or more case labels is [C(10, 5) × C(10, 1) + C(10, 6)] / C(20, 6) = 2,730/38,760.
 
-If the opportunity instead comes from equally sized cohorts under the independent Poisson model, each of the six events has probability one half of arising in cases. Six allocations put exactly five events in cases and one puts all six there. The one-sided probability is 7/64. Figure 10-8 shows how the finite pool narrows the distribution. After a case position is taken from that pool, fewer case positions remain available.
+If the opportunity instead comes from equally sized cohorts under the independent Poisson model, each of the six events has probability one half of arising in cases. Six allocations put exactly five events in cases and one puts all six there. The one-sided probability is 7/64. **Figure 10-8** shows how the finite pool narrows the distribution. After a case position is taken from that pool, fewer case positions remain available.
 
 ![A finite pool makes extreme splits less likely](../assets/figures/ch10_fig08_conditional_tails_v2.png)
 
@@ -242,7 +242,7 @@ If siblings share an unobserved family rate, write a separate intercept for each
 
 An excess of variation between children can make Poisson standard errors too small. A negative binomial model allows the variance to exceed the mean, for example mᵢ + κmᵢ² with κ positive. Correlation between siblings is a separate issue. A family effect or uncertainty estimates clustered by family address dependence. These are extensions for study design, separate from the published exact comparisons.
 
-Take pairs with proband-to-sibling exposure ratios of 1/2, 1 and 2. Figure 10-9 compares equal rates with a twofold rate ratio at those same exposures.
+Take pairs with proband-to-sibling exposure ratios of 1/2, 1 and 2. **Figure 10-9** compares equal rates with a twofold rate ratio at those same exposures.
 
 ![An exposure imbalance can offset a rate difference](../assets/figures/ch10_fig09_family_exposure_v2.png)
 
@@ -258,7 +258,7 @@ Suppose two unrelated probands each carry a de novo PTV in the same gene. What w
 
 A long coding sequence offers many places for a mutation. Only some changes create stop codons, disrupt an essential splice site or shift the reading frame. Even among these changes the local DNA sequence affects the chance of mutation. Adding the probabilities of eligible changes gives a rate specific to the gene and variant class.
 
-Take a short stretch of a coding strand, 5′-ATG GCT CAG GGT TAA-3′, and count only single-base changes that introduce a premature stop. Under the [standard genetic code](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi#SG1), CAG encodes glutamine. Replacing its first C with T gives TAG, a stop codon. Replacing its final G with A gives CAA, which still encodes glutamine. Figure 10-10 shows why two substitutions in the same codon contribute differently to the rate.
+Take a short stretch of a coding strand, 5′-ATG GCT CAG GGT TAA-3′, and count only single-base changes that introduce a premature stop. Under the [standard genetic code](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi#SG1), CAG encodes glutamine. Replacing its first C with T gives TAG, a stop codon. Replacing its final G with A gives CAA, which still encodes glutamine. **Figure 10-10** shows why two substitutions in the same codon contribute differently to the rate.
 
 ![Only one substitution in CAG creates a stop](../assets/figures/ch10_fig10_codon_targets_v2.png)
 
@@ -292,7 +292,7 @@ Consider a rule that flags a gene whenever it has at least two events. For gene 
 
 Double the cohort. The alternative mean becomes 1.2 and power rises to about 0.337. The null mean also doubles, from 0.1 to 0.2. The false positive probability for that gene rises from 0.00468 to about 0.0175. A fixed recurrence threshold becomes easier to reach under both hypotheses. A gene-specific significance test can adjust its critical count as exposure grows.
 
-Figure 10-11 keeps the decision rule fixed as the number of trios doubles. The null curve gives the cost of the gain in power.
+**Figure 10-11** keeps the decision rule fixed as the number of trios doubles. The null curve gives the cost of the gain in power.
 
 ![A fixed recurrence threshold responds to mutation opportunity](../assets/figures/ch10_fig11_recurrence_power_v2.png)
 
@@ -308,7 +308,7 @@ For gene A, LR(6) = exp(−0.5) × 36 ≈ 21.84. For gene B, LR(6) = exp(−5) �
 
 For x events, the corresponding log likelihood ratio is x log(γ) − λ(γ − 1), using natural logarithms. Each additional event adds log(γ). Every extra unit of expected background subtracts γ − 1. This second term is why a well-observed gene with zero events can supply evidence against a large effect.
 
-The likelihood ratio reaches its maximum when the predicted count equals two. Figure 10-12 shows why a sixfold effect can still be too small for the best fit in gene A and too large in gene B.
+The likelihood ratio reaches its maximum when the predicted count equals two. **Figure 10-12** shows why a sixfold effect can still be too small for the best fit in gene A and too large in gene B.
 
 ![A larger effect can predict the data less well](../assets/figures/ch10_fig12_effect_curve_v2.png)
 
@@ -332,7 +332,7 @@ The denominator is common to the two possible effects, so we can average the two
 
 The two possible effects make the averaging visible. The original TADA model uses continuous distributions, including gamma distributions for relative risks, and integrates over uncertain allele frequencies for inherited variation. Its parameters describe groups of genes. The worked example isolates the de novo term and uses no fitted autism risk estimates.
 
-Let w be the probability of the sixfold effect under H₁. Figure 10-13 varies w from zero to one while keeping the two observed events fixed. The slope changes sign between genes.
+Let w be the probability of the sixfold effect under H₁. **Figure 10-13** varies w from zero to one while keeping the two observed events fixed. The slope changes sign between genes.
 
 ![The prior weight on large effects changes the evidence in opposite directions](../assets/figures/ch10_fig13_prior_weight_v2.png)
 
@@ -356,7 +356,7 @@ For a = 2 the expression simplifies to BF = exp(λ) × 6b² / (b + λ)⁴. With 
 
 A gamma distribution has positive support, including values below one. Excluding those values or shifting the distribution would change the integral. This closed form describes an unshifted gamma prior and the de novo component alone.
 
-In Figure 10-14 the area under each curve gives the contribution of the displayed range to the Bayes factor. The curves extend beyond the right edge. For gene B the product peaks at a much smaller relative risk.
+In **Figure 10-14** the area under each curve gives the contribution of the displayed range to the Bayes factor. The curves extend beyond the right edge. For gene B the product peaks at a much smaller relative risk.
 
 ![The integral weighs each effect by its prior density](../assets/figures/ch10_fig14_integrand_v2.png)
 
@@ -368,7 +368,7 @@ How common are risk genes among the genes being tested? Let π denote that prior
 
 P(H₁ | data) = π × BF / [(1 − π) + π × BF].
 
-Take π = 0.05, giving prior odds of 1 to 19. Gene A's posterior odds are 12.73 to 19, so its **posterior probability** is about 40.1%. Gene B's is about 4.3%. Figure 10-15 shows how the posterior changes if the genes come from a set with a different prior probability of association.
+Take π = 0.05, giving prior odds of 1 to 19. Gene A's posterior odds are 12.73 to 19, so its **posterior probability** is about 40.1%. Gene B's is about 4.3%. **Figure 10-15** shows how the posterior changes if the genes come from a set with a different prior probability of association.
 
 ![The same prior leads to different posterior probabilities](../assets/figures/ch10_fig15_gene_evidence_v2.png)
 
@@ -390,7 +390,7 @@ An allele observed in several affected children may simply be common in their po
 
 Family data also provide a comparison. A heterozygous parent carries a copy that could be transmitted or withheld. Among families recruited through an affected child, transmission of a risk allele can exceed the Mendelian expectation. The original model uses both transmitted and untransmitted counts to learn about frequency and risk. In contrast, the de novo term draws its baseline from the mutation process.
 
-Suppose each group contains 1,000 people. Figure 10-16 compares three (q, γ) pairs, (0.001, 1), (0.002, 1) and (0.001, 2). The last two predict the same case count but different control counts.
+Suppose each group contains 1,000 people. **Figure 10-16** compares three (q, γ) pairs, (0.001, 1), (0.002, 1) and (0.001, 2). The last two predict the same case count but different control counts.
 
 ![Two combinations of frequency and relative risk predict the same case count](../assets/figures/ch10_fig16_carrier_frequency_v2.png)
 
@@ -400,13 +400,13 @@ Suppose each group contains 1,000 people. Figure 10-16 compares three (q, γ) pa
 
 Write D for the number of affected trios, A for the number of unrelated cases and B for the number of unrelated controls. For one gene and variant class, let Xd count de novo events, Xt transmitted copies, Xu untransmitted copies, Xc carriers among unrelated cases and Xr carriers among unrelated controls.
 
-A child with genotype 0/1 carries one reference allele (0) and one alternate allele (1). Which count increases by one? In Figure 10-17, compare the first two children. Both carry the alternate allele, but only the second has a parent who carries it. In the third family the affected child has genotype 0/0. The father's alternate allele still contributes to the analysis through Xu.
+A child with genotype 0/1 carries one reference allele (0) and one alternate allele (1). Which count increases by one? In **Figure 10-17**, compare the first two children. Both carry the alternate allele, but only the second has a parent who carries it. In the third family the affected child has genotype 0/0. The father's alternate allele still contributes to the analysis through Xu.
 
 ![Family genotypes distinguish three sources of evidence](../assets/figures/ch10_fig17_variant_counts_v2.png)
 
 **Figure 10-17. Family genotypes distinguish three sources of evidence.** (a) Read each trio from parents to affected child. The first pattern supports a de novo call after genotype checks. The next two show transmission and nontransmission. (b) The two unrelated carriers contribute to Xc and Xr according to case status. Blue diamonds mark affected individuals. Amber marks the alternate allele.
 
-Table 10-2 gives the rare-variant approximation of He et al. (2013). Here q is the population frequency of qualifying heterozygotes. For a very rare allele at frequency f under random mating, q = 2f(1 − f) ≈ 2f.
+**Table 10-2** gives the rare-variant approximation of He et al. (2013). Here q is the population frequency of qualifying heterozygotes. For a very rare allele at frequency f under random mating, q = 2f(1 − f) ≈ 2f.
 
 **Table 10-2. Expected counts under the original rare-variant model.**
 
@@ -452,7 +452,7 @@ For gene g, let m₀g and m₁g be the two marginal likelihoods. Before the gene
 
 This empirical Bayes step borrows information from many sparse observations. Treating fitted parameters as known can understate uncertainty. A useful sensitivity analysis changes the assumed risk-gene proportion and the spread of effects, then examines which genes move across the reporting threshold.
 
-Consider ten independent genes with fixed Bayes factors, 12.73 for gene A and 0.2 for each of nine others. At a given π, dividing the mixture likelihood by its value at π = 0 gives 1 + π(BF − 1) for each gene. In Figure 10-18, the gain from gene A competes with nine small losses.
+Consider ten independent genes with fixed Bayes factors, 12.73 for gene A and 0.2 for each of nine others. At a given π, dividing the mixture likelihood by its value at π = 0 gives 1 + π(BF − 1) for each gene. In **Figure 10-18**, the gain from gene A competes with nine small losses.
 
 ![An isolated signal and a group of weak negatives favor different risk-gene fractions](../assets/figures/ch10_fig18_shared_fraction_v2.png)
 
@@ -464,7 +464,7 @@ Suppose independent evidence from a second sample gives gene A a BF of 3. Multip
 
 There are two ways the product can go wrong. The same child can enter a family study and a case series. Counting the same variant twice would credit a single observation twice. Independence at each fixed effect size is insufficient. Even with distinct samples, a shared unknown relative risk can couple the two likelihoods. In that case multiply the likelihoods at each shared effect size and then integrate once. Multiplying separately averaged likelihoods would effectively draw a new effect for each sample.
 
-Suppose instead that both independent cohorts observe two events in gene A, each with λ = 0.1. Figure 10-19 compares drawing an effect once for the gene with drawing it twice. Averaging the two diagonal products gives 244.94. Averaging all four products gives 161.98. The difference is the variance of the single-sample likelihood ratio under the two-point prior.
+Suppose instead that both independent cohorts observe two events in gene A, each with λ = 0.1. **Figure 10-19** compares drawing an effect once for the gene with drawing it twice. Averaging the two diagonal products gives 244.94. Averaging all four products gives 161.98. The difference is the variance of the single-sample likelihood ratio under the two-point prior.
 
 ![Two-by-two likelihood-ratio product heatmap and combined Bayes factor bars under independent versus shared effects](../assets/figures/ch10_fig19_shared_effect_v3.png)
 
@@ -496,7 +496,7 @@ A deletion can remove several genes at once. A missense variant may change a sin
 
 Sanders et al. ([2015, Neuron](https://doi.org/10.1016/j.neuron.2015.09.016)) asked whether genes affected by small de novo deletions also showed an excess of disruptive sequence variants. They used a boundary of seven genes to distinguish small from large copy number changes. A small deletion localizes a candidate effect to relatively few genes. A large deletion may alter dosage at many genes together.
 
-Consider three unrelated children in Figure 10-20. The first child's deletion removes one copy of each of eight genes. The second child's deletion spans just E and F. Both genes lose a copy together in each child, so even the shorter deletion leaves them tied. A protein-truncating variant (PTV) in F in a third child gives us a way to distinguish them. To assess the strength of that evidence we need the expected rate of PTVs in F.
+Consider three unrelated children in **Figure 10-20**. The first child's deletion removes one copy of each of eight genes. The second child's deletion spans just E and F. Both genes lose a copy together in each child, so even the shorter deletion leaves them tied. A protein-truncating variant (PTV) in F in a third child gives us a way to distinguish them. To assess the strength of that evidence we need the expected rate of PTVs in F.
 
 ![Independent sequence evidence can distinguish genes in a deletion](../assets/figures/ch10_fig20_deletion_overlap_v2.png)
 
@@ -508,7 +508,7 @@ The authors combined exome evidence with small de novo deletions and identified 
 
 The 366 and 35 events came from a burden comparison across 1,447 genes. For gene discovery, Satterstrom et al. (2020) used pLI as a continuous predictor of effects for PTVs. They divided de novo missense variants into two severity classes using MPC, a score that combines missense badness, PolyPhen-2 and regional constraint. One class had scores from 1 up to but excluding 2. The other had scores of at least 2.
 
-Consider two different premature stops in the same gene. The predicted polypeptides can end at different positions, yet the gene supplies the same pLI for both PTVs. Now consider two substitutions that each change one amino acid. Their MPC scores can differ even when they occur in the same gene. Figure 10-21 locates each predictor on the biological object it describes.
+Consider two different premature stops in the same gene. The predicted polypeptides can end at different positions, yet the gene supplies the same pLI for both PTVs. Now consider two substitutions that each change one amino acid. Their MPC scores can differ even when they occur in the same gene. **Figure 10-21** locates each predictor on the biological object it describes.
 
 ![Gene constraint and substitution scores apply at different scales](../assets/figures/ch10_fig21_constraint_units_v3.png)
 
@@ -522,7 +522,7 @@ The gene model used de novo PTVs and both missense classes, together with PTVs i
 
 Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)) expanded the analysis to include deletions and duplications, inherited variation and data from unaffected offspring. They used the loss-of-function observed/expected upper bound (LOEUF) to describe constraint. A low upper bound indicates that even the upper estimate of the fraction of expected loss-of-function variants observed in a reference population is small.
 
-The source of each observation matters in Figure 10-22. The autism spectrum disorder (ASD) family data included 15,036 probands, 5,492 unaffected siblings and 28,522 parents. The case-control data included 5,591 cases and 8,597 controls. The five role counts sum to 63,238 for 63,237 distinct people. One mother in a trio was also a proband in a different trio.
+The source of each observation matters in **Figure 10-22**. The autism spectrum disorder (ASD) family data included 15,036 probands, 5,492 unaffected siblings and 28,522 parents. The case-control data included 5,591 cases and 8,597 controls. The five role counts sum to 63,238 for 63,237 distinct people. One mother in a trio was also a proband in a different trio.
 
 When parental sequences became available for 17 cases, the investigators removed those cases from the case-control counts and included them in the family data. Counting the same child in both comparisons would give a single observation extra weight.
 
@@ -552,13 +552,13 @@ A **false discovery rate** (FDR) describes the expected fraction of false discov
 
 For a Bayesian illustration, suppose three selected genes have posterior probabilities of association of 0.99, 0.96 and 0.81. Their posterior probabilities of being null sum to 0.01 + 0.04 + 0.19 = 0.24. The expected false fraction for this list conditional on the data is 0.24/3 = 0.08. The third gene still has a posterior null probability of 0.19. An 8% average cannot be assigned to every member of the list.
 
-Figure 10-23 adds genes in order of decreasing posterior probability. The third gene has a much larger chance of being null than the average of the three.
+**Figure 10-23** adds genes in order of decreasing posterior probability. The third gene has a much larger chance of being null than the average of the three.
 
 ![Individual ranked gene posterior null probabilities paired with cumulative list-average Bayesian FDR](../assets/figures/ch10_fig23_list_error_v3.png)
 
 **Figure 10-23. The last gene can be less certain than the list as a whole.** (a) Individual posterior null probabilities rise from 1% for Gene 1 and 4% for Gene 2 to 19% for Gene 3. (b) Averaging across all genes selected so far yields cumulative list error rates of 1.0%, 2.5% and 8.0%, masking the much higher uncertainty of the marginal third gene.
 
-This example uses posterior probabilities directly. Published TADA analyses can also calibrate gene scores against simulated null counts and derive q-values. Reproducing a specific list requires its calibration procedure. Table 10-3 pairs each published count with its selection rule. A comparison of 72 with 102 alone would conceal the difference in thresholds.
+This example uses posterior probabilities directly. Published TADA analyses can also calibrate gene scores against simulated null counts and derive q-values. Reproducing a specific list requires its calibration procedure. **Table 10-3** pairs each published count with its selection rule. A comparison of 72 with 102 alone would conceal the difference in thresholds.
 
 **Table 10-3. Autism gene counts depend on the evidence and the selection threshold.**
 

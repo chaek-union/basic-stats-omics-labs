@@ -2,7 +2,7 @@
 
 Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
 
-Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in Figure 14-1 comes from just one of the possible combinations.
+Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in **Figure 14-1** comes from just one of the possible combinations.
 
 ![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch14_fig01_deletion_choices.png)
 
@@ -22,7 +22,7 @@ Both stories are hypothetical. Real deletions can span many genes, and a databas
 
 ## What Connects Two Genes?
 
-A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in Figure 14-2 first as a protein measurement and then as an RNA measurement.
+A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in **Figure 14-2** first as a protein measurement and then as an RNA measurement.
 
 ![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch14_fig02_molecular_evidence.png)
 
@@ -40,7 +40,7 @@ A protein identification comes from peptide evidence in a preparation. A transcr
 
 A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
 
-Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. Figure 14-3 shows how a prey protein and a background protein can enter the same preparation by different routes.
+Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. **Figure 14-3** shows how a prey protein and a background protein can enter the same preparation by different routes.
 
 ![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch14_fig03_bait_partners.png)
 
@@ -60,7 +60,7 @@ The experiment has a direction, from bait to recovered protein. A graph of compl
 
 For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
 
-A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. Figure 14-4 pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
+A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. **Figure 14-4** pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
 
 ![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch14_fig04_donor_expression.png)
 
@@ -78,7 +78,7 @@ Four donors give a fragile estimate. In bulk cortex, both transcripts might rise
 
 ### Counting Joint Occurrences
 
-With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in Figure 14-5 contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
+With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in **Figure 14-5** contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
 
 ![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch14_fig05_joint_detections.png)
 
@@ -98,7 +98,7 @@ In comparative genomics the units may be species. Two gene families that tend to
 
 ### Reading an Interaction Record
 
-A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. Table 14-1 distinguishes resources by the records that an investigator can retrieve.
+A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. **Table 14-1** distinguishes resources by the records that an investigator can retrieve.
 
 **Table 14-1. Sources of evidence for a connection between two gene products.**
 
@@ -109,7 +109,7 @@ A **background network** supplies the nodes and relationships available before a
 | [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
 | [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
 
-The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. Figure 14-6 illustrates one way a functional association can arise from a shared pathway.
+The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. **Figure 14-6** illustrates one way a functional association can arise from a shared pathway.
 
 ![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch14_fig06_pathway_partners.png)
 
@@ -129,7 +129,7 @@ A reproducible extraction identifies the species, database release, evidence cha
 
 ## Which Protein Connects the Two Groups?
 
-Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. Figure 14-7 shows which interactions survive when the geneticist keeps just her three candidates.
+Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. **Figure 14-7** shows which interactions survive when the geneticist keeps just her three candidates.
 
 ![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch14_fig07_candidate_map.png)
 
@@ -147,7 +147,7 @@ Eight unordered pairs account for sixteen edge ends. Each new interaction increa
 
 The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
 
-A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. Figure 14-8 tracks row C across the matrix and bar totals to show how the two sums differ.
+A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. **Figure 14-8** tracks row C across the matrix and bar totals to show how the two sums differ.
 
 ![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch14_fig08_degree_strength.png)
 
@@ -171,7 +171,7 @@ In an unweighted graph the length of a path is its number of edges. From X the d
 
 For **betweenness centrality**, which measures how often a protein acts as an unavoidable bridge between other pairs, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
 
-Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in Figure 14-9.
+Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 14-9**.
 
 ![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch14_fig09_protein_paths.png)
 
@@ -189,7 +189,7 @@ The calculation treats all edges as equally traversable. A high confidence score
 
 ### A Missing Interaction
 
-Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. Figure 14-10 traces the two routes while keeping the positions of all seven proteins fixed.
+Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. **Figure 14-10** traces the two routes while keeping the positions of all seven proteins fixed.
 
 ![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch14_fig10_shortcut.png)
 
@@ -207,7 +207,7 @@ A new edge can alter a centrality ranking even when neither of its endpoints is 
 
 ## Where Does a Community End?
 
-The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in Figure 14-11 describe the same eight edges.
+The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in **Figure 14-11** describe the same eight edges.
 
 ![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch14_fig11_component_partition.png)
 
@@ -225,7 +225,7 @@ Reachability places all seven proteins in one component. A partition can preserv
 
 Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
 
-Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. Figure 14-12 separates the edges that define the neighborhood from the edge that closes a triangle.
+Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. **Figure 14-12** separates the edges that define the neighborhood from the edge that closes a triangle.
 
 ![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch14_fig12_local_closure.png)
 
@@ -245,7 +245,7 @@ High-degree proteins have many chances to connect within any group, so a raw cou
 
 Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
 
-The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in Figure 14-13.
+The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in **Figure 14-13**.
 
 ![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch14_fig13_edge_ends.png)
 
@@ -263,7 +263,7 @@ Each endpoint occupies one position on each axis of the square. The diagonal blo
 
 Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
 
-Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. Figure 14-14 shows how much of the new internal edge the baseline accounts for.
+Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. **Figure 14-14** shows how much of the new internal edge the baseline accounts for.
 
 ![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch14_fig14_move_gain.png)
 
@@ -279,7 +279,7 @@ Either assignment of X converts one of the two links incident on X into an inter
 
 ### How a Search Finds a Partition
 
-Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. Figure 14-15 follows the eight edges through one aggregation step.
+Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. **Figure 14-15** follows the eight edges through one aggregation step.
 
 ![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch14_fig15_aggregation.png)
 
@@ -301,7 +301,7 @@ Multiplying the squared term in each contribution by a resolution parameter chan
 
 ## Why Do Some Proteins Have So Many Partners?
 
-If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in Figure 14-16, changing which pairs the assay can detect changes the ranking of C.
+If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in **Figure 14-16**, changing which pairs the assay can detect changes the ranking of C.
 
 ![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch14_fig16_bait_coverage.png)
 
@@ -319,7 +319,7 @@ The same pair may appear in more than one experiment. Counting unique partners s
 
 In the Erdős–Rényi model G(n, p), each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
 
-A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. Figure 14-17 compares the degree distributions of the two small graphs with the distribution for the larger graph.
+A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 14-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
 
 ![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch14_fig17_random_degree.png)
 
@@ -339,7 +339,7 @@ In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical prot
 
 Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
 
-Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. Empty bins disappear on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in Figure 14-18 cover very different distances on an ordinary degree axis.
+Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. Empty bins disappear on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 14-18** cover very different distances on an ordinary degree axis.
 
 ![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch14_fig18_power_tail.png)
 
@@ -357,7 +357,7 @@ A **scale-free network** has a degree distribution with power-law scaling over t
 
 ### Growth and Preferential Attachment
 
-Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. Figure 14-19 shows why the probability at X also changes when C gains a neighbor.
+Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. **Figure 14-19** shows why the probability at X also changes when C gains a neighbor.
 
 ![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch14_fig19_attachment.png)
 
@@ -377,7 +377,7 @@ This reinforcement is **preferential attachment**. In the Barabási–Albert mod
 
 ## How Surprising Is a Triangle?
 
-Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. Figure 14-20 gives one triple from the reference map for each possible value of T.
+Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. **Figure 14-20** gives one triple from the reference map for each possible value of T.
 
 ![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch14_fig20_triple_statistic.png)
 
@@ -397,7 +397,7 @@ Hold the map fixed. Under an unrestricted **permutation test**, the three candid
 
 Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
 
-Suppose instead that the discovery process favored proteins with many known partners. Match the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. Figure 14-21 follows the 35 possible sets through the matching step.
+Suppose instead that the discovery process favored proteins with many known partners. Match the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 14-21** follows the 35 possible sets through the matching step.
 
 ![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch14_fig21_matched_triples.png)
 
@@ -417,7 +417,7 @@ Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of get
 
 Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
 
-Figure 14-22 shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
+**Figure 14-22** shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
 
 ![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch14_fig22_triangle_nulls.png)
 
@@ -433,7 +433,7 @@ Once a specified edge occupies a place, both the available pairs and the remaini
 
 ### Rewiring a Larger Graph
 
-Enumeration soon becomes impractical. A double-edge swap can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in Figure 14-23 each touch exactly one thick edge before and after the swap.
+Enumeration soon becomes impractical. A double-edge swap can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 14-23** each touch exactly one thick edge before and after the swap.
 
 ![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch14_fig23_edge_swap.png)
 
@@ -457,7 +457,7 @@ The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the 
 
 ### How Many Draws Represent the Tail?
 
-Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. Figure 14-24 separates the simulated outcomes from the uncertainty in their frequency.
+Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. **Figure 14-24** separates the simulated outcomes from the uncertainty in their frequency.
 
 ![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch14_fig24_simulation_error.png)
 
@@ -475,7 +475,7 @@ An approximate standard error for the simulated fraction is √[0.057 × 0.943/9
 
 ### Resampling the Measurements
 
-A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. Figure 14-25 shows which paired measurements change their influence in this draw.
+A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. **Figure 14-25** shows which paired measurements change their influence in this draw.
 
 ![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch14_fig25_donor_bootstrap.png)
 
@@ -501,7 +501,7 @@ Shuffling one gene’s donor labels breaks the pairing and can test for associat
 
 A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
 
-The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. Figure 14-26 illustrates how the same three genes can come from two different sampling procedures.
+The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. **Figure 14-26** illustrates how the same three genes can come from two different sampling procedures.
 
 ![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch14_fig26_selection_units.png)
 
@@ -519,7 +519,7 @@ A label permutation preserves all measured edges. A rewiring experiment can chan
 
 [Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
 
-The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in Figure 14-27 shows how much of a reference map two seeds can bring into the analysis.
+The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in **Figure 14-27** shows how much of a reference map two seeds can bring into the analysis.
 
 ![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch14_fig27_seed_expansion.png)
 
@@ -539,7 +539,7 @@ Expanding a seed list favors proteins that can be reached from many seeds. The e
 
 A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
 
-NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In Figure 14-28 the investigator searches both sets of intervals before comparing the two winning triples.
+NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In **Figure 14-28** the investigator searches both sets of intervals before comparing the two winning triples.
 
 ![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch14_fig28_interval_search.png)
 
@@ -559,7 +559,7 @@ A size-specific probability compares winners at a given size. The investigators 
 
 [Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
 
-These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. Figure 14-29 makes the quantities held fixed in the two NETBAG+ comparisons explicit.
+These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. **Figure 14-29** makes the quantities held fixed in the two NETBAG+ comparisons explicit.
 
 ![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch14_fig29_matched_controls.png)
 
@@ -575,7 +575,7 @@ In the phenotype network a replacement gene can match the average weight of a ca
 
 ### Rebuilding a Network in Developing Cortex
 
-[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. Figure 14-30 follows the same seed across two sets of tissue samples.
+[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. **Figure 14-30** follows the same seed across two sets of tissue samples.
 
 ![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch14_fig30_cortical_windows.png)
 
@@ -593,7 +593,7 @@ For permutation tests they drew sets of nine replacement seeds, weighting genes 
 
 ### The Triangle at the Lab Meeting
 
-Table 14-2 puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
+**Table 14-2** puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
 
 **Table 14-2. Reference populations for different questions about a network.**
 
@@ -604,7 +604,7 @@ Table 14-2 puts the choices side by side. The statistic has meaning only in rela
 | Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
 | Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
 
-Figure 14-31 compares the first geneticist’s question with the limiting case of an unrestricted search.
+**Figure 14-31** compares the first geneticist’s question with the limiting case of an unrestricted search.
 
 ![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch14_fig31_search_maximum.png)
 
