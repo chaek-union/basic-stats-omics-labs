@@ -24,7 +24,7 @@
 
 **Area under the curve**. The accumulated height of a curve over an interval. AUCell uses the early area of a gene recovery curve. (Chapters 18, 25)
 
-**Attenuation bias**. Systematic shrinkage of an estimated regression coefficient toward zero, such as the exact (1 − r²) slope loss produced when an outcome is residualized on a correlated covariate without residualizing the primary predictor. (Chapter 11)
+**Attenuation bias**. Systematic shrinkage of an estimated regression coefficient toward zero, such as the slope falling to exactly (1 − r²) times its joint value when an outcome is residualized on a correlated covariate without residualizing the primary predictor. (Chapter 11)
 
 **Attenuation ratio**. In LD score regression, the fraction (intercept − 1) / (mean χ² − 1) measuring how much of a GWAS scan's excess chi-squared inflation arises from confounding rather than polygenic signal. (Chapter 9)
 
@@ -77,6 +77,8 @@
 **Calibration**. Agreement between predicted probabilities and observed event frequencies in a specified population and time period. (Chapters 1, 8, 9)
 
 **Call rate**. The proportion of eligible observations with a genotype call under stated filtering rules. (Chapters 4, 7)
+
+**Callable sequence**. The part of a genome or target region where read depth and quality allow variants to be called reliably. (Chapter 11)
 
 **Camouflaged gene**. A coding region that receives deep short-read coverage yet remains inaccessible to standard variant calling because reads align equally well to a near-identical paralog and receive MAPQ below 10. (Chapter 1)
 
@@ -449,6 +451,8 @@
 **Offset**. A known term in a regression predictor with coefficient fixed at one. A log exposure offset lets a model for counts estimate rates. (Chapters 2, 10, 11)
 
 **Omitted-variable bias**. The discrepancy between an unadjusted regression slope and a covariate-adjusted slope caused by leaving out a predictor that affects the outcome and differs in distribution across groups. (Chapter 11)
+
+**One-sided residualization**. Removing covariates from the outcome but not from the predictor before a second-step regression, which attenuates the slope when the predictor and covariates are correlated. (Chapter 11)
 
 **Order statistic**. The ith smallest value obtained after sorting a random sample of fixed size in ascending order. (Chapter 9)
 
