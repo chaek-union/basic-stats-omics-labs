@@ -18,7 +18,7 @@
   "steps": [
     [
       0,
-      "Simulated data. Each circle represents a pair of independent Poisson counts. Area represents probability."
+      "Exact Poisson model. Each circle represents a pair of independent Poisson counts. Area represents probability."
     ],
     [
       6,
@@ -26,18 +26,18 @@
     ],
     [
       12,
-      "Arrange the selected pairs by their case count. They still carry their joint probabilities."
+      "Arranging the selected pairs by their case count preserves their joint probabilities."
     ],
     [
       18,
-      "Divide by the probability of six events in total. The seven probabilities now sum to one."
+      "Dividing by the probability of six events in total makes the seven probabilities sum to one."
     ],
     [
       24,
-      "Increase both means from three to five. The total becomes less likely, but the conditional split stays fixed."
+      "Increasing both means from three to five makes the total less likely, while the conditional split stays fixed."
     ]
   ],
-  "alt": "Increase both means from three to five. The total becomes less likely, but the conditional split stays fixed."
+  "alt": "Increasing both means from three to five makes the total less likely, while the conditional split stays fixed."
 }
   function paint(p,t,{L,narrow,font}){
     const W=narrow?350:722, H=narrow?624:330

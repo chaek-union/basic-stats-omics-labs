@@ -12,7 +12,7 @@ Now put the names back. Two events may be surprising in a gene that rarely mutat
 
 </iframe>
 
-Keep the three events fixed and sort them by gene. The two events in the first child separate, while the two families now meet at gene A.
+Holding the three events fixed and sorting them by gene separates the two events in the first child while bringing the two families together at gene A.
 
 ---
 
@@ -94,11 +94,11 @@ Write C(n, k) for the number of ways to choose k distinct objects from n without
 
 P(X = x) = C(64,060, x) × C(63,483, 41 − x) / C(127,543, 41).
 
-A smaller pool makes the dependence easier to see. Start with ten positions in each group. Figure 12-3 tracks the chance of a case position on the next draw after zero to five successive draws from one group.
+A smaller pool makes the dependence easier to see: unlike coin flips, each draw without replacement removes one slot from the pool and shifts the proportion left for the next draw. Start with ten positions in each group. Figure 12-3 tracks the chance of a case position on the next draw after zero to five successive draws from one group.
 
-![The next draw depends on the positions left in the pool](../assets/figures/ch12_fig03_successive_draws_v2.png)
+![Conditional case-draw trajectories and remaining pool composition after five consecutive draws](../assets/figures/ch12_fig03_successive_draws_v3.png)
 
-**Figure 12-3. The next draw depends on the positions left in the pool.** Each path starts with ten positions in each group. After five consecutive draws from one group, the chance of a case on the sixth draw is either 5/15 or 10/15.
+**Figure 12-3. The next draw depends on the positions left in the pool.** (a) Both paths begin at 0.50 with ten positions in each group; each draw without replacement tilts the next-draw probability downward along case draws or upward along sibling draws. (b) After five consecutive draws from one group, the remaining 15 positions contain either 5 case slots (5/15 = 33.3%) or 10 case slots (10/15 = 66.7%).
 
 <iframe src="../assets/animations/ch12-urn-path.html" title="Drawing five positions without replacement" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -106,7 +106,7 @@ A smaller pool makes the dependence easier to see. Start with ten positions in e
 
 </iframe>
 
-Start with a balanced pool and follow one possible sequence of draws. After two case draws, a sibling draw brings the chance of a case back toward one half.
+Starting from a balanced pool, this sequence tracks one path of draws without replacement. After two case draws, a sibling draw brings the chance of a case back toward one half.
 
 ### The Odds Ratio Behind the Null
 
@@ -170,7 +170,7 @@ Take equal groups with a mean of three events each. Figure 12-6 keeps only outco
 
 </iframe>
 
-The diagonal singles out pairs that total six. Follow those pairs as they move onto a common baseline. Rescaling preserves their relative probabilities even when the common rate changes.
+The diagonal singles out pairs that total six, and moving those pairs onto a common baseline exposes their conditional distribution. Rescaling preserves their relative probabilities even when the common rate changes.
 
 ### A Rate Ratio and Its Confidence Interval
 
@@ -364,7 +364,7 @@ In Figure 12-14 the area under each curve gives the contribution of the displaye
 
 ### From Evidence to Probability
 
-How common are risk genes among the genes being tested? Let π denote that prior probability. The prior odds are π/(1 − π). Multiplying the prior odds by the Bayes factor gives the posterior odds. Converting odds back to probability gives
+How common are risk genes among the genes being tested? Let π denote that prior probability. Expressing a probability as odds, π/(1 − π), simply states how many associated genes are expected for every non-associated gene, so multiplying the prior odds by the Bayes factor updates the evidence directly into posterior odds. Converting odds back to probability gives
 
 P(H₁ | data) = π × BF / [(1 − π) + π × BF].
 
@@ -382,7 +382,7 @@ Keeping gene A's BF fixed and reducing π to 0.01 gives 12.73/(99 + 12.73), or a
 
 </iframe>
 
-Keep the prior at 5%. The first sample gives gene A a Bayes factor of 12.73. A second sample, independent under both models, contributes a further factor of three. Its starting odds are the odds after the first sample.
+With the prior fixed at 5%, the first sample gives gene A a Bayes factor of 12.73. A second sample, independent under both models, contributes a further factor of three starting from the odds after the first sample.
 
 ### How an Inherited Allele Contributes
 
@@ -466,9 +466,9 @@ There are two ways the product can go wrong. The same child can enter a family s
 
 Suppose instead that both independent cohorts observe two events in gene A, each with λ = 0.1. Figure 12-19 compares drawing an effect once for the gene with drawing it twice. Averaging the two diagonal products gives 244.94. Averaging all four products gives 161.98. The difference is the variance of the single-sample likelihood ratio under the two-point prior.
 
-![A shared effect restricts which pairs can contribute](../assets/figures/ch12_fig19_shared_effect_v2.png)
+![Two-by-two likelihood-ratio product heatmap and combined Bayes factor bars under independent versus shared effects](../assets/figures/ch12_fig19_shared_effect_v3.png)
 
-**Figure 12-19. A shared effect restricts which pairs can contribute.** Circle area represents the product of the two likelihood ratios. A shared effect assigns weight 1/2 to each diagonal pair. Independent draws assign weight 1/4 to each of the four pairs. The labels give products before averaging.
+**Figure 12-19. A shared effect restricts which pairs can contribute.** (a) Each tile gives the product of the two cohort likelihood ratios (13.10, 79.03 and 476.77), shaded on a logarithmic scale; heavy outlines mark the two shared-effect diagonal tiles (weight 1/2 each) rather than all four cells (weight 1/4 each). (b) Averaging only the diagonal gives a combined Bayes factor of 244.94 compared with 161.98 across all four cells.
 
 <iframe src="../assets/animations/ch12-coupled-effects.html" title="Restricting two cohorts to one shared effect" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -476,7 +476,7 @@ Suppose instead that both independent cohorts observe two events in gene A, each
 
 </iframe>
 
-Trace the allowed combinations of effects. Sharing one effect removes both mixed pairs and doubles the weight of each remaining pair. The two cohorts still contribute distinct observations.
+Each allowed combination pairs the two cohort effects. Sharing one effect removes both mixed pairs and doubles the weight of each remaining pair while both cohorts still contribute distinct observations.
 
 ### Allowing for Uninformative Missense Changes
 
@@ -510,9 +510,9 @@ The 366 and 35 events came from a burden comparison across 1,447 genes. For gene
 
 Consider two different premature stops in the same gene. The predicted polypeptides can end at different positions, yet the gene supplies the same pLI for both PTVs. Now consider two substitutions that each change one amino acid. Their MPC scores can differ even when they occur in the same gene. Figure 12-21 locates each predictor on the biological object it describes.
 
-![Gene constraint and substitution scores apply at different scales](../assets/figures/ch12_fig21_constraint_units_v2.png)
+![Gene constraint and substitution scores apply at different scales](../assets/figures/ch12_fig21_constraint_units_v3.png)
 
-**Figure 12-21. Gene constraint and substitution scores apply at different scales.** (a) The bracket spans the gene. Two example PTVs predict different lengths of translated sequence if the transcripts escape degradation. (b) Each amber residue replaces a different amino acid in the same protein. The two hypothetical substitutions fall in different MPC classes. Each row represents a separate allele.
+**Figure 12-21. Gene constraint and substitution scores apply at different scales.** (a) The bracket spans the gene, and the two PTV residue tracks predict different lengths of translated sequence if the transcripts escape degradation. (b) Each amber residue block replaces a different amino acid in the same protein, placing the two hypothetical substitutions in different MPC classes. Each row represents a separate allele.
 
 The pLI cutoff of 0.995 selected genes for the earlier burden comparison. Treating pLI as continuous in the gene model lets the predicted PTV effect vary across genes. Neither score establishes that an individual variant causes autism.
 
@@ -554,9 +554,9 @@ For a Bayesian illustration, suppose three selected genes have posterior probabi
 
 Figure 12-23 adds genes in order of decreasing posterior probability. The third gene has a much larger chance of being null than the average of the three.
 
-![The last gene can be less certain than the list as a whole](../assets/figures/ch12_fig23_list_error_v2.png)
+![Individual ranked gene posterior null probabilities paired with cumulative list-average Bayesian FDR](../assets/figures/ch12_fig23_list_error_v3.png)
 
-**Figure 12-23. The last gene can be less certain than the list as a whole.** At each rank the individual probability applies to the newly included gene. The average applies to all genes selected so far. Both start at 1%. At rank three the individual probability reaches 19% and the average reaches 8%.
+**Figure 12-23. The last gene can be less certain than the list as a whole.** (a) Individual posterior null probabilities rise from 1% for Gene 1 and 4% for Gene 2 to 19% for Gene 3. (b) Averaging across all genes selected so far yields cumulative list error rates of 1.0%, 2.5% and 8.0%, masking the much higher uncertainty of the marginal third gene.
 
 This example uses posterior probabilities directly. Published TADA analyses can also calibrate gene scores against simulated null counts and derive q-values. Reproducing a specific list requires its calibration procedure. Table 12-3 pairs each published count with its selection rule. A comparison of 72 with 102 alone would conceal the difference in thresholds.
 
