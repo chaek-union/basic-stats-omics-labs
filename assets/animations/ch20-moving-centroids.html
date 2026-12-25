@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "모의 자료의 점 하나는 종양 하나다. 두 단백질의 측정값이 점의 좌표이며 십자 표시는 A와 B에서 출발하는 중심이다.",
+      "모의 자료의 점 하나는 두 단백질을 측정한 종양 하나입니다. 십자 표시는 A와 B에 놓은 처음 중심입니다.",
       "Simulated data. Each point is a tumor measured for two proteins. Crosses mark the initial centers at A and B."
     ],
     [
       4,
-      "가까운 중심에 배정하면 A만 첫 군집에 속한다. 다른 다섯 종양은 B에 더 가깝다.",
+      "종양마다 더 가까운 중심에 배정합니다. A는 혼자 남고 다른 다섯 종양은 B에 더 가깝습니다.",
       "Each tumor joins its closer center. A stands alone while the other five lie closer to B."
     ],
     [
       8,
-      "다섯 종양의 평균은 (6, 6)이다. 두 번째 중심을 그곳으로 옮기면 군집 내 제곱합이 감소한다.",
+      "두 번째 중심이 다섯 종양의 평균인 (6, 6)으로 이동하면서 군집 내 제곱합이 줄어듭니다.",
       "The second center moves to the mean of its five tumors at (6, 6), lowering the within-cluster sum of squares."
     ],
     [
       14,
-      "중심을 고정하고 거리를 다시 잰다. B와 C는 이제 첫 중심에 더 가깝다.",
+      "중심을 고정하고 거리를 다시 계산하면 B와 C가 첫 중심에 더 가깝습니다.",
       "With the centers held fixed, distance recomputation places B and C closer to the first center."
     ],
     [
       19,
-      "두 중심이 새로 배정된 세 종양의 평균으로 이동한다.",
+      "각 중심이 새로 배정된 세 종양의 평균으로 이동합니다.",
       "Each center moves to the mean of the three tumors now assigned to it."
     ],
     [
       25,
-      "배정이 더는 바뀌지 않는다. 여섯 거리의 제곱을 더하면 32/3이다.",
+      "배정이 더는 바뀌지 않습니다. 여섯 거리의 제곱을 더하면 32/3입니다.",
       "Assignments no longer change. The six squared distances sum to 32/3."
     ]
   ],
   "alt": [
-    "모의 종양 여섯 개에서 A와 B를 초기 중심으로 정한다. B와 C가 A의 군집으로 옮겨가면 두 군집의 중심이 각각 세 종양의 평균으로 이동한다.",
+    "모의 종양 여섯 개의 측정값은 고정된 채 군집 중심 두 개가 움직입니다. B와 C가 A의 군집에 들어가고 D, E, F가 두 번째 군집에 남습니다.",
     "Six simulated tumor measurements stay fixed while two cluster centers move. B and C join A, leaving D, E and F in the second cluster."
   ]
 }

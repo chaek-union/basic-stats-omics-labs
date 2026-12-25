@@ -102,6 +102,8 @@
 
 **Coexpression**. Association between the expression measurements of two genes across a defined set of samples. (Chapters 14, 15)
 
+**Coisolated precursor**. An ion from another peptide that is selected together with the intended precursor because their m/z values fall in the same isolation window. Its fragments contribute to the same spectrum. (Chapter 20)
+
 **Collider bias**. Spurious association or distortion introduced by adjusting for a variable that is a common downstream consequence of both the exposure and the outcome. (Chapter 11)
 
 **Collinear redundancy**. A setting in which two correlated modalities or feature blocks share predictive signal so that dropping either alone produces a near-zero change while dropping both causes a large collapse. (Chapter 25)
@@ -134,6 +136,8 @@
 
 **Covariate**. A measured or recorded characteristic used as a predictor in a statistical model. (Chapters 2, 3, 11)
 
+**Coverage**. In a feature filter, the fraction of specimens in which a feature has a measured value. Sequencing coverage is a different quantity. (Chapter 20)
+
 **Cumulant generating function**. The natural logarithm of a random variable's moment generating function, encoding its mean, variance, skewness, and higher-order tail behavior in one function. (Chapter 9)
 
 **Data leakage**. Transfer of biological identity, distributional statistics, or outcome label information from held-out evaluation observations into preprocessing, feature selection, or model training. (Chapter 25)
@@ -143,6 +147,8 @@
 **Database-snapshot leakage**. Evaluation inflation arising when pretrained model representations or input interaction graphs share curated literature provenance with the benchmark labels. (Chapter 25)
 
 **De novo variant**. A sequence change that arises anew in a lineage. Absence from parental blood samples by itself cannot determine the time or tissue of origin. (Chapters 10, 11)
+
+**Decoy sequences**. Deliberately altered sequences, such as reversed peptides, added to a database search to estimate how often incorrect matches exceed a score threshold. (Chapter 20)
 
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 14)
 
@@ -388,6 +394,12 @@
 
 **Missed cleavage**. A site at which a protease could have cleaved a substrate but the peptide bond remains intact. (Chapter 2)
 
+**Missing at random**. A missingness mechanism in which, given the observed information, the probability of a missing value does not depend on the unobserved value itself. Often abbreviated MAR. (Chapter 20)
+
+**Missing completely at random**. A missingness mechanism in which the probability of a missing value is the same for every observed and unobserved value. Often abbreviated MCAR. (Chapter 20)
+
+**Missing not at random**. A missingness mechanism in which the probability of a missing value still depends on the unobserved value after accounting for the observed information. Often abbreviated MNAR. (Chapter 20)
+
 **Mixture distribution**. A distribution formed by weighting component distributions by their probabilities of origin. (Chapter 22)
 
 **Modality ablation**. A view-drop perturbation that excludes one or more omics assays before retraining a multi-omics model on the same donor split to measure unique and shared assay contributions. (Chapter 25)
@@ -518,6 +530,8 @@
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapters 14, 15)
 
+**Precursor ions**. Intact ions selected for fragmentation in tandem mass spectrometry. (Chapter 20)
+
 **Preferential attachment**. A growth process in which new links favor nodes that already have many connections. (Chapter 14)
 
 **Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 2, 7, 19)
@@ -535,6 +549,8 @@
 **Projection**. The calculation of coordinates along previously specified directions, using the same reference and scaling. (Chapter 7)
 
 **Promoter**. A cis-regulatory DNA region immediately adjacent to a transcription start site, typically carrying H3K4me3 flanking nucleosomes and core elements such as TATA boxes, Initiators, or high-GC CpG islands. (Chapter 16)
+
+**Protein group**. A set of proteins reported together because the observed peptides cannot distinguish among them. (Chapter 20)
 
 **Protein-truncating variant**. A sequence change predicted to shorten a protein or prevent its production, such as a premature stop or a frameshift. (Chapter 10)
 
@@ -560,6 +576,8 @@
 
 **Rate ratio**. The expected number of events per unit of exposure in one group divided by that in a reference group. (Chapters 10, 11)
 
+**Ratio compression**. The shift of an observed reporter ratio toward one when another precursor adds a similar signal to every channel. (Chapter 20)
+
 **Recovery curve**. The cumulative number of members of a specified set encountered along a ranking. (Chapter 18)
 
 **Reference block**. An interval over which a genome VCF summarizes reference confidence for a sample. (Chapter 6)
@@ -570,6 +588,8 @@
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 17, 18)
 
+**Reporter ions**. Fragments released from tags of equal total mass. The mass of each reporter identifies the sample that contributed a labeled peptide. (Chapter 20)
+
 **Residual**. An observed value minus its fitted value. (Chapters 11, 17, 20, 22, 23)
 
 **Residualization**. Removing the linearly predicted component of a variable explained by one or more covariates so only the orthogonal unexplained variation remains. (Chapter 11)
@@ -579,6 +599,8 @@
 **Ridge regression**. Regression with a penalty proportional to the sum of squared coefficients. (Chapter 8)
 
 **RNA velocity**. The estimated instantaneous rate of change of spliced mRNA abundance inferred from the kinetic balance between unspliced intronic pre-mRNA and mature spliced transcripts. (Chapter 19)
+
+**Root mean squared error**. The square root of the mean squared difference between predictions and observed values. It has the units of the original measurement. Often abbreviated RMSE. (Chapter 20)
 
 **Rule of three**. An approximate upper one-sided 95% confidence limit of 3/n for a small event probability after zero events in n independent trials with a common probability. (Chapter 4)
 
@@ -658,6 +680,8 @@
 
 **Tumor purity**. The proportion of cells in the sampled mixture that belong to the tumor under a cellular mixture model. (Chapter 23)
 
+**Turnover**. The continual replacement of protein molecules through synthesis and loss. (Chapter 20)
+
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 18)
 
 **Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 19, 20)
@@ -671,6 +695,8 @@
 **Weighted gene co-expression network analysis**. A network framework that converts pairwise gene correlations across samples into soft-thresholded weighted adjacencies, topological overlap modules, and module eigengenes. (Chapter 15)
 
 **Whole-genome doubling**. Duplication of the chromosome complement retained by a cell lineage. (Chapter 23)
+
+**Within-cluster sum of squares**. The sum of squared distances from each observation to the center of its assigned cluster. Often abbreviated WCSS. (Chapter 20)
 
 **z score**. A value expressed as a signed number of standard deviations from a reference mean. (Chapters 16, 21, 24)
 

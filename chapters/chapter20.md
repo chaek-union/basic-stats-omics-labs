@@ -22,11 +22,11 @@ For a marker confined to lymphocytes, let f be their fraction among all cells an
 
 Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at rate b through degradation or dilution. When there are P molecules, the production rate is aR and the loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
 
-With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while turnover stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 20-2**).
+With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while **turnover** stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 20-2**).
 
 ![Protein trajectories after a change in translation or loss](../assets/figures/ch20_fig02_turnover_v3.png)
 
-**Figure 20-2. Two routes to the same protein abundance.** (a) Biochemical production and loss pathways compare doubling translation (2aR, reaching 50% of the gain by t = 0.69 lifetimes) against halving loss (0.5bP, reaching 50% by t = 1.39), both converging on steady state 2aR/b. (b) Shaded trajectories show the kinetic lag between the two routes at fixed RNA abundance, separating to 1.63 versus 1.39 at t = 1 original mean lifetime.
+**Figure 20-2. Two routes to the same protein abundance.** (a) Biochemical production and loss pathways compare doubling translation (2aR, reaching 50% of the gain by t = 0.69 original mean lifetimes) against halving loss (0.5bP, reaching 50% by t = 1.39), both converging on steady state 2aR/b. (b) Shaded trajectories show the kinetic lag between the two routes at fixed RNA abundance, separating to 1.63 versus 1.39 at t = 1 original mean lifetime.
 
 **Global proteomics** surveys many proteins in a specimen without selecting a single target or a particular chemical modification in advance. The word global describes the aim of the survey. Proteins outside its detection range, proteins that yield poorly measured fragments and peptides shared by closely related proteins complicate the inventory.
 
@@ -34,7 +34,7 @@ With R fixed, doubling the translation rate doubles the steady-state amount. Hal
 
 A protein consists of amino acids joined by peptide bonds. In **bottom-up proteomics**, a protein mixture is digested into shorter chains called peptides. A protease such as trypsin tends to cut on the carboxyl side of lysine or arginine. As a result, knowing the amino acid sequence lets us predict many of the peptides that a given protein could produce. Cleavage can be incomplete. The chemical state of a residue can change the mass of a peptide.
 
-The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (**Figure 20-3**). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a protein group ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
+The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (**Figure 20-3**). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a **protein group** ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
 
 ![Candidate proteins P and Q share u, but only P contains the observed peptide v](../assets/figures/ch20_fig03_shared_peptides_v3.png)
 
@@ -82,7 +82,7 @@ Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the tw
 
 ### Why a Second Spectrum Helps Identify the Sequence
 
-A survey scan, often called MS1, locates possible precursor ions. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (**Figure 20-6**).
+A survey scan, often called MS1, locates possible **precursor ions**. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (**Figure 20-6**).
 
 ![Three aligned fragments and their corresponding mass differences](../assets/figures/ch20_fig06_fragment_ladder_v3.png)
 
@@ -90,7 +90,7 @@ A survey scan, often called MS1, locates possible precursor ions. In **tandem ma
 
 A search algorithm compares the fragment evidence with predictions for candidate sequences. The pairing of one spectrum with a candidate is a **peptide-spectrum match**. Several candidates can explain some peaks by chance, particularly in a large database. A high top score is useful only in relation to what incorrect candidates can achieve.
 
-One common calibration compares candidate matches from a target database with matches to deliberately altered decoy sequences, such as reversed peptides that do not exist in the organism. Because every accepted decoy match is known to be a chance coincidence, the count of decoys crossing a score threshold acts as a direct estimate of how many false target matches also crossed by chance. In a simplified competition with equal target and decoy search spaces, suppose 1,000 target matches and 10 decoy matches exceed a threshold. Under the assumption that incorrect matches are equally likely to favor either side, about 10 incorrect target matches would be expected. The estimated fraction is 10/1,000 = 1%. Specific estimators may include a small correction. This is an estimate for a collection of accepted matches. A weak match at the threshold and a very strong one need not have the same error probability. Controlling this fraction among spectra does not automatically control it among proteins.
+One common calibration compares candidate matches from a target database with matches to deliberately altered **decoy sequences**, such as reversed peptides that do not exist in the organism. Because every accepted decoy match is known to be a chance coincidence, the count of decoys crossing a score threshold acts as a direct estimate of how many false target matches also crossed by chance. In a simplified competition with equal target and decoy search spaces, suppose 1,000 target matches and 10 decoy matches exceed a threshold. Under the assumption that incorrect matches are equally likely to favor either side, about 10 incorrect target matches would be expected. The estimated fraction is 10/1,000 = 1%. Specific estimators may include a small correction. This is an estimate for a collection of accepted matches. A weak match at the threshold and a very strong one need not have the same error probability. Controlling this fraction among spectra does not automatically control it among proteins.
 
 ### Which Peptides Receive a Second Measurement?
 
@@ -102,7 +102,7 @@ In data-dependent acquisition an instrument selects precursors for fragmentation
 
 </iframe>
 
-Precursor P remains constant while the nearby peptide Q elutes. In this example the instrument selects only two individual precursors per survey. A fixed window still includes P when it loses its place among the top two, while the fragments of P and Q then share a spectrum.
+Precursor P remains constant while peptide Q, which lies close to P in m/z, elutes. In this example the instrument selects only two individual precursors per survey. A fixed window still includes P when it loses its place among the top two, while the fragments of P and Q then share a spectrum.
 
 A blank in a protein matrix may therefore originate in peptide production, ion detection, selection for fragmentation, identification, or the rule that combines peptides into a protein. It is worth distinguishing these mechanisms before assigning a number to that blank.
 
@@ -128,11 +128,11 @@ The peptide with the largest peak area need not show the largest fold change. In
 
 ### Comparing Samples in a Multiplexed Experiment
 
-In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable reporter ions upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
+In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable **reporter ions** upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
 
 If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
 
-Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called ratio compression (**Figure 20-8**). Repeating the arithmetic with more decimal places cannot correct contamination by a coisolated precursor.
+Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called **ratio compression** (**Figure 20-8**). Repeating the arithmetic with more decimal places cannot correct contamination by a **coisolated precursor**.
 
 ![Observed B-to-A ratio as both channels receive more background signal](../assets/figures/ch20_fig08_interference_v3.png)
 
@@ -174,9 +174,9 @@ Suppose the blank arose because the instrument failed during an unrelated interr
 
 Before choosing how to fill a blank, an analyst has to ask why the measurement disappeared: did the instrument pause at random, did a recorded experimental batch affect detection, or did the protein fall below the instrument's sensitivity limit? To formalize these three cases, let M equal 1 when Y is missing and 0 when it is measured. Writing the probability of M = 1 conditional on X and Y forces us to specify what determines observability.
 
-If Pr(M = 1 | X, Y) = p is constant across all values of X and Y, the measurement is missing completely at random. An interruption unrelated to specimen order could approximate this situation. Within a recorded batch, if Pr(M = 1 | X, Y) = Pr(M = 1 | X), it is missing at random given those observations. Comparing tumors with similar X in the same batch can then provide relevant evidence.
+If Pr(M = 1 | X, Y) = p is constant across all values of X and Y, the measurement is **missing completely at random**. An interruption unrelated to specimen order could approximate this situation. Within a recorded batch, if Pr(M = 1 | X, Y) = Pr(M = 1 | X), it is **missing at random** given those observations. Comparing tumors with similar X in the same batch can then provide relevant evidence.
 
-If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value is missing not at random. An instrument that often misses low signals provides a plausible example. Among tumors with X close to 0.4, those with measured Y could have unusually high Y. Their average would overestimate a typical missing value. Observations alone rarely settle this distinction. Different mechanisms can occur in the same mass spectrometry dataset ([Lazar et al. 2016, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.5b00981)).
+If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value is **missing not at random**. An instrument that often misses low signals provides a plausible example. Among tumors with X close to 0.4, those with measured Y could have unusually high Y. Their average would overestimate a typical missing value. Observations alone rarely settle this distinction. Different mechanisms can occur in the same mass spectrometry dataset ([Lazar et al. 2016, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.5b00981)).
 
 ### Estimating a Missing Value From Neighbors
 
@@ -220,7 +220,7 @@ Multiplying all X measurements by ten increases the contribution of X to squared
 
 ### Why the Center Is a Mean
 
-**k-means clustering** partitions observations into k groups and represents each group by a center called a **centroid**. Its objective is the within-cluster sum of squares, often written WCSS. For each tumor, square its distance to its assigned center. Add those squared distances over all tumors. A good solution for a specified k makes this sum small.
+**k-means clustering** partitions observations into k groups and represents each group by a center called a **centroid**. Its objective is the **within-cluster sum of squares**, often written WCSS. For each tumor, square its distance to its assigned center. Add those squared distances over all tumors. A good solution for a specified k makes this sum small.
 
 Why does the arithmetic mean minimize this sum of squared distances? Because squaring penalizes large misses much more heavily than small ones, shifting a center away from the group's balance point lengthens the farthest distances faster than it shortens the nearest ones; the arithmetic mean sits at the lowest bottom of the resulting quadratic bowl. To see this algebraically for one coordinate of n tumors, let m denote the mean and c a proposed center. Write each difference xᵢ − c as (xᵢ − m) + (m − c). Squaring gives two squared terms and a cross term. Summing the cross terms gives zero because the deviations xᵢ − m sum to zero. Consequently
 
@@ -230,7 +230,7 @@ The first term stays fixed as c moves. The second is smallest at c = m. Repeatin
 
 ![Squared deviations from a candidate center along X and Y](../assets/figures/ch20_fig12_loss_surface_v3.png)
 
-**Figure 20-12. Each coordinate has its own minimum.** (a) Concentric contours show the two-dimensional within-cluster sum of squares for tumors A, B and C, reaching its unique minimum of 5.33 at the mean center (2/3, 4/3). (b) One-dimensional slices along X (solid, minimum 2/3) and Y (dashed, minimum 4/3) separate the total loss into independent quadratic bowls whose minima locate the centroid.
+**Figure 20-12. Each coordinate has its own minimum.** (a) Concentric contours show the two-dimensional within-cluster sum of squares for tumors A, B and C, reaching its unique minimum of 5.33 at the mean center (2/3, 4/3). (b) One-dimensional slices along X (solid, minimum at 2/3) and Y (dashed, minimum at 4/3) separate the total loss into independent quadratic bowls whose minima locate the centroid.
 
 A different loss would imply a different center. For example, in one dimension a median minimizes the sum of absolute deviations.
 
@@ -334,7 +334,7 @@ In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma 
 
 A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. The breast cancer analysis taken up in Chapter 24 took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
 
-The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first coverage requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (**Figure 20-18**).
+The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first **coverage** requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (**Figure 20-18**).
 
 ![Acceptable ranges for measured coverage in two analyses](../assets/figures/ch20_fig18_coverage_v3.png)
 
@@ -342,7 +342,7 @@ The lung study used different inclusion rules for different questions. In its ge
 
 ### Testing Whether the Groups Depend on Imputation
 
-Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the root mean squared error is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
+Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the **root mean squared error** is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
 
 Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (**Figure 20-19**).
 

@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "모의 자료에서 같은 질량 대 전하비 구간의 신호를 1초마다 측정한다. 최고 신호는 10이다.",
+      "모의 자료에서 같은 질량 대 전하비 구간의 신호를 1초마다 측정합니다. 신호 세기의 최댓값은 10입니다.",
       "Simulated data. The instrument records the signal in one mass-to-charge window every second. The peak intensity is ten."
     ],
     [
       6,
-      "처음 두 측정값은 0과 4다. 평균 2에 1초를 곱하면 첫 구간의 넓이는 2다.",
+      "처음 두 신호 세기는 0과 4입니다. 평균 2에 1초를 곱하면 첫 구간의 면적은 2입니다.",
       "The first two heights are zero and four, with a mean of two. Multiplying by one second gives an area of two."
     ],
     [
       11,
-      "두 번째 구간의 양 끝 높이는 4와 10이다. 넓이 7을 더한다.",
+      "두 번째 구간의 양 끝 세기는 4와 10입니다. 이 구간의 면적은 7입니다.",
       "Heights of four and ten give an area of seven for the second interval."
     ],
     [
       16,
-      "높이가 10에서 6으로 낮아지는 세 번째 구간은 넓이가 8로 가장 크다.",
+      "신호 세기가 10에서 6으로 낮아집니다. 세 번째 구간의 면적은 8로 가장 큽니다.",
       "The signal falls from ten to six. This third interval has the largest area, eight."
     ],
     [
       21,
-      "마지막 구간의 넓이 3을 더하면 20이다.",
+      "마지막 구간의 면적 3을 더하면 적분 면적은 20입니다.",
       "The last interval adds three, bringing the integrated area to twenty."
     ],
     [
       26,
-      "최고 신호의 높이와 달리 넓이는 신호가 지속된 시간도 반영한다.",
+      "피크 면적은 신호가 얼마나 높이 올라가는지와 함께 얼마나 오래 이어지는지도 반영합니다.",
       "Peak area accounts for how long the signal lasts as well as how high it rises."
     ]
   ],
   "alt": [
-    "1초 간격으로 측정한 다섯 신호의 높이가 0, 4, 10, 6, 0이다. 네 사다리꼴의 넓이는 2, 7, 8, 3으로 합이 20이다.",
+    "1초 간격으로 측정한 다섯 신호 세기가 0, 4, 10, 6, 0입니다. 4초 동안 이어지는 사다리꼴 네 개의 면적은 2, 7, 8, 3이고 합은 20입니다.",
     "Five intensities of zero, four, ten, six and zero give trapezoid areas of two, seven, eight and three over four seconds."
   ]
 }
@@ -98,7 +98,7 @@
       for(let j=0;j<=10;j+=2){
         line(X(0),Y(j),X(4),Y(j),soft,1);text(33,Y(j),j,12,quiet)
       }
-      text(49,61,L('신호 강도','Intensity'),12,quiet,'left')
+      text(49,61,L('신호 세기','Intensity'),12,quiet,'left')
       line(X(0),Y(0),X(4),Y(0),quiet,1)
       ys.forEach((v,i)=>{
         const f=ease(i,i+.8)
@@ -118,7 +118,7 @@
       }
       footer(L('시간 (초)','Time (seconds)'))
     })
-    panel(1,L('구간별 넓이','Area in each interval'),()=>{
+    panel(1,L('구간별 면적','Area in each interval'),()=>{
       areas.forEach((v,j)=>{
         const y=79+j*43
         text(19,y,j+'–'+(j+1)+' s',13,quiet,'left')
@@ -128,7 +128,7 @@
         })
         opacity(ease(9+j*5,9.5+j*5),()=>text(281,y,v,19,j%2?blue:jade))
       })
-      footer(L('총넓이   ','Total area   ')+areas.slice(0,done).reduce((s,v)=>s+v,0)+L(' 강도·초',' intensity-seconds'))
+      footer(L('적분 면적   ','Total area   ')+areas.slice(0,done).reduce((s,v)=>s+v,0)+L(' (신호 세기 × 초)',' intensity-seconds'))
     })
 
     p.restore()
