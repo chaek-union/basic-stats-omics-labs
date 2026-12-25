@@ -78,7 +78,7 @@
 
 **Call rate** (판정률). 정해진 필터 기준에서 판정 대상이 되는 관측값 중 genotype을 판정한 비율입니다. (4장, 7장)
 
-**Callable sequence**. Read가 충분하고 품질이 좋아 variant를 신뢰할 수 있게 판정할 수 있는 genome 또는 표적 구간의 서열입니다. (11장)
+**Callable sequence**. Read가 충분하고 품질이 좋아 유전변이를 신뢰할 수 있게 검출할 수 있는 유전체 또는 표적 구간의 서열입니다. (11장)
 
 **Camouflaged gene**. 숏리드 coverage가 충분히 높음에도 거의 동일한 측계상동유전자(paralog)에 read가 똑같이 잘 정렬되어 MAPQ가 10 미만으로 떨어지므로 중복 매핑으로 가려져 표준 variant calling으로 접근하기 어려운 단백질 암호화 구간입니다. (1장)
 
@@ -600,7 +600,7 @@
 
 **Sequence logo**. 각 열의 전체 높이는 비트 단위의 정보량과 같고 각 염기의 높이는 그 위치의 출현 확률에 비례하도록 binding motif를 시각화한 그림입니다. (16장)
 
-**Sequence mutability**. 국소 뉴클레오타이드 서열 맥락을 바탕으로 특정 genome 위치, 유전자 또는 variant 범주가 세대당 한 번 전달될 때 de novo mutation을 얻을 기준 확률입니다. (11장)
+**Sequence mutability**. 국소 뉴클레오타이드 서열 맥락을 바탕으로 특정 유전체 위치, 유전자 또는 변이 범주가 세대당 한 번 전달될 때 de novo mutation을 얻을 기준 확률입니다. (11장)
 
 **Sequence opportunity**. 특정 변화가 일어날 수 있었고 일어났다면 검출할 수도 있었던 위치의 수입니다. (22장)
 
