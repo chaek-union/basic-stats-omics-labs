@@ -50,7 +50,7 @@ If a third sample has 94 calls, four missing genotypes and two filtered entries 
 
 ![Dense matrix entry status counts and resulting call rates under two denominators](../assets/figures/ch07_fig03_call_rate_states_v2.png)
 
-**Figure 7-3. Three states in the dense call-rate denominator.** (a) Among 100 dense matrix rows, 94 entries are called, 4 are missing and 2 are filtered. (b) Including all 100 rows gives Hail's dense call rate of 94.0%, whereas silently dropping the 2 filtered rows would inflate the figure to 95.9%.
+**Figure 7-3. Three states in the dense call-rate denominator.** (a) Among 100 dense matrix rows, 94 entries are called, 4 are missing and 2 are filtered. (b) Including all 100 rows gives Hail's dense call rate of 94.0%, whereas leaving the 2 rows with filtered entries out of the denominator would raise the figure to 94/98 = 95.9%.
 
 <iframe src="../assets/animations/ch07-call-rate.html" title="Changing the set of sites eligible for sample quality control" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -110,7 +110,7 @@ A father carries two copies of A. Call them paternal copies 1 and 2. One child r
 
 ![Comparison of inheriting distinct paternal copies (IBS only) versus the same paternal copy (IBD1)](../assets/figures/ch07_fig07_ibs_vs_ibd_v2.png)
 
-**Figure 7-7. A shared base and a shared ancestral copy.** (a) When two children inherit distinct copies (1 and 2) from a homozygous A/A father, both carry A (identical by state, IBS) yet share zero copies by descent (IBD0). (b) When both inherit paternal copy 1, their shared A alleles are identical by descent (IBD1).
+**Figure 7-7. A shared base and a shared ancestral copy.** The panels follow the paternal copies only and assume that the maternal copies differ by descent. (a) When two children inherit distinct copies (1 and 2) from a homozygous A/A father, their paternal alleles are both A (identical by state, IBS) yet come from different copies, so the pair is IBD0 at this locus. (b) When both inherit paternal copy 1, their paternal A alleles are identical by descent and the pair is IBD1.
 
 Now let both children receive copy 1. Their paternal copies are **identical by descent** (IBD) through that parent. The nucleotide letters alone cannot distinguish the two histories. In a study of recent relatives we specify a reference generation or founder population. Tracing ancestry indefinitely would change the meaning of the question.
 
@@ -200,7 +200,7 @@ Subtracting both contributions at each of the eighty shared heterozygous sites l
 
 ### Why Recent Kinship Can Resemble Shared Ancestry
 
-Before computing genetic similarity across a cohort, many estimators subtract the sample average dosage from every person's genotype, a step called centering. When all participants share one allele frequency, centering leaves unrelated individuals scattered symmetrically around zero so their products average to zero. When two populations with different allele frequencies are combined, however, subtracting one shared average shifts every person in the first group below zero and every person in the second group above zero. Imagine two equal-sized populations with allele frequencies 0.2 and 0.8 at a marker. The pooled frequency is 0.5, so the pooled expected dosage is one. In the first population the expected dosage is 0.4 and in the second it is 1.6. Subtracting one leaves mean deviations of −0.6 and +0.6 (**Figure 7-12**).
+Before computing genetic similarity across a cohort, many estimators subtract the sample average dosage from every person's genotype, a step called centering. When all participants share one allele frequency, centering leaves unrelated individuals scattered around zero so the products of their deviations average to zero. When two populations with different allele frequencies are combined, however, subtracting one shared average leaves the first group with a mean below zero and the second group with a mean above zero, although individuals in either group can still fall on both sides of zero. Imagine two equal-sized populations with allele frequencies 0.2 and 0.8 at a marker. The pooled frequency is 0.5, so the pooled expected dosage is one. In the first population the expected dosage is 0.4 and in the second it is 1.6. Subtracting one leaves mean deviations of −0.6 and +0.6 (**Figure 7-12**).
 
 ![Expected dosages under pooled centering and resulting spurious residual cross-products](../assets/figures/ch07_fig12_pooled_covariance_v2.png)
 
@@ -265,7 +265,7 @@ With thousands of markers, expanding every square by hand becomes impractical. T
 
 Let v be a column containing a and b. The six projected scores are Xv. Their sum of squares is (Xv)ᵀ(Xv) = vᵀXᵀXv. Dividing the cross-product matrix by the number of samples minus one gives the sample covariance matrix. The division changes the numerical variance while leaving the best direction unchanged.
 
-Why should the best direction have any special relationship to this matrix? Write S = XᵀX. Multiplying an arbitrary direction v by S generally rotates the arrow as well as stretching it, but along a principal axis the arrow keeps its exact direction and only changes length. To see why this happens at a maximum, note that a tiny change from v toward a perpendicular unit vector u rotates the axis. To first order in the angle t, the new vector is v + tu. Expanding its quadratic expression gives vᵀSv + 2t uᵀSv + t² uᵀSu. The length correction needed to keep the vector at unit length affects only terms of order t² or smaller in magnitude. If uᵀSv were nonzero, rotating slightly in one direction would increase the sum of squares.
+Why should the best direction have any special relationship to this matrix? Write S = XᵀX. Multiplying an arbitrary direction v by S generally rotates the arrow as well as stretching it, but along a principal axis the arrow keeps its exact direction and only its length is rescaled, by a factor that may be larger or smaller than one. To see why this happens at a maximum, note that a tiny change from v toward a perpendicular unit vector u rotates the axis. To first order in the angle t, the new vector is v + tu. Expanding its quadratic expression gives vᵀSv + 2t uᵀSv + t² uᵀSu. The length correction needed to keep the vector at unit length affects only terms of order t² or smaller in magnitude. If uᵀSv were nonzero, rotating slightly in one direction would increase the sum of squares.
 
 At a maximum, Sv therefore has no component perpendicular to v. It must point along v, so Sv = λv. A nonzero vector with that property is an **eigenvector** and the multiplier λ is its **eigenvalue**. Multiplying both sides on the left by vᵀ gives vᵀSv = λ because the vector has unit length. The largest eigenvalue identifies the direction of greatest spread.
 
@@ -329,7 +329,7 @@ Return to the pair of unrelated people whose expected product of deviations was 
 
 ![Pooled versus PC-Relate individual centering bars and expected residual covariance curves across allele frequency](../assets/figures/ch07_fig17_pcrelate_centering_v2.png)
 
-**Figure 7-17. Changing the center in PC-Relate.** (a) Replacing the pooled mean (1.0) with each individual's PC-predicted expected dosage (2μ = 0.4) removes the spurious +0.36 residual cross-product between unrelated Population 1 individuals. (b) After removing ancestry structure, expected residual covariance 4φp(1 − p) scales linearly with kinship φ across allele frequency p.
+**Figure 7-17. Changing the center in PC-Relate.** (a) Replacing the pooled mean (1.0) with each individual's PC-predicted expected dosage (2μ = 0.4) removes the spurious +0.36 residual cross-product between unrelated Population 1 individuals. (b) After adjustment for ancestry structure, expected residual covariance 4φp(1 − p) scales linearly with kinship φ across allele frequency p.
 
 At each marker, the method models the expected allele frequency for each person using that person's principal component coordinates. Let μᵢ be this estimated frequency for person i at the current marker. The dosage residual is rᵢ = Gᵢ − 2μᵢ. Set sᵢ = √[μᵢ(1 − μᵢ)]. For two people i and j, the [Hail PC-Relate estimator](https://hail.is/docs/0.2/methods/relatedness.html#hail.methods.pc_relate) sums the products rᵢrⱼ over eligible markers and divides by four times the sum of sᵢsⱼ over those markers.
 
