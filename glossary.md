@@ -66,6 +66,8 @@
 
 **Bonferroni correction**. A family-wise error control rule that compares each of m hypothesis tests against α/m, guaranteeing P(V ≥ 1) ≤ α without assuming independence among tests. (Chapter 3)
 
+**Boosting**. A method that adds models in sequence, fitting each new model to the errors left by the current ensemble. (Chapter 18)
+
 **Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 14, 22, 25)
 
 **Bottom-up proteomics**. Identification and measurement of proteins through peptides obtained by digesting them. (Chapter 20)
@@ -436,7 +438,7 @@
 
 **Nonnegative matrix factorization**. Approximation of a nonnegative matrix by a product of two nonnegative matrices. (Chapters 20, 22, 23, 24)
 
-**Normalized enrichment score**. An enrichment score divided by the mean magnitude of same-sign null permutation scores so pathways of different sizes can be compared on one shared scale. (Chapter 13)
+**Normalized enrichment score**. An enrichment score divided by the mean magnitude of same-sign null permutation scores so pathways of different sizes can be compared on one shared scale. In RcisTarget the same name denotes the recovery area of one motif minus the mean area across all motifs, divided by their standard deviation. (Chapters 13, 18)
 
 **Null hypothesis**. A specified claim used to derive a reference distribution for a test statistic. (Chapters 3, 5, 9, 12, 17, 21)
 
@@ -652,6 +654,8 @@
 
 **Trajectory inference**. Computational reconstruction of continuous developmental progressions and branching paths from single-cell molecular snapshots. (Chapter 19)
 
+**Transcript**. An RNA molecule produced by transcription. The transcriptome is the full collection of transcripts in a cell or tissue. (Chapters 2, 3, 18)
+
 **Transcription factor**. A protein that regulates transcription through interactions with DNA and other proteins. (Chapters 16, 17, 18)
 
 **True-null proportion**. The fraction π₀ = m₀/m of all tested hypotheses for which the null hypothesis holds, estimated from the flat right tail of the p-value distribution. (Chapter 3)
@@ -661,6 +665,8 @@
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 18)
 
 **Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 19, 20)
+
+**Variable importance**. A score that credits each predictor with its contribution to prediction, such as the total reduction in error from its splits in a forest. (Chapter 18)
 
 **Variance inflation factor**. The multiplicative factor 1 + (m − 1)r by which positive pairwise correlation r among m genes expands the variance of a pathway average relative to independent genes. (Chapter 13)
 
