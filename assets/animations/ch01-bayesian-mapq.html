@@ -18,32 +18,32 @@
   "steps": [
     [
       0,
-      "A 150-base read of flawless Q40 bases matches both Copy A and Copy B with zero mismatches, leaving an exact score tie.",
-      "A 150-base read of flawless Q40 bases matches both Copy A and Copy B with zero mismatches, leaving an exact score tie."
+      "모든 염기가 Q40인 150염기 리드가 Copy A와 Copy B 모두에 불일치 없이 정렬되어 정렬 점수가 정확히 동점을 이룹니다.",
+      "A 150-base read made entirely of Q40 bases matches both Copy A and Copy B with zero mismatches, leaving an exact score tie."
     ],
     [
       6,
-      "With identical likelihoods at both copies, Copy A and Copy B each hold 50% posterior probability and the aligner assigns MAPQ = 0.",
+      "두 사본의 우도가 같으므로 Copy A와 Copy B가 각각 사후확률 50%를 나눠 가지며 정렬 프로그램은 MAPQ = 0을 부여합니다.",
       "With identical likelihoods at both copies, Copy A and Copy B each hold 50% posterior probability and the aligner assigns MAPQ = 0."
     ],
     [
       12,
-      "One paralog-specific mismatch against Copy B opens a 5-point BWA-MEM score gap, pushing Copy A posterior to 99.97% and MAPQ to 18.",
+      "Copy B와 다른 패럴로그 특이적 불일치가 1개 생기면 BWA-MEM 점수 차이가 5점 벌어져 Copy A 사후확률이 99.97%, MAPQ가 18로 올라갑니다.",
       "One paralog-specific mismatch against Copy B opens a 5-point BWA-MEM score gap, pushing Copy A posterior to 99.97% and MAPQ to 18."
     ],
     [
       18,
-      "Two paralog-specific mismatches create a 10-point score gap and raise BWA-MEM MAPQ to 37.",
+      "패럴로그 특이적 불일치가 2개가 되면 점수 차이가 10점으로 커지고 BWA-MEM MAPQ가 37로 높아집니다.",
       "Two paralog-specific mismatches create a 10-point score gap and raise BWA-MEM MAPQ to 37."
     ],
     [
       24,
-      "Four distinguishing variants open a 20-point score gap, saturating the aligner ceiling at MAPQ = 60.",
+      "구별 변이가 4개에 이르면 점수 차이가 20점으로 벌어져 정렬 프로그램의 상한인 MAPQ = 60에 도달합니다.",
       "Four distinguishing variants open a 20-point score gap, saturating the aligner ceiling at MAPQ = 60."
     ]
   ],
   "alt": [
-    "Left panel aligns a 150-base Q40 read to Copy A and Copy B as paralog-specific mismatches increase from 0 to 4. Right panel shows Copy A posterior probability jumping from 0.50 to >0.9997 and BWA-MEM MAPQ climbing from 0 to 18, 37, and 60.",
+    "왼쪽 패널은 150염기 Q40 리드를 패럴로그 사본 A와 B에 정렬할 때 패럴로그 특이적 불일치가 0개에서 4개로 늘어나는 모습을 보여 줍니다. 오른쪽 패널은 사본 A의 사후확률이 0.50에서 0.9997 초과로 높아지고 BWA-MEM MAPQ가 0에서 18, 37, 60으로 올라가는 변화를 보여 줍니다.",
     "Left panel aligns a 150-base Q40 read to Copy A and Copy B as paralog-specific mismatches increase from 0 to 4. Right panel shows Copy A posterior probability jumping from 0.50 to >0.9997 and BWA-MEM MAPQ climbing from 0 to 18, 37, and 60."
   ]
 }

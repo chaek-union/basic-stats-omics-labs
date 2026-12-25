@@ -42,7 +42,7 @@
 
 **Background universe**. 주어진 측정법과 조직 조건에서 실제로 검출되어 후보 유전자 목록(query list)에 선정될 수 있었던 전체 유전자 집합입니다. (12장)
 
-**Base quality score recalibration**. 정렬 후 다형성이 없는 위치의 불일치를 read group, 시퀀싱 주기, 이염기 서열 맥락별로 집계해 명목 Phred 염기 품질 점수의 체계적 치우침을 재보정(recalibration)하는 경험적 절차입니다. (1장)
+**Base quality score recalibration**. 정렬 후 다형성이 없는 위치의 불일치를 리드 그룹(read group), 시퀀싱 사이클, 직전 이염기 서열 문맥별로 층화 집계해 명목 Phred 염기 품질 점수의 체계적 편향을 재보정(recalibration)하는 경험적 절차입니다. (1장)
 
 **Batch effect**. 시료를 여러 묶음으로 나누어 처리하거나 측정할 때 묶음에 따라 체계적으로 나타나는 차이입니다. (2장, 25장)
 
@@ -78,7 +78,7 @@
 
 **Call rate** (판정률). 정해진 필터 기준에서 판정 대상이 되는 관측값 중 genotype을 판정한 비율입니다. (4장, 7장)
 
-**Camouflaged gene**. 숏리드 coverage가 충분히 높음에도 거의 동일한 측계상동유전자(paralog)에 read가 똑같이 잘 정렬되어 MAPQ가 10 미만으로 떨어지므로 중복 매핑으로 가려져 표준 variant calling으로 접근하기 어려운 단백질 암호화 구간입니다. (1장)
+**Camouflaged gene**. 숏리드 시퀀싱 깊이가 충분히 높음에도 거의 동일한 패럴로그(paralog)에 리드가 똑같이 잘 정렬되어 MAPQ가 10 미만으로 떨어지므로 표준 변이 검출(variant calling)로 접근하기 어려운 단백질 코딩 영역입니다. (1장)
 
 **Cauchy combination test** (코시 결합 검정). 서로 상관된 p-value들을 두꺼운 꼬리를 갖는 코시 탄젠트 변환으로 바꾸어 가중합을 구하는 p-value 통합 방법(ACAT 또는 CCT)입니다. 임의의 의존성 아래에서도 극단 꼬리 영역의 보정이 유지됩니다. (9장)
 
@@ -92,7 +92,7 @@
 
 **Change-point**. 위치별 평균 read 수처럼 모형에서 가정한 특성이 서로 다른 구간을 나누는 지점입니다. (23장)
 
-**Circular consensus sequencing**. 원형으로 만든 이중가닥 SMRTbell 주형을 중합효소가 여러 번 돌며 읽는 단일분자 시퀀싱 방식입니다. 독립적인 subread를 합쳐 단일 통과에서 생기는 무작위 오류를 억제하고 높은 정확도의 HiFi read를 얻습니다. (1장)
+**Circular consensus sequencing**. 원형으로 만든 이중가닥 SMRTbell 주형을 중합효소가 여러 번 돌며 읽는 단일분자 원형 컨센서스 시퀀싱 방식입니다. 독립적인 서브리드(subread)를 통합해 단일 순회에서 생기는 무작위 오류를 억제하고 높은 정확도의 HiFi 리드를 얻습니다. (1장)
 
 **Closeness centrality**. 연결 그래프에서 한 노드와 나머지 모든 노드 사이의 최단 거리를 평균한 뒤 역수를 취한 값입니다. (14장)
 
@@ -274,7 +274,7 @@
 
 **Holm step-down procedure**. 정렬한 p-value를 1위부터 차례로 α/(m − i + 1)과 비교하다가 처음 기각에 실패하는 지점에서 멈추는 순차적 family-wise error rate 제어 규칙입니다. 임의의 의존성 아래에서 Bonferroni correction보다 항상 우세합니다. (3장)
 
-**Homopolymer**. DNA에서 동일한 뉴클레오타이드가 연속으로 반복되는 구간으로 단일분자 시퀀싱에서 정확한 길이를 세기 어렵습니다. (1장)
+**Homopolymer**. DNA에서 동일한 뉴클레오타이드가 연속으로 반복되는 동일 염기 반복 서열 구간으로 단일분자 시퀀싱에서 정확한 길이를 세기 어렵습니다. (1장)
 
 **Hypergeometric distribution**. 유한한 모집단에서 한 번 뽑은 항목을 되돌려 놓지 않고 정해진 수만큼 무작위로 뽑을 때 표지된 항목의 수가 따르는 분포입니다. (10장, 12장, 16장, 18장)
 
@@ -292,7 +292,7 @@
 
 **Incidence matrix**. 각 후보 유전자가 각 유의한 경로에 속하는지 여부처럼 소속 관계를 행과 열로 기록한 이진 행렬입니다. (12장)
 
-**Indel**. 뉴클레오타이드가 하나 이상 추가되거나 빠지는 variant입니다. (1장, 22장)
+**Indel**. 뉴클레오타이드가 하나 이상 삽입되거나 결실되는 유전변이(variant)입니다. (1장, 22장)
 
 **Independent Hypothesis Weighting**. 평균 가중치를 1로 유지하는 제약 아래 교차 적합으로 공변량 의존 가설 가중치를 학습하는 가중 Benjamini–Hochberg 방법입니다. False discovery rate 제어를 유지하면서 statistical power를 높입니다. (3장)
 
@@ -362,7 +362,7 @@
 
 **Major copy number**. 한 구간에서 두 상동염색체 각각의 사본 수를 셌을 때 둘 중 더 큰 값입니다. (23장)
 
-**Mapping quality**. Read가 잘못된 genome 위치에 정렬되었을 추정 posterior probability에 밑이 10인 로그를 취해 −10을 곱한 정렬 고유성의 Phred 척도 지표입니다. (1장)
+**Mapping quality**. 리드가 잘못된 유전체 위치에 정렬되었을 추정 사후확률(posterior probability)에 밑이 10인 로그를 취해 −10을 곱한 정렬 고유성의 Phred 척도 지표입니다. (1장)
 
 **Marginal effect**. 이 책에서는 관심 있는 다른 유전 표지를 모형에 넣지 않고 추정한 계수를 뜻합니다. 보정에 필요한 공변량은 포함할 수 있습니다. (8장)
 
@@ -462,7 +462,7 @@
 
 **p-value**. Null model에서 검정통계량이 관측값만큼 또는 그보다 더 극단적인 값을 가질 확률입니다. 무엇을 극단적으로 볼지는 미리 정한 기준을 따릅니다. (3장, 5장, 6장, 9장, 10장, 12장, 21장)
 
-**Paralog-specific variant** (paralog 특이적인 유전변이). 중복된 genome 구간의 측계상동유전자(paralog) 사본들을 구별하는 염기서열 차이입니다. 충분히 긴 read가 한 사본에만 고유하게 정렬되도록 해 줍니다. (1장)
+**Paralog-specific variant** (패럴로그 특이적 변이). 중복된 유전체 구간의 패럴로그(paralog) 사본들을 구별하는 염기서열 차이입니다. 충분히 긴 리드가 한 사본에만 고유하게 정렬되도록 해 줍니다. (1장)
 
 **Paternal age effect**. 사춘기 이후 지속적인 정원줄기세포 분열로 인해 수태 시 paternal age가 높아질수록 자녀의 생식세포 de novo mutation 수가 일정하게 선형 증가하는 현상입니다. (11장)
 
@@ -482,7 +482,7 @@
 
 **Phase portrait**. 세포 전반에서 한 유전자의 스플라이싱 전 pre-mRNA 양과 성숙 spliced mRNA 양을 나타낸 산점도입니다. 정상 상태 직선 위의 발현 유도와 아래의 발현 억제를 구별합니다. (19장)
 
-**Phasing**. 클론 Illumina 클러스터 안에서 개별 DNA 가닥이 현재 시퀀싱 주기보다 뒤처지거나 앞서가면서 동기화가 누적해서 어긋나는 현상입니다. 이로 인해 read의 3′ 말단으로 갈수록 광학 신호가 저하됩니다. (1장)
+**Phasing**. 클론 Illumina 클러스터 안에서 개별 DNA 가닥이 현재 시퀀싱 사이클보다 뒤처지거나 앞서가면서 동기화가 누적해서 어긋나는 동기화 지연(phasing) 현상입니다. 이로 인해 리드의 3′ 말단으로 갈수록 광학 신호가 저하됩니다. (1장)
 
 **Phenotype permutation**. 생물학적 반복 시료에 걸쳐 집단 표지를 무작위로 섞은 뒤 유전자 통계량을 다시 계산해 null distribution을 생성하는 방식입니다. 경로 안의 유전자 간 coexpression 상관관계를 유지합니다. (13장)
 
@@ -588,7 +588,7 @@
 
 **Segment**. 사본 수가 같은 상태라고 모형에서 가정한 연속적인 genome 구간입니다. (23장)
 
-**Segmental duplication**. 길이가 1 킬로베이스 이상이면서 genome 전반에 걸쳐 보통 90% 이상의 높은 서열 일치도로 두 사본 이상 존재하는 DNA 블록입니다. (1장)
+**Segmental duplication**. 길이가 1 킬로베이스 이상이면서 유전체 전반에 걸쳐 보통 90% 이상의 높은 서열 일치도로 두 사본 이상 존재하는 DNA 블록입니다. (1장)
 
 **Selection coefficient**. 집단 모형에서 비교하는 유형 간 상대적 적합도의 차이를 나타내는 매개변수입니다. (6장)
 
@@ -600,7 +600,7 @@
 
 **Sequence opportunity**. 특정 변화가 일어날 수 있었고 일어났다면 검출할 수도 있었던 위치의 수입니다. (22장)
 
-**Sequencing by synthesis**. 형광 표지된 가역적 3′ 종결 뉴클레오타이드를 사용해 클론 DNA 클러스터를 주기별로 읽는 광학 기반 숏리드 시퀀싱 방법입니다. (1장)
+**Sequencing by synthesis**. 형광 표지된 가역적 3′ 종결 뉴클레오타이드를 사용해 클론 DNA 클러스터를 사이클별로 읽는 광학 기반 숏리드 시퀀싱 방법입니다. (1장)
 
 **Shannon entropy**. 이산 확률분포의 기대 불확실성을 비트 단위로 나타낸 값으로 모든 범주에 걸쳐 p log₂ p를 더한 값에 음의 부호를 붙인 것과 같습니다. (16장)
 
