@@ -19,7 +19,7 @@
     [
       0,
       "모의 자료의 점 하나는 한 사람이다. 두 좌위의 대체 대립유전자 수에서 각각 평균 1을 뺐다.",
-      "Simulated data. Each point represents one person. Subtract one from each marker count to center the two columns."
+      "Simulated data. Each point represents one person after subtracting one from each marker count to center the two columns."
     ],
     [
       4,
@@ -29,7 +29,7 @@
     [
       9,
       "점을 고정한 채 축을 돌린다. 각 사람이 축에 투영된 위치를 기준으로 점수를 다시 계산한다.",
-      "Rotate the axis and leave the people in place. Each projected position gives that person’s new score."
+      "As the axis rotates with the people held in place, each projected position determines that person’s new score."
     ],
     [
       15,
@@ -37,7 +37,7 @@
       "The sum of squares reaches six at 45 degrees. Continuing past the diagonal reduces the spread."
     ],
     [
-      22,
+      25,
       "두 열에 같은 가중치를 주면 변동의 75%를 보존한다. 이것이 이 표본의 첫 주성분 방향이다.",
       "Equal positive weights retain 75% of the variation. This direction gives the first principal component in these samples."
     ]
@@ -87,7 +87,7 @@
     box(0,0,W,H,soft)
     p.lineCap='round';p.lineJoin='round'
     const data=[[0,0],[0,1],[1,0],[1,2],[2,1],[2,2]].map(r=>r.map(x=>x-1))
-    const angle=45*(ease(8,14)+ease(16,21)-ease(22,27))
+    const angle=45*(ease(8,14)+ease(16,21)-ease(22,25))
     const a=Math.cos(angle*Math.PI/180), b=Math.sin(angle*Math.PI/180)
     const scores=data.map(([x,y])=>a*x+b*y)
     const ss=scores.reduce((s,x)=>s+x*x,0)
