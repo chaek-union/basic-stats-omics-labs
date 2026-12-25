@@ -190,6 +190,8 @@
 
 **Effect size**. The magnitude and, where applicable, direction of a difference on a specified outcome scale. (Chapter 6)
 
+**Effective number of independent measurements**. The number of independent measurements that would give the same precision as a set of correlated ones. (Chapter 21)
+
 **Eigengene network**. A higher-order network whose nodes are module eigengenes and whose edges capture pairwise correlations among modules across samples. (Chapter 15)
 
 **Eigenvalue**. The scalar by which a transformation multiplies its corresponding eigenvector. (Chapters 7, 15)
@@ -205,6 +207,8 @@
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 19, 20, 22)
 
 **Exact binomial test**. A test based on binomial probabilities for the possible numbers of successes under a specified null probability. (Chapter 10)
+
+**Exact enumeration**. Calculation of a probability by listing every possible outcome, without a normal or other approximation. (Chapter 21)
 
 **Exploratory data analysis**. The study of patterns in observations and their context using graphical and numerical summaries. (Chapter 2)
 
@@ -226,7 +230,7 @@
 
 **Frisch–Waugh–Lovell theorem**. A linear-algebra theorem proving that a partial regression coefficient in a multivariable model equals the simple regression slope of the outcome residuals on the predictor residuals after projecting out shared covariates from both. (Chapter 11)
 
-**Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapter 20)
+**Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapters 20, 21)
 
 **Gene ratio**. In over-representation analysis, the proportion k / K of query candidate genes that belong to a tested gene set. (Chapter 12)
 
@@ -354,6 +358,8 @@
 
 **Locus**. A genomic position or region, defined relative to a reference assembly. (Chapter 4)
 
+**Log-likelihood ratio**. The logarithm of a likelihood ratio. Its sign shows which of the two models the observation favors, given the order of numerator and denominator. (Chapter 21)
+
 **Logistic regression**. A regression in which the linear predictor describes the natural logarithm of the odds of an event. (Chapter 8)
 
 **Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 23)
@@ -440,9 +446,9 @@
 
 **Null hypothesis**. A specified claim used to derive a reference distribution for a test statistic. (Chapters 3, 5, 9, 12, 17, 21)
 
-**Null model**. A probability model specifying what can vary by chance and what remains fixed when testing a hypothesis. (Chapter 14)
+**Null model**. A probability model specifying what can vary by chance and what remains fixed when testing a hypothesis. (Chapters 14, 21)
 
-**Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 20, 22, 23, 24)
+**Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 20, 21, 22, 23, 24)
 
 **Odds ratio**. The odds of an outcome in one group divided by the odds in another group. At probability p the odds are p/(1 − p). (Chapters 10, 12, 16)
 
@@ -463,6 +469,8 @@
 **p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 3, 5, 6, 9, 10, 12, 21)
 
 **Paralog-specific variant**. A sequence difference separating duplicated paralogous copies of a genomic region that allows sufficiently long reads to anchor uniquely to one copy. (Chapter 1)
+
+**Parent protein**. The protein from which a measured peptide was derived. (Chapter 21)
 
 **Paternal age effect**. The steady linear rise in offspring germline de novo mutation counts with father’s age at conception, driven by continuous spermatogonial stem-cell divisions after puberty. (Chapter 11)
 
@@ -490,7 +498,11 @@
 
 **Phosphoproteome**. The phosphorylated protein forms present in a biological sample at a given time. (Chapter 21)
 
+**Phosphoproteomics**. Large-scale measurement of phosphorylated proteins, usually through their phosphopeptides. (Chapter 21)
+
 **Phosphorylation**. Covalent addition of a phosphate group to a molecule, such as a residue in a protein. (Chapter 21)
+
+**Phosphorylation turnover**. The common rate of phosphate addition and removal at a site in steady state. Two steady states can share an occupancy and differ in turnover. (Chapter 21)
 
 **Phosphosite**. An amino acid residue on a protein that can carry a phosphate group. (Chapter 21)
 
@@ -514,7 +526,7 @@
 
 **Position weight matrix**. A four-by-L matrix of log₂-odds scores comparing motif base probabilities against background nucleotide frequencies to score candidate DNA sites additively. (Chapter 16)
 
-**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 1, 3, 5, 10)
+**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 1, 3, 5, 10, 21)
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapters 14, 15)
 
@@ -570,9 +582,11 @@
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 17, 18)
 
-**Residual**. An observed value minus its fitted value. (Chapters 11, 17, 20, 22, 23)
+**Residual**. An observed value minus its fitted value. (Chapters 11, 17, 20, 21, 22, 23)
 
 **Residualization**. Removing the linearly predicted component of a variable explained by one or more covariates so only the orthogonal unexplained variation remains. (Chapter 11)
+
+**Response factor**. The factor relating the amount of an analyte to the signal an instrument records for it. (Chapter 21)
 
 **Response residual**. The raw difference between an observed outcome and its fitted expected value in the original measurement units. (Chapter 11)
 
@@ -592,6 +606,8 @@
 
 **Selection coefficient**. A parameter describing the relative fitness difference between specified types in a population model. (Chapter 6)
 
+**Selection frequency**. The fraction of repeated fits to resampled data in which a feature, such as a network edge, is selected. (Chapter 21)
+
 **Sequence kernel association test**. A variance-component rare-variant set test (SKAT) that sums squared weighted variant scores, preserving power when risk-increasing and protective alleles coexist in the same gene. (Chapter 9)
 
 **Sequence logo**. A graphical representation of a binding motif in which each column's total height equals its information content in bits and each base's height is proportional to its probability. (Chapter 16)
@@ -603,6 +619,8 @@
 **Sequencing by synthesis**. An optical short-read sequencing method that reads clonal DNA clusters cycle by cycle using fluorescently labeled reversible 3′ terminator nucleotides. (Chapter 1)
 
 **Shannon entropy**. The expected uncertainty of a discrete probability distribution in bits, equal to minus the sum of p log₂ p across categories. (Chapter 16)
+
+**Sharp null hypothesis**. A null hypothesis stating that treatment has no effect on any experimental unit. (Chapter 21)
 
 **Shrinkage**. Estimation that pulls coefficients toward a reference, often zero, to reduce sampling variability. (Chapters 8, 19)
 
@@ -630,7 +648,7 @@
 
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 6)
 
-**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 4, 8, 17)
+**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 4, 8, 17, 21)
 
 **Strength**. The sum of the weights of the edges incident on a node in a weighted graph without self-loops. (Chapters 14, 15)
 

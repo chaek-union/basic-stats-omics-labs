@@ -1,6 +1,6 @@
 # Chapter 21. Inferring Kinase Activity From Phosphoproteomics
 
-After treatment with an inhibitor, the phosphopeptide signal at site S1 falls by half. Its parent protein also falls by half. The signal at site S2 falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
+After treatment with an inhibitor, the phosphopeptide signal at site S1 falls by half. Its **parent protein** also falls by half. The signal at site S2 falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
 
 A **phosphosite** is an amino acid residue to which a phosphate group can attach. The mass spectrometer measures ions from peptides. Inferring the activity of a kinase from those ions requires two kinds of evidence. Several sites may change together because they share an enzyme. A set of changes may also reveal how a perturbation traveled through a signaling network.
 
@@ -14,7 +14,7 @@ Two molecules of the same protein can carry different chemical modifications. A 
 
 **Phosphorylation** attaches a phosphate group to a molecule. In many human signaling studies the focus is on the hydroxyl groups of serine, threonine and tyrosine residues. A kinase can transfer the terminal phosphate of adenosine triphosphate (ATP) to such a group. The extra negative charge can alter local interactions or create a binding site recognized by a second protein. A phosphatase can remove the modification. These reversible changes can occur before the cell has synthesized appreciable amounts of new protein.
 
-The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. Phosphoproteomics examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
+The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. **Phosphoproteomics** examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
 
 Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (**Figure 21-1**).
 
@@ -32,7 +32,7 @@ In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,
 
 ![Composition of the enriched fraction as more unmodified peptides coelute](../assets/figures/ch21_fig02_capture_v2.png)
 
-**Figure 21-2. Carryover changes the composition of an enriched sample.** The calculation holds the recovery of modified peptides at 80 out of 100. (a) Even a small fraction of the 9,900 unmodified copies can dominate the eluate. The horizontal axis uses the logarithm of one plus the count. (b) A linear scale near the origin shows how 99 unmodified copies bring the modified fraction below half.
+**Figure 21-2. Carryover of unmodified peptides changes the composition of an enriched sample.** The calculation holds the recovery of modified peptides at 80 out of 100. (a) Even a small fraction of the 9,900 unmodified copies can dominate the eluate. The horizontal axis uses the logarithm of one plus the count. (b) A linear scale near the origin shows how 99 unmodified copies bring the modified fraction below half.
 
 ### Two Measurements From the Same Tissue
 
@@ -76,7 +76,7 @@ In **Table 21-1** the first site's adjusted change is zero. The second site's ad
 
 **Table 21-1. Parent protein abundance changes the interpretation of two simulated phosphopeptides.**
 
-| Site | Peptide ratio | Protein ratio | Adjusted log₂ change |
+| Site | Phosphopeptide signal ratio | Protein ratio | Adjusted log₂ change |
 |---|---:|---:|---:|
 | S1 | 0.50 | 0.50 | 0.000 |
 | S2 | 0.67 (rounded) | 1.00 | −0.585 |
@@ -87,13 +87,13 @@ A peptide with two candidate serines can carry an accurately measured phosphate 
 
 **Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
 
-Let r be the treated-to-control phosphopeptide ratio and g the corresponding protein ratio. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 21-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 21-5**).
+Let r be the treated-to-control ratio of measured phosphopeptide intensities and g the corresponding ratio of measured protein abundance. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 21-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 21-5**).
 
 ![Two possible starting occupancies for site S2](../assets/figures/ch21_fig05_occupancy_v2.png)
 
 **Figure 21-5. One relative change allows many absolute losses.** Each point on the solid line represents a possible starting and ending occupancy for S2. The two marked gaps below the diagonal show losses of five and twenty percentage points.
 
-In principle the modified and unmodified forms contain complementary information. If their measured intensities are I₁ and I₀ and their response factors are q₁ and q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
+In principle the modified and unmodified forms contain complementary information. If their measured intensities are I₁ and I₀ and the **response factor** of each form is q₁ or q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
 
 <iframe src="../assets/animations/ch21-site-occupancy.html" title="Separating protein abundance from phosphorylation occupancy" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
@@ -125,7 +125,7 @@ Subtraction also makes a choice about the size of the adjustment. Suppose a plot
 
 A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
 
-At steady state these rates are equal. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 21-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
+At steady state these rates are equal, and their common value is the **phosphorylation turnover**. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 21-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
 
 ![Balance of phosphate addition and removal under two rate changes](../assets/figures/ch21_fig07_equilibrium_v2.png)
 
@@ -139,7 +139,7 @@ In this model the deviation from steady state shrinks by a factor of exp[−(a +
 
 </iframe>
 
-An early sample could separate these mechanisms. Starting from the same occupancy, the system with faster addition approaches equilibrium twice as quickly as the system with slower removal. A single sample at equilibrium loses that information.
+An early sample could separate these mechanisms. Starting from the same occupancy, the system with faster addition approaches steady state twice as quickly as the system with slower removal. A single sample at steady state loses that information.
 
 A substrate set often depends on evidence from other cell types. Proteins absent from the specimen cannot supply observations, and shared substrates can link the same measured change to several enzymes. The time after treatment also matters. An early loss and a later rebound can give a small average even when both changes are reproducible.
 
@@ -159,13 +159,13 @@ Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 an
 
 ![Sampling uncertainty and kinase score as the set grows](../assets/figures/ch21_fig08_precision_v2.png)
 
-**Figure 21-8. A fixed shift carries more weight when independent sites accumulate.** (a) With a background standard deviation of 0.6, four independent sites give a standard error of 0.3. (b) For a fixed difference of −0.6, the standardized score reaches −2 at four sites.
+**Figure 21-8. A fixed shift gives stronger evidence when independent sites accumulate.** (a) With a background standard deviation of 0.6, four independent sites give a standard error of 0.3. (b) For a fixed difference of −0.6, the standardized score reaches −2 at four sites.
 
 Consider a smaller experiment with eight measured changes, −1.1, −0.9, −0.7, −0.5, −0.3, 0.1, 0.4 and 0.6. The first four sites belong to one kinase. Their mean is −0.8 and the background mean is −0.3. How often could an arbitrary set of four sites differ from the background by at least 0.5 in either direction?
 
 ### An Exact Comparison With the Background
 
-Choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selections. Each group appears 4 × 3 × 2 × 1 = 24 times, so there are 1,680/24 = 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
+An **exact enumeration** lists every way to choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selections. Each group appears 4 × 3 × 2 × 1 = 24 times, so there are 1,680/24 = 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
 
 <iframe src="../assets/animations/ch21-substrate-draw.html" title="Following each of the 70 possible substrate sets" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
 
@@ -191,9 +191,9 @@ In **Figure 21-9** each site appears once on the left and contributes to many po
 
 Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
 
-To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the sharp null of no treatment effect, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two experiments answer different questions.
+To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the **sharp null hypothesis** of no treatment effect on any experimental unit, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two experiments answer different questions.
 
-The two curves in **Figure 21-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the effective number of independent measurements falls.
+The two curves in **Figure 21-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the **effective number of independent measurements** falls.
 
 ![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch21_fig10_shared_precision_v2.png)
 
@@ -249,7 +249,7 @@ A p-value from a comparison with control and a probability of component membersh
 
 Consider two fitted states with equal weights. At a measured log ratio, the height of each normal curve is the probability density under that state, in units of inverse log ratio. The area over an interval gives the probability of a measurement in that interval.
 
-A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a log ratio of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 21-13**).
+A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a **log-likelihood ratio** of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log-likelihood ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 21-13**).
 
 ![Control and perturbed density at the same observed value](../assets/figures/ch21_fig13_evidence_v2.png)
 
@@ -318,7 +318,7 @@ This example gives every mismatch the same cost and charges for entire routes. T
 
 ### Turning a Biological Rule Into an Optimization Problem
 
-Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound allows two, but the binary restriction still permits only one. A shared site can be predicted once even when several paths reach it.
+Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound becomes u ≤ 2, but the lower bounds require u ≥ 1 and the binary restriction leaves only u = 1. A shared site can be predicted once even when several paths reach it.
 
 When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (**Figure 21-16**).
 
@@ -342,7 +342,7 @@ An inhibitor may engage several targets. If a model requires a long chain of poo
 
 ## A Route That Survives Omitted Measurements
 
-One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a selection frequency of 80/100 = 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
+One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a **selection frequency** of 80/100 = 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
 
 <iframe src="../assets/animations/ch21-hidden-site.html" title="Withholding the measurement that separates two routes" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
 
@@ -352,4 +352,4 @@ One optimum can hide equally good routes. In repeated fits, omit a fraction of m
 
 If site 1 is missing, A and B make the same prediction about the only observed site. Measuring a lack of response at site 1 rules out A in this error-free example. A blank entry cannot do that.
 
-For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the strongest site. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.
+For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the site that supplies the strongest evidence. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.
