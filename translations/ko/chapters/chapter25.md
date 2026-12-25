@@ -1,4 +1,4 @@
-# 25장. 오믹스 파이프라인과 모형의 데이터 계보(data lineage) 및 ablation 연구
+# 25장. 오믹스 파이프라인과 모형의 데이터 계보(data lineage) 및 ablation study
 
 열두 명의 공여자(donor)에서 얻은 단일세포 RNA 시퀀싱(single-cell RNA sequencing, scRNA-seq) 프로파일로 훈련한 분류기(classifier)가 6-폴드 cross-validation에서 **곡선 아래 면적(area under the curve, AUC)** 0.925와 정확도 82.5%로 치료 반응을 예측합니다. 두 번째 파이프라인은 스물네 명의 공여자에서 전사체 500개를 선별해 cross-validation AUC 0.938을 보고합니다. 두 파이프라인 모두 표준 소프트웨어 점검을 통과하고 매끄러운 수신자 조작 특성 곡선(receiver operating characteristic curve, ROC curve)을 그리며 임상 검증을 앞둔 것처럼 보입니다. 그러나 인위적으로 생성한 두 모의 데이터셋 모두에서 실제 생물학적 반응 효과는 정확히 0입니다. 모든 유전자는 치료 결과와 독립적으로 생성되었습니다.
 

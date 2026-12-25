@@ -1,4 +1,4 @@
-# 12장. 유전자 집합 over-representation 분석, 배경 유전자 설정과 enrichment 히트맵
+# 12장. 유전자 집합 over-representation analysis(ORA), 배경 유전자 집합 설정과 enrichment 히트맵
 
 인간 대뇌피질 신경세포를 대상으로 한 벌크 RNA 시퀀싱 실험에서 약물 처리 뒤 differential expression을 보인 단백질 암호화 유전자 200개가 검출됐습니다. 이 200개 유전자 가운데 24개는 유전자 1,200개로 이뤄진 광범위한 신경세포 돌기 유전자 집합에 속합니다. 분석가가 인간 genome의 단백질 암호화 유전자 20,000개를 배경으로 표준 enrichment 도구를 실행하면 이 신경세포 유전자 집합은 매우 유의한 p-value 9.44 × 10⁻⁴와 두 배의 enrichment를 보입니다. 그러나 똑같은 differentially expressed gene(DEG) 200개를 대뇌피질 신경세포에서 실제로 발현되는 유전자 10,000개에 대해 검정하면 fold enrichment는 정확히 1.00으로 떨어지고 p-value는 0.533으로 급등합니다. 실험이나 differential expression 목록이나 경로에는 아무런 변화도 없었습니다. 바뀐 것은 오직 목록에 올라올 자격이 있다고 간주한 유전자 모음뿐입니다.
 
@@ -116,11 +116,11 @@ ORA의 통계적 정확도는 hypergeometric 공식만큼이나 유전자 집합
 
 ## MSigDB 컬렉션과 Hallmark 정제 과정
 
-연구가 단일 장기나 SynGO 같은 전문 데이터베이스를 넘어 확장될 때 가장 널리 쓰이는 범용 기준 카탈로그는 Molecular Signatures Database(MSigDB)입니다. 초기 버전의 MSigDB는 발표된 수천 개의 발현 시그니쳐와 경로 목록을 축적했습니다. 풍부한 자원이었지만 심각한 중복과 불균일한 집합 크기가 큰 걸림돌이었습니다. 수십 개의 겹치는 시그니쳐가 세포 주기 진행이나 인터페론 신호전달 같은 동일한 생물학적 과정을 중복 표현해 거의 같은 검정들에 statistical power가 분산되고 결과표가 어지러워졌습니다.
+연구가 단일 장기나 SynGO 같은 전문 데이터베이스를 넘어 확장될 때 가장 널리 쓰이는 범용 기준 카탈로그는 Molecular Signatures Database(MSigDB)입니다. 초기 버전의 MSigDB는 발표된 수천 개의 발현 시그니처와 경로 목록을 축적했습니다. 풍부한 자원이었지만 심각한 중복과 불균일한 집합 크기가 큰 걸림돌이었습니다. 수십 개의 겹치는 시그니처가 세포 주기 진행이나 인터페론 신호전달 같은 동일한 생물학적 과정을 중복 표현해 거의 같은 검정들에 statistical power가 분산되고 결과표가 어지러워졌습니다.
 
-이 중복 문제를 체계적으로 해결하기 위해 Liberzon과 동료들은 MSigDB v4.0 컬렉션 C1–C6의 원천 집합 8,380개를 정제해 50개의 **Hallmark 유전자 집합(Hallmark gene set)** 시그니쳐(컬렉션 `H`)를 구축했습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 정제 파이프라인은 원천 집합 8,380개 전체의 쌍별 자카드(Jaccard) 거리를 계산하고 consensus clustering(k = 600)으로 분할한 뒤 명확하게 정의된 생물학적 상태로 군집을 걸러냈습니다. 이어 독립적인 Gene Expression Omnibus(GEO) 자료집에 걸친 메타분석 발현 일관성(FDR < 0.01 검증 요건)으로 잡음이 많거나 일관되지 않은 구성 유전자를 가지치기하고 최종 Hallmark 집합의 크기를 모두 15–200개 유전자로 균형 있게 제한했습니다(**그림12-4a**). 50개 Hallmark는 쌍별 겹침을 최소화하면서 균일한 집합 크기를 유지하므로 ORA와 순위 기반 enrichment(13장) 모두에서 이상적인 1차 선별 도구가 됩니다.
+이 중복 문제를 체계적으로 해결하기 위해 Liberzon과 동료들은 MSigDB v4.0 컬렉션 C1–C6의 원천 집합 8,380개를 정제해 50개의 **Hallmark 유전자 집합(Hallmark gene set)** 시그니처(컬렉션 `H`)를 구축했습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 정제 파이프라인은 원천 집합 8,380개 전체의 쌍별 자카드(Jaccard) 거리를 계산하고 consensus clustering(k = 600)으로 분할한 뒤 명확하게 정의된 생물학적 상태로 군집을 걸러냈습니다. 이어 독립적인 Gene Expression Omnibus(GEO) 자료집에 걸친 메타분석 발현 일관성(FDR < 0.01 검증 요건)으로 잡음이 많거나 일관되지 않은 구성 유전자를 가지치기하고 최종 Hallmark 집합의 크기를 모두 15–200개 유전자로 균형 있게 제한했습니다(**그림12-4a**). 50개 Hallmark는 쌍별 겹침을 최소화하면서 균일한 집합 크기를 유지하므로 ORA와 순위 기반 enrichment(13장) 모두에서 이상적인 1차 선별 도구가 됩니다.
 
-MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬렉션을 제공합니다. `C1`(염색체 위치 밴드), `C2`(Reactome, KEGG, WikiPathways, BioCarta의 큐레이션된 정준 경로와 화학적 및 유전적 섭동), `C3`(조절 전사인자 및 마이크로RNA 표적 집합), `C4`(계산 암 모듈), `C5`(Gene Ontology BP, CC, MF와 Human Phenotype Ontology), `C6`(종양유발 시그니쳐), `C7`(면역학 시그니쳐), `C8`(단일세포 유형 시그니쳐)이 이에 해당합니다. R에서는 `msigdbr` 패키지(버전 10 이상)가 이러한 컬렉션을 깔끔한 `TERM2GENE` 형식의 표로 바로 제공합니다. 이때 `collection`과 `subcollection` 인수를 사용하며(구형 스크립트의 지원 중단 인수 `category`와 `subcategory`를 대체) 인간에서 생쥐로의 직계상동유전자(ortholog) 변환에만 의존하지 않고 생쥐 고유 MSigDB 컬렉션(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`)도 직접 제공합니다.
+MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬렉션을 제공합니다. `C1`(염색체 위치 밴드), `C2`(Reactome, KEGG, WikiPathways, BioCarta의 큐레이션된 정준 경로와 화학적 및 유전적 섭동), `C3`(조절 전사인자 및 마이크로RNA 표적 집합), `C4`(계산 암 모듈), `C5`(Gene Ontology BP, CC, MF와 Human Phenotype Ontology), `C6`(종양유발 시그니처), `C7`(면역학 시그니처), `C8`(단일세포 유형 시그니처)이 이에 해당합니다. R에서는 `msigdbr` 패키지(버전 10 이상)가 이러한 컬렉션을 깔끔한 `TERM2GENE` 형식의 표로 바로 제공합니다. 이때 `collection`과 `subcollection` 인수를 사용하며(구형 스크립트의 지원 중단 인수 `category`와 `subcategory`를 대체) 인간에서 생쥐로의 직계상동유전자(ortholog) 변환에만 의존하지 않고 생쥐 고유 MSigDB 컬렉션(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`)도 직접 제공합니다.
 
 **표12-2**는 분석가가 모든 데이터베이스를 무분별하게 한 질의에 쏟아붓지 않고 생물학적 질문에 맞춰 카탈로그의 세분성, 중복도, 배경 정책을 고를 수 있도록 주요 유전자 집합 카탈로그 다섯 가지를 나란히 비교합니다(**그림12-4b**).
 
@@ -136,7 +136,7 @@ MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬
 
 ![MSigDB Hallmark 정제 파이프라인과 컬렉션 규모 및 중복도 비교](../assets/figures/ch12_fig04_msigdb_hallmark_distill.png)
 
-**그림 12-4. MSigDB는 수천 개의 중복된 원천 시그니쳐를 50개의 간결한 Hallmark 집합으로 정제합니다.** (a) MSigDB C1–C6의 원천 집합 8,380개에서 쌍별 자카드 군집화(k = 600), 메타분석 GEO 검증(FDR < 0.01), 크기 제한(15–200개 유전자)을 거쳐 비중복 Hallmark 집합 50개로 이어지는 구축 파이프라인입니다. (b) MSigDB Hallmark(H), SynGO 1.0, MSigDB 정준 경로(C2:CP), Gene Ontology(C5:GO) 사이의 규모(log₁₀ 집합 수)와 주석 중복도 비교입니다.
+**그림 12-4. MSigDB는 수천 개의 중복된 원천 시그니처를 50개의 간결한 Hallmark 집합으로 정제합니다.** (a) MSigDB C1–C6의 원천 집합 8,380개에서 쌍별 자카드 군집화(k = 600), 메타분석 GEO 검증(FDR < 0.01), 크기 제한(15–200개 유전자)을 거쳐 비중복 Hallmark 집합 50개로 이어지는 구축 파이프라인입니다. (b) MSigDB Hallmark(H), SynGO 1.0, MSigDB 정준 경로(C2:CP), Gene Ontology(C5:GO) 사이의 규모(log₁₀ 집합 수)와 주석 중복도 비교입니다.
 
 ---
 

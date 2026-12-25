@@ -1,4 +1,4 @@
-# 9장. 흔한 변이(common variant)와 희귀변이(rare variant) GWAS의 quantile–quantile plot과 보정
+# 9장. 흔한 변이(common variant)와 희귀변이(rare variant) GWAS의 quantile–quantile plot과 검정 보정(calibration)
 
 같은 날 오후 두 건의 genome 전체 연관성 탐색이 끝납니다. 두 연구 모두에서 검정한 모든 유전 표지의 검정 통계량 중앙값은 연관성이 없을 때의 기댓값보다 약 50% 크며 수천 개의 표지가 진단 그래프의 대각선 위로 가파르게 올라갑니다. 한 연구는 참여자 약 133,000명을 대상으로 사람의 키를 엄격히 통제해 분석한 결과이며 전반적인 상승은 genome 전역에 퍼진 작은 효과의 실제 variant 수천 개에서 비롯합니다([Yang et al. 2011](https://doi.org/10.1038/ejhg.2011.39)). 다른 연구는 환자군과 대조군 사이의 보정되지 않은 유전적 계통 불일치 또는 불균형한 바이오뱅크 코호트의 rare allele에서 깨진 점근적 p-value 때문에 순수한 잡음이 genome 전체 유의 발견처럼 보인 경우입니다. 두 탐색 모두 팽창된 p-value를 보이지만 한쪽은 출판할 수 있고 다른 쪽은 단 하나의 유전자좌를 해석하기 전에 반드시 고쳐야 합니다.
 

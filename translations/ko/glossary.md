@@ -122,7 +122,7 @@
 
 **Cophenetic distance**. 계층적 군집화 나무에서 두 관측값이 처음 같은 집단으로 합쳐지는 높이입니다. (24장)
 
-**Copy number signature**. Copy number 시그니쳐는 genome의 구간을 길이, allele 상태, 전체 사본 수에 따라 분류했을 때 반복해서 나타나는 프로파일입니다. (23장)
+**Copy number signature**. Copy number 시그니처는 genome의 구간을 길이, allele 상태, 전체 사본 수에 따라 분류했을 때 반복해서 나타나는 프로파일입니다. (23장)
 
 **Copy number variant**. 선택한 기준과 비교했을 때 사본 수가 다른 DNA 구간입니다. (23장)
 
@@ -208,7 +208,7 @@
 
 **Exploratory data analysis**. 그래프와 수치 요약을 이용해 관측값에 나타나는 패턴과 그 배경을 살펴보는 분석입니다. (2장)
 
-**Exposure**. 특정 mutation 시그니쳐가 한 시료에 기여한 정도를 사건 수나 비율로 추정한 값입니다. (22장)
+**Exposure**. 특정 mutation 시그니처가 한 시료에 기여한 정도를 사건 수나 비율로 추정한 값입니다. (22장)
 
 **False discovery proportion**. 단일 실험에서 기각한 전체 가설 중 위양성이 실제로 차지하는 비율입니다. R > 0일 때는 V/R이며 R = 0일 때는 0으로 정의합니다. (3장)
 
@@ -424,7 +424,7 @@
 
 **Mutational catalog**. 한 시료에서 관찰한 mutation을 범주별로 집계한 자료입니다. (22장)
 
-**Mutational signature**. Mutation 시그니쳐는 mutation을 일으키는 특정 과정과 연관된 특징적인 mutation 유형별 분포입니다. (22장)
+**Mutational signature**. Mutation 시그니처는 mutation을 일으키는 특정 과정과 연관된 특징적인 mutation 유형별 분포입니다. (22장)
 
 **Mutual information**. 결합확률을 각 주변확률의 곱으로 나눈 뒤 로그를 취한 값의 기댓값입니다. (18장)
 

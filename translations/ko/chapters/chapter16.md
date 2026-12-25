@@ -1,4 +1,4 @@
-# 16장. 조절 부위와 전사인자 motif enrichment 분석
+# 16장. 조절 요소(regulatory elements)와 전사인자 motif enrichment 분석
 
 대뇌피질 세포의 열린 염색질(open chromatin) 분석에서 눈에 띄는 결과가 나왔습니다. GC가 풍부한 6염기 결합 서열이 접근 가능한 피크의 54.0%에 나타난 반면 무작위 genome 창에서는 24.9%에만 나타나 odds ratio 3.54, 초기하(hypergeometric) p-value 2.4 × 10⁻¹⁵을 얻었습니다. 그런데 배경 서열의 GC 함량을 5% 구간별로 맞추자 odds ratio가 1.00으로 무너지고 p-value가 0.542로 올라갔습니다. 선택적 enrichment가 전혀 없는데도 무엇이 이토록 천문학적인 통계 신호를 만들어 냈을까요?
 

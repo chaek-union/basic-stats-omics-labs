@@ -1,4 +1,4 @@
-# 11장. 신생 변이(de novo variant) burden 검정, 공변량 보정과 잔차
+# 11장. 신생 변이(de novo variant) burden 검정, 공변량 보정(covariate adjustment) 및 잔차
 
 신경발달 질환을 진단받은 자녀 여섯 명과 unaffected sibling 여섯 명으로 이루어진 부모 자녀 trio 열두 가족의 전체 genome 시퀀싱에서 눈에 띄는 원시 비교 결과가 나옵니다. 질환이 있는 proband 여섯 명은 상염색체 전반에 평균 80.0개의 **신생 변이(de novo variant, DNV)** 판정을 지니는 반면 unaffected sibling 여섯 명은 평균 63.0개를 지닙니다. 두 집단을 비교하면 proband 한 명당 +17.0개의 mutation 초과가 보고되며(p = 0.0221) 얼핏 보면 genome 전반에서 생식세포 **variant burden**이 높아진 것처럼 보입니다.
 

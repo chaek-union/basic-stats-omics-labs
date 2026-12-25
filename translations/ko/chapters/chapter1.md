@@ -1,4 +1,4 @@
-# 1장. 시퀀싱 화학, Phred 염기 품질 및 매핑 품질
+# 1장. 시퀀싱 화학, Phred 염기 품질 및 정렬 매핑 품질(mapping quality)
 
 임상적으로 중요한 단백질 코딩 엑손(coding exon) 위의 정렬 파일업(alignment pileup)을 살펴보면 뜻밖의 의문이 생깁니다. 150염기 길이의 숏리드(short read) 수십 개가 엑손을 깔끔하게 덮고 있으며 이 리드(read)들의 모든 염기에는 염기당 오류 확률(per-base error probability)이 0.0001에 불과한 Q40의 염기 품질 점수(base quality score)가 붙어 있습니다. 서로 독립인 150개 염기 전체에서 이런 리드에 시퀀싱 오류가 하나도 없을 확률은 (1 − 0.0001)¹⁵⁰ = 0.9851, 즉 98.51%입니다. 그런데도 정렬 프로그램(aligner)은 엑손 내부의 모든 리드에 매핑 품질(mapping quality, MAPQ) 0을 부여하고 변이 검출 프로그램(variant caller)은 이 유전자좌(locus)를 아예 검사하지 않습니다. 오류가 거의 없는 서열인데 어떻게 정렬 신뢰도(alignment confidence)가 0이 될 수 있을까요?
 
