@@ -402,7 +402,7 @@
 
 **Module membership**. 개별 유전자의 발현 프로파일과 module eigengene 사이의 상관계수 kME로 그 유전자가 모듈의 대표 발현 양상을 얼마나 밀접하게 따르는지 측정합니다. (15장)
 
-**Module preservation**. 기준 coexpression 모듈이 독립적인 시험 자료에서도 내부 밀도와 hub 연결 구조를 유지하는지 통계적으로 평가하는 과정입니다. (15장)
+**Module preservation**. 기준 co-expression 모듈이 독립적인 시험 자료에서도 내부 밀도와 hub 연결 구조를 유지하는지 통계적으로 평가하는 과정입니다. (15장)
 
 **Molecular subtype**. 분자 측정값에서 반복해 나타나는 패턴에 따라 구분한 검체 집단입니다. (24장)
 
@@ -606,7 +606,7 @@
 
 **Shrinkage**. 표본추출 변동을 줄이기 위해 계수의 추정값을 기준값 쪽으로 당기는 방법입니다. 흔히 0을 기준으로 삼습니다. (8장, 19장)
 
-**Signed network**. 양의 상관을 보이는 유전자 쌍에는 강한 변을 부여하고 음의 상관을 보이는 쌍에는 0에 가까운 가중치를 부여하도록 부호 또는 부호 혼합 유사도로 구성한 가중 coexpression 네트워크입니다. (15장)
+**Signed network**. 양의 상관을 보이는 유전자 쌍에는 강한 변을 부여하고 음의 상관을 보이는 쌍에는 0에 가까운 가중치를 부여하도록 부호 있는 유사도나 부호 있는 하이브리드 유사도로 구성한 가중 co-expression 네트워크입니다. (15장)
 
 **Silhouette coefficient**. 가장 가까운 다른 집단까지의 평균 거리에서 같은 집단의 다른 구성원까지의 평균 거리를 뺀 뒤 두 평균 거리 중 큰 값으로 나눈 값입니다. 집단에 혼자 속한 관측값에는 0을 부여합니다. (20장)
 
@@ -624,7 +624,7 @@
 
 **SKAT-O**. 상관 가중치 격자 위에서 SKAT(ρ = 0) 통계량과 burden(ρ = 1) 통계량의 가중 결합을 탐색하는 최적 통합 rare variant 유전자 검정입니다. (9장)
 
-**Soft thresholding**. 연속적인 coexpression 유사도에 양의 지수 β를 거듭제곱해 가중 인접도로 변환하는 과정입니다. 약한 상관관계는 매끄럽게 억제하고 강한 연결은 유지합니다. (15장)
+**Soft thresholding**. 연속적인 co-expression 유사도를 양의 지수 β로 거듭제곱해 인접 가중치로 변환하는 과정입니다. 약한 상관관계는 매끄럽게 억제하고 강한 연결은 유지합니다. (15장)
 
 **Somatic copy number alteration**. 한 세포 계통에서 특정 genome 구간의 사본 수가 후천적으로 늘거나 줄어드는 변화입니다. (23장)
 
@@ -668,7 +668,7 @@
 
 **Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 genotype도 담을 수 있습니다. (4장, 5장, 6장, 7장)
 
-**Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 가중 인접도, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
+**Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 인접 가중치, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
 
 **Whole-genome doubling**. 한 세포 계통에 남아 있던 염색체 전체가 한 벌 더 복제되는 사건입니다. (23장)
 
