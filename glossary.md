@@ -254,6 +254,8 @@
 
 **Germline mosaicism**. Presence of a genetic change in some germ cells of a person, potentially undetectable in blood. (Chapters 10, 11)
 
+**Global minimum**. A point where the objective reaches its lowest value over the entire allowed parameter region. (Chapter 22)
+
 **Global proteomics**. A broad survey of proteins in a specimen. Detection depends on the assay and the abundance of each protein. (Chapters 20, 21)
 
 **GMT format**. Gene Matrix Transposed, a tab-delimited text format in which each row defines one gene set by name, description, and a ragged list of member gene identifiers. (Chapter 12)
@@ -570,6 +572,8 @@
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 17, 18)
 
+**Replication slippage**. Misalignment of the two DNA strands during replication that can add or remove a repeat unit. (Chapter 22)
+
 **Residual**. An observed value minus its fitted value. (Chapters 11, 17, 20, 22, 23)
 
 **Residualization**. Removing the linearly predicted component of a variable explained by one or more covariates so only the orthogonal unexplained variation remains. (Chapter 11)
@@ -583,6 +587,8 @@
 **Rule of three**. An approximate upper one-sided 95% confidence limit of 3/n for a small event probability after zero events in n independent trials with a common probability. (Chapter 4)
 
 **Saddlepoint approximation**. An analytical tail approximation using the cumulant generating function and its first two derivatives to compute accurate small p-values for skewed discrete statistics such as rare-variant binary scores. (Chapter 9)
+
+**Scale ambiguity**. The freedom to multiply a component profile by a constant and divide its exposures by the same constant without changing any prediction. (Chapter 22)
 
 **Scale-free network**. A graph whose degree distribution follows a power law over a specified range. (Chapters 14, 15)
 
@@ -631,6 +637,8 @@
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 6)
 
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 4, 8, 17)
+
+**Step size**. The positive multiplier of the slope that controls how far gradient descent moves a parameter in one update. (Chapter 22)
 
 **Strength**. The sum of the weights of the edges incident on a node in a weighted graph without self-loops. (Chapters 14, 15)
 
