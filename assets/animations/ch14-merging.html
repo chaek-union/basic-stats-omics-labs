@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "The procedure starts with seven singleton communities.",
+      "단백질 일곱 개가 각각 별개 community인 상태에서 시작합니다.",
       "The procedure starts with seven singleton communities."
     ],
     [
       7,
-      "Linked proteins merge whenever the move improves the modularity score.",
+      "옮겼을 때 modularity 점수가 오르면 연결된 단백질을 합칩니다.",
       "Linked proteins merge whenever the move improves the modularity score."
     ],
     [
       14,
-      "Each triangle becomes one group before X joins the left side.",
+      "각 삼각형이 한 집단이 된 뒤 X가 왼쪽에 들어갑니다.",
       "Each triangle becomes one group before X joins the left side."
     ],
     [
       22,
-      "The reduced graph retains four internal edges on one side and three on the other.",
+      "축약한 그래프에서 한쪽에는 내부 연결 네 개가, 다른 쪽에는 세 개가 유지됩니다.",
       "The reduced graph retains four internal edges on one side and three on the other."
     ]
   ],
   "alt": [
-    "Following a sequence of local merges. The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.",
+    "주변 집단을 차례로 합치는 과정 따라가기. 합치는 과정에서 연결 가중치의 총합은 그대로입니다. 내부 연결은 각각 자기 루프 가중치의 일부가 되고 두 community를 잇던 연결은 합친 뒤에도 남습니다.",
     "Following a sequence of local merges. The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse."
   ]
 }
@@ -165,9 +165,9 @@ panel(1,'Internal edge weights',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

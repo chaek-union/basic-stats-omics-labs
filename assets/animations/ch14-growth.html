@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each of the sixteen ends is one possible draw.",
+      "끝점 열여섯 개가 각각 한 번씩 뽑힐 기회를 가집니다.",
       "Each of the sixteen ends is one possible draw."
     ],
     [
       7,
-      "C has three places in the draw. X has two.",
+      "C에는 추첨 기회가 세 번, X에는 두 번 있습니다.",
       "C has three places in the draw. X has two."
     ],
     [
       14,
-      "One new protein attaches to C and contributes its own end.",
+      "새 단백질 하나가 C에 연결되고 자신의 끝점도 하나 더합니다.",
       "One new protein attaches to C and contributes its own end."
     ],
     [
       22,
-      "The chance of choosing C rises from 3/16 to 4/18.",
+      "C가 뽑힐 확률은 3/16에서 4/18로 올라갑니다.",
       "The chance of choosing C rises from 3/16 to 4/18."
     ]
   ],
   "alt": [
-    "Sampling one end of an existing edge. Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.",
+    "기존 연결의 끝점 하나 뽑기. 연결 끝점마다 추첨 기회를 한 번씩 주면 각 단백질이 뽑힐 확률이 현재 degree에 비례합니다. 연결이 새로 생기면 다음 추첨의 확률이 바뀝니다.",
     "Sampling one end of an existing edge. Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw."
   ]
 }
@@ -161,9 +161,9 @@ panel(1,'Equally likely edge ends',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

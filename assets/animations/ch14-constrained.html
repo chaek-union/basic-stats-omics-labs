@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Eight places are available for 21 pairs.",
+      "가능한 21쌍에 대해 여덟 자리가 있습니다.",
       "Eight places are available for 21 pairs."
     ],
     [
       7,
-      "Given AB, seven of twenty places remain available for AC.",
+      "AB가 포함되면 스무 쌍 중 일곱 쌍을 더 뽑으므로 AC가 포함될 확률은 7/20입니다.",
       "Given AB, seven of twenty places remain available for AC."
     ],
     [
       14,
-      "After two required edges, six of nineteen places remain for BC.",
+      "필요한 연결 두 개가 포함되면 열아홉 쌍 중 여섯 쌍을 더 뽑으므로 BC가 포함될 확률은 6/19입니다.",
       "After two required edges, six of nineteen places remain for BC."
     ],
     [
       22,
-      "The product gives the chance that all three specified edges appear.",
+      "이 비율들을 곱하면 지정한 세 연결이 모두 나타날 확률이 됩니다.",
       "The product gives the chance that all three specified edges appear."
     ]
   ],
   "alt": [
-    "Conditioning on three required interactions. Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.",
+    "필요한 세 상호작용을 하나씩 조건으로 두기. 정해진 연결이 한 자리를 차지할 때마다 가능한 쌍과 남은 자리가 모두 하나씩 줄어듭니다. 차례로 구한 비율을 곱하면 삼각형의 확률을 얻습니다.",
     "Conditioning on three required interactions. Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle."
   ]
 }
@@ -157,9 +157,9 @@ panel(1,'Conditional probabilities',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

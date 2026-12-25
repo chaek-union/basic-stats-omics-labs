@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Three highlighted proteins define a candidate set.",
+      "강조한 단백질 세 개가 후보 집합입니다.",
       "Three highlighted proteins define a candidate set."
     ],
     [
       7,
-      "AB, AC and BC each have two selected ends.",
+      "AB, AC, BC는 각각 두 끝점이 모두 선택되었습니다.",
       "AB, AC and BC each have two selected ends."
     ],
     [
       14,
-      "CX leaves the set and contributes zero.",
+      "CX는 집합 밖으로 나가므로 기여분이 0입니다.",
       "CX leaves the set and contributes zero."
     ],
     [
       22,
-      "The eight records yield three internal interactions.",
+      "기록 여덟 개에서 내부 상호작용 세 개를 얻습니다.",
       "The eight records yield three internal interactions."
     ]
   ],
   "alt": [
-    "Scoring a candidate set. Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.",
+    "후보 집합에 점수 매기기. 두 끝점 모두 후보 집합에 속해야 연결이 T에 기여합니다. 목록 밖의 단백질이 두 집단을 잇더라도 그 단백질로 가는 연결의 기여분은 0입니다.",
     "Scoring a candidate set. Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups."
   ]
 }
@@ -158,9 +158,9 @@ panel(1,'Edges with both ends selected',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

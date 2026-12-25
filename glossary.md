@@ -146,6 +146,8 @@
 
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 14)
 
+**Degree matching**. A restriction on a comparison set that gives its nodes the same degrees as the candidates, so that any remaining difference cannot be attributed to degree. (Chapter 14)
+
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 17)
 
 **Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapters 12, 15, 24)
@@ -173,6 +175,8 @@
 **Donor-blocked split**. A train, validation, and test partition that assigns all cells, biopsies, or replicates from any individual donor strictly to one fold so no donor crosses the evaluation barrier. (Chapter 25)
 
 **Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 22)
+
+**Double-edge swap**. A rewiring step that removes two edges and reconnects their four endpoints as two new edges. Every node keeps its degree. (Chapter 14)
 
 **Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 22)
 

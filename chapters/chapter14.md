@@ -169,13 +169,13 @@ A **centrality** measure assigns a score to a node according to its position. De
 
 In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
 
-For **betweenness centrality**, which measures how often a protein acts as an unavoidable bridge between other pairs, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
+**Betweenness centrality** measures how often a protein lies on the shortest paths between other proteins. To calculate it, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
 
 Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 14-9**.
 
 ![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch14_fig09_protein_paths.png)
 
-**Figure 14-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree counts neighbors out of six. Betweenness counts shortest-path contributions out of fifteen pairs. A, B, E and F have zero betweenness.
+**Figure 14-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree centrality divides the number of neighbors by six. Normalized betweenness divides the sum of shortest-path contributions by the fifteen possible pairs. A, B, E and F have zero betweenness.
 
 <iframe src="../assets/animations/ch14-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
@@ -257,7 +257,7 @@ The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over al
 
 </iframe>
 
-Each endpoint occupies one position on each axis of the square. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
+The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
 
 ### Which Group Gains From X?
 
@@ -339,7 +339,7 @@ In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical prot
 
 Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
 
-Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. Empty bins disappear on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 14-18** cover very different distances on an ordinary degree axis.
+Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. A bin with zero frequency cannot be plotted on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 14-18** cover very different distances on an ordinary degree axis.
 
 ![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch14_fig18_power_tail.png)
 
@@ -397,7 +397,7 @@ Hold the map fixed. Under an unrestricted **permutation test**, the three candid
 
 Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
 
-Suppose instead that the discovery process favored proteins with many known partners. Match the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 14-21** follows the 35 possible sets through the matching step.
+Suppose instead that the discovery process favored proteins with many known partners. Use **degree matching** to preserve the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 14-21** follows the 35 possible sets through the matching step.
 
 ![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch14_fig21_matched_triples.png)
 
@@ -433,7 +433,7 @@ Once a specified edge occupies a place, both the available pairs and the remaini
 
 ### Rewiring a Larger Graph
 
-Enumeration soon becomes impractical. A double-edge swap can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 14-23** each touch exactly one thick edge before and after the swap.
+Enumeration soon becomes impractical. A **double-edge swap** can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 14-23** each touch exactly one thick edge before and after the swap.
 
 ![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch14_fig23_edge_swap.png)
 
@@ -589,7 +589,7 @@ In the phenotype network a replacement gene can match the average weight of a ca
 
 Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
 
-For permutation tests they drew sets of nine replacement seeds, weighting genes by the chance of observing recurrent *de novo* loss-of-function mutations. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
+Each of the nine seed genes had *de novo* loss-of-function mutations in at least two unrelated individuals. For permutation tests they drew sets of nine replacement seeds, weighting each gene by the chance of observing multiple such mutations in it. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
 
 ### The Triangle at the Lab Meeting
 

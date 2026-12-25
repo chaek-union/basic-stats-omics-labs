@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "A to E takes four steps through X in the original graph.",
+      "원래 그래프에서 A에서 E까지는 X를 거쳐 네 단계입니다.",
       "A to E takes four steps through X in the original graph."
     ],
     [
       7,
-      "A direct edge between C and D offers a shorter route.",
+      "C와 D를 직접 이으면 더 짧은 경로가 생깁니다.",
       "A direct edge between C and D offers a shorter route."
     ],
     [
       14,
-      "The change affects every pair across the two triangles.",
+      "이 변화는 서로 다른 삼각형에 속한 모든 쌍에 영향을 줍니다.",
       "The change affects every pair across the two triangles."
     ],
     [
       22,
-      "X retains both neighbors but loses all nine shortest paths.",
+      "X는 두 이웃을 유지하지만 최단 경로 아홉 개를 모두 잃습니다.",
       "X retains both neighbors but loses all nine shortest paths."
     ]
   ],
   "alt": [
-    "Adding a shortcut between C and D. A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.",
+    "C와 D 사이에 지름길 추가하기. 새 연결의 양 끝에 점수를 매길 단백질이 없어도 중심성 순위가 달라질 수 있습니다. 이전에 최단 경로가 그 단백질을 지나던 모든 쌍이 영향을 받습니다.",
     "Adding a shortcut between C and D. A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein."
   ]
 }
@@ -154,9 +154,9 @@ for(let i=0;i<2;i++){
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Starting at A, the traversal follows the interactions one step at a time.",
+      "A에서 시작해 상호작용을 한 단계씩 따라갑니다.",
       "Starting at A, the traversal follows the interactions one step at a time."
     ],
     [
       7,
-      "X makes the second triangle reachable.",
+      "X를 거치면 두 번째 삼각형에 도달할 수 있습니다.",
       "X makes the second triangle reachable."
     ],
     [
       14,
-      "A community boundary can cross an existing edge.",
+      "Community의 경계가 기존 연결을 가로지를 수 있습니다.",
       "A community boundary can cross an existing edge."
     ],
     [
       22,
-      "The graph is connected even when two groups are distinguished.",
+      "두 집단을 구별해도 그래프는 이어져 있습니다.",
       "The graph is connected even when two groups are distinguished."
     ]
   ],
   "alt": [
-    "Finding one component and two dense groups. Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.",
+    "하나의 연결 성분과 연결이 촘촘한 두 집단 찾기. 도달 가능성을 기준으로 보면 단백질 일곱 개가 한 연결 성분에 속합니다. 두 삼각형 사이에 연결을 허용하면서도 각각을 별도 집단으로 유지하는 분할이 가능합니다.",
     "Finding one component and two dense groups. Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them."
   ]
 }
@@ -156,9 +156,9 @@ panel(1,'One possible partition',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

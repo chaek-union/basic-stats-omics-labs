@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each point represents RNA measurements from one donor.",
+      "각 점은 한 공여자의 RNA 측정값을 나타냅니다.",
       "Each point represents RNA measurements from one donor."
     ],
     [
       7,
-      "Resampling draws whole rows, keeping the two measurements together.",
+      "재표집할 때는 행 전체를 뽑아 두 측정값을 함께 유지합니다.",
       "Resampling draws whole rows, keeping the two measurements together."
     ],
     [
       14,
-      "Donor 2 is drawn twice. Donor 3 drops out.",
+      "공여자 2가 두 번 뽑힙니다. 공여자 3은 빠집니다.",
       "Donor 2 is drawn twice. Donor 3 drops out."
     ],
     [
       22,
-      "The correlation crosses 0.85 in this resample.",
+      "이 재표집 표본에서는 상관계수가 0.85를 넘습니다.",
       "The correlation crosses 0.85 in this resample."
     ]
   ],
   "alt": [
-    "Resampling paired donor measurements. Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.",
+    "공여자별 측정값을 짝지어 재표집하기. 공여자 2를 두 번 뽑으면 그 측정값 쌍의 가중치가 두 배가 됩니다. 두 점의 위치가 같으므로 재표집한 자료에 행은 네 개지만 서로 다른 위치는 세 곳입니다.",
     "Resampling paired donor measurements. Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations."
   ]
 }
@@ -176,9 +176,9 @@ panel(1,'Paired RNA measurements',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

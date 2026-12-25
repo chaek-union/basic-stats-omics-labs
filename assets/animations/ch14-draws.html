@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each dot in the grid represents one of the 21 possible pairs.",
+      "격자의 점 하나가 가능한 21쌍 중 하나를 나타냅니다.",
       "Each dot in the grid represents one of the 21 possible pairs."
     ],
     [
       7,
-      "The first sample uses independent trials with probability 8/21.",
+      "첫 번째 표본에서는 각 쌍을 확률 8/21로 독립적으로 시행합니다.",
       "The first sample uses independent trials with probability 8/21."
     ],
     [
       14,
-      "The second sample takes exactly eight pairs in random order.",
+      "두 번째 표본에서는 무작위 순서로 정확히 여덟 쌍을 뽑습니다.",
       "The second sample takes exactly eight pairs in random order."
     ],
     [
       22,
-      "Both models have the same expected edge count.",
+      "두 모형의 기대 연결 수는 같습니다.",
       "Both models have the same expected edge count."
     ]
   ],
   "alt": [
-    "Sampling edges with and without a fixed total. Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.",
+    "총수를 고정하거나 고정하지 않고 연결 뽑기. 독립 시행에서는 전체 연결 수가 달라질 수 있습니다. 무작위로 배열한 쌍 중 처음 여덟 쌍을 택하면 매번 총수가 같습니다.",
     "Sampling edges with and without a fixed total. Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw."
   ]
 }
@@ -158,9 +158,9 @@ for(let j=0;j<2;j++){
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>

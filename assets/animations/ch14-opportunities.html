@@ -18,27 +18,27 @@
   "steps": [
     [
       0,
-      "Each pull-down recovers a partner of C in this example.",
+      "이 예에서는 풀다운(pull-down) 실험을 할 때마다 C의 상대가 하나씩 회수됩니다.",
       "Each pull-down recovers a partner of C in this example."
     ],
     [
       7,
-      "A second recovery of A repeats an existing link.",
+      "A가 두 번째로 회수되면 이미 있는 연결이 반복됩니다.",
       "A second recovery of A repeats an existing link."
     ],
     [
       14,
-      "A new partner increases degree by one.",
+      "새로운 상대가 나오면 degree가 1 늘어납니다.",
       "A new partner increases degree by one."
     ],
     [
       22,
-      "Six recoveries provide evidence for three distinct links.",
+      "여섯 번의 회수가 서로 다른 연결 세 개의 근거가 됩니다.",
       "Six recoveries provide evidence for three distinct links."
     ]
   ],
   "alt": [
-    "Following a protein across repeated assays. The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.",
+    "여러 실험에서 한 단백질 따라가기. 같은 쌍이 여러 실험에 나타날 수 있습니다. 서로 다른 상대를 한 번씩만 세면 기록된 단백질의 degree와 회수 횟수를 구별할 수 있습니다.",
     "Following a protein across repeated assays. The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries."
   ]
 }
@@ -158,9 +158,9 @@ panel(1,'Distinct partners',()=>{
     setup(){},paint,
     caption(time,{L}){
       const step=words.steps.filter(s=>s[0]<=time).pop()
-      return step[1]
+      return L(step[1],step[2])
     },
-    alt:({L})=>words.alt
+    alt:({L})=>L(...words.alt)
   })
 })()
 </script>
