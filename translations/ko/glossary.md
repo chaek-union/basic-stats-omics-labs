@@ -50,9 +50,9 @@
 
 **Bayesian information criterion**. 최대화한 로그우도에 추정한 매개변수의 수와 표본 크기에 따른 벌점을 반영해 모형을 비교하는 지표입니다. (20장)
 
-**Benjamini–Hochberg procedure**. 정렬한 p-value 중 p₍ₖ₎ ≤ (k/m)q*를 만족하는 가장 큰 순위 k를 찾아 1위부터 k위까지를 유의하다고 판정하는 상향식 다중검정 규칙입니다. 독립성 또는 양의 회귀 의존성 아래에서 false discovery rate를 제어합니다. (3장)
+**Benjamini–Hochberg procedure**. 정렬한 p-value 중 p₍ₖ₎ ≤ (k/m)q*를 만족하는 가장 큰 순위 k를 찾아 1위부터 k위까지를 유의하다고 판정하는 단계적 상향 다중검정 규칙입니다. 독립성 또는 양의 회귀 의존성 아래에서 false discovery rate를 제어합니다. (3장)
 
-**Benjamini–Yekutieli procedure**. 임의의 의존성 아래에서도 false discovery rate 제어를 보장하기 위해 Benjamini–Hochberg 절차의 모든 임계값을 조화수 c(m) = 1 + 1/2 + … + 1/m으로 나누어 보수적으로 변형한 상향식 규칙입니다. (3장)
+**Benjamini–Yekutieli procedure**. 임의의 의존성 아래에서도 false discovery rate 제어를 보장하기 위해 Benjamini–Hochberg 절차의 모든 기준값을 조화수 c(m) = 1 + 1/2 + … + 1/m으로 나누어 보수적으로 변형한 단계적 상향 규칙입니다. (3장)
 
 **Bernoulli trial**. 가능한 결과가 두 가지인 한 번의 시행입니다. 결과를 흔히 0과 1로 표시합니다. (22장)
 
@@ -272,7 +272,7 @@
 
 **Hierarchical clustering**. 쌍별 비유사도를 기준으로 가장 가까운 관측값이나 특성을 반복적으로 병합해 중첩된 덴드로그램을 만드는 병합형 군집화 절차입니다. (12장)
 
-**Holm step-down procedure**. 정렬한 p-value를 1위부터 차례로 α/(m − i + 1)과 비교하다가 처음 기각에 실패하는 지점에서 멈추는 순차적 family-wise error rate 제어 규칙입니다. 임의의 의존성 아래에서 Bonferroni correction보다 항상 우세합니다. (3장)
+**Holm step-down procedure** (Holm 단계적 하향 절차). 정렬한 p-value를 1위부터 차례로 α/(m − i + 1)과 비교하다가 처음 기각에 실패하는 지점에서 멈추는 순차적 family-wise error rate 제어 규칙입니다. 임의의 의존성 아래에서 Bonferroni correction보다 항상 우세합니다. (3장)
 
 **Homopolymer**. DNA에서 동일한 뉴클레오타이드가 연속으로 반복되는 구간으로 단일분자 시퀀싱에서 정확한 길이를 세기 어렵습니다. (1장)
 
@@ -346,9 +346,9 @@
 
 **Local allele map**. 한 시료에서 쓰는 각 allele 번호를 공통 목록에서 해당하는 번호로 바꿔 주는 배열입니다. (6장)
 
-**Local false discovery rate**. 두 집단 혼합 모형 아래에서 검정통계량 z가 관찰된 단일 특성이 null 성분에 속할 posterior probability π₀f₀(z)/f(z)입니다. (3장)
+**Local false discovery rate** (국소 false discovery rate). 두 집단 혼합 모형 아래에서 검정통계량 z가 관찰된 분석 대상 하나가 null hypothesis가 참인 성분에 속할 posterior probability π₀f₀(z)/f(z)입니다. (3장)
 
-**Local false sign rate**. 경험적 베이즈 축소 모형에서 한 특성의 추정 효과가 실제 효과와 반대 부호를 가질 posterior probability입니다. (3장)
+**Local false sign rate** (국소 부호 오류율). 경험적 베이즈 수축 모형에서 한 분석 대상의 추정 효과가 실제 효과와 반대 부호를 가질 posterior probability입니다. (3장)
 
 **Local minimum**. 주변 골짜기의 바닥에 놓여 작게 움직여서는 목적함수 값을 더 줄일 수 없는 해입니다. 더 높은 오차 능선 너머에 더 깊은 global minimum이 있을 수 있습니다. (20장, 22장, 24장)
 
@@ -474,7 +474,7 @@
 
 **Peptide-spectrum match**. 측정한 분해 스펙트럼에 후보 펩타이드 서열을 대응시킨 결과입니다. 후보 서열에는 추정한 변형도 포함합니다. (20장)
 
-**Per-comparison error rate**. 검정한 전체 m개 가설 중 잘못 기각되는 가설 비율의 기댓값 E[V/m]입니다. (3장)
+**Per-comparison error rate** (개별 비교 오류율). 검정한 전체 m개 가설 중 잘못 기각되는 가설 비율의 기댓값 E[V/m]입니다. (3장)
 
 **Permutation test**. 관찰한 통계량을 null hypothesis 아래에서 허용되는 방식으로 자료를 재배열해 얻은 통계량들과 비교하는 검정입니다. (13장, 14장)
 
@@ -548,7 +548,7 @@
 
 **Purifying selection**. 번식 성공률을 낮추는 allele의 빈도가 줄어드는 방향으로 작용하는 선택 과정입니다. (6장, 9장)
 
-**q-value**. 한 특성을 유의하다고 선언할 수 있는 최소 false discovery rate입니다. Storey 방법에서는 역방향 누적 최솟값을 취한 Benjamini–Hochberg 보정 p-value에 추정한 참 null 비율을 곱해 계산합니다. (3장)
+**q-value**. 한 분석 대상을 유의하다고 판정할 수 있는 최소 false discovery rate입니다. Storey 방법에서는 역방향 누적 최솟값을 취한 Benjamini–Hochberg 보정 p-value에 추정한 참인 null hypothesis의 비율을 곱해 계산합니다. (3장)
 
 **Quantile–quantile plot**. 정렬한 관찰 검정통계량이나 −log₁₀(p-value)를 null hypothesis 아래에서 기대되는 분위수와 비교해 그린 진단용 산점도입니다. (9장)
 
@@ -654,7 +654,7 @@
 
 **Transcription factor**. DNA 및 다른 단백질과 상호작용해 전사를 조절하는 단백질입니다. (16장, 17장, 18장)
 
-**True-null proportion**. 검정한 전체 가설 중 null hypothesis가 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
+**True-null proportion** (참인 null hypothesis의 비율). 검정한 전체 가설 중 null hypothesis가 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
 
 **Tumor purity**. 세포 혼합 모형에서 채취한 시료의 전체 세포 중 종양세포가 차지하는 비율입니다. (23장)
 
