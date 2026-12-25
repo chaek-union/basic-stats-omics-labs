@@ -96,6 +96,8 @@
 
 **Closeness centrality**. The reciprocal of the average shortest distance to all other nodes in a connected graph. (Chapter 14)
 
+**Cluster core**. The specimens assigned to a cluster whose largest fractional weight exceeds a chosen cutoff. (Chapter 24)
+
 **Clustering coefficient**. For a node with at least two neighbors in a simple undirected graph, the fraction of possible pairs among those neighbors that share an edge. (Chapter 14)
 
 **Co-occurrence**. Joint presence of two features in the same observational unit, such as a sample or a genome. (Chapter 14)
@@ -115,6 +117,8 @@
 **Conditional effect**. A coefficient describing an association at fixed values of other predictors in a specified model. (Chapter 8)
 
 **Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 24)
+
+**Consensus dispersion**. The mean of 4(c − 0.5)² over the entries c of a consensus matrix. It equals one when every pair always joins or always separates and zero when every pair is split evenly. (Chapter 24)
 
 **Consensus matrix**. A matrix whose entries give the fraction of eligible runs in which pairs of samples cluster together. (Chapter 24)
 
@@ -209,6 +213,8 @@
 **Exploratory data analysis**. The study of patterns in observations and their context using graphical and numerical summaries. (Chapter 2)
 
 **Exposure**. The estimated contribution of a mutational signature to a sample, in events or as a fraction. (Chapter 22)
+
+**Factorization rank**. The number of latent components chosen for a matrix factorization. It equals the number of columns in the first factor and the number of rows in the second. (Chapter 24)
 
 **False discovery proportion**. The realized fraction of false positives among all rejected hypotheses in a single experiment, V/R when R > 0 and zero when R = 0. (Chapter 3)
 
@@ -342,7 +348,7 @@
 
 **Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 20)
 
-**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. (Chapters 2, 7, 24)
+**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. In the matrix factorization of Chapter 24 a loading is the weight of a component in one specimen. (Chapters 2, 7, 24)
 
 **Local allele map**. An array translating each allele index used by one sample into the corresponding index in a shared list. (Chapter 6)
 
@@ -377,6 +383,8 @@
 **Membership score**. A measure of how strongly a specimen is associated with a component under a specified normalization. (Chapter 24)
 
 **Metacell**. A denoised expression profile formed by aggregating a local k-nearest-neighbor group of transcriptionally similar single cells within the same cell type and sample. (Chapter 15)
+
+**Metagene**. A recurring expression pattern across genes that a matrix factorization learns as one component. (Chapter 24)
 
 **Microhomology**. A short matching sequence at two DNA ends that can facilitate their joining. (Chapter 22)
 
@@ -505,6 +513,8 @@
 **Polygenic risk score**. A polygenic score used to assess genetic susceptibility to a disease. (Chapter 8)
 
 **Polygenic score**. A sum of allele dosages weighted across multiple variants for a specified trait. (Chapter 8)
+
+**Pooled analysis**. An analysis that merges data of the same kind from two or more cohorts and fits one model. (Chapter 24)
 
 **Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapters 7, 8, 9)
 
