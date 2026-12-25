@@ -14,9 +14,9 @@
 
 **Allele balance**. 한 시료에서 allele을 구별할 수 있는 read 중 특정 allele에 배정된 비율입니다. 이형접합에서 주로 확인합니다. (5장)
 
-**Allele count** (allele 사본 수). Genotype을 판정한 염색체 사본 중 특정 allele을 지닌 사본의 수입니다. (4장, 6장)
+**Allele count** (allele 사본 수). 유전형을 판정한 염색체 사본 중 특정 allele을 지닌 사본의 수입니다. (4장, 6장)
 
-**Allele frequency** (allele 빈도). Genotype을 판정한 염색체 사본 중 특정 allele이 차지하는 비율입니다. 모집단에서 해당 allele이 나타날 확률을 뜻하기도 합니다. (4장, 6장, 7장)
+**Allele frequency** (allele 빈도). 유전형을 판정한 염색체 사본 중 특정 allele이 차지하는 비율입니다. 모집단에서 해당 allele이 나타날 확률을 뜻하기도 합니다. (4장, 6장, 7장)
 
 **Allele number** (전체 allele 사본 수). Allele 빈도를 계산할 때 분모에 들어가는 판정된 염색체 사본의 총수입니다. (4장, 6장)
 
@@ -44,15 +44,15 @@
 
 **Base quality score recalibration**. 정렬 후 다형성이 없는 위치의 불일치를 리드 그룹(read group), 시퀀싱 사이클, 직전 이염기 서열 문맥별로 층화 집계해 명목 Phred 염기 품질 점수의 체계적 편향을 재보정(recalibration)하는 경험적 절차입니다. (1장)
 
-**Batch effect**. 시료를 여러 묶음으로 나누어 처리하거나 측정할 때 묶음에 따라 체계적으로 나타나는 차이입니다. (2장, 25장)
+**Batch effect** (배치 효과). 시료를 여러 묶음으로 나누어 처리하거나 측정할 때 묶음에 따라 체계적으로 나타나는 차이입니다. (2장, 25장)
 
 **Bayes factor**. 두 모형 각각에서 미지의 매개변수에 대해 평균을 내어 관찰 자료의 주변확률이나 주변확률밀도를 구한 뒤 두 값을 나눈 비입니다. (10장)
 
 **Bayesian information criterion**. 최대화한 로그우도에 추정한 매개변수의 수와 표본 크기에 따른 벌점을 반영해 모형을 비교하는 지표입니다. (20장)
 
-**Benjamini–Hochberg procedure**. 정렬한 p-value 중 p₍ₖ₎ ≤ (k/m)q*를 만족하는 가장 큰 순위 k를 찾아 1위부터 k위까지를 유의하다고 판정하는 상향식 다중검정 규칙입니다. 독립성 또는 양의 회귀 의존성 아래에서 false discovery rate를 제어합니다. (3장)
+**Benjamini–Hochberg procedure**. 정렬한 p-value 중 p₍ₖ₎ ≤ (k/m)q*를 만족하는 가장 큰 순위 k를 찾아 1위부터 k위까지를 유의하다고 판정하는 상향식 다중검정 규칙입니다. 독립성 또는 양의 회귀 의존성 아래에서 위양성 발견율(false discovery rate, FDR)을 제어합니다. (3장)
 
-**Benjamini–Yekutieli procedure**. 임의의 의존성 아래에서도 false discovery rate 제어를 보장하기 위해 Benjamini–Hochberg 절차의 모든 임계값을 조화수 c(m) = 1 + 1/2 + … + 1/m으로 나누어 보수적으로 변형한 상향식 규칙입니다. (3장)
+**Benjamini–Yekutieli procedure**. 임의의 의존성 아래에서도 위양성 발견율(false discovery rate, FDR) 제어를 보장하기 위해 Benjamini–Hochberg 절차의 모든 임계값을 조화수 c(m) = 1 + 1/2 + … + 1/m으로 나누어 보수적으로 변형한 상향식 규칙입니다. (3장)
 
 **Bernoulli trial**. 가능한 결과가 두 가지인 한 번의 시행입니다. 결과를 흔히 0과 1로 표시합니다. (22장)
 
@@ -72,11 +72,11 @@
 
 **Brunet algorithm**. 일반화한 Kullback–Leibler divergence를 줄이기 위해 두 인수 행렬에 번갈아 곱셈 갱신을 적용하는 non-negative matrix factorization (NMF) 방법입니다. (24장)
 
-**Burden test**. 한 genome 구간에서 가중치와 부호를 부여한 variant 점수를 제곱하기 전에 합산하는 유전자 단위 rare variant burden 검정입니다. 조건을 충족하는 allele이 같은 방향으로 작용할 때 statistical power가 가장 높습니다. (9장)
+**Burden test**. 한 genome 구간에서 가중치와 부호를 부여한 variant 점수를 제곱하기 전에 합산하는 유전자 단위 희귀변이(rare variant) burden 검정입니다. 조건을 충족하는 allele이 같은 방향으로 작용할 때 statistical power가 가장 높습니다. (9장)
 
 **Calibration**. 특정 모집단과 기간에서 예측 확률과 실제로 관찰한 사건 빈도가 얼마나 잘 일치하는지를 나타냅니다. (1장, 8장, 9장)
 
-**Call rate** (판정률). 정해진 필터 기준에서 판정 대상이 되는 관측값 중 genotype을 판정한 비율입니다. (4장, 7장)
+**Call rate** (판정률). 정해진 필터 기준에서 판정 대상이 되는 관측값 중 유전형을 판정한 비율입니다. (4장, 7장)
 
 **Camouflaged gene**. 숏리드 시퀀싱 깊이가 충분히 높음에도 거의 동일한 패럴로그(paralog)에 리드가 똑같이 잘 정렬되어 MAPQ가 10 미만으로 떨어지므로 표준 변이 검출(variant calling)로 접근하기 어려운 단백질 코딩 영역입니다. (1장)
 
@@ -142,7 +142,7 @@
 
 **Database-snapshot leakage**. 사전학습된 모형 표현이나 입력 상호작용 그래프가 벤치마크 표지와 동일한 문헌 기반 큐레이션 출처를 공유할 때 발생하는 평가 성능 과대추정입니다. (25장)
 
-**De novo variant**. 한 계통에서 새로 생긴 염기서열 변화입니다. 부모의 혈액 시료에서 검출되지 않았다는 사실만으로는 변화가 생긴 시점이나 조직을 알 수 없습니다. (10장, 11장)
+**De novo variant** (신생 변이). 한 계통에서 새로 생긴 염기서열 변화입니다. 부모의 혈액 시료에서 검출되지 않았다는 사실만으로는 변화가 생긴 시점이나 조직을 알 수 없습니다. (10장, 11장)
 
 **Degree**. 단순 무방향 그래프에서 한 노드와 직접 연결된 이웃의 수입니다. (14장)
 
@@ -204,7 +204,7 @@
 
 **Euclidean distance**. 두 점의 좌표 차이를 차원별로 제곱해 더한 뒤 제곱근을 취한 값입니다. (19장, 20장, 22장)
 
-**Exact binomial test**. Null hypothesis에서 정한 성공 확률을 바탕으로 가능한 각 성공 횟수의 이항확률을 구해 수행하는 검정입니다. (10장)
+**Exact binomial test**. 귀무가설(null hypothesis)에서 정한 성공 확률을 바탕으로 가능한 각 성공 횟수의 이항확률을 구해 수행하는 검정입니다. (10장)
 
 **Exploratory data analysis**. 그래프와 수치 요약을 이용해 관측값에 나타나는 패턴과 그 배경을 살펴보는 분석입니다. (2장)
 
@@ -212,7 +212,7 @@
 
 **False discovery proportion**. 단일 실험에서 기각한 전체 가설 중 위양성이 실제로 차지하는 비율입니다. R > 0일 때는 V/R이며 R = 0일 때는 0으로 정의합니다. (3장)
 
-**False discovery rate**. 기각한 가설 가운데 잘못 기각한 가설이 차지하는 비율의 기댓값입니다. 기각한 가설이 하나도 없으면 이 비율을 0으로 정의합니다. (3장, 10장, 12장, 13장, 21장)
+**False discovery rate** (위양성 발견율). 기각한 가설 가운데 잘못 기각한 가설이 차지하는 비율의 기댓값입니다. 기각한 가설이 하나도 없으면 이 비율을 0으로 정의합니다. (3장, 10장, 12장, 13장, 21장)
 
 **Family-wise error rate**. 동시에 수행하는 m개 가설검정 전체에서 위양성을 적어도 하나 이상 범할 확률 P(V ≥ 1)입니다. (3장)
 
@@ -246,11 +246,11 @@
 
 **Genomic inflation factor**. Genome 전체 검정에서 관찰된 자유도 1 카이제곱 검정통계량의 중앙값을 이론적 null 중앙값 0.4549로 나눈 비이며 λ_GC로 표기합니다. (9장)
 
-**Genotype**. 한 유전자좌에서 개인이나 시료에 배정된 allele의 조합입니다. (4장, 5장, 6장, 7장)
+**Genotype** (유전형). 한 유전자좌에서 개인이나 시료에 배정된 allele의 조합입니다. (4장, 5장, 6장, 7장)
 
-**Genotype likelihood** (genotype 우도). 후보 genotype과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
+**Genotype likelihood** (유전형 우도). 후보 유전형과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
 
-**Genotype quality**. Genotype을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
+**Genotype quality**. 유전형을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
 
 **Germline mosaicism**. 한 사람의 생식세포 중 일부에 유전적 변화가 있는 상태입니다. 혈액에서는 이 변화가 검출되지 않을 수 있습니다. (10장, 11장)
 
@@ -266,9 +266,9 @@
 
 **Haplotype**. 한 염색체 사본에 함께 존재하는 allele의 조합입니다. (4장, 5장, 8장)
 
-**Hardy–Weinberg proportions**. 주어진 빈도에 따라 allele이 무작위로 짝을 이룰 때 기대되는 genotype별 비율입니다. (4장, 7장)
+**Hardy–Weinberg proportions**. 주어진 빈도에 따라 allele이 무작위로 짝을 이룰 때 기대되는 유전형별 비율입니다. (4장, 7장)
 
-**Heterozygosity**. 정해진 개인 집합이나 위치 집합에서 두 allele이 서로 다른 genotype이 차지하는 비율 또는 그런 genotype이 나타날 확률을 나타내는 이형접합도입니다. (7장)
+**Heterozygosity**. 정해진 개인 집합이나 위치 집합에서 두 allele이 서로 다른 유전형이 차지하는 비율 또는 그런 유전형이 나타날 확률을 나타내는 이형접합도입니다. (7장)
 
 **Hierarchical clustering**. 쌍별 비유사도를 기준으로 가장 가까운 관측값이나 특성을 반복적으로 병합해 중첩된 덴드로그램을 만드는 병합형 군집화 절차입니다. (12장)
 
@@ -294,7 +294,7 @@
 
 **Indel**. 뉴클레오타이드가 하나 이상 삽입되거나 결실되는 유전변이(variant)입니다. (1장, 22장)
 
-**Independent Hypothesis Weighting**. 평균 가중치를 1로 유지하는 제약 아래 교차 적합으로 공변량 의존 가설 가중치를 학습하는 가중 Benjamini–Hochberg 방법입니다. False discovery rate 제어를 유지하면서 statistical power를 높입니다. (3장)
+**Independent Hypothesis Weighting**. 평균 가중치를 1로 유지하는 제약 아래 교차 적합으로 공변량 의존 가설 가중치를 학습하는 가중 Benjamini–Hochberg 방법입니다. 위양성 발견율(false discovery rate, FDR) 제어를 유지하면서 statistical power를 높입니다. (3장)
 
 **Information content**. 균등 배경 분포 대비 특정 motif 위치에서 줄어든 Shannon entropy(네 가지 DNA 염기의 경우 IC = 2 − H 비트)로 위치별 서열 특이성을 정량화합니다. (16장)
 
@@ -438,7 +438,7 @@
 
 **Normalized enrichment score**. 크기가 다른 경로들을 같은 척도에서 비교할 수 있도록 enrichment score를 같은 부호의 null permutation 점수 평균 크기로 나눈 값입니다. (13장)
 
-**Null hypothesis**. 검정통계량의 기준 분포를 유도하기 위해 구체적으로 설정하는 가설입니다. (3장, 5장, 9장, 12장, 17장, 21장)
+**Null hypothesis** (귀무가설). 검정통계량의 기준 분포를 유도하기 위해 구체적으로 설정하는 가설입니다. (3장, 5장, 9장, 12장, 17장, 21장)
 
 **Null model**. 가설을 검정할 때 무엇이 우연에 따라 달라질 수 있고 무엇이 고정되는지를 정한 확률 모형입니다. (14장)
 
@@ -476,7 +476,7 @@
 
 **Per-comparison error rate**. 검정한 전체 m개 가설 중 잘못 기각되는 가설 비율의 기댓값 E[V/m]입니다. (3장)
 
-**Permutation test**. 관찰한 통계량을 null hypothesis 아래에서 허용되는 방식으로 자료를 재배열해 얻은 통계량들과 비교하는 검정입니다. (13장, 14장)
+**Permutation test**. 관찰한 통계량을 귀무가설(null hypothesis) 아래에서 허용되는 방식으로 자료를 재배열해 얻은 통계량들과 비교하는 검정입니다. (13장, 14장)
 
 **Phase**. 서로 다른 위치에 있는 allele이 각각 어느 염색체 사본에 놓여 있는지를 나타냅니다. (4장)
 
@@ -496,15 +496,15 @@
 
 **Phred score**. 오류 확률에 밑이 10인 로그를 취한 뒤 −10을 곱한 점수입니다. (1장, 5장)
 
-**PL field**. 자료가 가장 강하게 지지하는 genotype을 기준으로 genotype 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
+**PL field**. 자료가 가장 강하게 지지하는 유전형을 기준으로 유전형 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
 
-**Ploidy**. 세포에 들어 있는 염색체 세트의 수입니다. 특정 유전자좌를 다룰 때는 genotype이 나타내는 염색체 사본 수를 뜻하기도 합니다. (4장, 6장, 23장)
+**Ploidy**. 세포에 들어 있는 염색체 세트의 수입니다. 특정 유전자좌를 다룰 때는 유전형이 나타내는 염색체 사본 수를 뜻하기도 합니다. (4장, 6장, 23장)
 
 **Poisson distribution**. 0 이상의 정수로 나타나는 카운트의 분포입니다. 주어진 구간에서 평균과 분산이 모두 같은 발생률 매개변수 값과 같습니다. (10장, 22장, 23장)
 
-**Polygenic risk score**. 질병에 대한 유전적 감수성을 평가하는 데 쓰는 polygenic score입니다. (8장)
+**Polygenic risk score**. 질병에 대한 유전적 감수성을 평가하는 데 쓰는 양적유전점수(polygenic score)입니다. (8장)
 
-**Polygenic score**. 특정 형질에 대해 여러 variant의 allele 사본 수에 각각 가중치를 곱해 더한 값입니다. (8장)
+**Polygenic score** (양적유전점수). 특정 형질에 대해 여러 variant의 allele 사본 수에 각각 가중치를 곱해 더한 값입니다. (8장)
 
 **Population stratification**. 모집단 내 여러 집단 사이에서 allele 빈도가 체계적으로 다른 현상입니다. 이 차이는 집단 간 표현형 비교에서 교란을 일으킬 수 있습니다. (7장, 8장, 9장)
 
@@ -520,7 +520,7 @@
 
 **Preferential attachment**. 네트워크가 커질 때 이미 연결이 많은 노드에 새로운 연결이 더 잘 생기는 과정입니다. (14장)
 
-**Principal component analysis**. 자료의 분산이 가장 큰 방향부터 차례로 찾되 각 방향이 앞에서 찾은 모든 방향과 수직이 되도록 하는 변환입니다. (2장, 7장, 19장)
+**Principal component analysis** (주성분 분석). 자료의 분산이 가장 큰 방향부터 차례로 찾되 각 방향이 앞에서 찾은 모든 방향과 수직이 되도록 하는 변환입니다. (2장, 7장, 19장)
 
 **Principal component score**. 자료에서 추정한 주성분 축을 따라 나타낸 관측값의 좌표입니다. 부호는 방향을 나타냅니다. (2장, 7장)
 
@@ -548,9 +548,9 @@
 
 **Purifying selection**. 번식 성공률을 낮추는 allele 빈도가 줄어드는 방향으로 작용하는 선택 과정입니다. (6장, 9장)
 
-**q-value**. 한 특성을 유의하다고 선언할 수 있는 최소 false discovery rate입니다. Storey 방법에서는 역방향 누적 최솟값을 취한 Benjamini–Hochberg 보정 p-value에 추정한 참 null 비율을 곱해 계산합니다. (3장)
+**q-value**. 한 특성을 유의하다고 선언할 수 있는 최소 위양성 발견율(false discovery rate, FDR)입니다. Storey 방법에서는 역방향 누적 최솟값을 취한 Benjamini–Hochberg 보정 p-value에 추정한 참 null 비율을 곱해 계산합니다. (3장)
 
-**Quantile–quantile plot**. 정렬한 관찰 검정통계량이나 −log₁₀(p-value)를 null hypothesis 아래에서 기대되는 분위수와 비교해 그린 진단용 산점도입니다. (9장)
+**Quantile–quantile plot**. 정렬한 관찰 검정통계량이나 −log₁₀(p-value)를 귀무가설(null hypothesis) 아래에서 기대되는 분위수와 비교해 그린 진단용 산점도입니다. (9장)
 
 **Random forest**. 관측값이나 설명변수를 무작위로 뽑아 나무 사이의 의존성을 낮추고 여러 나무의 결과를 결합하는 모형입니다. (18장)
 
@@ -582,7 +582,7 @@
 
 **Rule of three**. 사건 확률이 같은 독립 시행 n번에서 사건이 한 번도 일어나지 않았을 때 작은 사건 확률에 대한 단측 95% 신뢰상한을 3/n으로 근사하는 규칙입니다. (4장)
 
-**Saddlepoint approximation**. Cumulant generating function과 그 1차 및 2차 도함수를 이용해 rare variant 이진 점수처럼 치우친 이산 통계량의 매우 작은 p-value를 정확히 계산하는 해석적 꼬리 근사법입니다. (9장)
+**Saddlepoint approximation**. Cumulant generating function과 그 1차 및 2차 도함수를 이용해 희귀변이(rare variant) 이진 점수처럼 치우친 이산 통계량의 매우 작은 p-value를 정확히 계산하는 해석적 꼬리 근사법입니다. (9장)
 
 **Scale-free network**. 정해진 범위에서 노드의 연결 수 분포가 거듭제곱 법칙을 따르는 그래프입니다. (14장, 15장)
 
@@ -592,7 +592,7 @@
 
 **Selection coefficient**. 집단 모형에서 비교하는 유형 간 상대적 적합도의 차이를 나타내는 매개변수입니다. (6장)
 
-**Sequence kernel association test**. 가중치를 부여한 variant 점수를 제곱해 합산하는 분산성분 기반 rare variant 집합 검정(SKAT)입니다. 같은 유전자 안에 위험 증가 allele과 보호 allele이 함께 존재할 때도 statistical power를 유지합니다. (9장)
+**Sequence kernel association test**. 가중치를 부여한 variant 점수를 제곱해 합산하는 분산성분 기반 희귀변이(rare variant) 집합 검정(SKAT)입니다. 같은 유전자 안에 위험 증가 allele과 보호 allele이 함께 존재할 때도 statistical power를 유지합니다. (9장)
 
 **Sequence logo**. 각 열의 전체 높이는 비트 단위의 정보량과 같고 각 염기의 높이는 그 위치의 출현 확률에 비례하도록 binding motif를 시각화한 그림입니다. (16장)
 
@@ -612,7 +612,7 @@
 
 **Single-base substitution**. Genome의 한 위치에서 뉴클레오타이드 하나가 다른 뉴클레오타이드로 바뀌는 현상입니다. (22장)
 
-**Singleton**. 정해진 시료 집합에서 genotype을 판정한 염색체 중 단 한 사본에서만 관찰한 allele입니다. (6장, 7장)
+**Singleton**. 정해진 시료 집합에서 유전형을 판정한 염색체 중 단 한 사본에서만 관찰한 allele입니다. (6장, 7장)
 
 **Singular value decomposition**. 행렬을 두 개의 정규직교 방향 집합과 0 이상의 특잇값을 담은 대각행렬을 이용해 분해하는 방법입니다. (7장, 15장)
 
@@ -622,7 +622,7 @@
 
 **Size factor**. 모형이 기준으로 삼는 발현 수준에 곱해 기대 카운트를 구하는 시료별 크기 보정 계수입니다. (2장)
 
-**SKAT-O**. 상관 가중치 격자 위에서 SKAT(ρ = 0) 통계량과 burden(ρ = 1) 통계량의 가중 결합을 탐색하는 최적 통합 rare variant 유전자 검정입니다. (9장)
+**SKAT-O**. 상관 가중치 격자 위에서 SKAT(ρ = 0) 통계량과 burden(ρ = 1) 통계량의 가중 결합을 탐색하는 최적 통합 희귀변이(rare variant) 유전자 검정입니다. (9장)
 
 **Soft thresholding**. 연속적인 coexpression 유사도에 양의 지수 β를 거듭제곱해 가중 인접도로 변환하는 과정입니다. 약한 상관관계는 매끄럽게 억제하고 강한 연결은 유지합니다. (15장)
 
@@ -640,13 +640,13 @@
 
 **t statistic**. 추정값에서 가설이 제시한 값을 뺀 뒤 그 차이의 표준오차 추정값으로 나눈 통계량입니다. (17장)
 
-**TADA**. Transmission And De novo Association의 약자입니다. De novo variant, 자녀에게 전달된 allele과 전달되지 않은 allele, 서로 혈연관계가 없는 사람들의 시료를 이용해 유전자 모형을 비교하는 계층적 베이즈 분석 방법입니다. (10장)
+**TADA**. Transmission And De novo Association의 약자입니다. 신생 변이(de novo variant), 자녀에게 전달된 allele과 전달되지 않은 allele, 서로 혈연관계가 없는 사람들의 시료를 이용해 유전자 모형을 비교하는 계층적 베이즈 분석 방법입니다. (10장)
 
 **Tandem mass spectrometry**. 전구체 이온을 측정한 다음 이를 분해해 생성된 이온을 다시 측정하는 방법입니다. (20장, 21장)
 
 **Tandem mass tags**. 여러 시료에서 얻은 펩타이드의 전구체 질량은 같게 하면서 분해한 뒤에는 서로 구별되는 리포터 이온이 나오게 하는 화학 표지입니다. (20장)
 
-**Target-decoy competition**. 각 후보 표적을 인위적인 negative-control decoy와 짝지어 점수 임계값 이상에서 이긴 decoy 수로 표적의 위양성 발견을 추정하는 경험적 false discovery rate 제어 방법입니다. (3장)
+**Target-decoy competition**. 각 후보 표적을 인위적인 negative-control decoy와 짝지어 점수 임계값 이상에서 이긴 decoy 수로 표적의 위양성 발견을 추정하는 경험적 위양성 발견율(false discovery rate, FDR) 제어 방법입니다. (3장)
 
 **Topological overlap measure**. 두 노드 사이의 직접 변 가중치와 공통 이웃을 거치는 경로 가중치를 합한 뒤 두 끝점 노드의 연결도 중 작은 값으로 정규화한 쌍별 네트워크 유사도입니다. (15장)
 
@@ -654,7 +654,7 @@
 
 **Transcription factor**. DNA 및 다른 단백질과 상호작용해 전사를 조절하는 단백질입니다. (16장, 17장, 18장)
 
-**True-null proportion**. 검정한 전체 가설 중 null hypothesis가 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
+**True-null proportion**. 검정한 전체 가설 중 귀무가설(null hypothesis)이 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
 
 **Tumor purity**. 세포 혼합 모형에서 채취한 시료의 전체 세포 중 종양세포가 차지하는 비율입니다. (23장)
 
@@ -666,7 +666,7 @@
 
 **Variant burden**. 정해진 조건을 충족하는 variant를 개인이나 집단이 얼마나 지니고 있는지 나타내는 지표입니다. 집계 규칙과 분모를 함께 정합니다. (10장, 11장)
 
-**Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 genotype도 담을 수 있습니다. (4장, 5장, 6장, 7장)
+**Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 유전형도 담을 수 있습니다. (4장, 5장, 6장, 7장)
 
 **Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 가중 인접도, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
 
