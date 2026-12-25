@@ -22,7 +22,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 
 ## 차례
 
-* [1장. 시퀀싱 화학, Phred 염기 품질과 정렬 mapping quality](chapters/chapter1.md)
+* [1장. 시퀀싱 화학, Phred 염기 품질 및 매핑 품질](chapters/chapter1.md)
 * [2장. RNA 시퀀싱과 단백질체 분석에서의 탐색적 자료 분석과 batch effect](chapters/chapter2.md)
 * [3장. 다중가설검정과 false discovery rate 제어](chapters/chapter3.md)
 * [4장. 개인의 genotype에서 집단의 allele 빈도까지](chapters/chapter4.md)
