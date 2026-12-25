@@ -18,38 +18,38 @@
   "steps": [
     [
       0,
-      "At a balanced 1:1 case–control ratio, normal score p-values agree with exact tails.",
+      "환자군과 대조군이 1:1이면 정규근사 p-value가 정확한 꼬리 확률과 일치합니다.",
       "At a balanced 1:1 case–control ratio, normal score p-values agree with exact tails."
     ],
     [
       5,
-      "Lowering case prevalence toward 1:99 skews rare counts away from a symmetric bell curve.",
+      "환자군의 비율을 1:99 쪽으로 낮추면 rare allele 사본 수의 분포가 한쪽으로 치우칩니다.",
       "Lowering case prevalence toward 1:99 skews rare counts away from a symmetric bell curve."
     ],
     [
       10,
-      "Normal approximation understates tail probabilities by orders of magnitude at X ≥ 3.",
+      "X ≥ 3에서 정규근사는 꼬리 확률을 수백만 배 이상 과소평가합니다.",
       "Normal approximation understates tail probabilities by orders of magnitude at X ≥ 3."
     ],
     [
       15,
-      "Under 1:99 imbalance, ten thousand null rare variants explode to −log₁₀(p) = 16.9.",
+      "1:99로 불균형하면 null rare variant 10,000개의 −log₁₀(p)가 16.9까지 치솟습니다.",
       "Under 1:99 imbalance, ten thousand null rare variants explode to −log₁₀(p) = 16.9."
     ],
     [
       20,
-      "Binary Lugannani–Rice SPA tracks the skewed cumulant generating function beyond |Z| = 2.",
+      "이분형 Lugannani–Rice SPA는 |Z| = 2를 넘는 범위에서 치우친 누적량 생성함수를 따라갑니다.",
       "Binary Lugannani–Rice SPA tracks the skewed cumulant generating function beyond |Z| = 2."
     ],
     [
       26,
-      "SPA pulls every inflated tail cluster back into the 95% null funnel with zero false hits.",
-      "SPA pulls every inflated tail cluster back into the 95% null funnel with zero false hits."
+      "SPA를 쓰면 −log₁₀(p)의 최댓값이 신뢰대 안의 4.6으로 낮아지고 위양성은 0개가 됩니다.",
+      "SPA lowers the largest −log₁₀(p) to 4.6, inside the 95% null funnel, with zero false hits."
     ]
   ],
   "alt": [
-    "Two panels track rare-variant MAC 20 tail probabilities and a ten-thousand-variant null QQ plot as case prevalence falls from 50 percent to 1 percent, showing severe Gaussian tail inflation above 5e-8 followed by binary SPA restoration onto the 95 percent null band.",
-    "Two panels track rare-variant MAC 20 tail probabilities and a ten-thousand-variant null QQ plot as case prevalence falls from 50 percent to 1 percent, showing severe Gaussian tail inflation above 5e-8 followed by binary SPA restoration onto the 95 percent null band."
+    "표본 내 환자군의 비율이 50%에서 1%로 낮아질 때 MAC 20인 rare variant의 꼬리 확률과 null variant 10,000개의 QQ plot이 달라지는 과정을 보여 주는 두 패널입니다. 정규근사의 꼬리가 5 × 10⁻⁸ 기준선 위로 크게 팽창한 뒤 이분형 SPA를 적용하면 95% null 신뢰대 쪽으로 돌아옵니다.",
+    "Two panels track rare-variant MAC 20 tail probabilities and a ten-thousand-variant null QQ plot as case prevalence falls from 50 percent to 1 percent, showing severe Gaussian tail inflation above 5e-8 followed by binary SPA restoration toward the 95 percent null band."
   ]
 }
   function paint(p,t,{L,narrow,font}){
