@@ -10,15 +10,17 @@
 
 **Adjustment**. 다른 설명변수의 값이나 분포를 같게 맞춘 상태에서 모형으로 추정한 결과를 비교하는 방법입니다. (2장, 11장)
 
-**Allele**. 한 유전자좌에서 나타날 수 있는 여러 염기서열 중 하나입니다. allele의 번호는 해당 레코드에 나열된 allele의 순서를 가리킵니다. (4장, 5장, 6장, 7장)
+**Allele**. 한 유전자좌에서 나타날 수 있는 여러 염기서열 중 하나입니다. Allele 인덱스(allele index)는 해당 레코드에 나열된 allele의 순서를 가리킵니다. (4장, 5장, 6장, 7장)
 
 **Allele balance**. 한 시료에서 allele을 구별할 수 있는 read 중 특정 allele에 배정된 비율입니다. 이형접합에서 주로 확인합니다. (5장)
 
-**Allele count** (allele의 갯수). genotype을 판정한 염색체 사본 중 특정 allele을 지닌 사본의 수입니다. (4장, 6장)
+**Allele count** (allele 사본 수). Genotype을 판정한 염색체 사본 중 특정 allele을 지닌 사본의 수입니다. (4장, 6장)
 
-**Allele frequency** (allele의 빈도). genotype을 판정한 염색체 사본 중 특정 allele이 차지하는 비율입니다. 모집단에서 해당 allele이 나타날 확률을 뜻하기도 합니다. (4장, 6장, 7장)
+**Allele depth** (allele별 read 수). 한 시료에서 각 allele에 배정한 read 수입니다. VCF의 AD 필드에는 reference allele의 값을 먼저 적고 alternate allele의 값을 차례로 적습니다. (5장)
 
-**Allele number** (allele의 총 갯수). allele의 빈도를 계산할 때 분모에 들어가는, 판정이 끝난 염색체 사본의 총수입니다. (4장, 6장)
+**Allele frequency** (allele 빈도). Genotype을 판정한 염색체 사본 중 특정 allele이 차지하는 비율입니다. 모집단에서 해당 allele이 나타날 확률을 뜻하기도 합니다. (4장, 6장, 7장)
+
+**Allele number** (전체 allele 사본 수). Allele 빈도를 계산할 때 분모에 들어가는 판정된 염색체 사본의 총수입니다. (4장, 6장)
 
 **Aneuploidy**. 온전한 염색체 세트를 기준으로 보았을 때 개별 염색체의 사본 수가 균형을 이루지 않는 상태입니다. (23장)
 
@@ -176,7 +178,7 @@
 
 **Doublet base substitution**. 염기서열 길이는 그대로 두고 서로 이웃한 두 염기를 한꺼번에 바꾸는 mutation입니다. (22장)
 
-**Dynamic programming**. 서로 겹치는 작은 문제의 해를 저장해 두고 이를 조합해 전체 문제를 푸는 방법입니다. 구간을 나눌 때는 마지막 경계의 후보 위치에 따라 앞에서 구한 해 중 어느 것을 다시 쓸지 정합니다. (16장, 23장)
+**Dynamic programming**. 서로 겹치는 작은 문제의 해를 저장해 두고 이를 조합해 전체 문제를 푸는 방법입니다. 구간을 나눌 때는 마지막 경계의 후보 위치에 따라 앞에서 구한 해 중 어느 것을 다시 쓸지 정합니다. (5장, 16장, 23장)
 
 **Dynamic tree cut**. 단일 전역 절단 높이 대신 덴드로그램의 국소적인 가지 모양과 병합 간격을 바탕으로 모듈을 식별하는 적응형 계층적 군집화 알고리즘입니다. (15장)
 
@@ -205,6 +207,8 @@
 **Euclidean distance**. 두 점의 좌표 차이를 차원별로 제곱해 더한 뒤 제곱근을 취한 값입니다. (19장, 20장, 22장)
 
 **Exact binomial test**. null hypothesis에서 정한 성공 확률을 바탕으로 가능한 각 성공 횟수의 이항확률을 구해 수행하는 검정입니다. (10장)
+
+**Exchangeability** (교환가능성). 관찰값에 붙은 표시를 서로 바꾸어도 결합분포가 달라지지 않는다는 가정입니다. 이 가정이 성립하면 표시를 다시 배정해 얻은 통계량의 값들과 관찰한 통계량을 비교할 수 있습니다. (2장, 5장, 10장, 14장)
 
 **Exploratory data analysis**. 그래프와 수치 요약을 이용해 관측값에 나타나는 패턴과 그 배경을 살펴보는 분석입니다. (2장)
 
@@ -248,9 +252,9 @@
 
 **Genotype**. 한 유전자좌에서 개인이나 시료에 배정된 allele의 조합입니다. (4장, 5장, 6장, 7장)
 
-**Genotype likelihood** (유전형 우도). 후보 genotype과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
+**Genotype likelihood** (genotype 우도). 후보 genotype과 관찰 모형을 가정할 때 실제로 관찰한 시퀀싱 자료가 나올 확률입니다. (5장)
 
-**Genotype quality**. genotype을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
+**Genotype quality**. Genotype을 판정하는 프로그램의 가정 아래 각 시료의 판정을 얼마나 신뢰할 수 있는지 나타내는 지표입니다. (5장, 7장)
 
 **Germline mosaicism**. 한 사람의 생식세포 중 일부에 유전적 변화가 있는 상태입니다. 혈액에서는 이 변화가 검출되지 않을 수 있습니다. (10장, 11장)
 
@@ -362,7 +366,7 @@
 
 **Major copy number**. 한 구간에서 두 상동염색체 각각의 사본 수를 셌을 때 둘 중 더 큰 값입니다. (23장)
 
-**Mapping quality**. read가 잘못된 genome 위치에 정렬되었을 추정 posterior probability에 밑이 10인 로그를 취해 −10을 곱한 정렬 고유성의 Phred 척도 지표입니다. (1장)
+**Mapping quality**. read가 잘못된 genome 위치에 정렬되었을 추정 posterior probability에 밑이 10인 로그를 취해 −10을 곱한 정렬 고유성의 Phred 척도 지표입니다. (1장, 5장)
 
 **Marginal effect**. 이 책에서는 관심 있는 다른 유전 표지를 모형에 넣지 않고 추정한 계수를 뜻합니다. 보정에 필요한 공변량은 포함할 수 있습니다. (8장)
 
@@ -460,7 +464,7 @@
 
 **Overfitting**. 새 관측값에는 일반화되지 않는, 해당 표본에만 나타나는 변동까지 학습하는 현상입니다. (22장, 25장)
 
-**p-value**. null model에서 검정통계량이 관측값만큼 또는 그보다 더 극단적인 값을 가질 확률입니다. 무엇을 극단적으로 볼지는 미리 정한 기준을 따릅니다. (3장, 5장, 6장, 9장, 10장, 12장, 21장)
+**p-value**. Null model에서 검정통계량이 관측값만큼 또는 그보다 더 극단적인 값을 가질 확률입니다. 무엇을 극단적으로 볼지는 미리 정한 기준을 따릅니다. (3장, 5장, 6장, 9장, 10장, 12장, 21장)
 
 **Paralog-specific variant**. 중복된 genome 구간의 paralog 사본들을 구별하는 염기서열 차이로 충분히 긴 read가 한 사본에만 고유하게 정렬되도록 해 줍니다. (1장)
 
@@ -496,7 +500,7 @@
 
 **Phred score**. 오류 확률에 밑이 10인 로그를 취한 뒤 −10을 곱한 점수입니다. (1장, 5장)
 
-**PL field**. 자료가 가장 강하게 지지하는 genotype을 기준으로 유전형 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
+**PL field**. 자료가 가장 강하게 지지하는 genotype을 기준으로 genotype 우도를 정규화하고 Phred 척도로 변환한 뒤 반올림해 담은 배열입니다. (5장)
 
 **Ploidy**. 세포에 들어 있는 염색체 세트의 수입니다. 특정 유전자좌를 다룰 때는 그 위치를 대표하는 사본 수를 뜻하기도 합니다. (4장, 6장, 23장)
 
@@ -513,6 +517,8 @@
 **Position probability matrix**. 보통 pseudocount를 더한 뒤 position frequency matrix를 정규화해 얻는 motif 위치별 뉴클레오타이드 확률의 4×L 표입니다. (16장)
 
 **Position weight matrix**. 후보 DNA 자리를 가산적으로 채점하기 위해 motif 염기 확률을 배경 뉴클레오타이드 빈도와 비교한 log₂ 오즈 점수의 4×L 행렬입니다. (16장)
+
+**Posterior error probability** (사후 오류 확률). 관찰한 자료, 모형, 사전분포가 주어졌을 때 특정 판정이 틀릴 확률입니다. (1장, 5장)
 
 **Posterior probability**. 사전 정보와 관찰한 근거를 종합한 뒤 가설에 부여한 확률입니다. (1장, 3장, 5장, 10장)
 
@@ -632,6 +638,8 @@
 
 **Standard error**. 특정 모형 아래에서 표본을 반복해서 뽑을 때 추정량이 갖는 표준편차입니다. (4장, 8장, 17장)
 
+**Strand bias** (가닥 편향). 각 allele을 지지하는 read가 정방향과 역방향으로 정렬된 비율이 allele에 따라 다른 현상입니다. 기술적 오류의 신호일 수 있습니다. (5장)
+
 **Strength**. 자기 자신으로 향하는 연결이 없는 가중 그래프에서 한 노드에 연결된 모든 변의 가중치를 더한 값입니다. (14장, 15장)
 
 **Student’s t distribution**. 표준정규변수와 이와 독립인 카이제곱변수를 생각합니다. 카이제곱변수를 그 자유도로 나눈 값의 제곱근으로 표준정규변수를 나누면 얻는 분포입니다. (17장)
@@ -654,6 +662,8 @@
 
 **Transcription factor**. DNA 및 다른 단백질과 상호작용해 전사를 조절하는 단백질입니다. (16장, 17장, 18장)
 
+**Transition probability** (상태 전이 확률). 마르코프 모형에서 한 상태로부터 다음 상태로 넘어갈 확률입니다. 같은 상태에 머무를 확률도 포함합니다. (5장, 19장)
+
 **True-null proportion**. 검정한 전체 가설 중 null hypothesis가 참인 가설의 비율 π₀ = m₀/m으로 p-value 분포의 평탄한 오른쪽 꼬리에서 추정합니다. (3장)
 
 **Tumor purity**. 세포 혼합 모형에서 채취한 시료의 전체 세포 중 종양세포가 차지하는 비율입니다. (23장)
@@ -666,7 +676,7 @@
 
 **Variant burden**. 정해진 조건을 충족하는 variant를 개인이나 집단이 얼마나 지니고 있는지 나타내는 지표입니다. 집계 규칙과 분모를 함께 정합니다. (10장, 11장)
 
-**Variant Call Format**. genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 genotype도 담을 수 있습니다. (4장, 5장, 6장, 7장)
+**Variant Call Format**. Genome의 variant와 주석을 기록하는 텍스트 형식입니다. 필요에 따라 시료별 genotype도 담을 수 있습니다. (4장, 5장, 6장, 7장)
 
 **Weighted gene co-expression network analysis**. 시료 전반의 유전자 쌍별 상관관계를 soft thresholding된 가중 인접도, topological overlap 모듈, module eigengene으로 변환하는 네트워크 분석 틀입니다. (15장)
 

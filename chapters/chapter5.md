@@ -45,7 +45,7 @@ With three alleles there are three homozygotes and three unordered heterozygotes
 
 ### Tracking One Sample Across Fields
 
-Imagine a record in which the reference is T and the alternate is C. For the first sample the reported genotype (GT) is 0/1, the allele depths (AD) are 6 and 4, the depth (DP) is 10 and the normalized Phred-scaled likelihoods (PL) are 50, 0 and 90. These numbers describe four different objects. GT is a selected genotype. AD counts observations assigned to individual alleles. DP summarizes eligible reads. PL compares possible genotypes.
+Imagine a record in which the reference is T and the alternate is C. For the first sample the reported genotype (GT) is 0/1, the **allele depth** (AD) values are 6 and 4, the depth (DP) is 10 and the normalized Phred-scaled likelihoods (PL) are 50, 0 and 90. These numbers describe four different objects. GT is a selected genotype. AD counts observations assigned to individual alleles. DP summarizes eligible reads. PL compares possible genotypes.
 
 For a second sample at the same site, suppose the two allele depths are 35 and 1 and GT is 0/0. The row can now carry an alternate allele count (AC) of one and an allele number (AN) of four if these are the only calls. Among called chromosome copies, the C frequency is 1/4 = 0.25. Among reads, the C fraction is (4 + 1)/(10 + 36) = 5/46 ≈ 0.109. The deeper sample contributes 36 reads but only two chromosomes. A site annotation summarizing genotypes cannot be reconstructed by simply adding the sample depths (**Figure 5-3**).
 
@@ -99,7 +99,7 @@ The likelihood ratio favoring T/C over T/T is therefore 25,000. Had both reads b
 
 ![Two C observations with different error probabilities](../assets/figures/ch05_fig06_error_weight_v3.png)
 
-**Figure 5-6. Two C observations with different error probabilities.** (a) With two C reads (AD = 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
+**Figure 5-6. Two C observations with different error probabilities.** (a) With two C reads (an alternate AD of 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
 
 The model assigns every base error to the other allele. In a four-base model with errors equally distributed among the three wrong bases, a particular wrong base has probability e/3. Mapping uncertainty, molecular damage and alignment around an indel can alter these probabilities further. The meaning assigned to e has to match the observation being modeled.
 
@@ -183,7 +183,7 @@ To recover an approximate relative likelihood, raise ten to the power −PL/10. 
 
 ### Why GQ and QUAL Can Disagree
 
-**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in **Table 5-2** is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact posterior error probability are distinct quantities.
+**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in **Table 5-2** is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact **posterior error probability** are distinct quantities.
 
 For a variant record, QUAL addresses confidence that variation is present at the site. One strongly supported alternate genotype can provide compelling evidence that the site varies even when another sample contributes only one read. Suppose a caller reports a high QUAL for such a site. A sample with strong support for 0/0 can also have high GQ there. In **Figure 5-2** the caller supplies no QUAL, so we cannot assess site confidence from that field. Site-level PASS means that the applied site filters passed. A dot in FILTER means filters were not applied. Neither value certifies every genotype in the record.
 
@@ -199,11 +199,11 @@ For a C frequency f, the prior odds of T/C against T/T are 2f(1 − f)/(1 − f)
 
 ### A Posterior Decision Can Change With the Population
 
-Odds express the ratio of one genotype's probability to another's, so posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (**Figure 5-11**).
+Odds express the ratio of one genotype's probability to another's. When T/T and T/C are the only candidates, posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (**Figure 5-11**).
 
 ![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch05_fig11_odds_shift_v3.png)
 
-**Figure 5-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 shifts both priors upward by two orders of magnitude on the logarithmic odds scale, moving an equal prior from 1:1 to 100:1 while moving a rare prior from 1:1,000 to 1:10. (b) Expressed as posterior probability P(T/C | data), the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
+**Figure 5-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 raises the odds by two orders of magnitude on the logarithmic scale in both cases, from 1:1 to 100:1 under an equal prior and from 1:1,000 to 1:10 under a rare prior. (b) Expressed as posterior probability P(T/C | data) with T/T and T/C as the only candidates, the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
 
 A prior estimated from a population poorly matched to the individual can bias the result. Using observations twice can also make the evidence appear stronger than it is. A prior taken from a data set that already includes the person's reads may depend on the evidence being evaluated. A joint population model must account for this dependence.
 
@@ -225,7 +225,7 @@ Intuitively, if one read can align to a candidate haplotype in two mutually excl
 
 **Figure 5-13. Summing over paths reverses the ranking of the haplotypes.** (a) Stacked contributions show how Haplotype A combines two mutually exclusive alignment paths (0.006 + 0.004 = 0.010), whereas Haplotype B has a single path (0.008). (b) Comparing scoring rules on the same scale shows that Haplotype B leads under the best-path rule (0.008 versus 0.006), whereas Haplotype A leads once all paths are summed (0.010 versus 0.008).
 
-The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities weighted by the probabilities of transitions and observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
+The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities, each weighted by a **transition probability** and the probability of the observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
 
 There are three distinct operations. Alternative alignment paths for the same read contribute by addition. Alternative parental copies for the same read contribute a weighted average. Conditionally independent molecules contribute by multiplication. Two reads copied from the same starting molecule can violate that last assumption, creating an impression of stronger evidence than the original DNA supports.
 
@@ -241,7 +241,7 @@ Two sites can have the same depth and differ sharply in reliability. Evidence co
 
 ![The spread of allele balance narrows as depth increases](../assets/figures/ch05_fig14_balance_band_v2.png)
 
-**Figure 5-14. The spread of allele balance narrows as depth increases.** The shaded region extends one standard deviation on either side of 0.5 under equal sampling. An observed balance of 0.4 lies inside the band at depth 10 and outside it at depth 100.
+**Figure 5-14. The spread of allele balance narrows as depth increases.** Under a binomial model with equal sampling, the shaded region extends one standard deviation on either side of 0.5. An observed balance of 0.4 lies inside the band at depth 10 and outside it at depth 100.
 
 AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
 
@@ -249,9 +249,9 @@ A family can help evaluate where a filter begins to discard plausible calls. In 
 
 ### Strand Bias as a Contingency Table
 
-Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
+Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation, a pattern called **strand bias**. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
 
-Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
+Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided p-value is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
 
 A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
 
@@ -277,7 +277,7 @@ A site-level root-mean-square mapping quality (MQ) squares individual values, av
 
 **Figure 5-16. Read position can distinguish two sets of observations with identical counts.** Each stack contains four T and three C observations in this example. The vertical line marks the same genomic position in each stack. In the first stack the alternate observations lie near read ends. In the second they lie near the middle. Read lengths and offsets show possible placements.
 
-A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. With exchangeable labels, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
+A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. If the group labels satisfy **exchangeability** under the null hypothesis, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
 
 ### A Small Rank-Sum Calculation
 
@@ -301,7 +301,7 @@ Depth asks how much evidence accumulated. The rank comparison asks whether evide
 
 ### Quality Relative to Depth
 
-A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to nonreference samples. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
+A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to samples with nonreference genotype calls. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
 
 For the two samples with depths 10 and 36, only the first has a nonreference call. If the caller supplied QUAL and counted all ten reads from that sample, QD would equal QUAL/10. The missing QUAL in **Figure 5-2** prevents a numerical calculation. Using QUAL/46 would include 36 reads from the sample called 0/0.
 

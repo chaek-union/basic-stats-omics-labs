@@ -26,7 +26,7 @@ DNA 변이에서 유전자 조절과 세포 상태로 시선을 옮기면 같은
 * [2장. RNA 시퀀싱과 단백질체 분석에서의 탐색적 자료 분석과 batch effect](chapters/chapter2.md)
 * [3장. 다중가설검정과 false discovery rate 제어](chapters/chapter3.md)
 * [4장. 개인의 genotype으로 집단에서 allele의 빈도 구하기](chapters/chapter4.md)
-* [5장. VCF의 유전형 우도와 품질 지표](chapters/chapter5.md)
+* [5장. VCF의 genotype 우도와 품질 지표](chapters/chapter5.md)
 * [6장. Hail에서 VCF 합치기와 allele의 빈도 해석](chapters/chapter6.md)
 * [7장. Hail에서 시료 품질 관리와 혈연관계, 유전적 계통 분석하기](chapters/chapter7.md)
 * [8장. GWAS 추정치에서 polygenic score까지](chapters/chapter8.md)

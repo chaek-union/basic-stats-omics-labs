@@ -16,6 +16,8 @@
 
 **Allele count**. The number of called chromosome copies carrying a specified allele. (Chapters 4, 6)
 
+**Allele depth**. The number of reads assigned to each allele in one sample. The VCF field AD lists the reference allele first and then each alternate allele. (Chapter 5)
+
 **Allele frequency**. The fraction of called chromosome copies carrying an allele, or its underlying population probability. (Chapters 4, 6, 7)
 
 **Allele number**. The total number of called copies contributing to an allele-frequency denominator. (Chapters 4, 6)
@@ -176,7 +178,7 @@
 
 **Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 22)
 
-**Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapters 16, 23)
+**Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapters 5, 16, 23)
 
 **Dynamic tree cut**. An adaptive hierarchical clustering algorithm that identifies modules from local dendrogram branch shape and merge gaps rather than a single global cut height. (Chapter 15)
 
@@ -205,6 +207,8 @@
 **Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 19, 20, 22)
 
 **Exact binomial test**. A test based on binomial probabilities for the possible numbers of successes under a specified null probability. (Chapter 10)
+
+**Exchangeability**. The assumption that rearranging the labels on a set of observations leaves their joint distribution unchanged. It justifies comparing an observed statistic with its values under label reassignment. (Chapters 2, 5, 10, 14)
 
 **Exploratory data analysis**. The study of patterns in observations and their context using graphical and numerical summaries. (Chapter 2)
 
@@ -362,7 +366,7 @@
 
 **Major copy number**. The greater of the two homolog-specific copy counts in a segment. (Chapter 23)
 
-**Mapping quality**. A Phred-scaled measure of alignment uniqueness equal to minus ten times the base-ten logarithm of the estimated posterior probability that a read was aligned to the wrong genomic locus. (Chapter 1)
+**Mapping quality**. A Phred-scaled measure of alignment uniqueness equal to minus ten times the base-ten logarithm of the estimated posterior probability that a read was aligned to the wrong genomic locus. (Chapters 1, 5)
 
 **Marginal effect**. Here, a coefficient estimated without including the other markers of interest. The model can include adjustment covariates. (Chapter 8)
 
@@ -514,6 +518,8 @@
 
 **Position weight matrix**. A four-by-L matrix of log₂-odds scores comparing motif base probabilities against background nucleotide frequencies to score candidate DNA sites additively. (Chapter 16)
 
+**Posterior error probability**. The probability that a particular decision is wrong, given the observed data, the model and the prior. (Chapters 1, 5)
+
 **Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 1, 3, 5, 10)
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapters 14, 15)
@@ -632,6 +638,8 @@
 
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 4, 8, 17)
 
+**Strand bias**. A difference between alleles in the proportions of supporting reads that align in the forward and reverse directions. It can indicate a technical error. (Chapter 5)
+
 **Strength**. The sum of the weights of the edges incident on a node in a weighted graph without self-loops. (Chapters 14, 15)
 
 **Student’s t distribution**. The distribution of a standard normal variable divided by the square root of an independent chi-squared variable divided by its degrees of freedom. (Chapter 17)
@@ -653,6 +661,8 @@
 **Trajectory inference**. Computational reconstruction of continuous developmental progressions and branching paths from single-cell molecular snapshots. (Chapter 19)
 
 **Transcription factor**. A protein that regulates transcription through interactions with DNA and other proteins. (Chapters 16, 17, 18)
+
+**Transition probability**. The probability of moving from one state to the next in a Markov model, including the probability of remaining in the same state. (Chapters 5, 19)
 
 **True-null proportion**. The fraction π₀ = m₀/m of all tested hypotheses for which the null hypothesis holds, estimated from the flat right tail of the p-value distribution. (Chapter 3)
 
