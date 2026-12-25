@@ -161,9 +161,9 @@ An array index has meaning only in relation to its allele list. Following G from
 
 The Variant Call Format (VCF) can store row annotations about alternate alleles without a slot for the reference. For a row with alleles [T, C, G], an INFO field with Number=A has two entries. The first describes C and the second describes G. An entry field such as AD with Number=R has three entries, including T (Figure 8-8).
 
-![The position of an allele depends on the field](../assets/figures/ch08_fig08_indices_v2.png)
+![The position of an allele depends on the field](../assets/figures/ch08_fig08_indices_v3.png)
 
-**Figure 8-8. The position of an allele depends on the field.** Lines connect the same allele across the two arrays. The genotype 1/2 uses the full list. Its two alternate alleles contribute to different AC positions.
+**Figure 8-8. The position of an allele depends on the field.** Contiguous array slots align all-allele AD (Number=R, indices 0–2) above alternate-only AC (Number=A, indices 0–1), with reference T omitted in AC. Arrows track C and G as their indices shift down by one, while genotype 1/2 reads C and G from the full list and increments both AC entries.
 
 For the same row, a genotype 1/2 consists of C and G. It contributes one copy to each alternate count. Describing it merely as a nonreference genotype discards which alleles it contains. Splitting the row into two biallelic records can be convenient, but the transformed genotypes and allele-specific fields must retain the intended meaning.
 
@@ -173,9 +173,9 @@ Hail's [variant quality control summaries](https://hail.is/docs/0.2/methods/gene
 
 These arrays can have different origins as well as different layouts. Restrict Table 8-2 to A and B. The new C count is 1 and AN is 4, so its frequency is 0.25. The recomputed array of frequencies is [0.75, 0.25]. Choosing the first entry would report the frequency of T. That mistake was invisible in the full set of calls because the two alleles were equally frequent. The original INFO annotation can still describe the full cohort. If the original frequency was estimated using genotype likelihoods, it may also differ from a simple count ratio even before subsetting. The VCF header and calling method establish how the author calculated that field (Figure 8-9).
 
-![Subsetting exposes an indexing error](../assets/figures/ch08_fig09_subset_v2.png)
+![Subsetting exposes an indexing error](../assets/figures/ch08_fig09_subset_v3.png)
 
-**Figure 8-9. Subsetting exposes an indexing error.** T and C coincide in the full cohort and separate in the subset. The imported C frequency still describes the original calls.
+**Figure 8-9. Subsetting exposes an indexing error.** (a) Recomputed T and C frequencies tie at 0.50 in the full cohort (A–D) but separate to 0.75 and 0.25 in subset A–B. (b) In subset A–B, reading index 1 gives the recomputed C frequency (0.25), whereas keeping the unupdated INFO field reports 0.50 and reading index 0 reports T (0.75).
 
 ### Missing Calls Can Change the Estimand
 
@@ -197,9 +197,9 @@ Every cross removes two chromosomes from the count. The effect on the numerator 
 
 If nine T/T genotypes had failed instead, the call rate and denominator would be identical, but the frequency would be 20/182 ≈ 11.0% (Figure 8-10). A call-rate threshold alone cannot distinguish these mechanisms. Comparing read support, mapping quality and missingness across batches or allele classes can reveal where the assumption of representative calls is doubtful.
 
-![A common call rate can hide opposite biases](../assets/figures/ch08_fig10_failures_v2.png)
+![A common call rate can hide opposite biases](../assets/figures/ch08_fig10_failures_v3.png)
 
-**Figure 8-10. A common call rate can hide opposite biases.** Every step removes one diploid call. The two paths start from the same 100 people. After nine losses, both paths have 182 called chromosomes.
+**Figure 8-10. A common call rate can hide opposite biases.** (a) Starting from 100 people (20 C copies in 200 alleles, 10.0%), losing nine T/T calls raises the frequency to 20/182 (11.0%), whereas losing nine T/C calls lowers it to 11/182 (6.0%) at the same 91% call rate. (b) Tracking each step from zero to nine missing diploid calls shows the two paths diverging from 10.0%.
 
 ---
 
@@ -211,19 +211,19 @@ A count describes the sampled chromosomes exactly if all calls are correct. Appl
 
 ### Why the Observed Frequency Maximizes a Likelihood
 
-Write n for the number of called chromosomes and x for the count of C. Under independent sampling from a common frequency p, each particular arrangement of the x copies has probability given by x factors of p and n − x factors of 1 − p. The number of arrangements depends on n and x but stays fixed when we compare candidate frequencies.
+Write n for the number of called chromosomes and x for the count of C. A likelihood fixes the observed data (here 4 C copies in 8 draws) and asks how probable those data would be under each candidate population frequency p. Under independent sampling from a common frequency p, each particular arrangement of the x copies has probability given by x factors of p and n − x factors of 1 − p. The number of arrangements depends on n and x but stays fixed when we compare candidate frequencies.
 
 Ignoring this constant, the log likelihood is x log p + (n − x) log(1 − p). Its slope is x/p − (n − x)/(1 − p). Setting the slope to zero gives x(1 − p) = p(n − x), which reduces to x = np. Thus the estimate is x/n. When x is zero or n, the maximum lies at the corresponding endpoint (Figure 8-11).
 
-![One observed count and many candidate frequencies](../assets/figures/ch08_fig11_likelihood_v2.png)
+![One observed count and many candidate frequencies](../assets/figures/ch08_fig11_likelihood_v3.png)
 
-**Figure 8-11. One observed count and many candidate frequencies.** The curve compares the probability of observing four C copies in eight draws at each candidate frequency with its value at the peak.
+**Figure 8-11. One observed count and many candidate frequencies.** (a) Exact binomial probabilities of observing 4 C copies in 8 draws at three candidate frequencies: 8.7% at p = 0.25 or 0.75 versus 27.3% at p = 0.50. (b) The continuous relative likelihood L(p)/L(0.5) compares every candidate frequency to the peak at 0.50, where p = 0.25 and 0.75 both stand at 0.32.
 
 The same ratio has two interpretations. It exactly describes the called chromosomes. As a claim about a larger population it estimates an unknown parameter under a sampling model. Deep sequencing can improve the first description while leaving the representativeness of the people unchanged.
 
 ### Sampling Variation
 
-Under independent draws from a population with alternate frequency p, each chromosome contributes a zero or a one. The count has expectation AN × p and variance AN × p(1 − p). Dividing the count by AN gives a frequency whose standard error is √[p(1 − p)/AN]. With eight independent copies and a frequency near one half, this is √(0.25/8) ≈ 0.177. Four alternate copies out of eight give only a rough estimate of a population frequency (Figure 8-12).
+Under independent draws from a population with alternate frequency p, each chromosome contributes a zero or a one, so repeated small cohorts will fluctuate by chance around the true frequency. The count has expectation AN × p and variance AN × p(1 − p). Dividing the count by AN gives a frequency whose standard error is √[p(1 − p)/AN]. With eight independent copies and a frequency near one half, this is √(0.25/8) ≈ 0.177. Four alternate copies out of eight give only a rough estimate of a population frequency (Figure 8-12).
 
 ![One population frequency and nine possible counts](../assets/figures/ch08_fig12_sampling_v2.png)
 
@@ -233,7 +233,7 @@ Observing zero copies makes a direct plug-in standard error vanish. Yet the popu
 
 ### An Upper Bound When the Count Is Zero
 
-How large could the frequency plausibly be if no copies occurred in 100 independent observations? At frequency p the probability of zero is (1 − p) raised to 100. Find the value for which this chance is 0.05. Taking logarithms gives 100 log(1 − p) = log 0.05, so the one-sided 95% upper confidence limit is 1 − exp[(log 0.05)/100] ≈ 0.0295.
+How large could the frequency plausibly be if no copies occurred in 100 independent observations? Observing zero copies does not prove that an allele is absent; instead it places an upper limit on how common the allele could be while still plausibly going unseen. At frequency p the probability of zero is (1 − p) raised to 100. Find the value for which this chance is 0.05. Taking logarithms gives 100 log(1 − p) = log 0.05, so the one-sided 95% upper confidence limit is 1 − exp[(log 0.05)/100] ≈ 0.0295.
 
 For small p, log(1 − p) is close to −p. Replacing the logarithm with this approximation gives −log(0.05)/n, about 3/n. This explains the **rule of three** for zero observed events. A frequency of 3% is near the limit in 100 chromosomes. For 10,000 independent chromosomes the analogous limit is about 0.03%. Both tables could display an AF of zero.
 
@@ -247,7 +247,7 @@ To see the effect of imperfect detection, suppose each true alternate copy is re
 
 ### Expected Genotype Frequencies
 
-Under random pairing of two independently sampled alleles with frequencies p and 1 − p, a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
+When two inherited alleles are drawn independently from the same allele pool with frequencies p and 1 − p (like two independent draws from a well-mixed gene pool), a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
 
 At p = 0.125 the expected proportion carrying C is 1 − 0.875², or about 23.4%. The observed 20% in the twenty-person example need not match that expectation exactly. A difference between observed and expected counts can reflect sampling, population structure, relatedness or genotype error. The comparison becomes useful only in relation to a specified population and sampling design (Figure 8-14).
 
@@ -257,7 +257,7 @@ At p = 0.125 the expected proportion carrying C is 1 − 0.875², or about 23.4%
 
 ### Why Pooling Populations Can Change Heterozygosity
 
-Consider two equally represented populations with C frequencies of 0.1 and 0.9. Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (Figure 8-15).
+Consider two equally represented populations with C frequencies of 0.1 and 0.9. Because people pair within their own group rather than randomly across the merged pool, pooling distinct subpopulations always produces fewer heterozygotes than the pooled allele frequency would predict (a classic population-structure effect). Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (Figure 8-15).
 
 ![The effect of changing who pairs with whom](../assets/figures/ch08_fig15_pooling_v2.png)
 
@@ -271,9 +271,9 @@ The gap comes from changing the pairing model. Averaging frequencies before appl
 
 A frequency table retains the sum of the allele counts. The assignment of those copies to people and chromosomes can matter even when the sum stays fixed (Figure 8-16).
 
-![Two assignments with identical row totals](../assets/figures/ch08_fig16_identity_v2.png)
+![Two assignments with identical row totals](../assets/figures/ch08_fig16_identity_v3.png)
 
-**Figure 8-16. Two assignments with identical row totals.** A filled mark identifies a person carrying one alternate copy at that site. The two marks align in one person on the left and fall in different people on the right.
+**Figure 8-16. Two assignments with identical row totals.** Genotype tiles mark carriers (one alternate copy) across four people (P1–P4) at two sites, with each row summing to Site AC = 1. (a) Both alternate copies fall in one carrier (P1). (b) The same row sums occur when the two copies fall in two separate carriers (P1 and P2).
 
 ### Two Variants in One Gene
 
@@ -289,7 +289,7 @@ Suppose two sites each have one alternate copy among four people. Both copies co
 
 Label the reference alleles at two positions A and B and the alternate alleles a and b. A double heterozygote can carry AB with ab or Ab with aB. Suppose the four haplotype frequencies in a simulated reference population are 0.70, 0.10, 0.10 and 0.10 for AB, ab, Ab and aB respectively. Random pairing gives probability 2 × 0.70 × 0.10 = 0.14 for the first configuration and 2 × 0.10 × 0.10 = 0.02 for the second.
 
-After conditioning on a double heterozygote, only those two possibilities remain. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. Both alternate alleles would then travel on the same chromosome. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
+After conditioning on a double heterozygote, only those two compatible configurations remain, so rescaling their probabilities to sum to one gives the conditional probability of each phase. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. Both alternate alleles would then travel on the same chromosome. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
 
 The two compatible pairs occupy 16% of the pairing space (Figure 8-18). The cis pair accounts for 14 of those 16 percentage points.
 
@@ -303,7 +303,7 @@ The two compatible pairs occupy 16% of the pairing space (Figure 8-18). The cis 
 
 </iframe>
 
-Suppose one accurately aligned read contains both a and b. If the read comes from a single chromosome and both bases are correct, it directly supports the cis arrangement.
+When one accurately aligned read contains both a and b from a single chromosome and both bases are correct, it directly supports the cis arrangement.
 
 ### Recovering Phase From a Reference Population
 
