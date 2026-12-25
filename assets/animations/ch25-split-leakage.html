@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "Twelve donors each contribute multiple cells with distinct donor baselines and zero true response signal.",
+      "열두 명의 공여자는 각각 여러 개의 세포를 제공하며 공여자별로 고유한 기준선이 존재하지만 실제 치료 반응 신호는 없습니다.",
       "Twelve donors each contribute multiple cells with distinct donor baselines and zero true response signal."
     ],
     [
       5,
-      "A random cell-level split assigns cells from every donor to both training and test partitions.",
+      "무작위 세포 단위 분할은 모든 공여자의 세포를 훈련 분할과 평가 분할 양쪽에 배정합니다.",
       "A random cell-level split assigns cells from every donor to both training and test partitions."
     ],
     [
       10,
-      "Each held-out test cell matches nearby cells from its own donor inside the training set.",
+      "독립 평가용 각 세포는 훈련 집합 안에서 같은 공여자의 가까운 세포와 짝지어집니다.",
       "Each held-out test cell matches nearby cells from its own donor inside the training set."
     ],
     [
       15,
-      "Donor memorization inflates cross-validated AUC to 0.93 even though treatment labels carry no signal.",
+      "치료 반응 레이블에 신호가 전혀 없는데도 공여자 암기 때문에 cross-validation AUC가 0.93으로 부풀어 오릅니다.",
       "Donor memorization inflates cross-validated AUC to 0.93 even though treatment labels carry no signal."
     ],
     [
       20,
-      "A donor-blocked split keeps all cells from each held-out donor strictly outside the training partition.",
+      "공여자 단위 분할은 평가용 공여자의 모든 세포를 훈련 분할 바깥에 엄격히 격리합니다.",
       "A donor-blocked split keeps all cells from each held-out donor strictly outside the training partition."
     ],
     [
       25,
-      "Without training cells from the same donor, test predictions fall to chance with AUC 0.44.",
+      "훈련 집합에 같은 공여자의 세포가 없으면 평가 예측이 무작위 수준인 AUC 0.44로 떨어집니다.",
       "Without training cells from the same donor, test predictions fall to chance with AUC 0.44."
     ]
   ],
   "alt": [
-    "Twelve donors, six labeled responders and six labeled non-responders, each contribute four visible cells under a pure-null response model. Under random cell-level splitting, every donor appears in both training and test sets, so nearest-neighbor matching reaches AUC 0.93. Under donor-blocked splitting, held-out test donors share no cells with training, and AUC drops to 0.44.",
+    "반응자 여섯 명과 비반응자 여섯 명으로 이루어진 열두 명의 공여자가 신호가 없는 순수 귀무가설 모형에서 각각 네 개의 세포를 제공합니다. 무작위 세포 단위 분할에서는 모든 공여자가 훈련과 평가 분할에 모두 들어가므로 최근접 이웃 분류가 AUC 0.93에 도달하지만 공여자 단위 분할에서는 평가 공여자의 세포가 훈련에 전혀 포함되지 않아 AUC가 0.44로 떨어집니다.",
     "Twelve donors, six labeled responders and six labeled non-responders, each contribute four visible cells under a pure-null response model. Under random cell-level splitting, every donor appears in both training and test sets, so nearest-neighbor matching reaches AUC 0.93. Under donor-blocked splitting, held-out test donors share no cells with training, and AUC drops to 0.44."
   ]
 }

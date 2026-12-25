@@ -18,37 +18,37 @@
   "steps": [
     [
       0,
-      "RNA and ATAC share latent factor Z1 while Proteomics drives orthogonal factor Z2.",
+      "RNA와 ATAC 데이터는 latent factor Z₁을 공유하는 반면 단백질체 데이터는 이와 직교하는 latent factor Z₂를 주로 형성합니다.",
       "RNA and ATAC share latent factor Z1 while Proteomics drives orthogonal factor Z2."
     ],
     [
       5,
-      "Both workflows start from the full three-view fit at 64.2% clinical variance explained.",
+      "두 절차 모두 임상 분산의 64.2%를 설명하는 전체 3-뷰 적합에서 출발합니다.",
       "Both workflows start from the full three-view fit at 64.2% clinical variance explained."
     ],
     [
       10,
-      "Post-hoc view slicing hides Proteomics after fitting without updating latent factor Z2.",
+      "학습 후 뷰 제거는 latent factor Z₂를 갱신하지 않은 채 단백질체 데이터만 숨깁니다.",
       "Post-hoc view slicing hides Proteomics after fitting without updating latent factor Z2."
     ],
     [
       15,
-      "Because cached Z2 still holds proteomic signal, post-hoc R squared remains at 65.1%.",
+      "캐시된 Z₂에 단백질체 신호가 그대로 남아 있어 학습 후 뷰 제거의 R²가 65.1%에 머뭅니다.",
       "Because cached Z2 still holds proteomic signal, post-hoc R squared remains at 65.1%."
     ],
     [
       20,
-      "Valid modality ablation drops Proteomics before training and re-estimates factors from RNA and ATAC.",
+      "타당한 모달리티 ablation은 학습 전에 단백질체 데이터를 제외하고 RNA와 ATAC 데이터만으로 인자를 다시 추정합니다.",
       "Valid modality ablation drops Proteomics before training and re-estimates factors from RNA and ATAC."
     ],
     [
       25,
-      "Retraining removes factor Z2 and lowers clinical R squared to 35.2% (−29.0 points).",
+      "재학습을 거치면 Z₂가 제거되어 임상 R²가 35.2%로 29.0 퍼센트포인트 하락합니다.",
       "Retraining removes factor Z2 and lowers clinical R squared to 35.2% (−29.0 points)."
     ]
   ],
   "alt": [
-    "Two side-by-side multi-omics ablation workflows on 48 donors measured by RNA, ATAC, and Proteomics. In the left panel, slicing out Proteomics after training leaves latent factor Z2 frozen from the full fit, holding clinical R squared at 65.1%. In the right panel, retraining from scratch without Proteomics collapses Z2 to noise and lowers held-out clinical R squared from 64.2% to 35.2%, a drop of minus 29.0 percentage points.",
+    "RNA, ATAC, 단백질체 데이터를 측정한 48명 공여자에서 두 가지 멀티오믹스 ablation 절차를 나란히 비교합니다. 왼쪽 패널의 학습 후 뷰 제거는 훈련 뒤 단백질체 데이터를 숨겨도 latent factor Z₂가 그대로 남아 임상 R²가 65.1%에 머뭅니다. 오른쪽 패널의 재학습 뷰 제거는 단백질체 데이터 없이 처음부터 다시 학습해 Z₂가 잡음으로 무너지고 폴드 외 임상 R²가 64.2%에서 35.2%로 29.0 퍼센트포인트 하락합니다.",
     "Two side-by-side multi-omics ablation workflows on 48 donors measured by RNA, ATAC, and Proteomics. In the left panel, slicing out Proteomics after training leaves latent factor Z2 frozen from the full fit, holding clinical R squared at 65.1%. In the right panel, retraining from scratch without Proteomics collapses Z2 to noise and lowers held-out clinical R squared from 64.2% to 35.2%, a drop of minus 29.0 percentage points."
   ]
 }
