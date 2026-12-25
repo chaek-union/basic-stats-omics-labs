@@ -317,9 +317,9 @@ The same pair may appear in more than one experiment. Counting unique partners s
 
 ### Independent Edges and a Typical Degree
 
-In the Erdős–Rényi model G(n, p), each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
+In the Erdős–Rényi model G(n, p) on n nodes, each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
 
-A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 14-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
+A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement among the n nodes. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 14-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
 
 ![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch14_fig17_random_degree.png)
 
