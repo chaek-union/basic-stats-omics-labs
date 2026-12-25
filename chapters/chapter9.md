@@ -69,7 +69,7 @@ For diploid allele indices i ≤ j, first list pairs whose larger index is zero,
 
 </iframe>
 
-Watch the existing T and C pairs as G enters the record. The three new pairs occupy consecutive positions at the end of the list.
+When G enters the record, the existing T and C pairs stay in place while the three new pairs occupy consecutive positions at the end of the list.
 
 With T, C and G indexed 0, 1 and 2, the genotype C/G has i = 1 and j = 2. It occupies index 4, the fifth position in Table 9-1. Its evidence competes with T/G and G/G as well as the genotypes that contain no G. Dropping the G allele changes the set of competing explanations. It also changes what information must be preserved or combined when a record is split.
 
@@ -93,13 +93,13 @@ A heterozygote can produce four C reads among ten because the chromosome sampled
 
 ### One Read With Unequal Quality
 
-The equal-error model is useful for learning how counts translate into likelihoods. Now suppose two reads report C. One has switching probability 0.01 and the other 0.001. Under T/T the probability of these two observations is 0.01 × 0.001 = 0.00001, assuming independence. Under T/C either chromosome can be sampled. For an individual read with error probability e, the chance of reporting C is 0.5e + 0.5(1 − e) = 0.5. For the pair it is 0.25.
+The equal-error model is useful for learning how counts translate into likelihoods. A likelihood ratio compares how many times more probable the same reads are under one candidate genotype than under another. Now suppose two reads report C. One has switching probability 0.01 and the other 0.001. Under T/T the probability of these two observations is 0.01 × 0.001 = 0.00001, assuming independence. Under T/C either chromosome can be sampled. For an individual read with error probability e, the chance of reporting C is 0.5e + 0.5(1 − e) = 0.5. For the pair it is 0.25.
 
 The likelihood ratio favoring T/C over T/T is therefore 25,000. Had both reads been of the lower quality, the ratio would have been 2,500. The alternate depth is two in either case. These likelihood ratios compare just two hypotheses. C/C is a further possibility that would explain both reads well (Figure 9-6).
 
-![Two C observations with different error probabilities](../assets/figures/ch09_fig06_error_weight_v2.png)
+![Two C observations with different error probabilities](../assets/figures/ch09_fig06_error_weight_v3.png)
 
-**Figure 9-6. Two C observations with different error probabilities.** The first read has a switching probability of 0.01. Improving the second read moves the point left along the curve. The likelihood ratio compares T/C with T/T only. The first point on the left corresponds to a switching probability of 0.001.
+**Figure 9-6. Two C observations with different error probabilities.** (a) With two C reads (AD = 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
 
 The model assigns every base error to the other allele. In a four-base model with errors equally distributed among the three wrong bases, a particular wrong base has probability e/3. Mapping uncertainty, molecular damage and alignment around an indel can alter these probabilities further. The meaning assigned to e has to match the observation being modeled.
 
@@ -133,7 +133,7 @@ Why did we multiply by 210 in Table 9-2? If the observation is an unordered coun
 
 </iframe>
 
-Follow the C observation from the less reliable read to the more reliable one. The allele depths stay fixed, but the two assignments differ in probability under T/T.
+Moving the C observation from the less reliable read to the more reliable one keeps allele depths fixed while changing the assignment probability under T/T.
 
 Take a pair of reads with switching probabilities 0.01 and 0.001. Under T/T, observing C on the first and T on the second has probability 0.01 × 0.999 = 0.00999. Exchanging the bases gives 0.99 × 0.001 = 0.00099.
 
@@ -159,7 +159,7 @@ At a biallelic diploid site three genotypes can explain the reads. The best like
 
 ### Why Genomics Uses Logarithms
 
-A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add. This makes very small numbers easier to handle.
+A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add, turning products of tiny per-read probabilities into manageable sums and compressing orders of magnitude onto one scale.
 
 The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for Table 9-2 are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
 
@@ -169,7 +169,7 @@ The **PL field** applies a related transformation to likelihood ratios. Divide e
 
 </iframe>
 
-Follow the genotype at the top of the plot, where PL is zero. At four C reads, the two homozygotes lie 50 and 90 units below T/C.
+At every count, the best-supported genotype sits at the top of the plot with PL equal to zero. At four C reads, the two homozygotes lie 50 and 90 units below T/C.
 
 ### Reading the Likelihood Scale Backward
 
@@ -199,11 +199,11 @@ For a C frequency f, the prior odds of T/C against T/T are 2f(1 − f)/(1 − f)
 
 ### A Posterior Decision Can Change With the Population
 
-Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (Figure 9-11).
+Odds express the ratio of one genotype's probability to another's, so posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (Figure 9-11).
 
-![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch09_fig11_odds_shift_v2.png)
+![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch09_fig11_odds_shift_v3.png)
 
-**Figure 9-11. Two priors place the same evidence on opposite sides of even odds.** Each line follows one prior through the same update. A likelihood ratio of 100 moves both lines two powers of ten up the scale. Only the line starting at one to 1,000 ends below even odds.
+**Figure 9-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 shifts both priors upward by two orders of magnitude on the logarithmic odds scale, moving an equal prior from 1:1 to 100:1 while moving a rare prior from 1:1,000 to 1:10. (b) Expressed as posterior probability P(T/C | data), the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
 
 A prior estimated from a population poorly matched to the individual can bias the result. Using observations twice can also make the evidence appear stronger than it is. A prior taken from a data set that already includes the person's reads may depend on the evidence being evaluated. A joint population model must account for this dependence.
 
@@ -219,11 +219,11 @@ A haplotype-based caller evaluates plausible local sequences. A pair hidden Mark
 
 ### Adding Across Alignments and Multiplying Across Molecules
 
-Suppose one candidate haplotype allows two mutually exclusive alignment paths for a read with joint probabilities of path and observed read equal to 0.006 and 0.004. If those are the only paths, their sum gives a read likelihood of 0.010. Taking only the better path would give 0.006. A competing haplotype with one plausible path of probability 0.008 would win by the best-path rule but lose by the sum (Figure 9-13).
+Intuitively, if one read can align to a candidate haplotype in two mutually exclusive ways, both alignments contribute supporting evidence for that haplotype, so their probabilities add rather than compete. Suppose one candidate haplotype allows two mutually exclusive alignment paths for a read with joint probabilities of path and observed read equal to 0.006 and 0.004. If those are the only paths, their sum gives a read likelihood of 0.010. Taking only the better path would give 0.006. A competing haplotype with one plausible path of probability 0.008 would win by the best-path rule but lose by the sum (Figure 9-13).
 
-![Summing over paths reverses the ranking of the haplotypes](../assets/figures/ch09_fig13_path_sums_v2.png)
+![Summing over paths reverses the ranking of the haplotypes](../assets/figures/ch09_fig13_path_sums_v3.png)
 
-**Figure 9-13. Summing over paths reverses the ranking of the haplotypes.** For haplotype A the second alignment contributes 0.004 to the read likelihood. Haplotype B has just one path in this example. The crossing marks the change in rank.
+**Figure 9-13. Summing over paths reverses the ranking of the haplotypes.** (a) Stacked contributions show how Haplotype A combines two mutually exclusive alignment paths (0.006 + 0.004 = 0.010), whereas Haplotype B has a single path (0.008). (b) Comparing scoring rules on the same scale shows that Haplotype B leads under the best-path rule (0.008 versus 0.006), whereas Haplotype A leads once all paths are summed (0.010 versus 0.008).
 
 The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities weighted by the probabilities of transitions and observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
 
@@ -249,7 +249,7 @@ A family can help evaluate where a filter begins to discard plausible calls. In 
 
 ### Strand Bias as a Contingency Table
 
-Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Under independence, and conditioning on the observed margins, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
+Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The biological question is whether the alternate signal depends on read orientation. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
 
 Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided probability is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
 
@@ -267,7 +267,7 @@ For each possible count k of forward alternate reads, choose k positions from th
 
 </iframe>
 
-Watch one alternate label trade places with a reference label. Each exchange changes the strand counts within the two allele groups while preserving both margins.
+Each exchange of one alternate label with one reference label changes the strand counts within the two allele groups while preserving both margins.
 
 ### Mapping and Read Position
 
@@ -281,7 +281,7 @@ A rank-sum comparison pools two sets of observations, orders them, and adds the 
 
 ### A Small Rank-Sum Calculation
 
-Suppose two alternate-supporting reads have mapping qualities 10 and 20, while three reference-supporting reads have values 30, 40 and 50. The alternate values occupy ranks 1 and 2 among the five observations, so their rank sum is 3. Under random assignment of the two labels, each rank has probability 2/5 of receiving an alternate label. The expected sum is (2/5)(1 + 2 + 3 + 4 + 5) = 6.
+Replacing raw quality scores with their ordered ranks (1 through 5) tests whether one allele's reads systematically sit near the low end of the scale without assuming a bell-shaped distribution. Suppose two alternate-supporting reads have mapping qualities 10 and 20, while three reference-supporting reads have values 30, 40 and 50. The alternate values occupy ranks 1 and 2 among the five observations, so their rank sum is 3. Under random assignment of the two labels, each rank has probability 2/5 of receiving an alternate label. The expected sum is (2/5)(1 + 2 + 3 + 4 + 5) = 6.
 
 There are ten equally likely ways to choose two ranks. Only one pair has sum 3 and one pair has the symmetric extreme of 9. An exact two-sided comparison based on distance from 6 gives 2/10 = 0.2. Both alternate reads have lower mapping quality than every reference read, yet only five observations are available. A standardized statistic reported by a caller can differ from this exact calculation, particularly with tied ranks or a small sample (Figure 9-17).
 
@@ -295,7 +295,7 @@ There are ten equally likely ways to choose two ranks. Only one pair has sum 3 a
 
 </iframe>
 
-Follow each pair to its rank sum. Different pairs can reach the same sum, so each assignment contributes a separate point.
+Each pair maps to its rank sum on the horizontal axis. Different pairs can reach the same sum, so each assignment contributes a separate point.
 
 Depth asks how much evidence accumulated. The rank comparison asks whether evidence for different alleles came from systematically different kinds of reads. Increasing depth can make a persistent technical difference more evident.
 
