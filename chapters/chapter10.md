@@ -144,7 +144,7 @@ Suppose a second laboratory reports only qualifying events and the number of chi
 
 ### An Unequal Number of Children
 
-Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)) examined de novo protein-truncating variants (PTVs) in 1,447 genes with a probability of loss-of-function intolerance (pLI) of at least 0.995. A **protein-truncating variant** is predicted to shorten the encoded protein or disrupt its production. These genes show a marked depletion of predicted loss-of-function variants in reference populations. The study found 366 events in 6,430 affected children and 35 in 2,179 unaffected siblings.
+Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)) examined de novo protein-truncating variants (PTVs) in 1,447 genes with a **probability of loss-of-function intolerance** (pLI) of at least 0.995. A **protein-truncating variant** is predicted to shorten the encoded protein or disrupt its production. These genes show a marked depletion of predicted loss-of-function variants in reference populations. The study found 366 events in 6,430 affected children and 35 in 2,179 unaffected siblings.
 
 The count ratio is 366/35, or about 10.46. The two groups differ in size by nearly a factor of three. The rates are 366/6,430 = 0.0569 and 35/2,179 = 0.0161 variants per child. The **rate ratio** is about 3.54. The same observations yield a different number once each child contributes an opportunity for mutation.
 
@@ -178,7 +178,7 @@ Allow the case rate to be ρ times the control rate r. The two Poisson means bec
 
 For the PTV data the estimated case share is 366/401. The odds of a case event are 366/35, so multiplying by 2,179/6,430 recovers the rate ratio of 3.54. An equal-tailed 95% exact binomial confidence interval for p runs from 0.8807 to 0.9385. Transforming each endpoint by the same increasing function gives a rate ratio interval of about 2.50 to 5.17.
 
-The interval comes from asking which candidate shares avoid rejection in both one-sided tests at 0.025. Its coverage refers to repeated sampling under the model. The equal-tailed interval and a two-sided p-value ordered by individual outcome probabilities use slightly different tail conventions. For discrete data they need not give identical decisions at every boundary.
+The interval comes from asking which candidate shares avoid rejection in both one-sided tests at 0.025. Its **coverage probability** is the fraction of intervals that contain the true value when sampling is repeated under the model. Sequencing coverage is a separate concept. The equal-tailed interval and a two-sided p-value ordered by individual outcome probabilities use slightly different tail conventions. For discrete data they need not give identical decisions at every boundary.
 
 **Figure 10-7** shows why equal distances on a probability scale would give unequal distances on a rate ratio scale. The transformation becomes steeper as the case share approaches one.
 
@@ -236,7 +236,7 @@ Let Yᵢ count qualifying events in child i and Eᵢ be that child's positive ca
 
 log(mᵢ) = log(Eᵢ) + α + βDᵢ + δzᵢ.
 
-The **offset** log(Eᵢ) has coefficient fixed at one. Doubling exposure doubles the expected count. The intercept α gives the log rate in controls at the reference age, and exp(β) is the case-to-control rate ratio at the same age. The null hypothesis is β = 0. Without the age term, fitting one rate to each group gives total events divided by total exposure in that group.
+The **offset** log(Eᵢ) has coefficient fixed at one. Doubling exposure doubles the expected count. The intercept α gives the log rate in controls at the reference age, and exp(β) is the case-to-control rate ratio at the same age. The slope δ is the change in the log rate for each additional year of paternal age. The null hypothesis is β = 0. Without the age term, fitting one rate to each group gives total events divided by total exposure in that group.
 
 If siblings share an unobserved family rate, write a separate intercept for each family. Conditioning on the family's total events removes this intercept. For a pair with exposures E₁ and E₀ and no age difference in the model, the probability that a family event falls in the proband becomes E₁ exp(β)/[E₁ exp(β) + E₀]. A family with zero events contributes no allocation information. This conditioning uses the pairing that the pooled analysis lost.
 
@@ -446,11 +446,11 @@ For a prior rate d the ratio is 8 × [(d + 2,000)/(d + 3,000)]⁵. At d = 500, 1
 
 ### Learning About Rare Effects Across Genes
 
-A separate fitted frequency for a gene with no control carriers can land at zero. An estimated rate ratio can then diverge. The hierarchical model uses the collection of genes to estimate parameters of distributions, called **hyperparameters**. Genes retain their own mutation rates and counts.
+A separate fitted frequency for a gene with no control carriers can land at zero. An estimated rate ratio can then diverge. The **hierarchical model** uses the collection of genes to estimate parameters of distributions, called **hyperparameters**. Genes retain their own mutation rates and counts.
 
 For gene g, let m₀g and m₁g be the two marginal likelihoods. Before the gene's status is known, its probability of producing the data is (1 − π)m₀g + πm₁g. Under independence across genes, add the logarithms of these mixture probabilities to form the genome-wide log likelihood. In the original analysis, He et al. (2013) used an estimate of the proportion of risk genes and fitted prior parameters by maximizing the marginal likelihood.
 
-This empirical Bayes step borrows information from many sparse observations. Treating fitted parameters as known can understate uncertainty. A useful sensitivity analysis changes the assumed risk-gene proportion and the spread of effects, then examines which genes move across the reporting threshold.
+This **empirical Bayes** step borrows information from many sparse observations. Treating fitted parameters as known can understate uncertainty. A useful sensitivity analysis changes the assumed risk-gene proportion and the spread of effects, then examines which genes move across the reporting threshold.
 
 Consider ten independent genes with fixed Bayes factors, 12.73 for gene A and 0.2 for each of nine others. At a given π, dividing the mixture likelihood by its value at π = 0 gives 1 + π(BF − 1) for each gene. In **Figure 10-18**, the gain from gene A competes with nine small losses.
 
@@ -520,7 +520,7 @@ The gene model used de novo PTVs and both missense classes, together with PTVs i
 
 ### Fu and the Evidence From Unaffected Children
 
-Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)) expanded the analysis to include deletions and duplications, inherited variation and data from unaffected offspring. They used the loss-of-function observed/expected upper bound (LOEUF) to describe constraint. A low upper bound indicates that even the upper estimate of the fraction of expected loss-of-function variants observed in a reference population is small.
+Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)) expanded the analysis to include deletions and duplications, inherited variation and data from unaffected offspring. They used the **loss-of-function observed/expected upper bound** (LOEUF) to describe constraint. A low upper bound indicates that even the upper estimate of the fraction of expected loss-of-function variants observed in a reference population is small.
 
 The source of each observation matters in **Figure 10-22**. The autism spectrum disorder (ASD) family data included 15,036 probands, 5,492 unaffected siblings and 28,522 parents. The case-control data included 5,591 cases and 8,597 controls. The five role counts sum to 63,238 for 63,237 distinct people. One mother in a trio was also a proband in a different trio.
 

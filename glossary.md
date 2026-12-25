@@ -134,6 +134,8 @@
 
 **Covariate**. A measured or recorded characteristic used as a predictor in a statistical model. (Chapters 2, 3, 11)
 
+**Coverage probability**. The proportion of intervals that contain the true value when sampling and interval construction are repeated under a specified model. (Chapter 10)
+
 **Cumulant generating function**. The natural logarithm of a random variable's moment generating function, encoding its mean, variance, skewness, and higher-order tail behavior in one function. (Chapter 9)
 
 **Data leakage**. Transfer of biological identity, distributional statistics, or outcome label information from held-out evaluation observations into preprocessing, feature selection, or model training. (Chapter 25)
@@ -195,6 +197,8 @@
 **Eigenvalue**. The scalar by which a transformation multiplies its corresponding eigenvector. (Chapters 7, 15)
 
 **Eigenvector**. A nonzero vector that a linear transformation maps to a scalar multiple of itself. (Chapters 7, 15)
+
+**Empirical Bayes**. An approach that estimates the parameters of a prior distribution from the data, often by combining many related units such as genes. (Chapters 10, 13)
 
 **Enhancer**. A distal cis-regulatory DNA element, typically marked by H3K4me1 and H3K27ac when active, that modulates target gene transcription through three-dimensional chromatin looping in a cell-type-specific manner. (Chapter 16)
 
@@ -271,6 +275,8 @@
 **Heterozygosity**. The proportion or probability of genotypes with different alleles, defined for a specified set of individuals or sites. (Chapter 7)
 
 **Hierarchical clustering**. An agglomerative grouping procedure that iteratively merges the closest observations or features by pairwise dissimilarity to produce a nested dendrogram. (Chapter 12)
+
+**Hierarchical model**. A model in which unit-specific parameters are drawn from distributions whose own parameters are shared across units. (Chapter 10)
 
 **Holm step-down procedure**. A sequential family-wise error control rule that compares sorted p-values against α/(m − i + 1) from rank 1 upward and stops at the first failure, dominating Bonferroni under arbitrary dependence. (Chapter 3)
 
@@ -357,6 +363,8 @@
 **Logistic regression**. A regression in which the linear predictor describes the natural logarithm of the odds of an event. (Chapter 8)
 
 **Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 23)
+
+**Loss-of-function observed/expected upper bound**. The upper confidence limit for the ratio of observed to expected loss-of-function variants in a gene, abbreviated LOEUF. Lower values indicate stronger constraint. (Chapter 10)
 
 **Mahalanobis distance**. A covariance-scaled distance between two points or cluster centers that accounts for differing feature variances and correlations between axes, reducing to Euclidean distance after whitening. (Chapters 16, 19)
 
@@ -531,6 +539,8 @@
 **Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapters 21, 25)
 
 **Private allele**. An allele observed only in a particular person, family or population in a defined comparison. (Chapter 6)
+
+**Probability of loss-of-function intolerance**. A score, abbreviated pLI, for how likely a gene is to belong to the class with a strong depletion of loss-of-function variants in a reference population. (Chapter 10)
 
 **Projection**. The calculation of coordinates along previously specified directions, using the same reference and scaling. (Chapter 7)
 
