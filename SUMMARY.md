@@ -1,7 +1,7 @@
 # Summary
 
 * [Introduction](README.md)
-* [Chapter 1. Unix File Systems, Text Streams, and Reproducible Command-Line Workflows for Omics](chapters/chapter1.md)
+* [Chapter 1. Unix Commands and File Systems for Omics Analysis](chapters/chapter1.md)
 * [Chapter 2. Sequencing Chemistry, Phred Base Quality, and Alignment Mapping Quality](chapters/chapter2.md)
 * [Chapter 3. Exploratory Data Analysis and Batch Effects in RNA Sequencing and Proteomics](chapters/chapter3.md)
 * [Chapter 4. Multiple Hypothesis Testing and False Discovery Rate Control](chapters/chapter4.md)
