@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How PC1 scores become Kruskal–Wallis rank sums</title>
+</head>
+<body>
+<noscript><img src="ch03-rank-sums.png" alt="How PC1 scores become Kruskal–Wallis rank sums" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The twelve culture IDs are arranged in order of increasing PC1 score.",
+      "The twelve culture IDs are arranged in order of increasing PC1 score."
+    ],
+    [
+      5,
+      "A6 and B1 differ by six score units. Their ranks are consecutive because no culture lies between them.",
+      "A6 and B1 differ by six score units. Their ranks are consecutive because no culture lies between them."
+    ],
+    [
+      10,
+      "Culture B1 drops into its extraction day row while keeping rank 7.",
+      "Culture B1 drops into its extraction day row while keeping rank 7."
+    ],
+    [
+      15,
+      "Summing the ranks along each day’s row gives 22 for day 1 from ranks 1, 4, 7 and 10.",
+      "Summing the ranks along each day’s row gives 22 for day 1 from ranks 1, 4, 7 and 10."
+    ],
+    [
+      20,
+      "The expected sum is 26 for each day. The three deviations are −4, 0 and +4.",
+      "The expected sum is 26 for each day. The three deviations are −4, 0 and +4."
+    ],
+    [
+      25,
+      "The Kruskal–Wallis statistic uses the squared deviations. These twelve cultures give H = 0.615.",
+      "The Kruskal–Wallis statistic uses the squared deviations. These twelve cultures give H = 0.615."
+    ]
+  ],
+  "alt": [
+    "Twelve simulated PC1 scores receive ranks from 1 to 12. The sums for extraction days 1, 2 and 3 are 22, 26 and 30. The Kruskal–Wallis statistic is 0.615.",
+    "Twelve simulated PC1 scores receive ranks from 1 to 12. The sums for extraction days 1, 2 and 3 are 22, 26 and 30. The Kruskal–Wallis statistic is 0.615."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const samples=[-8,-7,-6,-5,-4,-3,3,4,5,6,7,8].map((score,i)=>({
+      score,day:i%3,id:(i<6?'A':'B')+(1+i%6)
+    })).sort((a,b)=>a.score-b.score)
+    const days=[blue,coral,jade],N=samples.length
+    samples.forEach((s,i)=>{s.rank=i+1})
+    const groups=days.map((c,d)=>samples.filter(s=>s.day===d))
+    const sums=groups.map(g=>g.reduce((a,s)=>a+s.rank,0))
+    const expected=groups.map(g=>g.length*(N+1)/2)
+    const stat=12/(N*(N+1))*sums.reduce((a,S,d)=>a+(S-expected[d])**2/groups[d].length,0)
+    box(8,8,W-16,H-16,white,10)
+    text(20,31,'PC1 order and extraction day',17,deep,'left')
+    const X=i=>(narrow?55:91)+i*(narrow?21:43)
+    const Y=d=>(narrow?231:141)+d*(narrow?90:49)
+    const top=narrow?116:87
+    text(16,top-28,'ID',12,quiet,'left')
+    text(16,top,'PC1',12,quiet,'left')
+    const q=ease(19,21)
+    days.forEach((c,d)=>{
+      const y=Y(d)
+      line(46,y,X(11)+12,y,rule,1,[2,4])
+      text(16,y,'Day '+(d+1),narrow?11:13,ink,'left')
+      if(!narrow)text(W-115,y,'Sum',12,quiet)
+      opacity(ease(16+d,17+d),()=>{
+        text(W-(narrow?31:67),y,sums[d],16,deep)
+        const delta=sums[d]-expected[d]
+        opacity(q,()=>text(W-(narrow?31:30),y+(narrow?22:0),delta>0?'+'+delta:String(delta).replace('-','−'),13,quiet))
+      })
+    })
+    samples.forEach((s,i)=>{
+      const x=X(i),start=9+i*.51
+      const k=ease(start,start+1.4)
+      const y=mix(top+28,Y(s.day),k)
+      const focus=+['A6','B1'].includes(s.id)*(ease(3,4)-ease(8,9))
+      opacity(focus,()=>box(x-10,top-42,20,83,mark,5))
+      text(x,top-28,s.id,narrow?11:13,ink)
+      text(x,top,String(s.score).replace('-','−'),narrow?11:13,quiet)
+      opacity(ease(4+i*.3,4.6+i*.3),()=>{
+        const c=days[s.day]
+        if(k>0)line(x,top+16,x,y,c,s.id==='B1'?2.5:1,[3,3])
+        circle(x,y,narrow?9.5:12,s.id==='B1'?mark:white,c,1.8)
+        text(x,y,s.rank,narrow?11:13)
+      })
+    })
+    const note=t<4?'Twelve cultures ordered by PC1':t<9?'Adjacent ranks for A6 and B1':t<19?'B1 carries rank 7 to day 1':'Expected sum per day   '+expected[0]
+    text(narrow?W/2:180,H-(narrow?96:34),note,15,deep)
+    if(t>=19)text(narrow?W/2:522,H-(narrow?53:34),t<25?'Deviation = sum − '+expected[0]:'Kruskal–Wallis    H = '+round(stat,3),16,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

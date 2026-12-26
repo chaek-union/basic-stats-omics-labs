@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting donors across two assays</title>
+</head>
+<body>
+<noscript><img src="ch03-sample-units.png" alt="Counting donors across two assays" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each donor contributes one culture. Six cultures receive vehicle and six receive the drug.",
+      "Each donor contributes one culture. Six cultures receive vehicle and six receive the drug."
+    ],
+    [
+      5,
+      "The laboratory splits harvest A1 between RNA sequencing and proteomics.",
+      "The laboratory splits harvest A1 between RNA sequencing and proteomics."
+    ],
+    [
+      10,
+      "The sequencer reads both ends of one library fragment. The two reads form a pair.",
+      "The sequencer reads both ends of one library fragment. The two reads form a pair."
+    ],
+    [
+      16,
+      "The instrument measures a peptide in one injection of the A1 digest.",
+      "The instrument measures a peptide in one injection of the A1 digest."
+    ],
+    [
+      21,
+      "A second injection measures the same digest again. The two peak heights can differ.",
+      "A second injection measures the same digest again. The two peak heights can differ."
+    ],
+    [
+      26,
+      "All four observations trace back to donor A1. Each group still has six independent donors.",
+      "All four observations trace back to donor A1. Each group still has six independent donors."
+    ]
+  ],
+  "alt": [
+    "A1 is one of six vehicle cultures. The harvest splits into two assays. Two reads from one fragment and two injections of one digest all trace back to this donor.",
+    "A1 is one of six vehicle cultures. The harvest splits into two assays. Two reads from one fragment and two injections of one digest all trace back to this donor."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Keep donor identity visible as one harvest branches into two assays.
+    const groups=[['A1','A3','A4','A6','B2','B5'],['A2','A5','B1','B3','B4','B6']]
+    box(8,8,W-16,H-16,white,12)
+    text(23,31,'One culture per donor',16,deep,'left')
+    const sx=narrow?30:33,sy=narrow?85:95,dx=narrow?53:41
+    function dish(x,y,r,c){
+      circle(x,y,r,'#f4f8fa',c,1.5)
+      for(let j=0;j<6;j++){
+        const a=j*2.4,k=r*(.19+j*.09)
+        const u=x+Math.sin(a)*k,v=y+Math.cos(a)*k
+        p.save();p.translate(u,v);p.rotate(a)
+        p.beginPath();p.ellipse(0,0,r*.22,r*.13,0,0,2*Math.PI)
+        p.fillStyle=c;p.fill();circle(0,0,r*.055,white);p.restore()
+      }
+    }
+    groups.forEach((row,i)=>{
+      const y=sy+i*(narrow?82:110),c=i?jade:blue
+      text(22,y-31,(i?'Drug':'Vehicle')+'   ·   '+row.length+' donors',13,c,'left')
+      row.forEach((id,j)=>{
+        const x=sx+dx*j
+        if(!i&&!j)opacity(ease(3,5),()=>circle(x,y,19,mark))
+        dish(x,y,14,c);text(x,y+27,id,12)
+      })
+    })
+    const cx=narrow?175:337,cy=narrow?287:163
+    const k=ease(4,7)
+    opacity(k,()=>{
+      const x=mix(sx,cx,k),y=mix(sy,cy,k)
+      circle(x,y,39,white);dish(x,y,mix(14,32,k),blue)
+      if(k>.72)opacity(ease(6,7),()=>text(x,y+47,'A1 harvest',14,deep))
+    })
+    const fy=narrow?404:91,py=narrow?526:225
+    const left=narrow?61:454,right=W-46
+    function route(y,c,delay){
+      const u=ease(delay,delay+2.6),v=1-u
+      const x0=narrow?cx-36:cx+36,x1=narrow?(y===fy?50:0):cx+90,x2=narrow?(y===fy?32:2):left-66,x3=left-13
+      const at=(a,b,d,e)=>v**3*a+3*v*v*u*b+3*v*u*u*d+u**3*e
+      p.beginPath();p.moveTo(x0,cy);p.bezierCurveTo(x1,cy,x2,y,x3,y)
+      p.strokeStyle=rule;p.lineWidth=2;p.stroke()
+      if(u>0&&u<1)circle(at(x0,x1,x2,x3),at(cy,cy,y,y),6,c,mark,3)
+    }
+    route(fy,blue,6.8);route(py,jade,7.2)
+    const mid=(left+right)/2
+    text(mid,fy-50,'RNA-seq   ·   one fragment',14,deep)
+    text(mid,py-48,'LC–MS   ·   one digest',14,deep)
+    const reads=[ease(10,12.5),ease(12.7,15.2)],shots=[ease(16,20),ease(21,25)]
+    opacity(ease(8,10),()=>{
+      for(let x=left;x<right;x+=8)line(x,fy-4,x,fy+4,rule)
+      line(left,fy-4,right,fy-4,quiet,2);line(left,fy+4,right,fy+4,quiet,2)
+      reads.forEach((f,i)=>{
+        const start=i?right:left,sign=i?-1:1,end=start+sign*86*f,y=fy-sign*13
+        opacity(5*f,()=>{
+          line(start,y,end,y,blue,4)
+          for(const d of [-4,4])line(end-sign*6,y+d,end,y,blue,3)
+          text(start+sign*43,y-sign*14,'Read '+(i+1),12)
+        })
+      })
+    })
+    opacity(ease(9,10),()=>shots.forEach((f,i)=>{
+      const x=left+i*(right-left-92)
+      line(x,py+13,x+92,py+13,rule)
+      text(x+46,py+29,'Injection '+(i+1),12)
+      p.beginPath()
+      for(let j=0;j<=92*f;j++)p.lineTo(x+j,py+13-(i?28:39)*Math.exp(-.5*((j-46)/9)**2))
+      p.strokeStyle=jade;p.lineWidth=2.6;p.stroke()
+    }))
+    const n=[...reads,...shots].filter(v=>v===1).length
+    box(18,H-50,W-36,31,'#edf6f4',8)
+    text(W/2,H-34,n?'A1   ·   '+n+(n===1?' observation':' observations')+'   ·   1 donor':'12 independent donors',15,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

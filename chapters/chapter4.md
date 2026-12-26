@@ -1,314 +1,218 @@
-# Chapter 4. From Individual Genotypes to Population Allele Frequencies
+# Chapter 4. Multiple Hypothesis Testing and False Discovery Rate Control
 
-Thirty-six sequencing reads cover one position in a person's genome. Thirty-five support T and one supports C. The genotype call is T/T. How much does this person contribute to the denominator of a population allele frequency (**Figure 4-1**)?
+An RNA sequencing study compares drug-treated and vehicle-treated primary cultures across 20,000 expressed genes. Suppose the drug had zero biological effect on any transcript. If the analyst tests each gene at the textbook cutoff α = 0.05, roughly 1,000 genes still cross the threshold purely from sampling noise. Calling those 1,000 transcripts differentially expressed would trigger months of validation on artifacts. Across a genome-wide association study testing 1,000,000 genetic variants under the same global null, the nominal 0.05 threshold flags roughly 50,000 false loci.
 
-![One site, two kinds of evidence](../assets/figures/ch04_fig01_pileup_v2.png)
+To understand why single-test thresholds break down at omics scale, start with what a single statistical test controls. A **null hypothesis** specifies a baseline of no difference, such as equal mean expression between two conditions. A **p-value** measures how often a test statistic at least as extreme as the observed value would arise by chance if that null hypothesis held. When the test is properly calibrated for a continuous statistic, a true null generates a p-value distributed uniformly between 0 and 1, so P(p ≤ α) = α for every cutoff α.
 
-**Figure 4-1. One site, two kinds of evidence.** Each short track represents one read covering the locus. The single C observation contributes to read depth. Both inherited copies in the T/T call carry T.
+Repeating that gamble across m independent true nulls compounds the chance of at least one error. On each gene, the probability of avoiding a false alarm is 1 − α. Because independent draws multiply, the probability of avoiding a false alarm on all m genes simultaneously is (1 − α)ᵐ. Subtracting from one gives the chance of committing at least one false positive somewhere in the screen, P(V ≥ 1) = 1 − (1 − α)ᵐ. For a single test at α = 0.05, that probability is 5.0%. Across a 10-gene panel it climbs to 1 − 0.95¹⁰ ≈ 40.1%. Across 20 genes it reaches 64.2%, and by 100 genes it hits 99.4% (**Figure 4-1a**).
 
-For an ordinary diploid autosomal locus with a complete call, the answer is two. The reads repeatedly sample DNA fragments from copies of the chromosome. The population frequency counts the chromosome copies inferred to be present. The distinction between repeated observations and inherited copies gives a biological interpretation to the structure of a Hail MatrixTable.
+The expected count of false positives scales linearly with the number of true nulls tested, E[V] = m₀α, where m₀ denotes how many of the m hypotheses are genuinely null. Even when tests are correlated across co-expressed pathways or linked chromosomal blocks, linearity of expectation guarantees that E[V] still equals m₀α. At α = 0.05, an assay with m₀ = 10 true nulls expects 0.5 false positives, an RNA-seq screen with m₀ = 20,000 expects 1,000, and a million-variant scan expects 50,000 (**Figure 4-1b**). Shrinking α to a fixed 10⁻³ still leaves 20 expected false genes in a transcriptome and 1,000 expected false loci in a genome-wide scan.
 
----
+![Two-panel plot showing family-wise error probability rising to 99.4 percent by 100 tests and expected false positives scaling linearly on log-log axes across panel, RNA-seq, and GWAS scales](../assets/figures/ch04_fig01_multiplicity_flood.png)
 
-## What a Sequencing Study Samples
+**Figure 4-1. Repeating a fixed single-test threshold multiplies false positives across omics scales.** (a) Probability of at least one false positive among m independent true nulls at nominal α = 0.05 (solid line) compared with the Bonferroni rule α/m (dashed line). (b) Expected false-positive count E[V] = m₀α on log₁₀ axes across a 10-gene panel, a 20,000-gene RNA-seq screen, and a 1,000,000-variant GWAS, contrasting nominal α = 0.05, fixed α = 10⁻³, and Bonferroni α/m, which reaches 5 × 10⁻⁸ at m₀ = 10⁶.
 
-Consider a blood sample taken to study inherited variation. Most nucleated cells in the sample carry the same two inherited copies of an ordinary autosomal locus. Fragmenting DNA from many such cells produces many fragments overlapping that locus. Sequencing observes the fragments. The population study aims to learn about inherited copies across people. An observation can be plentiful at one level and scarce at the other.
+Every multiple-testing procedure organizes the unobserved truth and the analyst's decisions into a single 2×2 outcome table (**Table 4-1**), following the notation introduced for modern false discovery analysis ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). The analyst knows only the total number of hypotheses m and the row totals: how many features are called significant (R) and how many remain uncalled (m − R). Nature holds the column totals (m₀ true nulls and m₁ true signals) and the four interior counts: U true negatives, V false positives (type I errors), T false negatives (type II errors), and S true positives.
 
-### From a Read to a Genotype
+**Table 4-1. Unobserved truth and observed decisions across m simultaneous hypothesis tests.**
 
-A sequencing read is a string of base calls from a fragment. An alignment proposes where that string belongs on a reference genome. At a site where some reads show T and others show C, the analyst must decide whether the difference is inherited variation, a technical error or another biological phenomenon. The matched molecules supporting an allele and the confidence of their alignments both matter.
+| Decision | True null (m₀) | True signal (m₁) | Total |
+|---|---|---|---|
+| Not called significant | U (true negative) | T (false negative) | m − R |
+| Called significant | V (false positive) | S (true positive) | R |
+| Total | m₀ | m₁ | m |
 
-For an ordinary diploid person with two possible alleles, the inherited genotype has three possibilities, T/T, T/C and C/C. A simple model expects almost all T reads for T/T, roughly equal numbers for T/C and almost all C for C/C. These are predictions with variation. With just two independent reads, even a true heterozygote gives two T observations with probability (1/2) × (1/2) = 1/4 under equal sampling. A genotype caller compares the observed evidence across the competing predictions (**Figure 4-2**).
-
-![Two reads from a heterozygote](../assets/figures/ch04_fig02_draws_v2.png)
-
-**Figure 4-2. Two reads from a heterozygote.** Each branch represents an equally likely choice of homolog. Of the four ordered outcomes, only the upper path yields two T reads.
-
-### Why Depth Cannot Substitute for Cohort Size
-
-Picture two studies with a total of 1,000 reads at a locus. One sequences a single person deeply. The other obtains ten reads for each of 100 unrelated people. In the first study the genotype might be almost certain, yet it still describes only two inherited chromosome copies. In the second, the evidence per person is weaker but up to 200 inherited copies contribute to a frequency estimate. Treating 1,000 reads as 1,000 independent population observations would assign the same precision to both designs (**Figure 4-3**).
-
-![A fixed budget of 1,000 reads](../assets/figures/ch04_fig03_allocation_v2.png)
-
-**Figure 4-3. A fixed budget of 1,000 reads.** Each blue pair represents one person’s inherited copies. The strokes around the single pair show how a deep sample repeatedly measures the same two chromosomes. Ten reads per person can cover 100 pairs, provided all 100 genotypes can be called.
-
-The distinction extends to repeated specimens. Two samples from one person may help resolve a questionable genotype. Counting both as independent members of a population gives that person twice the weight. A sample table and a pedigree can be as important for interpreting a frequency as the variant table itself.
+Controlling multiplicity means choosing a decision rule that bounds a chosen summary of the unknown count V without collapsing S to zero. Different scientific goals call for different summaries of **Table 4-1**. A confirmatory clinical trial or a flagship genetic mapping scan may refuse to tolerate even one false claim, whereas an exploratory perturbation screen measuring 20,000 transcripts accepts a controlled minority of false leads in exchange for recovering thousands of genuine responses.
 
 ---
 
-## A Genetic Observation Has Two Coordinates
+## Error Rates and Family-Wise Control
 
-One coordinate identifies a variant and the other identifies a sample. The distinction determines whether a question concerns a site, a person or a particular genotype call (**Figure 4-4**).
+Before writing an adjustment formula, ask which error event the experiment can afford. Three classical targets read different slices of **Table 4-1** ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)).
 
-![One entry in a genotype matrix](../assets/figures/ch04_fig04_intersection_v2.png)
+The loosest target is the **per-comparison error rate** (PCER), defined as the expected fraction of all m tests that turn out to be false positives, PCER = E[V/m] = (m₀/m)α ≤ α. Setting α = 0.05 for every gene holds PCER at or below 5%, yet it lets the absolute number of false positives grow unchecked as m expands from 10 to 20,000.
 
-**Figure 4-4. One entry in a genotype matrix.** The highlighted row spans five samples. The highlighted column follows B across three variants. Their intersection contains the T/C call for B. The other rows show positions only.
+At the opposite extreme sits the **family-wise error rate** (FWER), defined as the probability of making one or more false discoveries anywhere across the entire family of m tests, FWER = P(V ≥ 1). A single null gene on the discovery list is enough to count as a family-wise error. Controlling FWER at α caps the probability of that event at α; it does not promise that every study will contain zero false positives.
 
-### The Row Identifies a Variant
+The simplest way to control FWER is the **Bonferroni correction**, which divides the target level α equally across all m hypotheses and rejects any test with pᵢ ≤ α/m. Equivalently, its adjusted p-value multiplies each raw p-value by m and caps the result at one, min(1, m × pᵢ), matching R's `stats::p.adjust(p, method = "bonferroni")`. By Boole's union bound, the probability of a union of events never exceeds the sum of their individual probabilities, so P(V ≥ 1) ≤ Σ P(pᵢ ≤ α/m) = m₀(α/m) ≤ α. That proof requires zero assumptions about correlation among genes or variants.
 
-A **locus** identifies a genomic position on a specified reference assembly. An **allele** is one of the sequence alternatives at that locus. For a single-nucleotide variant at which the reference is T and the alternate is C, the ordered list of alleles is [T, C]. Index 0 refers to T and index 1 to C. A different row with the list [A, T] assigns T index 1. The indices belong to the row.
+Genome-wide association studies provide the canonical application of Bonferroni reasoning. Although a modern imputed array assays several million variants across the human genome, nearby alleles travel together in linkage disequilibrium blocks, so the tests are not independent. Accounting for haplotype correlation across common European variants yields roughly 1,000,000 effective independent tests, giving the familiar genome-wide significance threshold 0.05 / 10⁶ = 5 × 10⁻⁸ (**Figure 4-1b**). When sequencing adds millions of rarer variants with weaker linkage disequilibrium, the effective number of independent tests grows and the single-variant threshold becomes even stricter.
 
-A coordinate alone can identify several records, for instance when two different alternate bases have been reported separately. Hail commonly keys variant rows by locus and alleles together. A genome assembly is part of that identification. Matching records across studies also requires a consistent representation of the alleles, especially for insertions and deletions that can be aligned at several equivalent positions.
+Bonferroni pays an unnecessary tax once the strongest hits have already been rejected. Suppose 10 genes are tested at α = 0.05 and the smallest p-value passes 0.05/10 = 0.0050. Provided no false rejection has occurred yet, at most 9 true nulls can remain among the 9 unrejected hypotheses, so testing the second-smallest p-value against 0.05/10 wastes one slot in the denominator. The **Holm step-down procedure** recaptures that slack without sacrificing validity under arbitrary dependence ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Sort the raw p-values from smallest to largest, p₍₁₎ ≤ p₍₂₎ ≤ … ≤ p₍ₘ₎. Start at rank 1 and compare p₍ᵢ₎ against α/(m − i + 1), rejecting sequentially until the first rank that fails, then stop and retain all remaining hypotheses. Its adjusted p-values enforce non-decreasing order via a forward cumulative maximum over all ranks j ≤ i, taking min(1, max over j ≤ i of (m − j + 1)p₍ⱼ₎).
 
-### The Column Identifies a Sample
+Because m − i + 1 ≤ m for every rank i ≥ 2, Holm is uniformly at least as powerful as Bonferroni while preserving exact FWER control under any dependence structure. On a small 10-gene panel, moving from denominator 10 to denominator 9 relaxes the rank-2 threshold by 11.1%, from 0.0050 to 0.0056. On a 20,000-gene transcriptome, however, rejecting 150 genes lowers the denominator only from 20,000 to 19,851, a gain of less than 1%.
 
-A sample identifier tells us which biological specimen provided the sequence. A column can carry annotations such as population label, family relationship or sequencing batch. In a cohort with one germline sample per person, a column often corresponds to one individual. Paired tumor and normal specimens illustrate why this correspondence must be established before counting people.
+That arithmetic exposes the core limitation of FWER in high-dimensional discovery screens. Consider a simulated 20,000-gene RNA-seq experiment in which 16,000 genes are true nulls (z ~ N(0, 1)) and 4,000 genes carry genuine standardized effects (μ ~ N(±2.8, 0.5²) plus measurement noise with variance 1). In this simulated dataset, Bonferroni and Holm at level 0.05 both yield zero false positives (V = 0), yet they recover only 153 of the 4,000 true signals—a statistical power of 3.8%, discarding 96.2% of the biology. When hundreds or thousands of transcripts respond to a perturbation, guarding against even one false positive across the entire genome turns a discovery assay nearly blind.
 
-The choice of columns can change before anyone looks at a particular locus. In the study describing an early release of the Genome Aggregation Database (gnomAD), researchers assembled exome data from 199,558 people. Their released exome set represented 125,748 people after checks that included sequence quality, close relationships and eligibility for data release ([Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7)). Even if every retained sample yielded a genotype at a diploid autosomal site, the largest possible denominator in that exome set would be 2 × 125,748 = 251,496. Each missing diploid call would reduce it by two.
+### False Discovery Proportion and Expectation Over Lists
 
-### The Entry Connects the Two
+Instead of guarding against even one false positive across 20,000 tests, an exploratory omics study asks a more practical question: among the genes declared significant, what fraction are false leads? Looking back at **Table 4-1**, that fraction is the **false discovery proportion** (FDP), defined as Q = V/R when at least one hypothesis is rejected (R > 0), and Q = 0 when nothing is rejected (R = 0) because no false discovery occurred.
 
-A **genotype** describes the alleles assigned to one sample at one locus. Hail's [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html) can store several fields in the entry at that intersection. The genotype field GT, read depth DP, allelic depths AD, Phred-scaled genotype likelihoods PL and genotype quality GQ all refer to this particular sample and variant. **Table 4-1** places each measurement at its natural level.
+In any single experiment, V is unknown, so the analyst cannot observe FDP directly. Averaging FDP across hypothetical repetitions of the same experiment defines the **false discovery rate** (FDR), written FDR = E[Q] = E[V/R | R > 0] × P(R > 0) ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). Two special limits connect FDR to FWER immediately. First, if every single hypothesis is null (m₀ = m, m₁ = 0), then any rejection at all forces V = R, so Q equals 1 whenever V ≥ 1 and 0 otherwise; therefore FDR = P(V ≥ 1) = FWER under the global null. Second, whenever genuine signals exist (m₁ > 0), Q never exceeds the indicator of V ≥ 1 (both equal 0 when R = 0), so FDR ≤ FWER, allowing substantially higher power to detect true effects.
 
-**Table 4-1. The scope of a field determines which observations share its value.**
+Students and practicing biologists frequently confuse a nominal p-value cutoff of 0.05 with an FDR of 0.05. The difference is literally the difference between dividing down a column and dividing across a row of **Table 4-1** ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). The nominal false-positive rate is a column ratio, E[V/m₀]: out of all true nulls, 5% slip past p ≤ 0.05. The false discovery rate is a row ratio, E[Q], where Q = V/R when R > 0 and Q = 0 when R = 0: out of all called discoveries, what fraction are false? When true nulls vastly outnumber true signals, a small column ratio still floods the called row.
 
-| Scope | Example | Biological or analytical meaning |
-|---|---|---|
-| Global | Cohort release | Provenance shared by the data set |
-| Row | Locus, alleles, site filters, imported INFO | One variant record across samples |
-| Column | Sample identifier, family, batch | One specimen across loci |
-| Entry | GT, AD, DP, GQ, PL | Evidence and call for one specimen at one site |
+In our 20,000-gene transcriptome simulation (16,000 true nulls and 4,000 true signals), testing at nominal p ≤ 0.05 calls R = 3,913 genes: S = 3,107 true signals and V = 806 false positives. Down the null column, 806 / 16,000 = 5.04%, matching the nominal 5% rate. Across the called row, however, 806 / 3,913 = 20.6%, meaning more than one in five hits on the nominal list is noise. Tightening the threshold to Benjamini–Hochberg at q* = 0.05 shrinks calls to R = 2,096 (S = 2,008 true positives and V = 88 false positives), pulling the row FDP down to 4.2% by driving the column false-positive rate down to 88 / 16,000 = 0.55%.
 
-A single low-quality genotype is an entry-level problem. A region that maps ambiguously across all samples may produce a row-level problem. A specimen with poor coverage across the genome raises a column-level concern. Removing a row because one entry is uncertain discards every other person's information at the same locus.
+<iframe src="../assets/animations/ch04-row-column-ratio.html" title="Column false-positive rate versus row false discovery proportion" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-### Following a Single Measurement Through the Matrix
-
-Imagine a rectangle with three variant rows and five sample columns. There are fifteen possible entries. To estimate how common one allele is, hold its row fixed and move across columns. To measure the fraction of loci with a call for one specimen, hold its column fixed and move down rows. Both operations can count defined genotypes, yet their denominators are different.
-
-<iframe src="../assets/animations/ch04-scan.html" title="Scanning a variant row and a sample column" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![Scanning a variant row and a sample column](../assets/animations/ch04-scan.png)
+![Two-by-two outcome table for 20,000 genes comparing the null column ratio V/m0 against the called row ratio V/R at nominal and Benjamini-Hochberg thresholds](../assets/animations/ch04-row-column-ratio.png)
 
 </iframe>
 
-At the intersection, B has a genotype of 0/1. That entry counts once in each scan. The row has five eligible samples, while the column has three positions to check.
+Among 16,000 true null genes and 4,000 true signals, a nominal p ≤ 0.05 cutoff keeps the null column ratio at 5.0% while letting the called row ratio climb to 20.6%. Tightening the cutoff to Benjamini–Hochberg pulls the row false discovery proportion down to 4.2% by shrinking the null column ratio to 0.55%.
 
-A row can keep its original annotations after some columns have been excluded. Suppose the original row stores an allele count calculated for all five samples. Removing one sample changes the entries available to a fresh calculation. An imported number is still the historical value unless it has been recomputed. A reliable report specifies the input cohort, the subset and the counting rule for each summary.
-
-The distinction also explains why the same field name can be misleading. A depth associated with a sample and variant is a property of one entry. A depth attached to the row may pool observations from many people using different read filters. Neither number counts inherited allele copies.
+Two subtleties govern how to interpret an FDR-controlled list. First, FDR is an expectation over repeated experiments, not a hard ceiling on FDP in every single dataset. When genes are weakly correlated, realized FDP stays close to its expectation, but under strong block correlation across thousands of co-regulated transcripts, FDP can fluctuate widely from study to study even while its long-run average equals 0.05 ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Second, FDR is a property of the entire selected list, not a 5% error probability for each individual gene on that list. A gene ranked first with p = 10⁻¹² and a gene sitting right at the cutoff both belong to the same 5% FDR list, yet their individual probabilities of being null differ by orders of magnitude—a distinction quantified directly by the local false discovery rate.
 
 ---
 
-## Counting Copies Across One Row
+## The Benjamini–Hochberg Step-Up Procedure
 
-At one locus each called genotype contributes a number of allele copies. How many of those copies belong in the numerator, and how many in the denominator?
+Imagine lining up all m tested genes on a bench from strongest evidence on the left to weakest evidence on the right. Each position i carries its sorted p-value p₍ᵢ₎, known in statistics as the i-th order statistic. Under a strict Bonferroni cutoff, every gene on the bench faces the exact same flat hurdle α/m, regardless of whether 1 gene or 2,000 genes show strong signal. Yet if 100 genes have tiny p-values, we expect at most a few false positives among them even at a noticeably looser cutoff.
 
-The two indices differ in a heterozygote. One homolog carries T and the other carries C. This entry contributes one to the alternate count and two to the allele number.
+The **Benjamini–Hochberg procedure** (BH) turns that intuition into a linear rank-dependent threshold ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). Choose a target FDR level q* (commonly 0.05 or 0.10), sort the raw p-values as p₍₁₎ ≤ p₍₂₎ ≤ … ≤ p₍ₘ₎, and compare each p₍ᵢ₎ against the rising straight line (i/m)q*. Starting from the largest rank m and scanning backward toward rank 1, find the largest index k such that p₍ₖ₎ ≤ (k/m)q*. If such a k exists, call all hypotheses 1, 2, …, k significant; otherwise call none.
 
-### Reading the Allele Indices
+Notice why BH is called a step-up procedure rather than a step-down procedure like Holm. Scanning downward from rank 1 and stopping at the first crossing could terminate prematurely if a single gene sits slightly above the diagonal line while the next rank dips back underneath it. Scanning upward from rank m finds the largest crossing k and sweeps in every stronger p-value below rank k.
 
-**Table 4-2** describes five hypothetical samples at a T-to-C variant. The first number in the allelic depth field AD counts reads assigned to T and the second counts reads assigned to C. In this small example their sum equals DP. Real callers can use different rules for assigning and counting reads.
+Software packages convert the step-up rule into a per-gene BH adjusted p-value so users can apply any q* cutoff directly. At rank i, the smallest q* that satisfies p₍ᵢ₎ ≤ (i/m)q* is the raw ratio (m/i)p₍ᵢ₎. Those raw ratios can dip downward whenever p₍ᵢ₊₁₎ sits close to p₍ᵢ₎, violating monotonicity: a stronger raw p-value should never receive a worse adjusted p-value than a weaker one. Taking the reverse cumulative minimum from rank m back to rank 1 restores monotonicity and matches the exact step-up rule: at rank i, the BH adjusted p-value equals min(1, min over j ≥ i of (m/j)p₍ⱼ₎). In R, `stats::p.adjust(p, method = "BH")` computes this exact vector in one pass by sorting p-values in decreasing order, applying `cummin(n / i * p[o])`, capping at 1, and restoring the original gene order.
 
-**Table 4-2. Five samples supply four complete diploid genotypes.**
+Under independent test statistics, BH guarantees FDR ≤ (m₀/m)q* = π₀q* ≤ q* ([Benjamini & Hochberg 1995, Journal of the Royal Statistical Society Series B](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)). That extra factor π₀ = m₀/m explains why BH is slightly conservative whenever a noticeable share of genes are truly active: in our 20,000-gene screen with π₀ = 0.80 and q* = 0.05, the theoretical ceiling is 0.80 × 0.05 = 0.040, closely matching our realized FDP of 4.2%.
 
-| Sample | GT | AD for T, C | DP | C copies | Called copies |
-|---|---|---|---:|---:|---:|
-| A | 0/0 | 35, 1 | 36 | 0 | 2 |
-| B | 0/1 | 9, 11 | 20 | 1 | 2 |
-| C | 0/1 | 6, 4 | 10 | 1 | 2 |
-| D | 1/1 | 0, 12 | 12 | 2 | 2 |
-| E | ./. | 1, 0 | 1 | Unknown | 0 |
+To verify every step by hand, consider a 10-gene candidate panel (G1 through G10) with sorted raw p-values ranging from 0.0020 to 0.9100 (**Table 4-2**). All six computed columns can be checked on paper. The BH, Holm, Bonferroni, and BY columns match R `stats::p.adjust()` to four decimal places; that function does not compute Storey q-values, which here equal 0.60 times the BH adjusted p-values.
 
-**Figure 4-5** compares the read evidence with the calls. A genotype of 0/1 contributes one reference and one alternate copy. The slash indicates that the order of the two chromosomes is unspecified. The missing value for E leaves both copies unassigned. Replacing it with 0/0 would assert that E had two reference copies despite insufficient evidence.
+**Table 4-2. Hand-checkable comparison of six multiple-testing rules across ten ranked genes (m = 10, Storey plug-in π₀ estimate 0.60 at λ = 0.50).**
 
-![Read support and called copies in the same five samples](../assets/figures/ch04_fig05_evidence_v2.png)
+| Rank | Gene | Raw p | BH cutoff (0.05) | Raw (m/i)p | BH adj. p | Storey q | Holm adj. p | Bonf. adj. p | BY adj. p |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | G1 | 0.0020 | 0.0050 | 0.0200 | 0.0200 | 0.0120 | 0.0200 | 0.0200 | 0.0586 |
+| 2 | G2 | 0.0052 | 0.0100 | 0.0260 | 0.0260 | 0.0156 | 0.0468 | 0.0520 | 0.0762 |
+| 3 | G3 | 0.0156 | 0.0150 | 0.0520 | 0.0450 | 0.0270 | 0.1248 | 0.1560 | 0.1318 |
+| 4 | G4 | 0.0180 | 0.0200 | 0.0450 | 0.0450 | 0.0270 | 0.1260 | 0.1800 | 0.1318 |
+| 5 | G5 | 0.0350 | 0.0250 | 0.0700 | 0.0700 | 0.0420 | 0.2100 | 0.3500 | 0.2050 |
+| 6 | G6 | 0.1200 | 0.0300 | 0.2000 | 0.2000 | 0.1200 | 0.6000 | 1.0000 | 0.5858 |
+| 7 | G7 | 0.3400 | 0.0350 | 0.4857 | 0.4857 | 0.2914 | 1.0000 | 1.0000 | 1.0000 |
+| 8 | G8 | 0.5600 | 0.0400 | 0.7000 | 0.7000 | 0.4200 | 1.0000 | 1.0000 | 1.0000 |
+| 9 | G9 | 0.7400 | 0.0450 | 0.8222 | 0.8222 | 0.4933 | 1.0000 | 1.0000 | 1.0000 |
+| 10 | G10 | 0.9100 | 0.0500 | 0.9100 | 0.9100 | 0.5460 | 1.0000 | 1.0000 | 1.0000 |
 
-**Figure 4-5. Read support and called copies in the same five samples.** One mark on the left represents one read. The paired marks on the right show the genotype. E has a T read but no assigned copies.
+Every structural difference between the procedures shows up cleanly in **Table 4-2** and **Figure 4-2**. At rank 1, G1 passes Bonferroni (10 × 0.0020 = 0.0200 ≤ 0.05), whereas Benjamini–Yekutieli multiplies further by the harmonic factor c(10) ≈ 2.9290 to give 0.0586, calling zero genes. At rank 2, G2 (p = 0.0052) fails Bonferroni (10 × 0.0052 = 0.0520) yet passes Holm because the remaining-hypothesis denominator drops to 9 (9 × 0.0052 = 0.0468 ≤ 0.05).
 
-### Three Fractions From the Same Data
+![Two-panel figure comparing raw ordered p-values against five multiple-testing decision lines and showing the reverse cumulative minimum clamping gene G3 from 0.052 down to 0.045](../assets/figures/ch04_fig02_bh_stepup_methods.png)
 
-The **allele count** (AC) for C is 0 + 1 + 1 + 2 = 4. The **allele number** (AN) is the sum of called chromosome copies, 2 + 2 + 2 + 2 = 8. The **allele frequency** (AF) is AC/AN = 4/8 = 0.5. Both the reference and alternate allele have frequency one half in these called samples.
+**Figure 4-2. Step-up scanning and reverse cumulative minimum clamping govern Benjamini–Hochberg discoveries on the ten-gene panel.** (a) Ordered raw p-values for G1 through G5 against the 0.05 decision boundaries for Storey (plug-in π₀ = 0.60), BH, Holm, Bonferroni, and Benjamini–Yekutieli (G6 = 0.12 lies above the plotted range). G2 passes Holm while failing Bonferroni, G3 sits just above the BH line yet is rescued by G4, and G5 passes Storey while failing BH. (b) Raw BH ratios (m/i)p₍ᵢ₎ versus reverse-cummin adjusted BH p-values showing the downward clamp at G3 from 0.052 to 0.045 across the q* = 0.05 cutoff.
 
-Three of the four people with genotypes carry at least one C, giving a carrier proportion of 3/4 = 75% when both heterozygotes and alternate homozygotes are counted. Among reads in the four called samples, the fraction supporting C is (1 + 11 + 4 + 12)/(36 + 20 + 10 + 12) = 28/78 ≈ 35.9%.
+Ranks 3 and 4 expose the exact mechanics of the step-up rule. Gene G3 has p₍₃₎ = 0.0156, just above its rank-3 BH cutoff of (3/10) × 0.05 = 0.0150; its raw BH ratio is (10/3) × 0.0156 = 0.0520. Gene G4 has p₍₄₎ = 0.0180, cleanly below its rank-4 cutoff of 0.0200, giving raw ratio (10/4) × 0.0180 = 0.0450. Because G4 sits below the BH line, the largest crossing is k = 4 and BH calls G1 through G4 together. Taking the reverse cumulative minimum clamps G3's adjusted p-value from 0.0520 down to 0.0450 (**Figure 4-2b**). At rank 5, G5 (p = 0.0350) produces a BH adjusted p-value of 0.0700 and misses BH, yet passes the Storey q-value (0.60 × 0.0700 = 0.0420) derived from empirical null estimation.
 
-<iframe src="../assets/animations/ch04-recount.html" title="How the weight of each sample changes" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+<iframe src="../assets/animations/ch04-bh-stepup.html" title="Benjamini–Hochberg step-up scan and reverse cummin pass" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![How the weight of each sample changes](../assets/animations/ch04-recount.png)
+![Ordered p-values for genes G1 through G5 against the Benjamini-Hochberg line alongside the reverse cumulative minimum pulling G3 from 0.052 to 0.045](../assets/animations/ch04-bh-stepup.png)
 
 </iframe>
 
-Sample A supplies nearly half the reads. Its share falls to a quarter when the unit changes to a chromosome copy. Counting carriers also changes how we treat D, whose two C copies belong to one person.
+Gene G3 has raw p-value 0.0156, slightly above its rank-3 Benjamini–Hochberg threshold of 0.0150. Scanning backward from larger ranks finds G4 at 0.0180 below 0.0200, and the reverse cumulative minimum pulls G3 from 0.052 down to 0.045 so all four leading genes pass q* = 0.05.
 
-A second cohort makes the difference more apparent. Among 20 people, 16 have T/T, three have T/C and one has C/C. Four people carry C. They contribute five copies among 40, so the carrier proportion is 4/20 = 20% and the allele frequency is 5/40 = 12.5%. Either quantity can be scientifically useful, provided its denominator is explicit (**Figure 4-6**).
+### Dependence and Benjamini–Yekutieli Control
 
-![Five copies distributed among four carriers](../assets/figures/ch04_fig06_carriers_v2.png)
+Real omics measurements rarely satisfy strict independence across features. Genes regulated by the same transcription factor rise and fall together across samples, adjacent genetic markers inherit alleles together in linkage disequilibrium blocks, and multiple peptides cleaved from one protein share technical noise. Does the Benjamini–Hochberg guarantee survive when test statistics are correlated?
 
-**Figure 4-6. Five copies distributed among four carriers.** Each pair represents one of 20 people. The three T/C pairs and the single C/C pair account for all five C copies.
+To answer that question, statisticians distinguish positive dependence from arbitrary or antagonistic dependence ([Benjamini & Yekutieli 2001, The Annals of Statistics](https://doi.org/10.1214/aos/1013699998)). Under positive regression dependence on a subset (PRDS), observing a larger test statistic on a true null makes the remaining test statistics stochastically larger (or unchanged) rather than forcing them systematically downward. Intuitively, when genes in a pathway move together in the same direction, or when one-sided tests share a common positively correlated control group, BH retains its exact bound FDR ≤ π₀q* ≤ q*.
 
-### Ploidy and the Denominator
+Worst-case negative or arbitrary correlation breaks that proof, because test statistics can conspire so that a false positive appears specifically when few true signals cross the cutoff, inflating E[V/R]. The **Benjamini–Yekutieli procedure** (BY) restores guaranteed FDR control under any arbitrary dependence structure by tightening every BH threshold by the m-th harmonic number, c(m) = 1 + 1/2 + 1/3 + … + 1/m ([Benjamini & Yekutieli 2001, The Annals of Statistics](https://doi.org/10.1214/aos/1013699998)). Rather than testing p₍ᵢ₎ ≤ (i/m)q*, BY tests p₍ᵢ₎ ≤ (i / [m × c(m)])q*, and its adjusted p-value at rank i equals min(1, min over j ≥ i of [c(m) × m / j] p₍ⱼ₎), matching R `stats::p.adjust(p, method = "BY")`.
 
-**Ploidy** is the number of chromosome copies represented at a locus. A called haploid genotype contributes one copy. A missing diploid genotype contributes zero called copies. At a locus with two samples carrying called diploid genotypes and three samples carrying called haploid genotypes, AN is 2 × 2 + 3 = 7. Multiplying the total number of samples by two would give 10. The chromosome, region and the way ploidy was encoded therefore matter for sex chromosome analyses (**Figure 4-7**).
+For large m, the harmonic sum grows logarithmically: c(m) ≈ ln(m) + 0.5772, where 0.5772 is the Euler–Mascheroni constant ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Even on our small 10-gene panel, c(10) = 1 + 1/2 + … + 1/10 ≈ 2.9290, nearly tripling each BH adjusted p-value before the cap at 1 and reducing discoveries at 0.05 from 4 genes to 0 (**Table 4-2**). Notice also how BY and Holm behave differently as rank grows: at rank 1, BY's multiplier 29.29 is nearly three times stricter than Holm's 10, whereas by rank 5, BY's multiplier 2.929 × (10/5) = 5.86 falls just below Holm's 6 (0.2050 versus 0.2100).
 
-![Seven chromosomes from five calls](../assets/figures/ch04_fig07_ploidy_v2.png)
+At transcriptome scale (m = 20,000), the harmonic penalty becomes c(20,000) ≈ ln(20,000) + 0.5772 = 10.4807—more than a tenfold inflation of each BH adjusted p-value until the cap at 1 takes over. In our 20,000-gene simulation, switching from BH to BY at q* = 0.05 cuts discoveries from 2,096 (2,008 true positives, realized FDP 4.2%) down to 813 (806 true positives and only 7 false positives, realized FDP 0.9%). Statistical power falls from 50.2% to 20.2%.
 
-**Figure 4-7. Seven chromosomes from five calls.** Two samples each supply a pair. The remaining three each supply one chromosome. Every genotype shown is complete.
+Because BY protects against mathematically adversarial correlation patterns that rarely arise in standard differential expression or association tests, most omics workflows default to BH and reserve BY for settings with strong negative or compositional constraints (such as relative-abundance tests across a fixed sum). That default rests partly on simulations and accumulated practice, because positive or local correlation among measurements does not by itself establish PRDS, the condition behind the BH guarantee ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Even when BH preserves the long-run expectation FDR ≤ 0.05 under strong correlation, realized FDP in a single dataset can become noisy, motivating permutation-based or empirical-null calibration when block correlation is severe ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)).
 
 ---
 
-## Why the Same Allele Has Two Array Indices
+## True-Null Estimation and Storey q-Values
 
-Consider a site with a reference allele and two alternatives. The second alternative occupies the third position in a list that includes the reference and the second position in a list that omits it.
+Recall that the Benjamini–Hochberg guarantee is FDR ≤ π₀q*, where the **true-null proportion** π₀ = m₀/m is the fraction of all tested features that carry no genuine effect. Because BH does not estimate π₀, it guarantees FDR control using the worst-case upper bound π₀ ≤ 1. When 20% or 40% of genes genuinely respond to a drug or developmental transition, relying on that upper bound leaves real statistical power on the table.
 
-<iframe src="../assets/animations/ch04-reindex.html" title="Tracing G through two VCF fields" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+How can an analyst estimate π₀ when nobody knows which individual genes are null? Picture a p-value histogram built from all 20,000 genes (**Figure 4-3a**). True signals generate tiny p-values that pile into a steep spike near 0. True nulls generate p-values spread uniformly across the entire interval from 0 to 1, forming a flat rectangular floor whose height equals π₀. Far out in the right tail—say among p-values above 0.50—almost every observation belongs to that flat null floor. Taking the fraction of all m p-values that fall at or above a cutoff λ and dividing it by the width of the interval (1 − λ) directly estimates the floor's height ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)).
 
-![Tracing G through two VCF fields](../assets/animations/ch04-reindex.png)
+Formally, the plug-in tail estimator is π̂₀(λ) = #{pᵢ ≥ λ} / [m(1 − λ)], where #{pᵢ ≥ λ} counts how many of the m raw p-values are at least λ. On the 10-gene panel in **Table 4-2**, three genes (G8 = 0.5600, G9 = 0.7400, and G10 = 0.9100) have pᵢ ≥ 0.50, giving π̂₀(0.50) = 3 / (10 × 0.50) = 0.60.
 
-</iframe>
+Choosing λ on a large transcriptome involves a classic bias–variance tradeoff. A small λ such as 0.05 still captures weak true signals inside the right tail, biasing π̂₀(λ) upward; a very large λ such as 0.95 leaves few genes in the tail, increasing sampling noise. In the `qvalue` package (`StoreyLab/qvalue`), `pi0est()` evaluates π̂₀(λ) across the 19-point grid λ = 0.05, 0.10, …, 0.95 and offers two default ways to resolve that tradeoff. The default smoother fits a natural cubic smoothing spline with three degrees of freedom (`smooth.spline(..., df = 3)`) across λ and evaluates the fitted curve at λ = 0.95, capped at 1 ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)). The alternative bootstrap option selects the grid point λ* minimizing a closed-form mean squared error expression combining binomial variance W(λ)[1 − W(λ)/m] / [m²(1 − λ)²] with squared bias relative to the 10th percentile of π̂₀(λ), where W(λ) = #{pᵢ ≥ λ}. On our 20,000-gene transcriptome with true π₀ = 0.800, the cubic spline lands at π̂₀ = 0.807 and the closed-form bootstrap lands at π̂₀ = 0.800 (**Figure 4-3b**).
 
-An array index has meaning only in relation to its allele list. Following G from one list to the other keeps its identity fixed as its index changes.
+![Three-panel figure showing the 20,000-gene p-value density histogram decomposed into 16,000 nulls and 4,000 signals, the Storey spline estimate of π₀ across λ, and stacked horizontal bars comparing true and false discoveries across six procedures](../assets/figures/ch04_fig03_storey_pi0_power.png)
 
-### The VCF Convention
+**Figure 4-3. Estimating the true-null floor recovers statistical power without losing FDR control across 20,000 genes.** (a) Density histogram of raw p-values in the 20,000-gene transcriptome simulation (16,000 true nulls in light blue forming the flat floor at 0.80; 4,000 true signals in dark blue spiking near zero). (b) Plug-in estimates π̂₀(λ) across λ = 0.05 to 0.95 (points) and the three-degree-of-freedom smoothing spline (solid curve) evaluating to 0.807 against the true 0.800 floor (dashed line). (c) Stacked true discoveries (S) and false discoveries (V) with realized FDP at level 0.05 across nominal testing, Storey q-values, BH, BY, Holm, and Bonferroni.
 
-The Variant Call Format (VCF) can store row annotations about alternate alleles without a slot for the reference. For a row with alleles [T, C, G], an INFO field with Number=A has two entries. The first describes C and the second describes G. An entry field such as AD with Number=R has three entries, including T (**Figure 4-8**).
+Plugging π̂₀ into the step-up ratio defines the **q-value**, the minimum false discovery rate at which a given feature can be called significant ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)). Under the default `qvalue()` option (`pfdr = FALSE`), the monotone q-value at rank i is q₍ᵢ₎ = min(1, min over j ≥ i of π̂₀(m/j)p₍ⱼ₎), which equals π̂₀ times the reverse-cummin BH adjusted p-value whenever π̂₀ ≤ 1. Setting `pfdr = TRUE` divides additionally by 1 − (1 − p₍ⱼ₎)ᵐ to target the positive FDR conditional on R > 0, a factor close to one only when mp₍ⱼ₎, the number of p-values expected at or below p₍ⱼ₎ if all m hypotheses were null, is large. At m = 20,000 the factor is 0.99995 for p = 0.0005 (mp = 10) but only 0.18 for p = 0.00001 (mp = 0.2).
 
-![The position of an allele depends on the field](../assets/figures/ch04_fig08_indices_v3.png)
+On the 10-gene table with π̂₀ = 0.60, multiplying BH adjusted p-values by 0.60 brings gene G5 down from 0.0700 to 0.0420, adding a fifth discovery (**Table 4-2**). At transcriptome scale, plugging π̂₀ = 0.807 into our 20,000-gene simulation expands discoveries from 2,096 under BH (2,008 true positives, 88 false positives, FDP 4.2%) to 2,254 under Storey q-values (2,138 true positives, 116 false positives, FDP 5.1%), recovering 130 additional true signals while tracking the 5% target closely (**Figure 4-3c**). By contrast, nominal p ≤ 0.05 calls 3,913 genes with 806 false positives (FDP 20.6%), BY drops to 813 calls (FDP 0.9%), and Holm and Bonferroni each retain only 153 calls (FDP 0.0%, power 3.8%).
 
-**Figure 4-8. The position of an allele depends on the field.** Contiguous array slots align all-allele AD (Number=R, indices 0–2) above alternate-only AC (Number=A, indices 0–1), with reference T omitted in AC. Arrows track C and G as their indices shift down by one, while genotype 1/2 reads C and G from the full list and increments both AC entries.
+### Local False Discovery Rate and Empirical-Bayes Mixtures
 
-For the same row, a genotype 1/2 consists of C and G. It contributes one copy to each alternate count. Describing it merely as a nonreference genotype discards which alleles it contains. Splitting the row into two biallelic records can be convenient, but the transformed genotypes and allele-specific fields must retain the intended meaning.
+An analyst selects a list of 2,096 genes at BH FDR = 0.05 and picks one gene sitting near the bottom of that list—say with raw p = 0.0071—for six months of CRISPR follow-up. Does that borderline gene carry a 5% chance of being a false positive? The answer is almost always no, and the discrepancy can be three- to fourfold.
 
-### Imported and Recomputed Frequencies
+To see why, model the entire genome's z-statistics as a two-groups mixture combining a null population and a non-null population ([Manly et al. 2004, Genome Research](https://doi.org/10.1101/gr.2156804); [Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Imagine two overlapping bell-shaped hills plotted on the same horizontal axis of observed z-statistics: a tall central hill of true nulls with density f₀(z) weighted by the prior fraction π₀, and a broader flanking distribution of true signals with density f₁(z) weighted by 1 − π₀. The observable mixture density across all tested genes is f(z) = π₀f₀(z) + (1 − π₀)f₁(z).
 
-Hail's [variant quality control summaries](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.variant_qc) include the reference in their AC and AF arrays. With **Table 4-2**, the imported alternate-only AC array would be [4] if calculated from these calls. The newly calculated all-allele AC array is [4, 4]. The first alternate sits at index 0 in the imported alternate-only array and at index 1 in the all-allele array. Indexing starts at zero in both cases.
+Given a single gene's observed test statistic z, Bayes' rule computes the **posterior probability** that this specific gene came from the null hill rather than the signal hill. That pointwise density ratio is the **local false discovery rate**, written lfdr(z) = π₀f₀(z) / f(z) = π₀f₀(z) / [π₀f₀(z) + (1 − π₀)f₁(z)]. Whereas tail-area FDR averages the null probability over all genes at least as extreme as the cutoff (comparing shaded tail areas beyond |z|), lfdr measures the null fraction right at the boundary slice |z| (comparing vertical heights of the null and total curves at that single point).
 
-These arrays can have different origins as well as different layouts. Restrict **Table 4-2** to A and B. The new C count is 1 and AN is 4, so its frequency is 0.25. The recomputed array of frequencies is [0.75, 0.25]. Choosing the first entry would report the frequency of T. That mistake was invisible in the full set of calls because the two alleles were equally frequent. The original INFO annotation can still describe the full cohort. If the original frequency was estimated using genotype likelihoods, it may also differ from a simple count ratio even before subsetting. The VCF header and calling method establish how the author calculated that field (**Figure 4-9**).
+Because the signal density dominates deep in the far tail, extremely strong genes with lfdr below 0.01 drag the list-wide tail average down to 0.05, concealing much higher error risk at the cutoff itself. Evaluating our exact 20,000-gene mixture model (π₀ = 0.80, standard-normal null f₀(z) = N(0, 1), and symmetric non-null density f₁(z) = 0.5 N(+2.8, 1.25) + 0.5 N(−2.8, 1.25)) makes the gap unmistakable. At |z| = 4.00 (p = 0.00006), tail Fdr is 0.2% and local lfdr is 0.5%. At the nominal cutoff |z| = 1.96 (p = 0.0500), tail Fdr reaches 20.5% while local lfdr hits 63.5%—meaning nearly two out of three genes right at p = 0.05 are null. Right at the 5.0% tail-area FDR boundary (|z| = 2.69, p = 0.0071), the local false discovery rate is still 19.3%, nearly four times the 5% list average.
 
-![Subsetting exposes an indexing error](../assets/figures/ch04_fig09_subset_v3.png)
+<iframe src="../assets/animations/ch04-lfdr-vs-fdr.html" title="Tail false discovery rate versus local false discovery rate" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**Figure 4-9. Subsetting exposes an indexing error.** (a) Recomputed T and C frequencies tie at 0.50 in the full cohort (A–D) but separate to 0.75 and 0.25 in subset A–B. (b) In subset A–B, reading index 1 gives the recomputed C frequency (0.25), whereas keeping the unupdated INFO field reports 0.50 and reading index 0 reports T (0.75).
-
-### Missing Calls Can Change the Estimand
-
-The **call rate** is the proportion of eligible samples with a genotype under the stated missingness rules. It is 4/5 in **Table 4-2**. If low depth affects all genotypes equally, fewer calls reduce precision. If reads carrying an alternate insertion are harder to align, missingness can depend on genotype. The observed frequency then describes the subset that could be called, and increasing the cohort size can leave the bias in place.
-
-An entry removed by a filter and an entry retained with a missing genotype can also behave differently in aggregations. A denominator defined over surviving entries may omit the filtered observations altogether. A denominator defined over all eligible samples retains them. Two reported call rates can therefore differ even when they count exactly the same successful genotypes.
-
-### When Missing Genotypes Distort a Frequency
-
-Suppose a simulated cohort contains 81 T/T, 18 T/C and one C/C individual. The true count of C is 20 among 200 chromosome copies. If nine T/C calls fail and all other genotypes remain, the called samples contain 20 − 9 = 11 copies of C among 200 − 18 = 182 chromosomes. The frequency falls to 11/182 ≈ 6.0%. The call rate is still 91%. The error is directional because failures disproportionately removed chromosomes carrying C.
-
-<iframe src="../assets/animations/ch04-dropout.html" title="Losing the same number of calls in two cohorts" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![Losing the same number of calls in two cohorts](../assets/animations/ch04-dropout.png)
+![Two-groups mixture density for 20,000 genes comparing the shaded tail false discovery rate of 5.0 percent against the boundary local false discovery rate of 19.3 percent at |z| = 2.69](../assets/animations/ch04-lfdr-vs-fdr.png)
 
 </iframe>
 
-Every cross removes two chromosomes from the count. The effect on the numerator depends on which pair disappeared.
+Under the 20,000-gene two-groups mixture with π₀ = 0.80, strong genes in the far tail pull the list-wide tail false discovery rate down to 5.0% at |z| = 2.69. Right at that boundary, the null density still accounts for 19.3% of the total height, so a borderline call is nearly four times more likely to be null than the 5% list average implies.
 
-If nine T/T genotypes had failed instead, the call rate and denominator would be identical, but the frequency would be 20/182 ≈ 11.0% (**Figure 4-10**). A call-rate threshold alone cannot distinguish these mechanisms. Comparing read support, mapping quality and missingness across batches or allele classes can reveal where the assumption of representative calls is doubtful.
+Empirical-Bayes shrinkage methods push this two-groups logic one step further by working directly with each gene's effect estimate and its standard error rather than collapsing both into a single p-value ([Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). Two genes can share the exact same z score of 2.7 and identical p = 0.0071 while telling different biological stories: one may be a high-count transcript with a tightly measured log₂ fold change of 0.40 ± 0.15, whereas the other may be a noisy low-count transcript with an uncertain estimate of 2.70 ± 1.00. Adaptive shrinkage (`ash`) places a flexible unimodal prior centered at zero on the true effects βᵢ, learns that prior empirically across all genes, and shrinks imprecise noisy estimates more aggressively toward zero than well-measured ones.
 
-![A common call rate can hide opposite biases](../assets/figures/ch04_fig10_failures_v3.png)
+Adaptive shrinkage also resolves a conceptual awkwardness in genomics: in complex biological networks, very few genes have a true effect of literally 0.000000, so asking whether βᵢ = 0 can depend sensitively on how tightly the prior concentrates near zero. Instead of focusing exclusively on lfdr, `ash` summarizes gene-level certainty with the **local false sign rate** (lfsr), defined as the posterior probability that the estimated direction (up-regulated versus down-regulated) has the wrong sign or that the true effect is zero ([Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). When validating an individual candidate gene from a screen, checking its local lfdr or lfsr prevents mistaking a 5% list average for 95% confidence in a borderline hit.
 
-**Figure 4-10. A common call rate can hide opposite biases.** (a) Starting from 100 people (20 C copies in 200 alleles, 10.0%), losing nine T/T calls raises the frequency to 20/182 (11.0%), whereas losing nine T/C calls lowers it to 11/182 (6.0%) at the same 91% call rate. (b) Tracking each step from zero to nine missing diploid calls shows the two paths diverging from 10.0%.
+### Diagnostic p-Value Histograms and Null Calibration
+
+Every procedure derived so far—Bonferroni, Holm, BH, BY, and Storey q-values—rests on one foundational requirement: under the null hypothesis, p-values must be uniform on [0, 1] (or stochastically larger than uniform, meaning P(p ≤ t) ≤ t). If the null model itself is miscalibrated before multiplicity adjustment begins, no p-value adjustment formula can rescue the discovery list. Inspecting a 20-bin histogram of raw p-values before calling genes significant is therefore the single fastest quality-control diagnostic in differential expression, proteomics, and association scanning.
+
+Four recurring histogram shapes diagnose distinct calibration regimes across 20,000 genes (**Figure 4-4**). In a pure global null where zero genes respond and the test statistic is accurately calibrated (**Figure 4-4a**), all 20 bins hover flat around density 1.0; nominal p ≤ 0.05 produces roughly 1,000 false hits (1,001 in this draw), while BH properly calls zero genes. In a well-calibrated biological experiment with 20% active transcripts (**Figure 4-4b**), true signals create a sharp spike in the leftmost bin near zero while the remaining bins settle onto a flat horizontal floor near π₀ = 0.80, letting BH recover 2,096 discoveries at 4.2% FDP.
+
+![Four-panel grid of 20-bin p-value density histograms across 20,000 genes contrasting a flat global null, a calibrated mixture peaking near zero with flat tail, an anti-conservative inflated null producing 233 false BH calls, and a conservative under-dispersed null losing power](../assets/figures/ch04_fig04_pvalue_diagnostics.png)
+
+**Figure 4-4. Raw p-value histograms diagnose test calibration before multiple-testing adjustment.** Each panel shows 20,000 simulated p-values in 0.05-wide bins against the dashed density-1.0 uniform baseline. (a) Well-calibrated global null (π₀ = 1.00, zero BH calls). (b) Calibrated transcriptome mixture (π₀ = 0.80, 2,096 BH calls at 4.2% FDP). (c) Anti-conservative pure null with inflated test-statistic SD = 1.35 (zero true signals yet 233 false BH calls and 2,943 nominal hits). (d) Conservative test statistics with over-estimated standard errors (SD = 0.78), creating a rising right tail near 1.0 that pushes estimated π₀ to 1.00 and cuts BH discoveries to 475.
+
+The third pattern is an anti-conservative histogram (**Figure 4-4c**), simulated here from 20,000 pure-null genes whose z-statistics have standard deviation 1.35 instead of 1.00—a pattern that arises routinely from unmodeled batch effects, cryptic population stratification, or pseudoreplication across cells from the same donor. Instead of dropping sharply to a flat floor after the first bin, the density slopes steadily downward from left to right and dips below 1.0 across the right tail. BH takes the uniform null as given and cannot tell whether an excess of small p-values comes from biology or from a miscalibrated null, so it declares 233 false discoveries despite zero genuine effects, and nominal testing explodes to 2,943 hits. Estimating π̂₀ from that depressed right tail makes matters even worse, falsely shrinking π̂₀ below 0.75 and inflating false calls further.
+
+The fourth pattern is a conservative histogram (**Figure 4-4d**), simulated by scaling test statistics by 0.78 (equivalent to over-estimating standard errors by 28%, as happens when variance shrinkage over-smooths small counts or discrete exact tests yield atoms near 1.0). The right half of the histogram climbs toward density 1.0 and slightly above, while true signals pull back from the extreme left bin. BH still protects FDR below 0.05, yet discoveries plunge from 2,096 down to 475 and Storey's π̂₀ caps at 1.00, erasing three-quarters of the assay's power.
+
+One critical caveat tempers visual histogram inspection: strong correlation across genes can bend a single dataset's p-value histogram into a sloped or U-shaped profile even when every individual gene's marginal null distribution is perfectly uniform ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082)). Under high pairwise correlation, all genes in a co-regulated block can swing together in one random draw, shifting the empirical histogram left or right without any model misspecification. Checking sample-level principal components, batch records, and latent confounders alongside the p-value histogram separates genuine technical inflation from correlated sampling variation before deciding whether to refit the model or turn to an empirical null.
 
 ---
 
-## From a Sample Estimate to a Population Claim
+## Covariate-Guided Power Through Independent Hypothesis Weighting
 
-A count describes the sampled chromosomes exactly if all calls are correct. Applying it to an unsampled person introduces a new source of uncertainty.
+Standard BH treats every gene identically: a transcript with an average of 500 mapped reads per sample faces the exact same p-value hurdle as a noisy transcript with an average of 2 reads per sample. Yet those two hypotheses have vastly different statistical power. Under a real fold change, the high-count gene produces tiny p-values readily, whereas the near-zero-count gene rarely clears multiplicity adjustment even when differentially expressed. Discarding low-count genes with an arbitrary manual filter helps slightly, yet hard filtering throws away genuine large effects in moderately expressed genes and requires choosing a cutoff by guesswork.
 
- The four C copies among eight called chromosomes give an exact description of this sample. How precisely do they locate the frequency in the population?
+**Independent Hypothesis Weighting** (IHW) replaces manual filtering with data-driven, continuous hypothesis weights learned from an auxiliary **covariate** measured alongside each test ([Ignatiadis et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3885)). Examples of valid covariates include a gene's mean normalized read count across all samples ignoring group labels in RNA-seq (which is independent of, or yields super-uniform, null p-values under standard differential-expression models), peptide detection frequency in proteomics, or minor allele frequency and genomic distance in expression quantitative trait locus mapping.
 
-### Why the Observed Frequency Maximizes a Likelihood
+To keep error control intact, every weight wⱼ must be nonnegative and the average weight across all m hypotheses must equal one, satisfying the unit weight budget Σ wⱼ = m (equivalently mean(w) = 1). Weighted BH then forms weighted p-values pⱼ / wⱼ and passes them directly to standard BH (`stats::p.adjust(p / w, method = "BH")`). Raising a gene's weight from 1.0 to 2.0 doubles its effective p-value budget, while lowering a noisy gene's weight from 1.0 to 0.2 tightens its hurdle fivefold so that false positives avoided in low-power strata pay for extra discoveries in high-power strata.
 
-Write n for the number of called chromosomes and x for the count of C. A likelihood fixes the observed data (here 4 C copies in 8 draws) and asks how probable those data would be under each candidate population frequency p. Under independent sampling from a common frequency p, each particular arrangement of the x copies has probability given by x factors of p and n − x factors of 1 − p. The number of arrangements depends on n and x but stays fixed when we compare candidate frequencies.
+Learning those weights from the exact same p-values that are about to be tested would overfit noise and break FDR control. IHW prevents overfitting through two coupled safeguards verified in `nignatiadis/IHW` ([Ignatiadis et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3885)). First, it partitions all m hypotheses into covariate strata (bins) and splits hypotheses randomly into five cross-fitting folds (`nfolds = 5`). Weights applied to genes in fold f are learned exclusively from the complementary four folds, so a gene's own p-value never enters its own weight. That separation makes the weight independent of the gene's null p-value only when the null p-value is also independent of the covariate and of the p-values in the other folds; correlated genes split across folds can weaken it. Second, inside each training set, IHW estimates a concave cumulative distribution function of p-values in every bin via the least concave majorant of the empirical CDF (whose slope is the Grenander density estimator) and solves a linear program maximizing expected discoveries subject to the unit weight budget and a total-variation smoothness penalty across adjacent ordinal bins selected by nested cross-validation.
 
-Ignoring this constant, the log likelihood is x log p + (n − x) log(1 − p). Its slope is x/p − (n − x)/(1 − p). Setting the slope to zero gives x(1 − p) = p(n − x), which reduces to x = np. Thus the estimate is x/n. When x is zero or n, the maximum lies at the corresponding endpoint (**Figure 4-11**).
+![Two-panel figure showing five-fold cross-fitted Grenander weights increasing from 0.16 to 2.10 across five expression quintiles alongside stacked discovery bars and an FDP threshold strip contrasting standard BH, 5-fold IHW, and a leaky z-binned covariate](../assets/figures/ch04_fig05_ihw_weighting.png)
 
-![One observed count and many candidate frequencies](../assets/figures/ch04_fig11_likelihood_v3.png)
+**Figure 4-5. Cross-fitted covariate weighting raises discovery power while an invalid covariate breaks FDR control.** (a) Mean five-fold cross-fitted Grenander weights (bars) and individual fold weights (points) across five mean-expression quintiles (Q1–Q5, 4,000 genes each, true non-null share rising from 2% to 40%), constrained to mean weight w = 1.0 (dashed line). (b) Stacked true discoveries (S) and false discoveries (V) at q* = 0.05 (left) paired with realized FDP against the 5% target line (right) comparing standard BH, five-fold cross-fitted IHW, and an invalid leaky covariate binned by observed |z|.
 
-**Figure 4-11. One observed count and many candidate frequencies.** (a) Exact binomial probabilities of observing 4 C copies in 8 draws at three candidate frequencies: 8.7% at p = 0.25 or 0.75 versus 27.3% at p = 0.50. (b) The continuous relative likelihood L(p)/L(0.5) compares every candidate frequency to the peak at 0.50, where p = 0.25 and 0.75 both stand at 0.32.
+Simulating 20,000 genes across five equal-sized expression quintiles (Q1 through Q5, 4,000 genes per bin, with true non-null fractions rising from 2% in Q1 to 40% in Q5 and mean true-null fraction 0.82) illustrates both the gain and the cardinal rule of IHW (**Figure 4-5**). Across the five holdout folds, the cross-fitted Grenander solver assigns low weights to sparse bins (mean weights 0.16 in Q1 and 0.21 in Q2) and reallocates budget to informative strata (0.79 in Q3, 1.75 in Q4, and 2.10 in Q5), keeping the mean weight across all 20,000 genes at 1.00 (**Figure 4-5a**). Standard BH recovers 1,996 discoveries (1,913 true positives, 83 false positives, realized FDP 4.2%). Five-fold cross-fitted IHW increases discoveries to 2,162 (2,074 true positives and 88 false positives)—adding 161 true discoveries while keeping realized FDP at 4.1% (**Figure 4-5b**).
 
-The same ratio has two interpretations. It exactly describes the called chromosomes. As a claim about a larger population it estimates an unknown parameter under a sampling model. Deep sequencing can improve the first description while leaving the representativeness of the people unchanged.
+That guarantee vanishes immediately if the covariate leaks information about the test statistic under the null hypothesis. Repeating the exact same five-fold cross-fitting algorithm after stratifying genes by their observed |z| magnitude (or equivalently by group difference or condition-specific variance) breaks null uniformity inside every bin: null genes with large chance fluctuations land in high-weight bins and receive loose cutoffs. Even with five-fold cross-fitting intact, that leaky covariate drives false positives from 88 up to 605 among 3,273 calls, exploding realized FDP to 18.5%—nearly four times the 5% limit (**Figure 4-5b**). Before supplying any covariate to IHW, verify empirically that the p-value distribution remains flat (or conservative) on the right tail across all covariate bins and verify that the covariate is independent of null p-values under the test model (for example, invariant to permuting condition labels when exchangeability holds).
 
-### Sampling Variation
+### Null Representations Across Omics and Limits of Control
 
-Under independent draws from a population with alternate frequency p, each chromosome contributes a zero or a one, so repeated small cohorts will fluctuate by chance around the true frequency. The count has expectation AN × p and variance AN × p(1 − p). Dividing the count by AN gives a frequency whose standard error is √[p(1 − p)/AN]. With eight independent copies and a frequency near one half, this is √(0.25/8) ≈ 0.177. Four alternate copies out of eight give only a rough estimate of a population frequency (**Figure 4-12**).
+Across genomics, transcriptomics, proteomics, and metabolomics, multiple-testing methods often appear under completely different names—Benjamini–Hochberg adjusted p-values in RNA-seq, permutation q-values in gene set enrichment analysis, and target-decoy competition in mass-spectrometry proteomics. Viewing those fields together reveals a single three-step structure shared by almost every omics error-control workflow: first construct a representation of the null distribution, next quantify each feature's evidence against that null, and finally select a discovery threshold bounding the estimated false discovery proportion ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)). Keeping that estimate at or below 5% targets an expected error rate; it does not cap the realized FDP of any single list.
 
-![One population frequency and nine possible counts](../assets/figures/ch04_fig12_sampling_v2.png)
+Omics disciplines diverge primarily in the first step—how the null is represented—because their assays differ in how well parametric theory matches measurement noise ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)). Three null families cover most modern applications.
 
-**Figure 4-12. One population frequency and nine possible counts.** Each point gives the probability of one count in eight independent draws when the population frequency is one half. Counts on opposite sides of four are equally likely.
+First, theoretical-null workflows derive exact or asymptotic null distributions analytically (such as Wald, likelihood-ratio, or negative-binomial tests in bulk RNA-seq and GWAS) and feed the resulting p-values into Bonferroni, Holm, BH, Storey q-values, or IHW. Theoretical nulls deliver high precision far into extreme tails such as 5 × 10⁻⁸, yet they fail silently whenever model assumptions break, as shown by the anti-conservative histogram in **Figure 4-4c**.
 
-Observing zero copies makes a direct plug-in standard error vanish. Yet the population allele could be rare. If p = 0.01, the chance of zero occurrences in 100 independent chromosomes is 0.99 raised to 100, about 0.366. Closely related individuals share chromosome segments, so even a large nominal denominator may carry less independent information than that model assumes.
+Second, empirical-null and permutation workflows avoid trusting an analytical distribution when features are strongly correlated or sample sizes are modest. When samples are exchangeable under the null, permuting phenotype labels across samples preserves gene–gene correlation while generating null test statistics empirically, and empirical-Bayes local FDR fits a data-driven null center and width directly to the central bulk of z-statistics when unmeasured confounders widen the null slightly beyond N(0, 1) ([Goeman & Solari 2014, Statistics in Medicine](https://doi.org/10.1002/sim.6082); [Stephens 2016, Biostatistics](https://doi.org/10.1093/biostatistics/kxw041)). Permutation nulls require enough independent biological replicates to form many distinct label shuffles and cannot easily resolve tiny tail probabilities without specialized sampling such as multilevel splitting.
 
-### An Upper Bound When the Count Is Zero
+Third, **target-decoy competition** (TDC) and model-X knockoff methods bypass p-values altogether when scoring discrete matches such as peptide-spectrum assignments in bottom-up proteomics or conditional feature selection across correlated predictors ([Burger et al. 2026, Nature Biotechnology](https://doi.org/10.1038/s41587-026-03379-8)). Each real candidate (target) competes head-to-head against a synthetic negative control (a reversed or shuffled decoy peptide sequence, or a matched knockoff variable) constructed so that a true null target is equally likely to lose or beat its decoy. Above any score threshold t, the number of winning decoys D(t) directly estimates the unknown number of false target discoveries V(t), yielding the competition FDR estimate (D(t) + 1) / max(1, T(t)), where T(t) counts winning targets. Adding one to the decoy numerator provides finite-sample protection analogous to the discrete rank correction in permutation testing, while guaranteeing control only when null targets and decoys satisfy the symmetry or exchangeability needed for decoy scores to mirror false target scores.
 
-How large could the frequency plausibly be if no copies occurred in 100 independent observations? Observing zero copies does not prove that an allele is absent; instead it places an upper limit on how common the allele could be while still plausibly going unseen. At frequency p the probability of zero is (1 − p) raised to 100. Find the value for which this chance is 0.05. Taking logarithms gives 100 log(1 − p) = log 0.05, so the one-sided 95% upper confidence limit is 1 − exp[(log 0.05)/100] ≈ 0.0295.
-
-For small p, log(1 − p) is close to −p. Replacing the logarithm with this approximation gives −log(0.05)/n, about 3/n. This explains the **rule of three** for zero observed events. A frequency of 3% is near the limit in 100 chromosomes. For 10,000 independent chromosomes the analogous limit is about 0.03%. Both tables could display an AF of zero.
-
-A confidence limit describes the performance of a repeated sampling procedure. The calculation assumes the allele would have been detected in a called chromosome. If detection is poor, nonobservation is less informative than this model implies.
-
-To see the effect of imperfect detection, suppose each true alternate copy is recognized with probability 0.8, independently, and there are no false positives. Missed copies are counted as reference in this example. A random chromosome now yields a detected alternate with probability 0.8p. The same zero-count calculation limits 0.8p to about 0.0295, so the upper limit for p is about 0.0295/0.8 = 0.0369. The limit is wider because some copies could escape detection (**Figure 4-13**). This calculation requires a known sensitivity. The zero count alone cannot estimate both p and sensitivity.
-
-![A missed copy can widen the upper limit](../assets/figures/ch04_fig13_detection_v2.png)
-
-**Figure 4-13. A missed copy can widen the upper limit.** Each curve gives the probability of zero detections in 100 independent draws. Its crossing with the 5% line determines the one-sided 95% upper limit.
-
-### Expected Genotype Frequencies
-
-When two inherited alleles are drawn independently from the same allele pool with frequencies p and 1 − p (like two independent draws from a well-mixed gene pool), a C/C genotype occurs with probability p². A heterozygote can arise in either order, giving 2p(1 − p). The remaining probability is (1 − p)². These are the **Hardy–Weinberg proportions** for a biallelic locus.
-
-At p = 0.125 the expected proportion carrying C is 1 − 0.875², or about 23.4%. The observed 20% in the twenty-person example need not match that expectation exactly. A difference between observed and expected counts can reflect sampling, population structure, relatedness or genotype error. The comparison becomes useful only in relation to a specified population and sampling design (**Figure 4-14**).
-
-![Two ways to inherit one C](../assets/figures/ch04_fig14_pairing_v2.png)
-
-**Figure 4-14. Two ways to inherit one C.** Width and height represent independent draws. The two T/C regions include both orders of inheritance. The small C/C corner also contributes to the carrier probability.
-
-### Why Pooling Populations Can Change Heterozygosity
-
-Consider two equally represented populations with C frequencies of 0.1 and 0.9. When people pair randomly within their own group rather than across the merged pool, pooling subpopulations with different allele frequencies lowers the expected heterozygote proportion below what the pooled allele frequency predicts (a classic population-structure effect). Under random pairing within each population the expected heterozygote proportion is 2 × 0.1 × 0.9 = 0.18 in both. Pooling their observed genotypes therefore still gives an expected proportion of 0.18. The pooled allele frequency is 0.5. Randomly pairing alleles across the entire pool would instead predict a heterozygote proportion of 0.5 (**Figure 4-15**).
-
-![The effect of changing who pairs with whom](../assets/figures/ch04_fig15_pooling_v2.png)
-
-**Figure 4-15. The effect of changing who pairs with whom.** The chord averages the two within-population expectations. The curve gives the expectation under random pairing at each frequency. Their separation at the midpoint measures the effect of pooling.
-
-The gap comes from changing the pairing model. Averaging frequencies before applying the nonlinear expression 2p(1 − p) gives a different answer from averaging the two expected genotype proportions. A deficit of heterozygotes in pooled samples can arise without any individual genotype being incorrect.
-
----
-
-## What Disappears When a Matrix Becomes a Frequency Table?
-
-A frequency table retains the sum of the allele counts. The assignment of those copies to people and chromosomes can matter even when the sum stays fixed (**Figure 4-16**).
-
-![Two assignments with identical row totals](../assets/figures/ch04_fig16_identity_v3.png)
-
-**Figure 4-16. Two assignments with identical row totals.** Genotype tiles mark carriers (one alternate copy) across four people (P1–P4) at two sites, with each row summing to Site AC = 1. (a) Both alternate copies fall in one carrier (P1). (b) The same row sums occur when the two copies fall in two separate carriers (P1 and P2).
-
-### Two Variants in One Gene
-
-Suppose two sites each have one alternate copy among four people. Both copies could belong to one person or to two different people. Separate row totals cannot decide. Retaining the sample identifiers lets us identify a double heterozygote. Even then, unphased 0/1 calls at both sites leave two possible configurations.
-
-**Phase** specifies which alleles occur on the same chromosome copy. Variants in *cis* lie on the same copy, whereas variants in *trans* lie on opposite copies. A vertical bar between genotype indices records a phased call. Comparing allele order between two sites also requires compatible phase information, such as a shared phase set (**Figure 4-17**).
-
-![Two chromosome arrangements for the same person](../assets/figures/ch04_fig17_phase_v2.png)
-
-**Figure 4-17. Two chromosome arrangements for the same person.** Each track represents one chromosome copy. The two lowercase alleles share a track in cis and occupy different tracks in trans. Both arrangements give two unphased heterozygous calls.
-
-### Inferring Phase With Conditional Probabilities
-
-Label the reference alleles at two positions A and B and the alternate alleles a and b. A double heterozygote can carry AB with ab or Ab with aB. Suppose the four haplotype frequencies in a simulated reference population are 0.70, 0.10, 0.10 and 0.10 for AB, ab, Ab and aB respectively. Random pairing gives probability 2 × 0.70 × 0.10 = 0.14 for the first configuration and 2 × 0.10 × 0.10 = 0.02 for the second.
-
-After conditioning on a double heterozygote, only those two compatible configurations remain, so rescaling their probabilities to sum to one gives the conditional probability of each phase. The probability of the first is 0.14/(0.14 + 0.02) = 0.875. In that configuration, both alternate alleles lie on the same chromosome copy. That number comes from a reference distribution and a pairing assumption. A read spanning both positions or observations from parents would supply different kinds of evidence. Rare haplotypes poorly represented in the reference make the conditional estimate especially uncertain.
-
-The two compatible pairs occupy 16% of the pairing space (**Figure 4-18**). The cis pair accounts for 14 of those 16 percentage points.
-
-![The compatible part of the haplotype distribution](../assets/figures/ch04_fig18_haplotypes_v2.png)
-
-**Figure 4-18. The compatible part of the haplotype distribution.** Each axis partitions a draw by haplotype frequency. The colored regions include both orders of the cis pair and both orders of the trans pair. Only these four regions enter the conditional probability.
-
-<iframe src="../assets/animations/ch04-spanning.html" title="Testing phase with one spanning read" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
-
-![Testing phase with one spanning read](../assets/animations/ch04-spanning.png)
-
-</iframe>
-
-When one accurately aligned read contains both a and b from a single chromosome and both bases are correct, it directly supports the cis arrangement.
-
-### Recovering Phase From a Reference Population
-
-A study of 125,748 exomes from the Genome Aggregation Database (gnomAD) used the joint distribution of genotypes to infer how often pairs of alleles travel together ([Guo et al. 2024, Nature Genetics](https://doi.org/10.1038/s41588-023-01608-3)). A **haplotype** is a set of alleles carried together on one chromosome. Individuals with unambiguous configurations inform haplotype frequencies. For ambiguous pairs, expectation maximization alternates between weighting the compatible configurations under the current frequencies and updating the frequencies using those weighted counts.
-
-Parental transmission provided an independent check in families. The reported 95.8% accuracy applied to the evaluated unique pairs that could be assigned under the study's criteria. Intermediate scores were left unresolved. Including unassignable pairs in the denominator would answer a different question about the fraction of all pairs that could be resolved correctly.
-
-The distinction reaches back to the first sample with 36 reads. A row summary answers how common an allele is among called chromosomes. The entries preserve who carries it. The reads and their likelihoods tell us how much confidence to place in each genotype before those copies are counted.
+Every branch of this taxonomy shares hard boundaries that no threshold rule can cross. First, multiple-testing adjustment limits how often random sampling fluctuation passes for a discovery across many tests; it does not remove that fluctuation, and it never corrects systematic bias. If drug samples sit predominantly in one processing batch or cases differ in genetic ancestry from controls, genuine statistical signals of technical confounding pass BH, Storey, and IHW alike at q < 0.001. Second, valid control requires specifying the family of tests, covariates, and threshold rules prior to inspecting the winners; trying five normalizations, three covariates, and two error criteria until a favorite pathway crosses 0.05 turns the reported FDR into an understated post-selection artifact. Third, passing an FDR cutoff of 0.05 certifies only the expected error fraction of the entire selected list, not the probability that a single borderline candidate is real. Sound omics inference pairs careful experimental design and diagnostic calibration with an error-rate target matched to the downstream cost of follow-up, reporting raw test diagnostics, effect sizes, and gene-level certainty alongside adjusted discovery lists.

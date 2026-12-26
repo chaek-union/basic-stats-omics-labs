@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restricting two cohorts to one shared effect</title>
+</head>
+<body>
+<noscript><img src="ch11-coupled-effects.png" alt="Restricting two cohorts to one shared effect" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Worked example. Each cohort has the same two likelihood ratios for gene A.",
+      "Worked example. Each cohort has the same two likelihood ratios for gene A."
+    ],
+    [
+      6,
+      "With separate effects, the two cohorts can draw different values.",
+      "With separate effects, the two cohorts can draw different values."
+    ],
+    [
+      12,
+      "Each pair has weight one quarter. The average product is 161.98.",
+      "Each pair has weight one quarter. The average product is 161.98."
+    ],
+    [
+      18,
+      "A shared effect rules out both mixed pairs. The weight on each diagonal pair changes to one half.",
+      "A shared effect rules out both mixed pairs. The weight on each diagonal pair changes to one half."
+    ],
+    [
+      24,
+      "The average product rises to 244.94 because both cohorts favor the larger effect.",
+      "The average product rises to 244.94 because both cohorts favor the larger effect."
+    ]
+  ],
+  "alt": [
+    "The average product rises to 244.94 because both cohorts favor the larger effect.",
+    "The average product rises to 244.94 because both cohorts favor the larger effect."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const ratios=[4*Math.exp(-.1),36*Math.exp(-.5)]
+const f=ease(18,23)
+box(10,10,W-20,H-20,white,14)
+text(W/2,32,f===1?'One shared effect':'Effects in two cohorts',18,deep)
+const x=i=>W*(.39+.36*i),y=j=>H*(.68-.29*j)
+text(W*.57,H*.18,'Cohort 1',13,quiet)
+text(26,H*.535,'Cohort 2',12,quiet,'left')
+let sum=0
+for(let i=0;i<2;i++){
+ text(x(i),H*.255,i?'Sixfold':'Twofold',13)
+ text(30,y(i),i?'Sixfold':'Twofold',13,ink,'left')
+ for(let j=0;j<2;j++){
+   const same=i===j,w=(1+(same?f:-f))/4,z=ratios[i]*ratios[j]
+   sum+=z*w
+   opacity(same?1:ease(4,7)*(1-f),()=>{
+     circle(x(i),y(j),Math.sqrt(w)*(narrow?64:48),same?mark:rule)
+     text(x(i),y(j),z.toFixed(2),13)
+     text(x(i),y(j)+(narrow?58:39),'Weight '+round(w,2),12,quiet)
+   })
+ }
+}
+text(W/2,H*.91,t<10?'Products of likelihood ratios':'Average product    '+sum.toFixed(2),16,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

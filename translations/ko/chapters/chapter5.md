@@ -1,334 +1,314 @@
-# 5장. VCF의 유전형 우도(genotype likelihood)와 품질 지표
+# 5장. 개인의 유전형에서 집단의 allele 빈도까지
 
-T에서 C로 바뀌는 variant를 조사했습니다. 한 시료에서는 read 여섯 개가 T를, 네 개가 C를 지지합니다. 다른 시료에서는 35개가 T를, 하나가 C를 지지합니다. 두 시료 모두 C allele을 지지하는 read가 있습니다. 그런데 왜 첫 번째 시료는 이형접합(heterozygous)으로, 두 번째 시료는 해당 위치의 두 allele이 모두 reference allele인 동형접합(homozygous reference)으로 판정할 수 있을까요(**그림5-1**)? Read를 분석해 variant와 유전형(genotype)을 판정하는 프로그램인 variant caller가 해당 위치의 품질 점수(quality score)도 보고한다면 세 번째 사람의 유전형을 모르는 상태에서도 그 점수가 높을 수 있는 이유는 무엇일까요?
+한 사람의 genome에서 한 locus(유전체상의 특정 위치 또는 영역)를 시퀀싱 read(한 DNA 단편에서 읽어 낸 염기 서열) 36개가 덮고 있습니다. 그중 35개는 T를, 하나는 C를 지지합니다. 유전형 판정(genotype call)은 T/T입니다. 집단에서 allele(한 locus에서 관찰되는 서로 다른 서열 형태) 빈도(allele frequency, AF)를 구할 때 이 사람은 분모에 얼마를 더할까요(**그림5-1**)?
 
-![같은 위치에서 두 시료의 C를 지지하는 read](../assets/figures/ch05_fig01_read_stacks_v2.png)
+![한 위치에서 얻는 두 종류의 근거](../assets/figures/ch05_fig01_pileup_v2.png)
 
-**그림 5-1. 같은 위치에서 두 시료의 C를 지지하는 read.** 선 하나는 read 하나입니다. 첫 시료에서는 T를 여섯 번, C를 네 번 관찰했습니다. 두 번째 시료에서는 열두 개씩 세 묶음으로 나타낸 read 36개 중 하나가 C입니다. 시료 안에서 read를 나열한 순서에는 의미가 없습니다.
+**그림 5-1. 한 위치에서 얻는 두 종류의 근거.** 짧은 선 하나가 이 locus를 덮는 read 하나입니다. C를 한 번 관찰한 것도 read depth(DP)에 포함됩니다. T/T 판정에서 물려받은 두 사본은 모두 T를 지닙니다.
 
-답은 각 숫자가 무엇을 설명하느냐에 달려 있습니다. 염기 판정(base call)은 시퀀싱한 분자 하나에 관한 것입니다. 유전형 판정(genotype call)은 시료 하나의 근거를 종합합니다. Genome 위치 수준의 판정(site-level decision)에는 여러 시료의 정보를 종합할 수 있습니다. 각 수준마다 검토할 가능성과 오류의 원인이 다릅니다.
-
----
-
-## Variant 레코드의 구조
-
-Variant 레코드 하나를 왼쪽부터 읽어 봅시다. 앞쪽 필드는 genome의 한 위치를 설명하고 뒤쪽 필드는 개별 시료에서 얻은 근거를 설명합니다.
-
-기준 서열에 있는 allele을 reference allele, 그와 다른 allele을 alternate allele이라고 합니다. 이 순서로 allele을 나열합니다. FORMAT은 시료 필드를 읽는 공통 순서를 지정합니다. 같은 위치에서도 시료 두 개의 열에 서로 다른 유전형이 기록될 수 있습니다.
-
-### 위치 정보와 시료 정보
-
-**Variant Call Format**(VCF)은 여러 연구에서 서열 차이와 시료별 유전형을 공통된 방식으로 표현할 수 있게 했습니다([Danecek et al. 2011](https://doi.org/10.1093/bioinformatics/btr330)). 앞쪽 필드들은 레코드의 위치와 기준 서열, 대체 서열(alternate sequence)을 알려 줍니다. QUAL은 이 위치에서 서열 차이가 있다는 판정의 신뢰도를 요약합니다. FILTER에는 위치 수준 필터(site-level filter)를 적용한 결과가, INFO에는 레코드의 주석(annotation)이 담깁니다(**그림5-2**).
-
-![레코드 하나에 담긴 두 판정](../assets/figures/ch05_fig02_record_scope_v2.png)
-
-**그림 5-2. 레코드 하나에 담긴 두 판정.** 위치 주석은 두 시료에 모두 적용됩니다. QUAL의 점은 이 레코드에서 점수를 이용할 수 없다는 뜻입니다. FORMAT은 모든 시료를 같은 순서로 읽을 수 있도록 항목을 알려 줍니다. 여기서 첫 시료는 C를 지니고 두 번째 시료는 두 allele이 모두 reference allele이라는 판정(reference call)을 받았습니다.
-
-FORMAT은 뒤에 나오는 시료 열에 어떤 필드가 어떤 순서로 들어 있는지 정의합니다. 유전형이 0/1인 시료는 reference allele과 첫 번째 alternate allele을 한 사본씩 지닙니다. 같은 레코드에서 다른 사람의 유전형은 0/0일 수 있습니다. 위치에 관한 QUAL과 FILTER를 공유해도 개인별 근거는 다릅니다.
-
-### 헤더를 읽어야 하는 이유
-
-[VCF 명세서](https://samtools.github.io/hts-specs/VCFv4.5.pdf)에서는 Number 선언으로 필드에 저장하는 값의 수를 나타냅니다. Number=A는 alternate allele마다 하나씩, Number=R은 reference allele까지 포함해 하나씩, Number=G는 가능한 유전형마다 하나씩이라는 뜻입니다. **표5-1**은 기준 염기가 T이고 alternate allele이 C와 G 두 종류인 이배체(diploid) 위치에 이 규칙을 적용한 결과입니다.
-
-**표 5-1. 필드가 가리키는 대상에 따라 값의 수가 다릅니다.**
-
-| 예 | 적용 범위 | Number | 순서 또는 의미 |
-|---|---|---|---|
-| AC | INFO | A | C 사본 수, G 사본 수 |
-| AN | INFO | 1 | 판정된 전체 allele 사본 수 |
-| AD | FORMAT | R | T, C, G에 각각 배정한 read 수 |
-| PL | FORMAT | G | TT, TC, CC, TG, CG, GG |
-| DP | FORMAT | 1 | variant caller의 규칙에 따라 이 시료에서 센 read depth |
-| DP | INFO | 1 | variant caller의 집계 규칙에 따라 구한 해당 위치의 read depth |
-
-Allele이 세 종류이면 동형접합 유전형(homozygous genotype)이 세 가지이고 순서를 구별하지 않은 이형접합 유전형(heterozygous genotype)도 세 가지입니다. 일반적으로 이배체 locus에서 고려하는 allele이 k종류라면 순서를 구별하지 않은 유전형은 k(k + 1)/2가지입니다. PL의 순서는 명세서의 유전형 인덱스 규칙(genotype-index convention)을 따릅니다. 두 번째 자리가 모든 이형접합체를 뒷받침하는 근거라고 해석하면 allele이 여러 종류인 위치(multiallelic site)의 레코드를 잘못 읽게 됩니다.
-
-### 여러 필드에서 한 시료 따라가기
-
-기준 염기가 T이고 대체 염기가 C인 레코드를 생각해 봅시다. 첫 시료에서 보고한 유전형(GT)은 0/1, **allele별 read 수**(allele depth, AD)는 6과 4, read depth(DP)는 10, 정규화된 Phred 척도의 유전형 우도(normalized Phred-scaled likelihood, PL)는 50, 0, 90입니다. 이 숫자들은 네 가지 서로 다른 대상을 설명합니다. GT는 선택한 유전형입니다. AD는 개별 allele에 배정한 관찰값의 수를 셉니다. DP는 집계 기준을 충족한 read를 요약합니다. PL은 가능한 유전형들을 비교합니다.
-
-같은 위치의 두 번째 시료에서 allele별 read 수가 35와 1이고 GT가 0/0이라고 합시다. 이 둘만 판정했다면 행에 기록할 alternate allele 사본 수(alternate allele count, AC)는 1이고 판정된 전체 allele 사본 수(allele number, AN)는 4입니다. 판정한 염색체 사본 중 C의 빈도는 1/4 = 0.25입니다. Read 중 C의 비율은 (4 + 1)/(10 + 36) = 5/46 ≈ 0.109입니다. 해당 위치의 read depth가 더 높은 시료는 read를 36개 제공하지만 allele 빈도 계산에는 염색체 사본 두 개만 기여합니다. 시료별 read depth를 단순히 더해서는 유전형을 요약한 위치 주석을 재구성할 수 없습니다(**그림5-3**).
-
-![두 시료가 제공하는 read 수는 다르지만 사본 수는 같습니다.](../assets/figures/ch05_fig03_copy_counts_v2.png)
-
-**그림 5-3. 두 시료가 제공하는 read 수는 다르지만 사본 수는 같습니다.** Variant caller는 시료마다 이배체 유전형 하나를 배정합니다. 첫 시료에서 C를 네 번 관찰한 결과는 C 한 사본을 지녔다는 판정을 뒷받침합니다. 두 번째 시료에서 C를 한 번 관찰했지만 C로 판정한 사본은 없습니다.
-
-이 예에서는 allele별 read 수의 합이 DP와 같습니다. 일부 variant caller는 AD에서 특정 allele에 확실히 배정할 수 없는 read도 DP에 포함합니다. 두 값이 같아야 하는지는 파일 헤더와 variant caller 설명서의 정의에 달려 있습니다. 두 값이 맞지 않는 것처럼 보여도 집계 대상 선정 규칙이 달라서 생긴 차이일 수 있습니다.
-
-### Allele이 여러 종류인 위치에서 유전형 순서 정하기
-
-이배체의 allele 인덱스(allele index)를 i ≤ j로 놓고 큰 쪽 인덱스가 0인 쌍부터 나열한 다음 큰 쪽 인덱스가 1인 쌍을 나열합니다. 이 순서로 계속하면 큰 쪽 인덱스가 j인 묶음에는 유전형이 j + 1가지 있습니다. 앞에 있는 자리는 1 + 2 + … + j = j(j + 1)/2개입니다. 따라서 인덱스를 0부터 매기면 i/j의 인덱스는 j(j + 1)/2 + i입니다(**그림5-4**).
-
-![이배체 PL 벡터의 여섯 원소](../assets/figures/ch05_fig04_genotype_order_v2.png)
-
-**그림 5-4. 이배체 PL 벡터의 여섯 원소.** 각 열을 위에서 아래로 읽으면 큰 쪽 allele 인덱스가 그보다 작거나 같은 가능한 인덱스와 차례로 짝을 이룹니다. C/G는 다섯 번째 자리인 인덱스 4에 놓입니다. 여기서 j는 두 allele 인덱스 중 큰 쪽입니다. 각 자리는 유전형 하나에 해당합니다.
-
-<iframe src="../assets/animations/ch05-pl-order.html" title="이배체 유전형 목록에 G 추가하기" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![이배체 유전형 목록에 G 추가하기](../assets/animations/ch05-pl-order.png)
-
-</iframe>
-
-레코드에 G가 추가되면 기존의 T와 C 쌍은 제자리에 남고 새로 생긴 세 쌍이 목록 끝의 연속된 자리를 차지합니다.
-
-T, C, G의 인덱스가 각각 0, 1, 2이면 유전형 C/G에서는 i = 1, j = 2입니다. **표5-1**의 다섯 번째 자리인 인덱스 4에 해당합니다. C/G를 지지하는 근거는 G가 없는 유전형뿐 아니라 T/G와 G/G를 지지하는 근거와도 비교해야 합니다. G allele을 빼면 비교할 후보가 바뀝니다. 레코드를 나눌 때 보존하거나 합쳐야 할 정보도 달라집니다.
+일반적인 이배체(diploid)의 상염색체(autosome) locus에서 완전한 판정을 얻었다면 답은 2입니다. 여러 read는 동일한 염색체 사본에서 유래한 DNA 단편들을 반복적으로 표본추출해 읽은 결과입니다. 집단에서 빈도를 구할 때는 실제로 존재한다고 추론한 염색체 사본을 셉니다. 반복해서 관찰한 횟수와 물려받은 사본 수를 구별하면 Hail MatrixTable의 구조를 생물학적으로 이해할 수 있습니다.
 
 ---
 
-## 확률(probability)과 우도(likelihood)는 같은 모형(model)을 사용합니다
+## 시퀀싱 연구에서는 무엇을 표본으로 뽑을까요?
 
-유전형을 하나 가정하면 어떤 read를 관찰할지 예측할 수 있습니다. Read를 관찰한 뒤에는 그 결과를 고정하고 여러 유전형의 예측을 비교할 수 있습니다.
+부모에게서 물려받은 변이(inherited variation)를 연구하기 위해 채취한 혈액 시료를 생각해 봅시다. 이 시료의 유핵세포(nucleated cell)는 대부분 일반적인 상염색체 locus에서 그 사람이 물려받은 동일한 두 염색체 사본을 지닙니다. 이런 세포를 많이 모아 DNA를 잘게 나누면 해당 locus와 겹치는 단편이 많이 생깁니다. 시퀀싱에서는 이 단편들을 관찰합니다. 집단 연구에서 알고 싶은 것은 여러 사람이 물려받은 사본에 관한 정보입니다. 한 수준에서는 관찰값이 풍부해도 다른 수준에서는 부족할 수 있습니다.
 
-이형접합이라면 T와 C가 섞여서 관찰될 것으로 예측합니다. 결과가 T를 읽은 read 여섯 개와 C를 읽은 read 네 개였다고 합시다. 이 수를 고정하면 가능한 유전형 세 가지를 비교할 수 있습니다.
+### Read에서 유전형까지
 
-### 무작위 관찰값(random observation)으로서의 read
+시퀀싱 read는 한 단편에서 얻은 염기 판정(base call)을 순서대로 나열한 문자열입니다. 정렬(alignment) 결과는 그 문자열이 reference genome의 어느 위치에서 왔을지 알려 줍니다. 한 위치에서 어떤 read에는 T가, 다른 read에는 C가 나타나면 분석자는 이 차이가 물려받은 서열 차이인지, 기술적 오류인지, 다른 생물학적 현상인지 판단해야 합니다. 해당 위치에 정렬되어 allele을 지지하는 read가 유래한 DNA 분자와 그 정렬의 신뢰도가 모두 중요합니다.
 
-설명을 위해 allele이 두 종류뿐이라고 단순화한 모형을 생각해 봅시다. 유전형을 구별하는 데 쓸 수 있는 read(informative read)는 각각 서로 독립인 DNA 분자 하나에서 나오며 T와 C 중 하나를 보고합니다. 0.01의 확률로 실제와 다른 쪽 allele을 보고합니다. 염색체 두 사본이 뽑힐 확률은 같으며 어느 쪽에서 나온 read도 더 쉽게 매핑(mapping)되지 않습니다. 이렇게 가정하면 C를 관찰할 확률은 T/T에서 0.01, T/C에서 0.5, C/C에서 0.99입니다. 따라서 read 열 개에서 C를 관찰하는 횟수의 분포는 유전형마다 다르게 예측됩니다(**그림5-5**).
+일반적인 이배체에서 allele이 두 종류라면 물려받은 유전형(genotype)은 T/T, T/C, C/C 세 가지가 가능합니다. 단순한 모형에서는 T/T이면 거의 모든 read에서 T가 나오고 T/C이면 T와 C가 비슷한 수로 나오며 C/C이면 거의 모두 C가 나온다고 예측합니다. 실제 관찰값은 이 예측 주위로 흩어집니다. 두 사본을 뽑을 확률이 같고 독립인 read가 두 개뿐이라면 실제 이형접합체(heterozygote)에서도 두 번 모두 T가 관찰될 확률은 (1/2) × (1/2) = 1/4입니다. 유전형 판정 프로그램(genotype caller)은 각 예측에 비추어 관찰한 근거를 비교합니다(**그림5-2**).
 
-![Read 열 개에 대한 세 가지 예측](../assets/figures/ch05_fig05_count_profiles_v2.png)
+![이형접합체에서 얻은 read 두 개](../assets/figures/ch05_fig02_draws_v2.png)
 
-**그림 5-5. Read 열 개에 대한 세 가지 예측.** 각 점은 유전형을 하나 가정했을 때 해당 횟수만큼 C를 관찰할 확률입니다. 로그 척도(logarithmic scale)에서 1e-4는 0.0001을 뜻합니다. 세로 안내선은 관찰값을 C를 읽은 read 네 개로 고정합니다. 두 동형접합 유전형에서 C 관찰 횟수의 확률질량(probability mass)은 횟수 축의 서로 반대쪽 끝 부근에 거의 모두 모여 있습니다.
+**그림 5-2. 이형접합체에서 얻은 read 두 개.** 각 갈래는 두 상동염색체(homologous chromosome) 중 하나를 고르는 경우이며 선택 확률은 같습니다. 순서를 구분한 네 가지 결과 중 맨 위 경로에서만 두 read 모두 T입니다.
 
-이형접합체에서도 read마다 어느 염색체를 뽑느냐가 달라지므로 열 개 중 네 개에서 C가 나올 수 있습니다. 관찰 횟수의 기댓값(expected count)은 5회입니다. Binomial distribution을 따르는 성공 횟수(number of successes)의 표준편차(standard deviation)는 √[np(1 − p)]입니다. 여기서 n은 read 수, p는 read 하나에서 C를 관찰할 확률입니다. n = 10, p = 0.5이면 약 1.58입니다. 4회와 6회는 모두 기대 횟수에 가깝습니다. 각 allele을 지지하는 read가 정확히 절반씩이어야 한다고 요구하면 일반적인 이형접합체를 많이 제외하게 됩니다.
+### Read depth가 코호트 규모를 대신할 수 없는 이유
 
-### Read 하나의 품질이 다를 때
+한 locus에서 read를 총 1,000개씩 얻은 두 연구를 생각해 봅시다. 한 연구에서는 한 사람을 높은 read depth로 시퀀싱합니다. 다른 연구에서는 서로 혈연관계가 없는 100명이라는 코호트 규모(cohort size)에서 각각 read 열 개씩을 얻습니다. 첫 연구에서는 유전형이 거의 확실하더라도 그 정보는 물려받은 염색체 두 사본에만 해당합니다. 두 번째 연구에서는 개인별 근거가 약하지만 최대 200개의 사본이 빈도 추정에 기여합니다. Read 1,000개를 집단에서 독립적으로 관찰한 값 1,000개로 취급하면 두 설계의 정밀도가 같다고 평가하게 됩니다(**그림5-3**).
 
-오류 확률(error probability)이 같다고 가정한 모형은 관찰 횟수로 우도를 구하는 법을 이해하기에 좋습니다. 우도비(likelihood ratio)는 같은 read가 관찰될 확률이 한 후보 유전형에서 다른 후보 유전형보다 몇 배 높은지를 나타냅니다. 이제 read 두 개가 C를 보고했다고 합시다. 한쪽이 다른 allele로 바뀌어 보고될 확률은 0.01이고 다른 쪽은 0.001입니다. T/T라면 두 관찰이 독립이라는 가정 아래 이 결과의 확률은 0.01 × 0.001 = 0.00001입니다. T/C라면 두 염색체 중 어느 쪽도 뽑힐 수 있습니다. 오류 확률이 e인 read 하나가 C를 보고할 확률은 0.5e + 0.5(1 − e) = 0.5입니다. 두 개가 모두 C를 보고할 확률은 0.25입니다.
+![Read를 총 1,000개만 얻을 수 있다면](../assets/figures/ch05_fig03_allocation_v2.png)
 
-따라서 T/T에 비해 T/C를 지지하는 우도비는 25,000입니다. 둘 다 품질이 낮은 쪽과 같았다면 비는 2,500이었을 것입니다. 두 경우 모두 alternate allele을 지지하는 read 수는 2개입니다. 이 우도비는 두 가설(hypothesis)만 비교합니다. 두 read를 모두 잘 설명하는 또 다른 가능성으로 C/C도 있습니다(**그림5-6**).
+**그림 5-3. Read를 총 1,000개만 얻을 수 있을 때의 선택.** 파란색 한 쌍은 한 사람이 물려받은 두 사본입니다. 한 쌍 주위에 그은 선은 한 사람을 높은 read depth로 시퀀싱할 때 같은 두 염색체를 반복해서 측정하는 모습을 보여 줍니다. 한 사람당 read를 열 개씩 얻으면 100명 모두의 유전형을 판정할 수 있다는 전제 아래 100쌍을 조사할 수 있습니다.
 
-![오류 확률이 서로 다른 두 번의 C 관찰](../assets/figures/ch05_fig06_error_weight_v3.png)
-
-**그림 5-6. 오류 확률이 서로 다른 두 번의 C 관찰.** (a) C를 읽은 read가 두 개(AD에서 alternate allele에 해당하는 값이 2)이고 첫째 read가 e₁ = 0.01로 고정되어 있을 때 둘째 read가 e₂ = 0.01(Q20)에서 e₂ = 0.001(Q30)로 개선되면 T/T 대비 T/C의 우도비가 2,500×에서 25,000×로 열 배 커집니다. (b) 둘째 read의 오류 확률 e₂를 두 값 사이에서 바꾸어 로그 척도로 나타내면 e₂가 커질수록 두 유전형의 우도비가 0.25 / (0.01 × e₂) 곡선을 따라 매끄럽게 줄어듭니다.
-
-이 모형에서는 염기를 잘못 읽으면 반드시 다른 쪽 allele로 읽는다고 가정합니다. 염기 네 종류를 고려하고 오류가 틀린 염기 세 종류에 고르게 분포하는 모형에서는 특정한 잘못 판정된 염기가 나올 확률이 e/3입니다. 매핑 위치의 불확실성(mapping uncertainty), 분자 손상(molecular damage), indel 주변의 정렬(alignment)에 따라 이 확률은 더 달라질 수 있습니다. e의 의미가 모형으로 설명하려는 관찰값에 맞아야 합니다.
-
-### 열 번 중 네 번 관찰할 확률
-
-C를 읽은 read 네 개와 T를 읽은 read 여섯 개가 특정한 순서로 나올 확률은 p⁴(1 − p)⁶입니다. 열 자리 중 C가 놓일 네 자리를 고르는 방법은 10!/(4! × 6!) = 210가지입니다. 따라서 C를 네 번 관찰할 확률은 210p⁴(1 − p)⁶입니다. p = 0.5이면 210/1,024 ≈ 0.205입니다. 시료가 실제로 T/C일 때 이 모형에서 C를 읽은 read를 정확히 네 개 관찰할 확률입니다(**그림5-7**).
-
-![Read 열 개 중 C 네 개를 놓는 210가지 방법](../assets/figures/ch05_fig07_orders_v2.png)
-
-**그림 5-7. Read 열 개 중 C 네 개를 놓는 210가지 방법.** 좁은 열을 하나씩 위에서 아래로 읽으면 한 가지 순서가 됩니다. 황갈색은 C가 놓인 네 자리, 연한 파란색은 T가 놓인 여섯 자리입니다. 첫 C의 위치에 따라 순서를 묶었습니다.
-
-이번에는 관찰값을 고정하고 유전형 세 가지를 모두 비교해 봅시다. 같은 식을 이렇게 쓰면 **유전형 우도**(genotype likelihood)를 얻습니다. **표5-2**에서는 행마다 각 유전형에서 예측한 C의 확률을 대입했습니다. 달라지는 것은 가정한 유전형뿐입니다.
-
-**표 5-2. 두 allele을 서로 잘못 읽을 확률이 같은 모형(symmetric two-allele error model)에서 T를 읽은 read 여섯 개와 C를 읽은 read 네 개는 이형접합을 지지합니다.**
-
-| 가정한 유전형 | C가 나올 확률 | 관찰 횟수에 대한 우도 | 상대 PL |
-|---|---:|---:|---:|
-| T/T | 0.01 | 1.98 × 10⁻⁶ | 50 |
-| T/C | 0.50 | 0.205 | 0 |
-| C/C | 0.99 | 2.02 × 10⁻¹⁰ | 90 |
-
-처음 두 우도의 비는 약 1 대 104,000입니다. 같은 관찰값을 비교하므로 인수 210은 약분됩니다. 0.205는 이 사람이 이형접합일 확률이 20.5%라는 뜻이 아닙니다. 세 우도의 합이 1일 필요도 없습니다.
-
-### 어느 read에서 어떤 염기가 관찰되었는지가 중요할 때
-
-**표5-2**에서 왜 210을 곱했을까요? 순서를 구별하지 않고 횟수만 관찰했다면 read 열 개 중 어느 네 개가 C여도 됩니다. 다른 allele로 잘못 보고할 확률이 같다면 이 모든 배치의 확률은 같습니다. 반면 어느 read에 어떤 염기가 있었는지까지 기록했다면 순서 한 가지만 평가합니다. 두 방식으로 구한 우도는 세 유전형에서 똑같이 210배 차이가 납니다. 따라서 정규화하면 같은 PL 값을 얻습니다.
-
-<iframe src="../assets/animations/ch05-read-swap.html" title="Read의 품질을 고정하고 두 염기 맞바꾸기" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Read의 품질을 고정하고 두 염기 맞바꾸기](../assets/animations/ch05-read-swap.png)
-
-</iframe>
-
-C 관찰을 신뢰도가 낮은 read에서 높은 read로 옮겨도 allele별 read 수는 그대로지만 T/T에서 두 배치가 나올 확률은 달라집니다.
-
-다른 allele로 잘못 보고할 확률이 각각 0.01과 0.001인 read 한 쌍을 생각해 봅시다. T/T에서 첫 read가 C이고 두 번째가 T일 확률은 0.01 × 0.999 = 0.00999입니다. 염기를 맞바꾸면 0.99 × 0.001 = 0.00099입니다.
-
-따라서 관찰값 열 개와 각각의 오류 확률을 적은 목록에는 횟수 이상의 정보가 있습니다. 이를 AD로만 요약하면 가정한 유전형을 평가하는 데 꼭 필요한 차이가 사라질 수 있습니다.
-
-### T/T 유전형과 일치하지 않는 read가 하나 있어도 T/T가 잘 맞는 이유
-
-T를 읽은 read 35개와 T/T 유전형과 일치하지 않고 C를 읽은 read(discordant read) 하나에 대해 T/T에서의 우도는 36 × 0.01 × 0.99³⁵로 약 0.253입니다. T/C에서는 36 × 0.5³⁶으로 약 5.24 × 10⁻¹⁰입니다. 가정한 오류율과 이 정도의 read depth에서는 T/T여도 C를 한 번 관찰하는 일이 충분히 가능합니다. 같은 C를 관찰한 read라도 염기 품질(base quality)이 이례적으로 높거나 주변 서열 때문에 정렬이 불확실하다면 유전형 판정에 기여하는 근거의 강도가 달라집니다(**그림5-8**).
-
-![Read depth가 36일 때 유전형과 일치하지 않는 read 하나](../assets/figures/ch05_fig08_discordant_read_v2.png)
-
-**그림 5-8. Read depth가 36일 때 유전형과 일치하지 않는 read 하나.** T/T에서는 관찰 횟수가 분포의 꼭대기 근처에 있습니다. T/C에서는 18에서 가장 높습니다. 두 분포의 안내선은 같은 관찰값을 가리킵니다.
-
-특정 read 하나가 다른 염기로 바뀌어 보고되고 나머지 35개는 T를 보고해야 합니다. 36개 중 어느 read든 C를 보고하는 하나가 될 수 있습니다. 서로 배타적인(mutually exclusive) 이 경우들의 확률을 더하면 T/T에서 약 4분의 1입니다.
+한 사람에게서 시료를 반복해 얻을 때도 이 구분이 필요합니다. 같은 사람의 시료 두 개로 불확실한 유전형을 판정할 수 있을지도 모릅니다. 두 시료를 집단에 속한 서로 독립적인 두 개인으로 계산하면 그 사람에게 두 배의 가중치를 주게 됩니다. 빈도를 해석할 때는 시료 정보 표와 가계도가 variant 표만큼이나 중요할 수 있습니다.
 
 ---
 
-## 관찰 근거에서 신뢰도 점수(confidence score)로
+## 유전 자료의 관찰값을 가리키는 두 좌표
 
-우도비는 같은 자료가 관찰될 확률이 한 유전형에서 다른 유전형보다 몇 배 높은지를 나타냅니다. 판정이 틀릴 확률을 구하려면 그 밖에 무엇이 이 자료를 만들어 냈을 수 있는지 명시해야 합니다.
+한 좌표는 variant를, 다른 좌표는 시료를 식별합니다. 이 구분을 통해 어떤 질문이 위치에 관한 것인지, 사람에 관한 것인지, 특정한 유전형 판정에 관한 것인지 알 수 있습니다(**그림5-4**).
 
-Allele이 두 종류인 이배체 위치(biallelic diploid site)에서는 유전형 세 가지로 read를 설명할 수 있습니다. 우도가 가장 크면 정규화한 PL이 가장 작습니다. 점수 차이는 상대적인 지지 정도를 변환한 척도로 나타냅니다.
+![유전형 행렬의 한 칸](../assets/figures/ch05_fig04_intersection_v2.png)
 
-### 유전체학(genomics)에서 로그를 사용하는 이유
+**그림 5-4. 유전형 행렬의 한 칸.** 강조한 행은 시료 다섯 개에 걸쳐 있습니다. 강조한 열은 variant 세 개에서 시료 B를 따라갑니다. 둘이 만나는 칸에는 B의 T/C 판정이 있습니다. 다른 행에는 위치만 표시했습니다.
 
-**Phred 점수**(Phred score) Q는 오류 확률 e를 Q = −10 log₁₀ e라는 척도로 나타냅니다. 오류 확률이 0.01이면 Q20, 0.001이면 Q30입니다. 점수가 10점 오르면 해당 오류 확률이 10분의 1로 줄어듭니다. 독립적인 여러 관찰의 확률은 서로 곱하지만 로그를 취하면 서로 더해지므로 아주 작은 개별 read 확률의 곱을 다루기 쉬운 합으로 바꾸고 여러 자릿수 차이를 한 척도에 압축할 수 있습니다.
+### 행은 variant를 식별합니다
 
-**PL 필드**는 우도비에 비슷한 변환을 적용합니다. 각 유전형 우도를 가장 큰 우도로 나누고 밑이 10인 로그를 취한 다음 −10을 곱해 정수로 반올림합니다. 가장 큰 우도는 변환 전에는 1, 변환 뒤에는 0이 됩니다. **표5-2**에서 정규화한 값은 약 50, 0, 90입니다. PL이 0이라는 말은 고려한 후보 중 그 유전형이 자료에 가장 잘 맞는다는 뜻입니다. 이 값만으로는 두 번째 후보와 얼마나 차이가 나는지 알 수 없습니다.
+**Locus**는 지정한 reference assembly에서 genome의 한 위치를 가리킵니다. **Allele**은 그 locus에 있을 수 있는 여러 서열 형태 중 하나입니다. 해당 locus에서 reference genome 서열과 일치하는 allele을 reference allele, variant 레코드에 기록된 그와 다른 서열 형태를 alternate allele이라고 합니다. Reference allele이 T이고 alternate allele이 C인 single-nucleotide variant에서 순서대로 적은 allele 목록은 [T, C]입니다. 인덱스(index) 0은 T, 인덱스 1은 C를 가리킵니다. 목록이 [A, T]인 다른 행에서는 T가 인덱스 1입니다. 인덱스는 행마다 정해집니다.
 
-<iframe src="../assets/animations/ch05-pl-scan.html" title="C를 관찰한 횟수에 따라 유전형별 지지 정도 비교하기" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+서로 다른 alternate allele 염기 두 개를 따로 보고한 경우처럼 좌표 하나에 레코드가 여러 개일 수 있습니다. Hail은 흔히 locus와 allele 목록을 함께 variant 행 키(row key)로 씁니다. 어떤 genome assembly를 썼는지도 식별 정보의 일부입니다. 연구 간에 레코드를 맞추려면 allele의 표기 방식도 일관돼야 합니다. 특히 같은 결과를 주는 여러 위치에 정렬할 수 있는 insertion과 deletion에서 중요합니다.
 
-![C를 관찰한 횟수에 따라 유전형별 지지 정도 비교하기](../assets/animations/ch05-pl-scan.png)
+### 열은 시료를 식별합니다
+
+시료 식별자(sample identifier)는 어떤 생물학적 시료에서 서열을 얻었는지 알려 줍니다. 열에는 소속 집단, 가족관계, 시퀀싱 배치(batch) 등의 주석(annotation)을 넣을 수 있습니다. 개인의 germline 유전형을 분석하기 위한 시료가 한 사람당 하나씩 있는 코호트에서는 흔히 한 열이 한 사람에 해당합니다. 한 사람의 종양 시료와 정상 시료를 짝지어 조사하는 경우를 생각하면 사람 수를 세기 전에 이 대응 관계부터 확인해야 하는 이유를 알 수 있습니다.
+
+특정 locus를 살펴보기 전부터 분석에 포함할 열이 달라질 수 있습니다. Genome Aggregation Database(gnomAD)의 초기 공개 자료를 설명한 연구에서 연구진은 199,558명의 exome 자료를 모았습니다. 서열 품질, 가까운 혈연관계, 데이터 공개 적격성 등을 확인한 뒤 공개한 exome 자료에는 125,748명이 포함됐습니다([Karczewski et al. 2020](https://doi.org/10.1038/s41586-020-2308-7)). 남겨 둔 모든 시료에서 이배체 상염색체의 한 위치에 대한 유전형을 얻더라도 이 exome 자료에서 가능한 최대 분모는 2 × 125,748 = 251,496입니다. 이배체 판정이 하나 빠질 때마다 분모는 2씩 줄어듭니다.
+
+### 행과 열이 만나는 칸
+
+**유전형**(genotype)은 한 locus에서 한 시료에 배정된 allele의 조합입니다. Hail의 [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html)은 행과 열이 만나는 entry(칸)에 여러 필드를 저장할 수 있습니다. 유전형 필드 GT, read depth인 DP, 각 allele에 배정된 read의 수인 allele별 read depth(allelic depth, AD), Phred 척도로 변환한 유전형 우도(Phred-scaled genotype likelihood, PL), 유전형 품질(genotype quality, GQ)은 모두 이 시료의 이 variant에 해당합니다. **표5-1**은 각 측정값이 어느 수준에 속하는지 보여 줍니다.
+
+**표 5-1. 필드의 적용 범위에 따라 어떤 관찰값이 그 필드의 값을 공유하는지 결정됩니다.**
+
+| 적용 범위 | 예 | 생물학적 의미 또는 분석에서의 의미 |
+|---|---|---|
+| 전역(Global) | 코호트 공개 버전 | 자료 전체가 공유하는 데이터 출처 및 이력(provenance) |
+| 행(Row) | locus, allele 목록, 위치별 필터, 가져온 INFO | 여러 시료에 걸친 variant 레코드 하나 |
+| 열(Column) | 시료 식별자, 가족, 배치 | 여러 locus에서 관찰한 시료 하나 |
+| 칸(Entry) | GT, AD, DP, GQ, PL | 한 위치에서 한 시료의 판정 근거와 결과 |
+
+유전형 하나의 품질이 낮으면 한 칸에 해당하는 문제입니다. 모든 시료에서 정렬 위치가 모호한 영역은 행 전체의 문제를 일으킬 수 있습니다. Genome 전반에 걸쳐 coverage가 낮은 시료는 열 전체를 살펴야 합니다. 한 칸이 불확실하다는 이유로 행을 지우면 같은 locus에 있는 다른 모든 사람의 정보도 버리게 됩니다.
+
+### 행렬에서 한 측정값 따라가기
+
+Variant 세 행과 시료 다섯 열로 이뤄진 직사각형을 떠올려 봅시다. 가능한 칸은 열다섯 개입니다. 한 allele이 얼마나 흔한지 추정하려면 그 행을 고정하고 여러 열을 가로질러 갑니다. 한 시료에서 판정을 얻은 locus의 비율을 구하려면 그 열을 고정하고 여러 행을 따라 내려갑니다. 두 연산 모두 값이 정해진 유전형을 셀 수 있지만 분모는 다릅니다.
+
+<iframe src="../assets/animations/ch05-scan.html" title="Variant 한 행과 시료 한 열 훑어보기" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+
+![Variant 한 행과 시료 한 열 훑어보기](../assets/animations/ch05-scan.png)
 
 </iframe>
 
-모든 관찰 횟수에서 가장 강하게 지지받는 유전형이 그래프 맨 위의 PL 0에 놓입니다. C를 네 번 읽었을 때 두 동형접합 유전형은 T/C보다 각각 50단위와 90단위 아래에 있습니다.
+두 경로가 만나는 칸에서 B의 유전형은 0/1입니다. 두 경로에서 이 칸을 각각 한 번씩 셉니다. 행에서는 대상 시료가 다섯 개이고 열에서는 확인할 위치가 세 곳입니다.
 
-### 우도 척도를 거꾸로 읽는 법
+일부 열을 제외해도 행에는 원래 주석이 남아 있을 수 있습니다. 원래 행에 시료 다섯 개 전체에서 계산한 allele 사본 수(allele count, AC)가 저장돼 있다고 합시다. 시료 하나를 제거하면 새로 계산할 때 쓸 수 있는 entry들이 달라집니다. 불러온 숫자는 다시 계산하기 전까지 과거의 값입니다. 신뢰할 수 있는 보고서에는 요약값마다 입력 코호트와 분석한 부분집합(subset), 집계 규칙(aggregation rule)을 밝힙니다.
 
-**표5-2**에서 T/T의 상대우도(relative likelihood)는 약 1.98 × 10⁻⁶을 0.205로 나눈 9.65 × 10⁻⁶입니다. −10 log₁₀을 적용하면 약 50.2입니다. T/C에서는 비가 1이므로 0이 됩니다. 따라서 반올림한 값이 50이면 가장 잘 맞는 유전형의 약 10만 분의 1만큼 지지를 받는다는 뜻입니다. PL이 10단위씩 늘 때마다 상대우도는 10분의 1로 줄어듭니다.
-
-상대우도의 근삿값을 복원하려면 10의 −PL/10제곱을 구합니다. 50, 0, 90에서 얻는 상대 가중치(relative weight)는 0.00001, 1, 0.000000001입니다. 세 값이 공유하던 절대 척도는 사라졌습니다. 세 유전형에 같은 prior probability를 배정하고 variant caller에서 이 우도 모형을 그대로 사용했다면 각 가중치를 총합으로 나누어 posterior probability의 근삿값을 구할 수 있습니다. 유전형의 빈도가 다르면 계산 결과도 달라집니다(**그림5-9**).
-
-![PL 척도에서 유전형 사이의 거리](../assets/figures/ch05_fig09_phred_ruler_v2.png)
-
-**그림 5-9. PL 척도에서 유전형 사이의 거리.** PL이 10단위 커지는 구간마다 상대적인 지지 정도가 10분의 1로 줄어듭니다. 첫 번째 차이는 이런 구간 다섯 개에 해당합니다. 반올림했기 때문에 아래쪽 눈금에 표시한 가중치는 근삿값입니다.
-
-### GQ와 QUAL이 다를 수 있는 이유
-
-**유전형 품질**(genotype quality, GQ)은 특정 유전형의 불확실성(uncertainty)을 요약합니다. [GATK의 PL과 GQ 설명](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs)에 따르면 가장 작은 두 PL 값의 차이로 신뢰도를 표시하며 최대 99까지 보고합니다. **표5-2**에서 이 차이는 약 50입니다. 다른 variant caller는 유전형의 prior probability를 반영하거나 다른 계산법을 쓸 수 있습니다. 정규화한 우도 점수의 차이와 정확한 **사후 오류 확률**(posterior error probability)은 서로 다른 양입니다.
-
-Variant 레코드에서 QUAL은 해당 위치에 서열 차이가 있다는 판정의 신뢰도를 다룹니다. 한 시료가 read를 하나만 제공해도 다른 시료에서 alternate allele이 있는 유전형을 강하게 지지하면 그 위치에 차이가 있다는 강력한 근거가 됩니다. Variant caller가 이 위치에 높은 QUAL을 보고했다고 합시다. 같은 위치에서 0/0을 강하게 지지하는 시료도 GQ가 높을 수 있습니다. **그림5-2**에서는 variant caller가 QUAL을 제공하지 않아 이 필드로 위치에 대한 신뢰도를 평가할 수 없습니다. 위치 수준의 PASS는 적용한 위치 수준 필터를 통과했다는 뜻입니다. FILTER의 점은 필터를 적용하지 않았다는 뜻입니다. 어느 값도 레코드 안의 모든 유전형을 보증하지 않습니다.
-
-### 관찰 전에 가정한 allele 빈도(prior allele frequency)는 어떤 역할을 할까요?
-
-**Posterior probability**는 반대 방향의 질문에 답합니다. 관찰값과 가정한 모형이 주어졌을 때 특정 유전형일 확률은 얼마일까요? 각 우도에 해당 유전형의 prior probability를 곱한 뒤 세 곱의 합으로 나눕니다. Read를 관찰하기 전에 모집단에서 alternate allele의 빈도(alternate allele frequency)를 0.001로 가정하고 두 allele의 무작위 결합(random pairing)을 가정하면 T/T, T/C, C/C의 prior probability는 각각 0.998001, 0.001998, 0.000001입니다(**그림5-10**).
-
-![집단의 빈도에 따라 variant caller에 주어지는 오즈가 달라집니다.](../assets/figures/ch05_fig10_frequency_v2.png)
-
-**그림 5-10. 집단의 빈도에 따라 variant caller에 주어지는 오즈(odds)가 달라집니다.** 두 allele이 무작위로 결합하면 C의 빈도가 높아질수록 T/T 대비 T/C의 사전 오즈(prior odds)가 커집니다. Read 열 개 중 C 네 개를 관찰한 우도비를 곱하면 곡선이 위로 이동합니다. 빈도가 0.001일 때 사후 오즈(posterior odds)는 약 208 대 1입니다. 두 축 모두 로그 척도입니다.
-
-C의 빈도가 f이면 T/T 대비 T/C의 사전 오즈는 2f(1 − f)/(1 − f)² = 2f/(1 − f)입니다. **표5-2**의 우도를 반올림하지 않고 사용하면 T/T 대비 T/C의 사후 오즈는 약 104,000 × 0.001998/0.998001, 즉 약 208 대 1입니다. 자료는 여전히 이형접합을 지지하지만 오즈는 우도비와 상당히 다릅니다. 유전형에 부여하는 사전분포(prior distribution)는 모집단(population)과 질문에 맞아야 합니다. 새로 생긴 mutation을 찾으면서 유전된 variant(inherited variant)에 대한 사전분포를 그대로 적용하면 잘못된 설명을 더 지지할 수 있습니다.
-
-### 집단에 따라 사후 판단이 바뀔 수 있습니다
-
-오즈는 한 유전형 확률을 다른 유전형 확률로 나눈 비를 나타냅니다. 후보가 T/T와 T/C 두 가지뿐이라면 사후 오즈 100 대 1은 T/C의 posterior probability 99.0%(100/101)에 해당하고 1 대 10은 9.1%(1/11)에 해당합니다. 관찰값 두 개에서 T/T에 비해 T/C를 지지하는 우도비가 100이라고 합시다. 두 유전형의 prior probability가 같으면 이 비교의 사후 오즈는 100 대 1입니다. T/C의 사전 오즈가 1 대 1,000이면 같은 근거를 반영한 사후 오즈는 1 대 10입니다. 이제 모형은 T/T를 더 지지합니다. Read는 그대로입니다. 달라진 것은 후보 유전형들에 부여한 상대적인 prior probability입니다(**그림5-11**).
-
-![사전분포 두 가지를 쓰면 같은 근거로도 오즈가 1보다 크거나 작아집니다.](../assets/figures/ch05_fig11_odds_shift_v3.png)
-
-**그림 5-11. 사전분포 두 가지를 쓰면 같은 근거로도 오즈가 1보다 크거나 작아집니다.** (a) 같은 우도비 100을 곱하면 두 경우 모두 오즈가 100배 커지며 상용로그 척도에서는 2단위 증가합니다. 두 유전형의 prior probability가 같으면(equal prior) 오즈는 1:1에서 100:1로 바뀌고 T/C에 낮은 prior probability를 부여하면(rare prior) 1:1,000에서 1:10으로 바뀝니다. (b) 후보를 T/T와 T/C로 한정해 posterior probability P(T/C | data)로 나타내면 같은 근거라도 prior probability가 같을 때는 99.0%(T/C 지지)가 되지만 T/C의 prior probability가 낮을 때는 9.1%(T/T 지지)에 그칩니다.
-
-해당 개인과 잘 맞지 않는 집단에서 추정한 사전분포는 결과에 편향(bias)을 일으킬 수 있습니다. 관찰값을 두 번 사용하면 근거가 실제보다 강해 보일 수도 있습니다. 이미 그 사람의 read를 포함한 자료에서 얻은 사전분포는 지금 평가하려는 근거와 독립적이지 않을 수 있습니다. 집단을 함께 분석하는 모형(joint population model)에서는 이 의존성(dependence)을 고려해야 합니다.
-
-### Haplotype 기반 variant caller가 더하는 정보
-
-다른 allele로 잘못 보고할 확률을 1%로 고정해서는 실제 정렬에 담긴 근거를 충분히 설명할 수 없습니다. 염기 품질은 염기를 정확히 읽었는지에 관한 지표입니다. Mapping quality는 read가 유래한 genome 위치에 올바르게 매핑되었는지에 관한 지표입니다. 엉뚱한 위치에 매핑된 read에서 품질이 높은 염기는 잘못된 variant를 지지할 수 있습니다. 근처에 insertion이나 deletion이 있으면 여러 염기의 정렬이 함께 바뀔 수 있습니다.
-
-Haplotype 기반 variant caller는 해당 구간에 있을 법한 서열을 평가합니다. 두 서열 사이의 가능한 정렬 경로를 확률적으로 모형화하는 Pair-HMM(pair hidden Markov model)은 염기의 정렬, insertion, deletion이 이뤄지는 여러 경로의 확률을 더합니다. 적절한 위치에 갭(gap)을 둔 정렬 경로 하나로 겉보기에는 여러 개인 불일치(mismatch)를 한꺼번에 설명할 수 있습니다. 이배체 유전형에 대해서는 후보 haplotype 두 개의 우도를 평균해 read 하나의 우도를 구한 뒤 여러 read의 근거를 종합할 수 있습니다. 따라서 allele별 read 수가 같은 두 시료도 PL 값이 다를 수 있습니다. **표5-2**의 계산은 척도와 비교 방법을 설명합니다. AD만으로 실제 분석에 쓰는 variant caller의 계산을 재현할 수 있다는 뜻은 아닙니다(**그림5-12**).
-
-![같은 정렬 격자를 지나는 두 경로](../assets/figures/ch05_fig12_path_lattice_v2.png)
-
-**그림 5-12. 같은 정렬 격자(alignment grid)를 지나는 두 경로.** 왼쪽 아래에서 오른쪽 위로 읽습니다. 대각선으로 한 칸 가면 두 서열에서 염기를 하나씩 사용합니다. 수직으로 가면 read의 염기만, 수평으로 가면 haplotype의 염기만 하나 사용합니다. 돌아가는 경로와 대각선 경로는 같은 좌표에 도착합니다.
-
-### 정렬 경로 사이에서는 더하고 분자 사이에서는 곱하는 이유
-
-직관적으로 read 하나가 후보 haplotype에 서로 배타적인 두 방식으로 정렬할 수 있다면 두 정렬 경로 모두 같은 haplotype을 지지하는 근거가 되므로 둘 중 하나만 선택하는 대신 각 경로의 확률을 합산합니다. 한 후보 haplotype에 read 하나를 정렬하는 서로 배타적인 경로가 두 가지이고 각 경로와 관찰한 read의 결합확률(joint probability)이 0.006과 0.004라고 합시다. 이 두 경로만 있다면 두 값을 더한 0.010이 read의 우도입니다. 더 좋은 경로만 고르면 0.006입니다. 경쟁하는 haplotype에 확률이 0.008인 경로 하나만 있다면 최선의 경로끼리 비교할 때는 이 후보가 앞서지만 합을 비교하면 순위가 뒤바뀝니다(**그림5-13**).
-
-![경로별 확률을 더하면 haplotype의 순위가 바뀝니다.](../assets/figures/ch05_fig13_path_sums_v3.png)
-
-**그림 5-13. 경로별 확률을 더하면 haplotype의 순위가 바뀝니다.** (a) 누적 막대그래프(stacked bar chart)는 haplotype A가 서로 배타적인 두 정렬 경로(0.006 + 0.004 = 0.010)를 합산하는 반면 haplotype B에는 경로 하나(0.008)만 있음을 보여 줍니다. (b) 같은 척도에서 점수 산정 방식(scoring rule)을 비교하면 최선 경로 선택 방식(best-path rule)에서는 haplotype B가 앞서고(0.008 대 0.006) 모든 경로를 더하면 haplotype A가 앞섭니다(0.010 대 0.008).
-
-가능한 경로 수는 서열이 길어지면 빠르게 늘어납니다. 동적 계획법(dynamic programming)에서는 read와 후보 서열에서 같은 위치에 같은 정렬 상태(alignment state)로 도착하는 경로를 묶습니다. 그 위치까지의 부분확률(partial probability)은 직전 상태들의 확률에 각각 **상태 전이 확률**(transition probability)과 해당 염기가 관찰될 확률을 곱한 뒤 모두 더한 값입니다. 계산을 이어 갈 때 각 부분합(partial sum)을 다시 쓸 수 있습니다. 이것이 Pair-HMM의 전방 알고리즘(forward algorithm)이 작동하는 원리입니다.
-
-여기에는 서로 다른 세 연산이 있습니다. 같은 read가 거칠 수 있는 여러 정렬 경로의 확률은 더합니다. 같은 read가 부모 중 어느 쪽에서 물려받은 사본에서 왔을지 고려할 때는 가중평균(weighted average)을 구합니다. 후보 유전형이 주어졌을 때 서로 조건부 독립(conditional independence)인 분자들에서 얻은 관찰값의 우도는 서로 곱합니다. 같은 출발 분자를 복제해 얻은 read 두 개는 마지막 가정을 위반할 수 있습니다. 그러면 원래 DNA가 제공한 것보다 근거가 강해 보입니다.
+이 구분을 알면 같은 필드 이름이 왜 오해를 일으킬 수 있는지도 이해할 수 있습니다. 특정 시료와 특정 variant에 대한 read depth는 하나의 entry에 속하는 속성입니다. 행에 붙은 값은 서로 다른 read 필터링 규칙을 적용해 여러 사람의 관찰값을 합친 것일 수 있습니다. 어느 숫자도 물려받은 allele의 사본 수를 센 값은 아닙니다.
 
 ---
 
-## 품질 지표(quality metric)마다 드러내는 오류 유형이 다릅니다
+## 한 행에서 사본 세기
 
-두 위치에서 read depth가 같아도 신뢰도는 크게 다를 수 있습니다. 한 가닥(strand)이나 read의 한쪽 끝에만 근거가 몰려 있으면 총수만으로 답할 수 없는 질문이 생깁니다.
+한 locus에서 판정한 각 유전형은 allele 사본을 일정 수만큼 제공합니다. 이 가운데 몇 사본을 분자에 넣고 몇 사본을 분모에 넣어야 할까요?
 
-### Read depth와 allele balance
+이형접합체에서는 유전형을 구성하는 두 allele 인덱스가 서로 다릅니다. 한 상동염색체에는 T가 있고 다른 쪽에는 C가 있습니다. 이 entry는 alternate allele 사본 수에 1을, 판정된 전체 allele 사본 수에 2를 더합니다.
 
-Allele이 두 종류인 이형접합체에서 **allele balance**(AB)는 흔히 alternate allele을 지지하는 read 수를 reference allele과 alternate allele을 지지하는 read 수의 합으로 나눈 값입니다. 앞서 read가 여섯 개와 네 개였을 때는 0.4입니다. 단순한 이항 모형(binomial model)에서 read depth가 n일 때 이 비율의 표준편차는 √[0.25/n]입니다. Read depth가 10이면 약 0.158, 100이면 0.05입니다. AB가 0.4이면 read depth가 10일 때는 평균보다 약 0.63표준편차 낮고 100일 때는 2표준편차 낮습니다(**그림5-14**).
+### Allele 인덱스 읽기
 
-![Read depth가 늘면 표본추출에 따른 allele balance의 변동이 줄어듭니다.](../assets/figures/ch05_fig14_balance_band_v2.png)
+**표5-2**는 T에서 C로 바뀌는 variant가 있는 위치에서 가상 시료 다섯 개를 조사한 결과입니다. Allele별 read depth를 담은 AD 필드에서 첫 숫자는 T에 배정한 read 수이고 두 번째는 C에 배정한 read 수입니다. 이 작은 예에서는 두 수의 합이 DP와 같습니다. 실제 판정 프로그램에서는 read를 배정하는 규칙과 세는 규칙이 다를 수 있습니다.
 
-**그림 5-14. Read depth가 늘면 표본추출에 따른 allele balance의 변동이 줄어듭니다.** 음영은 두 사본을 뽑을 확률이 같은 이항 모형에서 0.5를 중심으로 양쪽으로 1표준편차씩 뻗은 영역입니다. 관찰한 값 0.4는 read depth가 10이면 이 띠 안에, 100이면 밖에 놓입니다.
+**표 5-2. 시료 다섯 개에서 완전한 이배체 유전형 네 개를 얻습니다.**
 
-AD에서는 allele을 구별할 수 없는 read를 제외할 수 있습니다. DP에는 다른 필터를 적용할 수 있습니다. 이들로 계산한 AB 필드를 이형접합체에만 정의하면 동형접합체에서는 AD가 있어도 AB가 결측값(missing value)입니다. Allele이 여러 종류인 위치의 유전형에서는 분모와 관심 있는 allele을 명시해야 합니다.
+| 시료 | GT | T, C에 대한 AD | DP | C 사본 수 | 판정된 allele 사본 수 |
+|---|---|---|---:|---:|---:|
+| A | 0/0 | 35, 1 | 36 | 0 | 2 |
+| B | 0/1 | 9, 11 | 20 | 1 | 2 |
+| C | 0/1 | 6, 4 | 10 | 1 | 2 |
+| D | 1/1 | 0, 12 | 12 | 2 | 2 |
+| E | ./. | 1, 0 | 1 | 알 수 없음 | 0 |
 
-가족 자료를 보면 필터가 어느 수준부터 타당할 가능성이 있는 유전형 판정까지 버리기 시작하는지 평가할 수 있습니다. [Pedersen et al. 2021](https://doi.org/10.1038/s41525-021-00227-3)에서는 부모와 자녀로 이뤄진 exome trio 149가족을 대상으로 필터를 강화하면서 두 집단을 추적했습니다. 이형접합인 자녀의 부모 중 한 명이 이형접합이면 allele이 부모에게서 전달(transmission)됐다는 근거가 됩니다. 자녀는 이형접합인데 부모 모두 reference allele의 동형접합으로 판정되면 겉보기에는 통상적인 유전 규칙을 벗어납니다. 그중 일부는 실제로 새로 생긴 mutation일 수 있습니다. 이 비교를 통해 규칙을 벗어난 듯한 사례는 많이 사라지고 부모에게서 전달된 듯한 사례는 대부분 남는 필터 설정 범위를 찾을 수 있었습니다.
+**그림5-5**는 read에서 얻은 근거와 판정 결과를 비교합니다. 유전형이 0/1이면 reference allele과 alternate allele을 한 사본씩 더합니다. 빗금은 두 염색체의 순서를 지정하지 않았다는 뜻입니다. E의 값은 결측이므로 두 사본 모두 어떤 allele인지 정해지지 않았습니다. 이를 0/0으로 바꾸면 근거가 부족한데도 E가 reference allele을 두 사본 지녔다고 단정하게 됩니다.
 
-### 분할표(contingency table)로 살펴보는 가닥 편향
+![같은 시료 다섯 개에서 read가 뒷받침하는 염기와 판정한 사본](../assets/figures/ch05_fig05_evidence_v2.png)
 
-Reference allele을 지지하는 read 열두 개는 정방향 정렬과 역방향 정렬(forward and reverse alignments)에 반씩 나뉘고 alternate allele을 지지하는 read 여덟 개는 모두 정방향으로 정렬됐다고 합시다. 여기서 확인하려는 질문은 alternate allele을 지지하는 신호가 read의 정렬 방향에 따라 달라지느냐입니다. 이런 양상을 **가닥 편향**(strand bias)이라고 합니다. 관찰한 행과 열의 주변합(margins)을 고정한다는 것은 정방향 read 14개, 역방향 read 6개, alternate allele read 8개, reference allele read 12개라는 네 총합을 그대로 유지하는 모든 재배치 가운데 관찰한 가닥 분포가 얼마나 드문지 묻는다는 뜻입니다. 두 특성이 독립(independence)이면 스무 자리 중 어느 여덟 자리에 alternate allele 표시가 놓일 가능성도 같습니다.
+**그림 5-5. 같은 시료 다섯 개에서 read가 뒷받침하는 염기와 판정한 사본.** 왼쪽의 표시 하나는 read 하나입니다. 오른쪽에서 짝을 이룬 표시는 유전형입니다. E에는 T를 읽은 read가 하나 있지만 어떤 사본에도 염기를 배정하지 않았습니다.
 
-정방향으로 정렬된 read는 열네 개입니다. 여덟 개의 alternate allele 표시가 모두 그 안에 놓일 확률은 열네 개 중 여덟 개를 고르는 방법의 수를 스무 개 중 여덟 개를 고르는 방법의 수로 나눈 3,003/125,970 ≈ 0.0238입니다. 이는 분할표 한 가지의 확률입니다. 양측 **Fisher exact test**에서는 귀무가설(null hypothesis) 아래에서 이 표와 확률이 같거나 더 낮은 다른 표들의 확률도 더합니다. 여기서는 두 표가 더 해당합니다. Alternate allele을 지지하는 read가 정방향에 둘, 역방향에 여섯이면 배치가 91가지입니다. 정방향에 셋, 역방향에 다섯이면 2,184가지입니다. 따라서 양측 Fisher exact test의 p-value는 (91 + 2,184 + 3,003)/125,970 ≈ 0.0419입니다.
+### 같은 자료에서 구한 세 가지 비율
 
-Fisher exact test에 기반한 Fisher strand statistic(FS)은 이 꼬리확률(tail probability)을 Phred 척도로 변환한 값입니다. 단순화한 이 예에서 0.0419에 −10 log₁₀을 적용하면 약 13.8입니다. 값이 크면 allele에 따라 read의 가닥 방향이 달라질 가능성(strand dependence)을 살펴야 합니다. Strand odds ratio(SOR)는 다른 계산법으로 비대칭을 나타내며 척도도 다릅니다.
+C에 대해 구한 **allele 사본 수**(allele count, AC)는 0 + 1 + 1 + 2 = 4입니다. **판정된 전체 allele 사본 수**(allele number, AN)는 유전형이 판정된 염색체 사본 수를 모두 더한 2 + 2 + 2 + 2 = 8입니다. **Allele 빈도**(allele frequency, AF)는 AC/AN = 4/8 = 0.5입니다. 판정을 얻은 이 시료들에서 reference allele과 alternate allele 빈도는 각각 절반입니다.
 
-Alternate allele을 지지하는 정방향 read의 가능한 수를 k라 합시다. 각 k에 대해 정방향 열네 자리에서 k개를 고르고 역방향 여섯 자리에서 나머지 8 − k개를 고릅니다. 관찰한 횟수는 **그림5-15**의 맨 오른쪽 점입니다.
+유전형을 아는 네 사람 중 세 명이 C를 적어도 한 사본 지닙니다. 이형접합체와 alternate allele의 동형접합체(homozygote)를 모두 세면 보유자 비율(carrier proportion)은 3/4 = 75%입니다. 유전형이 판정된 네 시료의 read 중 C를 지지하는 비율은 (1 + 11 + 4 + 12)/(36 + 20 + 10 + 12) = 28/78 ≈ 35.9%입니다.
 
-![세 가지 가닥별 배치가 정확검정에 들어갑니다.](../assets/figures/ch05_fig15_strand_tail_v2.png)
+<iframe src="../assets/animations/ch05-recount.html" title="시료별 가중치가 어떻게 달라지는지 살펴보기" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
 
-**그림 5-15. 세 가지 가닥별 배치가 정확검정(exact test)에 들어갑니다.** 각 화살표는 read와 정렬 방향을 나타냅니다. Alternate allele을 지지하는 read 여덟 개는 모두 정방향입니다. 오른쪽 분포에서는 가닥별 합과 allele별 합을 고정했습니다. 강조한 결과들의 확률은 관찰한 결과의 확률보다 크지 않습니다.
-
-<iframe src="../assets/animations/ch05-strand-margins.html" title="가닥을 고정하고 alternate allele 표시 여덟 개 다시 배정하기" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![가닥을 고정하고 alternate allele 표시 여덟 개 다시 배정하기](../assets/animations/ch05-strand-margins.png)
-
-</iframe>
-
-Alternate allele 표시 하나와 reference allele 표시 하나를 맞바꿀 때마다 각 allele 집단 안의 가닥별 수는 달라지지만 행의 합과 열의 합은 모두 그대로 유지됩니다.
-
-### 매핑과 read 안에서의 위치
-
-위치 수준의 mapping quality에 대한 제곱평균의 제곱근(root mean square, RMS)인 MQ는 read별 mapping quality를 제곱해 평균한 뒤 그 평균의 제곱근을 취한 값입니다. 여러 read의 매핑 근거를 요약합니다. MQRankSum은 다른 질문을 다룹니다. Alternate allele을 지지하는 read가 reference allele을 지지하는 read보다 매핑 신뢰도가 낮은 경향이 있을까요? ReadPosRankSum은 각 allele이 read 안에서 어디에 놓이는지 비교합니다. Alternate allele을 관찰한 자리가 read 양 끝에 몰려 있으면 기술적 문제일 수 있습니다(**그림5-16**).
-
-![관찰 횟수가 같아도 read 안의 위치를 보면 두 자료를 구분할 수 있습니다.](../assets/figures/ch05_fig16_read_ends_v2.png)
-
-**그림 5-16. 관찰 횟수가 같아도 read 안의 위치를 보면 두 자료를 구분할 수 있습니다.** 각 묶음에서 T를 네 번, C를 세 번 관찰했습니다. 세로선은 두 묶음에서 genome의 같은 위치를 가리킵니다. 첫 묶음에서는 alternate allele이 read 끝 근처에, 둘째 묶음에서는 가운데 근처에 놓입니다. Read의 길이와 상대적인 정렬 위치(offset)를 달리해 가능한 배치를 나타냈습니다.
-
-순위합(rank sum)을 비교하려면 두 집단의 관찰값을 합쳐 순서대로 놓고 한 집단에 배정된 순위를 더합니다. 귀무가설 아래에서 집단 표시가 **교환가능성**(exchangeability)을 만족한다면 각 집단에는 크기에 비례해 낮은 순위와 높은 순위가 돌아갈 것으로 기대합니다. Alternate 쪽의 순위가 상대적으로 낮을 때 음수가 되도록 정의한 규칙(alternate-minus-reference convention)에서 표준화(standardization)한 값이 음수이면 alternate 쪽의 순위가 낮다는 뜻입니다. 한 집단에 비교에 쓸 수 있는 read가 없으면 비교가 정의되지 않을 수 있습니다. 순위 통계량(rank statistic)이 결측값이라는 사실은 두 분포가 같다는 근거가 되지 않습니다.
-
-### 작은 예로 순위합 계산하기
-
-원래 품질 점수를 순서대로 매긴 순위(1에서 5)로 바꾸면 종 모양 분포(bell-shaped distribution)를 가정하지 않고도 한 allele의 read가 체계적으로 낮은 쪽에 몰리는지 검정할 수 있습니다. Alternate allele을 지지하는 read 두 개의 mapping quality가 10과 20이고 reference allele을 지지하는 세 개의 값이 30, 40, 50이라고 합시다. 관찰값 다섯 개에서 alternate 쪽 순위가 1과 2이므로 순위합은 3입니다. 두 표시를 무작위로 배정하면 각 순위에 alternate 표시가 붙을 확률은 2/5입니다. 합의 기댓값(expected value)은 (2/5)(1 + 2 + 3 + 4 + 5) = 6입니다.
-
-두 순위를 고르는 방법은 확률이 같은 열 가지입니다. 합이 3인 쌍은 하나뿐이고 반대편에서 대칭을 이루는 극단값(extreme value) 9인 쌍도 하나뿐입니다. 6에서 떨어진 거리로 정확한 양측 비교를 하면 2/10 = 0.2입니다. Alternate 쪽 두 read의 mapping quality가 reference 쪽 어느 read보다도 낮지만 관찰값이 다섯 개뿐입니다. 특히 동순위(tied ranks)가 있거나 표본이 작을 때 variant caller가 보고한 표준화 통계량(standardized statistic)은 이 정확한 계산 결과와 다를 수 있습니다(**그림5-17**).
-
-![Alternate 쪽 순위로 가능한 열 쌍](../assets/figures/ch05_fig17_rank_pairs_v2.png)
-
-**그림 5-17. Alternate 쪽 순위로 가능한 열 쌍.** 왼쪽은 mapping quality 다섯 개에 순위를 매긴 것입니다. C는 alternate allele, T는 reference allele을 지지하는 read입니다. 오른쪽의 점 하나는 순위 한 쌍입니다. 순위합이 기댓값 6에서 3만큼 떨어진 쌍은 (1, 2)와 (4, 5)뿐입니다.
-
-<iframe src="../assets/animations/ch05-rank-walk.html" title="Alternate 쪽 순위로 가능한 열 쌍 모두 나열하기" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Alternate 쪽 순위로 가능한 열 쌍 모두 나열하기](../assets/animations/ch05-rank-walk.png)
+![시료별 가중치가 어떻게 달라지는지 살펴보기](../assets/animations/ch05-recount.png)
 
 </iframe>
 
-각 쌍은 가로축의 순위합 위치에 대응합니다. 서로 다른 쌍이 같은 합에 도달할 수 있으므로 배치마다 점을 하나씩 따로 표시합니다.
+시료 A는 전체 read의 거의 절반을 제공합니다. 단위를 염색체 사본으로 바꾸면 A의 몫은 4분의 1로 줄어듭니다. 보유자 수를 셀 때는 C 두 사본이 한 사람에게 속하는 D를 다루는 방식도 달라집니다.
 
-Read depth는 근거가 얼마나 쌓였는지 알려 줍니다. 순위 비교는 서로 다른 allele을 지지하는 근거가 체계적으로 다른 종류의 read에서 나왔는지 묻습니다. Read depth가 늘어나면 지속적인 기술적 차이가 더 뚜렷해질 수 있습니다.
+두 번째 코호트를 보면 차이가 더 분명합니다. 20명 중 16명은 T/T, 세 명은 T/C, 한 명은 C/C입니다. C를 지닌 네 사람이 전체 40사본 중 C 다섯 사본을 제공합니다. 따라서 보유자 비율은 4/20 = 20%이고 allele 빈도는 5/40 = 12.5%입니다. 분모를 분명히 밝히면 두 값 모두 과학적으로 유용할 수 있습니다(**그림5-6**).
 
-### Read depth를 고려한 품질
+![네 명이 나누어 가진 다섯 사본](../assets/figures/ch05_fig06_carriers_v2.png)
 
-Read가 이례적으로 많은 위치에서는 체계적 오류(systematic error)만으로도 겉보기에 상당한 근거가 쌓일 수 있습니다. Quality by depth(QD)는 variant에 대한 신뢰도를 variant caller가 정한 기준에 따라 계산에 기여한 read depth로 나눈 값입니다. 여러 시료를 담은 [GATK 레코드](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format)에서는 해당 위치에서 alternate allele을 하나 이상 포함하는 유전형(nonreference genotype)으로 판정된 시료의 read depth만 분모에 포함할 수 있습니다. 따라서 모든 시료에 걸쳐 집계한 INFO의 전체 read depth로 QUAL을 나눠도 QD와 일치하지 않을 수 있습니다.
+**그림 5-6. 네 명이 나누어 가진 다섯 사본.** 각 쌍은 20명 중 한 사람을 나타냅니다. T/C 세 쌍과 C/C 한 쌍에 C 다섯 사본이 모두 들어 있습니다.
 
-Read depth가 10과 36인 두 시료 중 첫 시료만 nonreference genotype으로 판정되었습니다. Variant caller가 QUAL을 제공하고 이 시료의 read 열 개를 모두 셌다면 QD는 QUAL/10입니다. **그림5-2**에서는 QUAL이 없어 수치로 계산할 수 없습니다. QUAL/46을 쓰면 0/0으로 판정한 시료의 read 36개까지 포함하게 됩니다.
+### 배수성과 분모
+
+여기서 **배수성**(ploidy)은 한 locus에서 유전형이 나타내는 염색체 사본 수를 의미합니다. 판정된 반수체(haploid) 유전형은 한 사본을 더합니다. 이배체 유전형이 결측이면 판정된 allele 사본은 0개입니다. 한 locus에서 이배체 유전형이 판정된 시료가 두 개이고 반수체 유전형이 판정된 시료가 세 개라면 AN은 2 × 2 + 3 = 7입니다. 전체 시료 수에 2를 곱하면 10이 됩니다. 따라서 성염색체(sex chromosome)를 분석할 때는 어떤 염색체의 어느 영역인지, 배수성을 어떻게 기록했는지가 중요합니다(**그림5-7**).
+
+![다섯 판정에서 얻은 염색체 일곱 개](../assets/figures/ch05_fig07_ploidy_v2.png)
+
+**그림 5-7. 다섯 판정에서 얻은 염색체 일곱 개.** 두 시료가 각각 한 쌍씩 제공합니다. 나머지 세 시료는 각각 염색체 하나씩을 제공합니다. 그림에 있는 유전형은 모두 완전합니다.
 
 ---
 
-## 가족 정보가 판정의 해석을 어떻게 바꿀까요?
+## 같은 allele의 배열 인덱스(array index)가 두 가지인 이유
 
-자녀에게서 같은 모호한 read를 얻어도 부모의 유전형에 따라 결론이 달라질 수 있습니다. 유전 양상은 자녀의 서열만으로 알 수 없는 정보를 제공합니다(**그림5-18**).
+Reference allele 하나와 alternate allele 두 종류가 있는 위치를 생각해 봅시다. 두 번째 alternate allele은 reference allele을 포함한 목록에서는 세 번째에, 제외한 목록에서는 두 번째에 놓입니다.
 
-![부모 중 한 명의 판정이 빠지면 trio의 해석이 달라집니다.](../assets/figures/ch05_fig18_trio_calls_v2.png)
+<iframe src="../assets/animations/ch05-reindex.html" title="두 VCF 필드에서 G의 위치 따라가기" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
 
-**그림 5-18. 부모 중 한 명의 판정이 빠지면 trio의 해석이 달라집니다.** 위쪽 원 두 개는 부모입니다. 자녀의 이형접합 판정은 내내 같습니다. 부모 중 한 명이 C를 지닌 보유자(carrier)라면 일반적인 유전으로 설명할 수 있습니다. 부모 모두 reference allele 동형접합 판정을 받으면 새로 생긴 de novo mutation일 가능성이 있습니다. 근거가 약해 한쪽 부모의 판정을 보류하면 부모로부터의 allele 유전(transmission) 여부를 결정할 수 없습니다.
+![두 VCF 필드에서 G의 위치 따라가기](../assets/animations/ch05-reindex.png)
 
-가운데 trio를 생각해 봅시다. 부모 각각이 reference allele 동형접합 판정을 뒷받침하는 근거는 얼마나 될까요?
+</iframe>
 
-### 새로 생긴 mutation 후보
+배열 인덱스는 기준이 되는 allele 목록을 알아야 뜻을 알 수 있습니다. 한 목록에서 다른 목록으로 G를 따라가 보면 인덱스는 바뀌어도 같은 allele임을 알 수 있습니다.
 
-한 자녀의 유전형이 높은 신뢰도로 이형접합이라고 판정되었습니다. 부모 중 한 명은 reference allele을 지지하는 read가 30개이고 다른 한 명은 하나입니다. 유전형 표에는 부모 둘 다 0/0으로 기록될 수 있습니다. 두 사본이 뽑힐 확률이 같을 때 이형접합인 부모에게서 독립적으로 n번 뽑아 모두 reference allele만 관찰할 확률은 (1/2)ⁿ입니다. Read가 하나이면 0.5이고 서른 개이면 1/1,073,741,824입니다. 따라서 *de novo* mutation으로 추정되는 사례(apparent *de novo* event)를 뒷받침하는 정도가 두 부모의 판정에서 매우 다릅니다(**그림5-19**).
+### VCF의 기록 방식
 
-![이형접합인 부모도 T만 지닌 것처럼 보일 수 있습니다.](../assets/figures/ch05_fig19_parental_depth_v2.png)
+Variant Call Format(VCF)에서는 alternate allele에 대한 행 주석을 저장할 때 reference allele이 들어갈 자리를 생략할 수 있습니다. Allele 목록이 [T, C, G]인 행에서 Number=A인 INFO 필드의 원소는 두 개입니다. 첫째는 C, 둘째는 G에 관한 값입니다. AD처럼 Number=R인 entry 필드에는 T까지 포함해 원소가 세 개 있습니다(**그림5-8**).
 
-**그림 5-19. 이형접합인 부모도 T만 지닌 것처럼 보일 수 있습니다.** 독립인 read를 하나씩 추가할 때마다 지금까지 모두 T만 관찰할 확률은 반으로 줄어듭니다. 왼쪽 곡선은 금세 평평해 보입니다. 오른쪽의 로그 척도에서는 확률이 계속 줄어 read가 서른 개일 때 10억 분의 1보다 작아지는 모습이 보입니다.
+![필드에 따라 달라지는 allele의 위치](../assets/figures/ch05_fig08_indices_v3.png)
 
-한 가족 연구에서는 read depth, 유전형 품질, allele balance, 집단에서의 빈도에 따라 후보 variant가 몇 개 남는지 평가했습니다. 희귀성과 예측된 기능적 영향에 관한 조건을 추가하자 exome trio당 후보 variant 수의 최빈값(mode)이 세 개에서 한 개로 줄었습니다([Pedersen et al. 2021](https://doi.org/10.1038/s41525-021-00227-3)). 남은 후보 수는 후속 조사에 드는 작업량을 나타냅니다. 실제 de novo mutation을 얼마나 놓쳤는지는 알 수 없습니다.
+**그림 5-8. 필드에 따라 달라지는 allele의 위치.** 연속된 배열 칸으로 모든 allele을 담은 AD(Number=R, 인덱스 0–2)를 alternate allele만 담은 AC(Number=A, 인덱스 0–1) 위에 정렬했으며 AC에서는 reference allele T가 빠집니다. 화살표는 C와 G의 인덱스가 하나씩 줄어드는 이동을 추적하며 유전형 1/2는 전체 목록에서 C와 G를 읽어 두 AC 항목에 각각 1씩 더합니다.
 
-이 exome 비교에서 유전형 품질이 20 이상이고 이형접합체의 allele balance가 0.2에서 0.8 사이인 경우를 남겼더니 부모로부터 유전된 것으로 추정한 사례의 98.6%가 남았습니다. 연구진은 exome trio 36가족을 추가로 조사해 비슷한 절충 관계(trade-off)를 관찰했습니다. 여기서 98.6%는 유전된 variant의 대리 지표(proxy)로 사용한 추정 유전 사례 가운데 필터를 통과한 사례의 비율입니다. 부모 모두 reference allele 동형접합 유전형일 때 자녀에게 새로 생긴 de novo mutation을 정확히 판정했다면 이 사례는 다른 집단에 들어갑니다. 필터가 새로 생긴 de novo mutation을 얼마나 놓치는지 추정하려면 독립적으로 검증한 de novo mutation 사례 집합이 따로 필요합니다.
+같은 행에서 유전형 1/2는 C와 G로 이뤄집니다. 두 alternate allele 사본 수에 각각 한 사본씩을 더합니다. 이 유전형을 단순히 alternate allele을 하나 이상 포함하는 유전형(nonreference genotype)으로만 분류하면 어떤 allele이 들어 있는지 알 수 없게 됩니다. 이 행을 두 개의 biallelic 레코드(biallelic record)로 나누면 편리할 수 있지만 변환한 유전형과 allele별 필드(allele-specific field)가 본래 의미를 유지해야 합니다.
 
-### 유전형 판정이 결측이면 불확실성이 남습니다
+### 불러온 빈도와 다시 계산한 빈도
 
-엄격한 필터로 다른 시료를 그대로 두면서 신뢰하기 어려운 유전형만 제거할 수 있습니다. 그러면 빈도 추정(frequency estimate)의 분모가 줄고 정보를 얻을 수 있는 가족이 달라질 수도 있습니다. 불확실성이 특정 시퀀싱 batch나 특정 allele에 몰려 있으면 이런 누락 때문에 비교가 편향될 수 있습니다. 이 가족에서 두 번째 부모의 판정을 보류하면 판정한 부모의 염색체 사본 수는 넷에서 둘로 줄어듭니다. 자녀가 C를 지닌다는 사실은 그대로입니다. 두 번째 부모에게서 얻은 read 하나만으로는 이 부모도 C를 지녔는지 알 수 없습니다.
+Hail의 [variant 품질 관리(variant quality control, variant QC) 요약값](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.variant_qc)에서는 AC와 AF 배열에 reference allele을 포함합니다. **표5-2**의 판정으로 계산했다면 alternate allele만 담은 원래의 AC 배열은 [4]입니다. 모든 allele에 대해 새로 계산한 AC 배열은 [4, 4]입니다. 첫 alternate allele은 불러온 배열에서 인덱스 0이고 전체 배열에서 인덱스 1입니다. 두 경우 모두 인덱스는 0부터 매깁니다.
+
+배열의 구성뿐 아니라 값의 출처도 다를 수 있습니다. **표5-2**에서 A와 B만 남겨 봅시다. 새로 센 C는 1개이고 AN은 4이므로 빈도는 0.25입니다. 다시 계산한 빈도 배열은 [0.75, 0.25]입니다. 첫 원소를 고르면 T의 빈도를 보고하게 됩니다. 판정을 모두 사용했을 때는 두 allele이 똑같이 흔해서 이 실수가 드러나지 않았습니다. 원래 INFO 주석은 여전히 전체 코호트를 나타낼 수 있습니다. 처음에 유전형 우도를 이용해 빈도를 추정했다면 부분집합을 고르기 전부터 단순히 사본 수로 구한 비율과 달랐을 수도 있습니다. VCF 헤더와 판정 방법을 보면 파일 작성자가 그 필드를 어떻게 계산했는지 알 수 있습니다(**그림5-9**).
+
+![일부 시료만 고르면 인덱스를 잘못 읽은 오류가 드러납니다.](../assets/figures/ch05_fig09_subset_v3.png)
+
+**그림 5-9. 일부 시료만 고르면 인덱스를 잘못 읽은 오류가 드러납니다.** (a) 다시 계산한 T와 C의 빈도는 전체 코호트(A–D)에서 0.50으로 같지만 부분집합 A–B에서는 0.75와 0.25로 갈라집니다. (b) 부분집합 A–B에서 인덱스 1을 읽으면 다시 계산한 C의 빈도(0.25)를 얻지만 갱신하지 않은 INFO 필드는 0.50을, 인덱스 0을 읽으면 T의 빈도(0.75)를 보고합니다.
+
+### 판정이 빠지면 추정 대상(estimand)이 달라질 수 있습니다
+
+**판정률**(call rate)은 명시한 결측 처리 규칙(missingness rules)에 따라 대상 시료 중 유전형을 얻은 시료가 차지하는 비율입니다. **표5-2**에서는 4/5입니다. Read depth가 낮다는 점이 모든 유전형에 같은 영향을 주면 판정 수가 줄어 정밀도가 낮아집니다. Insertion에 해당하는 alternate allele 서열을 포함한 read가 더 정렬하기 어렵다면 결측 여부(missingness)가 유전형에 따라 달라질 수 있습니다. 그러면 관찰한 빈도는 판정할 수 있었던 부분집합을 나타내며 코호트 규모를 키워도 편향(bias)이 남을 수 있습니다.
+
+필터로 entry 자체를 제거한 경우와 entry는 남기고 유전형을 결측으로 둔 경우도 집계(aggregation)할 때 결과가 다를 수 있습니다. 남아 있는 entry로 분모를 정의하면 필터링된 관찰값은 분모에서 아예 빠질 수 있습니다. 반면 분석 대상 시료 전체로 분모를 정의하면 필터링된 entry에 해당하는 시료도 분모에 포함됩니다. 따라서 성공한 유전형 판정을 똑같이 세어도 두 보고서의 판정률은 다를 수 있습니다.
+
+### 유전형 결측이 빈도를 왜곡하는 경우
+
+모의 코호트에 T/T가 81명, T/C가 18명, C/C가 한 명 있다고 합시다. 실제 C는 염색체 200사본 중 20개입니다. T/C 아홉 명의 판정만 실패하고 다른 유전형은 모두 남으면 판정한 시료에 있는 C는 염색체 200 − 18 = 182개 중 20 − 9 = 11개입니다. 빈도는 11/182 ≈ 6.0%로 떨어집니다. 그래도 판정률은 91%입니다. 판정 실패로 C를 지닌 염색체가 더 큰 비율로 빠졌기 때문에 오차가 한쪽으로 치우칩니다.
+
+<iframe src="../assets/animations/ch05-dropout.html" title="두 코호트에서 같은 수의 판정이 빠질 때" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+
+![두 코호트에서 같은 수의 판정이 빠질 때](../assets/animations/ch05-dropout.png)
+
+</iframe>
+
+십자 표시 하나마다 집계에서 염색체 두 개가 빠집니다. 분자에 미치는 영향은 어느 쌍이 빠졌느냐에 달려 있습니다.
+
+그 대신 T/T 아홉 명의 판정이 실패했다면 판정률과 분모는 같지만 빈도는 20/182 ≈ 11.0%가 됩니다(**그림5-10**). 판정률 임계값(call-rate threshold)만으로는 두 가지 결측 발생 메커니즘을 구별할 수 없습니다. 배치나 allele 종류에 따라 read의 지지 정도, mapping quality, 결측 양상(missingness pattern)을 비교하면 판정 결과가 전체를 대표한다는 가정을 어디에서 의심해야 할지 알 수 있습니다.
+
+![같은 판정률에 가려진 반대 방향의 편향](../assets/figures/ch05_fig10_failures_v3.png)
+
+**그림 5-10. 같은 판정률에 가려진 반대 방향의 편향.** (a) 100명(200개 allele 중 C 20사본, 10.0%)에서 시작해 T/T 판정 9개가 빠지면 빈도는 20/182(11.0%)로 오르지만 T/C 판정 9개가 빠지면 같은 91% 판정률에서도 11/182(6.0%)로 내려갑니다. (b) 결측 이배체 판정 0개에서 9개까지 단계별로 따라가면 두 경로가 10.0%에서 반대 방향으로 갈라집니다.
+
+---
+
+## 표본의 추정치로 모집단에 관해 말하려면
+
+모든 판정이 정확하다면 사본 수는 표본으로 뽑은 염색체를 정확히 기술합니다. 표본에 들지 않은 사람에게 적용할 때는 새로운 원인으로 불확실성이 생깁니다.
+
+유전형이 판정된 염색체 사본 여덟 개 중 C가 네 사본이라는 말은 이 표본을 정확히 기술합니다. 이 값으로 모집단에서의 빈도를 얼마나 정밀하게 알 수 있을까요?
+
+### 관찰한 빈도에서 우도가 최대가 되는 이유
+
+유전형이 판정된 염색체 사본 수를 n, C의 사본 수를 x라고 합시다. 우도(likelihood)는 관찰된 자료(여기서는 8번 뽑아 C 4사본)를 고정한 뒤 각 후보 모집단 빈도 p 아래에서 이 자료가 얼마나 나올 법한지 묻습니다. 공통 빈도가 p인 모집단에서 독립적으로 뽑을 때 C가 x개 있는 특정 배열이 나타날 확률은 p를 x번, 1 − p를 n − x번 곱한 값입니다. 가능한 배열 수는 n과 x에 따라 정해지므로 후보 빈도들을 비교할 때는 일정합니다.
+
+이 상수를 제외한 로그 우도(log likelihood)는 x log p + (n − x) log(1 − p)입니다. 기울기는 x/p − (n − x)/(1 − p)입니다. 기울기를 0으로 놓으면 x(1 − p) = p(n − x)이고 정리하면 x = np입니다. 따라서 추정치는 x/n입니다. x = 0이면 p = 0에서, x = n이면 p = 1에서 최댓값을 갖습니다(**그림5-11**).
+
+![한 번 센 사본 수와 여러 후보 빈도](../assets/figures/ch05_fig11_likelihood_v3.png)
+
+**그림 5-11. 한 번 센 사본 수와 여러 후보 빈도.** (a) 세 후보 빈도에서 8번 뽑아 C 4사본을 얻을 정확한 이항확률(binomial probability)은 p = 0.25와 0.75에서 8.7%, p = 0.50에서 27.3%입니다. (b) 연속적인 상대 우도(relative likelihood) L(p)/L(0.5)는 각 후보 빈도에서의 우도를 p = 0.50일 때의 최대 우도와 비교하며 p = 0.25와 0.75는 모두 0.32에 놓입니다.
+
+같은 비율을 두 가지로 해석할 수 있습니다. 이 비율은 유전형이 판정된 염색체 사본을 정확히 기술합니다. 더 큰 모집단(population)에 관한 진술로 쓰일 때는 표본추출 모형(sampling model) 아래에서 미지의 모수(parameter)를 추정한 값입니다. 한 위치를 더 많이 읽으면 첫 번째 기술은 더 정확해질 수 있지만 표본으로 뽑은 사람들이 모집단을 얼마나 잘 대표하는지는 그대로입니다.
+
+### 표본추출 변동(sampling variation)
+
+Alternate allele 빈도가 p인 모집단에서 독립적으로 뽑으면 염색체마다 0이나 1을 더하게 되므로 작은 코호트를 반복해 뽑으면 추정 빈도가 참 빈도 주위에서 우연히 흔들립니다. 이렇게 센 사본 수의 기댓값은 AN × p이고 분산은 AN × p(1 − p)입니다. 관찰한 allele 사본 수를 AN으로 나누어 빈도를 구하면 이 빈도 추정치의 표준오차(standard error, SE)는 √[p(1 − p)/AN]입니다. 서로 독립인 사본이 여덟 개이고 빈도가 절반에 가까우면 표준오차는 √(0.25/8) ≈ 0.177입니다. 여덟 사본 중 alternate allele이 네 사본이라는 관찰로는 모집단의 빈도를 대략적으로만 추정할 수 있습니다(**그림5-12**).
+
+![하나의 모집단 빈도에서 가능한 아홉 가지 사본 수](../assets/figures/ch05_fig12_sampling_v2.png)
+
+**그림 5-12. 하나의 모집단 빈도에서 가능한 아홉 가지 사본 수.** 각 점은 모집단에서의 빈도가 절반일 때 독립적으로 여덟 번 뽑아 해당 사본 수를 얻을 확률입니다. 4를 중심으로 양쪽에서 같은 거리에 있는 두 값이 나올 확률은 같습니다.
+
+한 사본도 관찰하지 못했을 때 관찰 빈도를 대입하여 구한 표준오차(plug-in standard error)는 0이 됩니다. 그래도 모집단에는 이 allele이 드물게 존재할 수 있습니다. p = 0.01이면 서로 독립인 염색체 100개에서 한 번도 나오지 않을 확률은 0.99의 100제곱으로 약 0.366입니다. 가까운 친족은 염색체 구간을 공유하므로 명목상 분모(nominal denominator)가 커도 독립적인 정보량은 이 모형이 가정하는 것보다 적을 수 있습니다.
+
+### 관찰한 사본 수가 0일 때의 상한
+
+독립적인 관찰 100번에서 한 사본도 나오지 않았다면 빈도가 얼마나 높을 수 있을까요? 사본을 하나도 관찰하지 못했다는 사실은 모집단에 해당 allele이 없다는 증명이 아니라 설정한 확률 기준 아래에서 우연히 보이지 않을 수 있는 모집단 빈도의 신뢰상한을 알려 줍니다. 빈도가 p일 때 0개일 확률은 (1 − p)의 100제곱입니다. 이 확률이 0.05가 되는 값을 찾아봅시다. 자연로그를 취하면 100 log(1 − p) = log 0.05이므로 단측 95% 신뢰상한(one-sided 95% upper confidence limit)은 1 − exp[(log 0.05)/100] ≈ 0.0295입니다.
+
+p가 작으면 log(1 − p)는 −p에 가깝습니다. 로그를 이 근삿값으로 바꾸면 관찰한 독립 사본 수 n에 대해 −log(0.05)/n, 즉 약 3/n을 얻습니다. 이것이 사건을 한 번도 관찰하지 못했을 때 쓰는 **3의 법칙**(rule of three)입니다. 염색체 100개에서는 빈도 3%가 상한에 가깝습니다. 서로 독립인 염색체 10,000개에서 같은 방식으로 구한 상한은 약 0.03%입니다. 두 표 모두 AF를 0으로 표시할 수 있습니다.
+
+신뢰한계(confidence limit)는 동일한 표본추출 및 추정 절차를 반복했을 때 나타나는 통계적 성질을 설명합니다. 이 계산은 판정을 얻은 염색체에 해당 allele이 있었다면 검출했을 것이라고 가정합니다. 검출 성능이 낮으면 관찰되지 않았다는 사실에서 얻는 정보는 이 모형이 시사하는 것보다 적습니다.
+
+검출이 불완전할 때의 영향을 보려고 실제 alternate allele의 각 사본을 서로 독립적으로 0.8의 확률로 검출하고 위양성(false positive)은 없다고 가정합시다. 이 예에서는 놓친 사본을 reference allele로 셉니다. 이제 무작위로 뽑은 염색체에서 alternate allele을 검출할 확률은 0.8p입니다. 앞서 0개일 때와 같은 계산으로 0.8p의 상한을 구하면 약 0.0295이므로 p의 상한은 약 0.0295/0.8 = 0.0369입니다. 일부 사본을 놓쳤을 수 있어 상한이 높아집니다(**그림5-13**). 이 계산을 하려면 민감도(sensitivity)를 알아야 합니다. 관찰한 사본이 0개라는 사실만으로는 p와 민감도를 모두 추정할 수 없습니다.
+
+![놓친 사본이 있을 수 있다면 상한이 높아집니다.](../assets/figures/ch05_fig13_detection_v2.png)
+
+**그림 5-13. 놓친 사본이 있을 수 있다면 상한이 높아집니다.** 각 곡선은 독립적으로 100번 뽑아 한 번도 검출하지 못할 확률을 나타냅니다. 곡선이 5% 선과 만나는 지점으로 단측 95% 상한을 정합니다.
+
+### 유전형별 기대 빈도
+
+물려받는 두 allele을 빈도가 p와 1 − p인 같은 allele 풀에서 서로 독립적으로 뽑으면(잘 섞인 유전자 풀(gene pool)에서 독립적으로 두 번 뽑는 것과 같음) C/C 유전형이 나올 확률은 p²입니다. 이형접합체는 두 순서로 생길 수 있어 확률이 2p(1 − p)입니다. 나머지 확률은 (1 − p)²입니다. 이것이 allele이 두 종류인 locus의 **Hardy–Weinberg 비율**(Hardy–Weinberg proportions)입니다.
+
+p = 0.125일 때 C를 지닐 것으로 기대하는 사람의 비율은 1 − 0.875², 즉 약 23.4%입니다. 앞서 스무 명의 예에서 관찰한 20%가 이 기댓값과 정확히 일치할 필요는 없습니다. 관찰한 수와 기대한 수의 차이는 표본추출, 집단 구조(population structure), 혈연관계(relatedness) 또는 유전형 오류에서 비롯될 수 있습니다. 어떤 모집단에서 어떻게 표본을 뽑았는지 명시해야 이 비교가 유용해집니다(**그림5-14**).
+
+![C를 한 사본 물려받는 두 가지 경로](../assets/figures/ch05_fig14_pairing_v2.png)
+
+**그림 5-14. C를 한 사본 물려받는 두 가지 경로.** 가로와 세로는 서로 독립적으로 한 번씩 뽑는 과정을 나타냅니다. T/C 영역 두 곳은 물려받는 순서 두 가지를 모두 포함합니다. 모서리의 작은 C/C 영역도 보유자가 될 확률에 기여합니다.
+
+### 집단을 합치면 이형접합도(heterozygosity)가 달라질 수 있는 이유
+
+C의 빈도가 각각 0.1과 0.9인 두 집단에서 같은 수의 사람을 조사했다고 합시다. 사람들이 합쳐진 전체 풀에서 무작위로 교배하지 않고 각자 자기 집단 안에서 무작위로 교배한다면 allele 빈도가 서로 다른 하위 집단(subpopulation)을 합칠 때 기대 이형접합체 비율은 통합 집단의 allele 빈도로 예측한 값보다 낮아집니다(전형적인 집단 구조 효과). 각 집단 안에서 allele이 무작위로 결합하면 이형접합체의 기대 비율은 양쪽 모두 2 × 0.1 × 0.9 = 0.18입니다. 따라서 관찰한 유전형을 합쳐도 기대 비율은 0.18입니다. 두 집단을 합쳐 구한 allele 빈도는 0.5입니다. 반면 합친 집단 전체에서 allele을 무작위로 결합하면 이형접합체의 예측 비율은 0.5입니다(**그림5-15**).
+
+![짝을 이루는 대상을 바꾼 효과](../assets/figures/ch05_fig15_pooling_v2.png)
+
+**그림 5-15. 짝을 이루는 대상을 바꾼 효과.** 두 점을 잇는 선분에서 중점의 높이는 각 집단 안에서 구한 두 기댓값의 평균입니다. 곡선은 각 빈도에서 무작위로 결합할 때의 기댓값입니다. 중점에서 두 높이의 차이가 집단을 합친 효과를 나타냅니다.
+
+차이는 allele 결합 모형(pairing model)을 바꿨기 때문에 생깁니다. 빈도를 먼저 평균한 뒤 비선형식 2p(1 − p)를 적용하면 각 집단에서 기대하는 유전형 비율을 먼저 구한 뒤 평균할 때와 답이 다릅니다. 개인별 유전형이 하나도 틀리지 않아도 합친 표본에서 이형접합체가 예상보다 적을 수 있습니다.
+
+---
+
+## 행렬을 빈도표로 바꾸면 무엇이 사라질까요?
+
+빈도표에는 allele 사본 수를 합한 값이 남습니다. 합이 같더라도 그 사본이 어느 사람의 어느 염색체에 있느냐가 중요할 수 있습니다(**그림5-16**).
+
+![각 행의 합이 같은 두 배치](../assets/figures/ch05_fig16_identity_v3.png)
+
+**그림 5-16. 각 행의 합이 같은 두 배치.** 유전형을 나타내는 칸으로 두 위치에서 네 사람(P1–P4) 중 보유자(alternate allele 1사본)를 표시했으며 각 행의 합은 Site AC = 1입니다. (a) 두 alternate allele 사본이 한 보유자(P1)에게 몰려 있습니다. (b) 두 사본이 서로 다른 두 보유자(P1과 P2)에게 나뉘어 있어도 각 행의 합은 같습니다.
+
+### 한 유전자 안의 variant 두 개
+
+네 사람을 조사했더니 두 위치에 각각 alternate allele이 한 사본씩 있다고 합시다. 두 사본이 한 사람에게 있을 수도 있고 서로 다른 두 사람에게 있을 수도 있습니다. 행별 합만으로는 결정할 수 없습니다. 시료 식별자를 남겨 두면 두 locus에서 모두 이형접합인 이중 이형접합체(double heterozygote)를 찾을 수 있습니다. 그래도 두 위치의 판정이 모두 phase 정보가 없는 유전형 판정(unphased call)인 0/1이라면 가능한 배치가 두 가지입니다.
+
+**Phase**는 어떤 allele들이 같은 염색체 사본에 있는지를 나타냅니다. *cis*인 variant들은 같은 사본에 있고 *trans*인 variant들은 서로 다른 사본에 있습니다. 유전형을 구성하는 allele 인덱스 사이에 세로선을 넣으면 phase 정보가 기록된 유전형 판정(phased call)입니다. 두 위치 사이에서 allele 순서를 비교하려면 같은 phase set에 속하는 등 양쪽의 phase 정보가 서로 호환돼야 합니다(**그림5-17**).
+
+![한 사람에게 가능한 두 염색체 배치](../assets/figures/ch05_fig17_phase_v2.png)
+
+**그림 5-17. 한 사람에게 가능한 두 염색체 배치.** 선 하나는 염색체 한 사본입니다. 소문자로 표시한 두 allele은 cis일 때 같은 선에, trans일 때 서로 다른 선에 놓입니다. Phase를 구별하지 않으면 두 배치 모두 두 위치에서 이형접합 판정이 나옵니다.
+
+### 조건부확률로 phase 추론하기
+
+두 위치에서 reference allele을 A와 B로, alternate allele을 a와 b로 표시합시다. 두 위치 모두 이형접합인 사람은 AB와 ab를 지닐 수도 있고 Ab와 aB를 지닐 수도 있습니다. 가상의 참조 집단(reference population)에서 네 haplotype(한 염색체 사본에 함께 놓인 allele 조합)인 AB, ab, Ab, aB의 빈도가 각각 0.70, 0.10, 0.10, 0.10이라고 합시다. 두 haplotype이 무작위로 결합한다고 가정하면 첫 배치의 확률은 2 × 0.70 × 0.10 = 0.14이고 두 번째 배치의 확률은 2 × 0.10 × 0.10 = 0.02입니다.
+
+두 위치에서 모두 이형접합이라는 조건을 걸면 관찰된 유전형과 일치하는 두 가지 배치만 남으므로 그 확률의 합이 1이 되도록 다시 비례 조정하면 각 phase의 조건부확률(conditional probability)을 얻습니다. 첫 배치의 조건부확률은 0.14/(0.14 + 0.02) = 0.875입니다. 이 배치에서는 두 alternate allele이 같은 염색체 사본에 함께 놓입니다. 이 수치는 참조 집단의 분포와 결합 가정에서 나옵니다. 두 위치에 걸쳐 있는 read나 부모에게서 얻은 관찰값은 다른 종류의 근거를 제공합니다. 참조 집단에 드문 haplotype이 충분히 포함되지 않았다면 조건부확률 추정치는 특히 불확실합니다.
+
+관찰 결과와 일치하는 두 쌍은 가능한 haplotype 쌍의 전체 확률 공간 중 16%를 차지합니다(**그림5-18**). 이 16% 가운데 cis 배치에 해당하는 확률이 14%포인트입니다.
+
+![관찰 결과와 일치하는 haplotype 분포의 영역](../assets/figures/ch05_fig18_haplotypes_v2.png)
+
+**그림 5-18. 관찰 결과와 일치하는 haplotype 분포의 영역.** 각 축은 한 번의 추출을 haplotype 빈도에 따라 나눕니다. 색칠한 영역에는 cis인 쌍의 두 순서와 trans인 쌍의 두 순서가 모두 들어 있습니다. 이 네 영역만 조건부확률을 계산할 때 사용합니다.
+
+<iframe src="../assets/animations/ch05-spanning.html" title="두 위치를 모두 포함하는 read 하나로 phase 검증하기" loading="lazy" style="display:block;width:100%;height:448px;margin:1.5em 0 1em;border:0">
+
+![두 위치를 모두 포함하는 read 하나로 phase 검증하기](../assets/animations/ch05-spanning.png)
+
+</iframe>
+
+한 염색체 사본에서 유래해 정확히 정렬되었고 두 위치의 염기를 모두 정확히 판정한 read 하나에 a와 b가 함께 들어 있으면 cis 배치를 직접 뒷받침합니다.
+
+### 참조 집단에서 phase 알아내기
+
+Genome Aggregation Database(gnomAD)의 exome 125,748개를 분석한 연구에서는 유전형의 결합분포(joint distribution)를 이용해 두 allele이 얼마나 자주 함께 전달되는지 추론했습니다([Guo et al. 2024](https://doi.org/10.1038/s41588-023-01608-3)). **Haplotype**은 한 염색체 사본에 함께 놓인 allele 조합입니다. 배치가 명확한 사람들에게서 haplotype 빈도에 관한 정보를 얻습니다. 배치가 모호한 쌍에는 기댓값-최대화 알고리즘(expectation-maximization algorithm, EM algorithm)을 사용합니다. 현재 추정된 haplotype 빈도에 따라 관찰된 유전형과 양립할 수 있는 각 배치에 확률적 가중치를 주는 단계와 그 가중치를 반영한 가중 집계값(weighted count)으로 haplotype 빈도를 갱신하는 단계를 번갈아 수행합니다.
+
+가족 자료에서는 부모로부터의 유전적 전달(parental transmission)을 독립적인 확인 기준으로 삼았습니다. 보고된 정확도(accuracy) 95.8%는 중복을 제거한 평가 대상 쌍 중 연구 기준에 따라 배치를 정할 수 있었던 쌍에 해당합니다. 점수가 중간인 경우에는 판정을 보류했습니다. 배치를 정할 수 없던 쌍까지 분모에 넣으면 전체 쌍 중 얼마나 많은 쌍의 배치를 정확히 결정할 수 있었는가라는 다른 질문에 답하게 됩니다.
+
+이 구분은 처음에 read 36개를 얻었던 시료로 이어집니다. 한 행의 요약값으로는 유전형이 판정된 염색체 사본에서 어떤 allele이 얼마나 흔한지 알 수 있습니다. 각 entry에는 누가 그 allele을 지녔는지 남아 있습니다. 사본을 세기 전에 각 유전형을 얼마나 신뢰할 수 있는지는 관찰된 read와 이를 바탕으로 계산한 유전형 우도를 통해 판단할 수 있습니다.

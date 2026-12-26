@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recovering diploid calls from reference blocks at position 100</title>
+</head>
+<body>
+<noscript><img src="ch07-reference-blocks.png" alt="Recovering diploid calls from reference blocks at position 100" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 자료에서 North의 A와 B는 사본 네 개를 기여한다. C는 결측이다.",
+      "Simulated cohorts. A and B contribute four called copies from North. C is missing."
+    ],
+    [
+      5,
+      "South의 표본에서 100번 위치를 살펴본다. D의 참조 블록은 90번부터 120번까지 이어진다.",
+      "At position 100 in South, D has a reference block spanning positions 90 through 120."
+    ],
+    [
+      11,
+      "E의 블록은 100번에서 시작하므로 첫 위치를 포함한다. 두 블록은 모두 참조 유전형을 뒷받침한다.",
+      "The block from E includes its starting position at 100. Both blocks support a reference genotype."
+    ],
+    [
+      17,
+      "F의 참조 블록은 99번에서 끝난다. 100번 위치는 결측으로 둔다.",
+      "The block from F ends at 99. Its genotype at 100 remains missing."
+    ],
+    [
+      23,
+      "두 참조 호출이 사본 네 개를 추가한다. C allele 수는 하나로 같고 빈도는 1/4에서 1/8이 된다.",
+      "The two reference calls add four copies. The C count stays at one and the frequency changes from 1/4 to 1/8."
+    ]
+  ],
+  "alt": [
+    "100번 위치를 포함하는 D와 E의 참조 블록은 참조 사본 네 개를 더한다. 99번에서 끝나는 F의 블록은 포함하지 않는다.",
+    "Reference blocks from D and E cover position 100. F ends at 99. Counting only supported calls changes the frequency from 1/4 to 1/8."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const rows=[['D',90,120],['E',100,109],['F',null,99]], pos=100
+    const X=x=>42+(x-90)*8.6
+    const total=rows.map(([id,a,b])=>b>=pos&&a<=pos)
+    const seen=[10,15,20].filter(s=>t>=s).length
+    const an=4+2*total.slice(0,seen).filter(Boolean).length
+    panel(0,L('South의 참조 블록','Reference blocks in South'),()=>{
+      const x=X(mix(90,pos,ease(3,8)))
+      box(x-4,77,8,158,mark)
+      for(const k of [90,100,110,120]){
+        text(X(k),63,k,12,quiet);line(X(k),76,X(k),82,quiet)
+      }
+      line(X(90)-4,76,X(120)+4,76,quiet,1)
+      rows.forEach(([s,a,b],j)=>{
+        const y=127+49*j, c=s==='F'?quiet:jade
+        text(23,y,s)
+        line(X(90)-4,y,X(120)+4,y,rule,1)
+        const start=X(a??90)-4
+        box(start,y-7,X(b)+4-start,14,c,1)
+        if(a===null){
+          for(let k=0;k<3;k++)circle(start+k*6+4,y,1.6,white)
+        }
+        text((start+X(b)+4)/2,y-20,(a??'…')+'–'+b,12,c)
+        opacity(ease(7+j*5,9+j*5),()=>{
+          circle(X(pos),y,5.4,total[j]?mark:white,ink)
+        })
+      })
+      footer(L('유전체 위치   ','Genomic position   ')+Math.round(90+10*ease(3,8)))
+    })
+    panel(1,L('L1의 유전형  ·  T>C','Genotypes at L1  ·  T>C'),()=>{
+      ;['North','South'].forEach((study,i)=>{
+        const y=64+i*88
+        text(18,y,study,13,deep,'left')
+        for(let k=0;k<3;k++){
+          const x=63+100*k, v=i?(total[k]?'0/0':'./.'):['0/1','0/0','./.'][k]
+          text(x,y+22,'ABCDEF'[3*i+k],13)
+          const a=i?ease(8+5*k,10+5*k):1
+          box(x-36,y+34,72,27,soft,5)
+          opacity(a,()=>{
+            box(x-36,y+34,72,27,v==='./.'?soft:v==='0/1'?blue:jade,5)
+            text(x,y+48,v,15,v==='./.'?quiet:white)
+          })
+        }
+      })
+      footer('AC = 1       AN = '+an+'       AF = 1/'+an)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

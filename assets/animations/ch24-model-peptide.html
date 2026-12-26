@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading PHONEMeS evidence across conditions</title>
+</head>
+<body>
+<noscript><img src="ch24-model-peptide.png" alt="Reading PHONEMeS evidence across conditions" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "대조 상태의 봉우리 근처에서는 대조 상태의 밀도가 더 높아 대조 상태를 분자에 놓은 점수가 양수입니다.",
+      "Near the control peak, the control density is higher, giving positive evidence on the control-first scale."
+    ],
+    [
+      6,
+      "이 펩타이드가 가질 수 있는 로그비를 따라 표시를 옮기면 두 밀도가 모두 달라집니다.",
+      "Moving the marker across possible log ratios for this peptide changes both densities."
+    ],
+    [
+      12,
+      "두 곡선이 만나는 곳에서는 두 상태가 관찰 결과를 똑같이 잘 설명합니다. 로그우도비는 0입니다.",
+      "Where the curves meet, the two states explain the observation equally well. The log score is zero."
+    ],
+    [
+      17,
+      "표시가 −0.4에 이르면 같은 가로 위치에서 두 곡선의 높이를 읽을 수 있습니다.",
+      "As the marker reaches −0.4, both curve heights appear at the same horizontal position."
+    ],
+    [
+      24,
+      "두 높이는 0.03과 0.12입니다. 대조 상태의 밀도를 perturbation 상태의 밀도로 나눈 비의 자연로그는 약 −1.39입니다.",
+      "The two heights are 0.03 and 0.12. The natural log of control over perturbed is about −1.39."
+    ]
+  ],
+  "alt": [
+    "로그비 −0.4에서 perturbation 상태의 밀도는 대조 상태의 4배입니다. 대조 상태를 분자에 놓은 로그우도비는 음수입니다.",
+    "At a log ratio of −0.4, the perturbed density is four times the control density. The control-first log-likelihood ratio is negative."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Interpolate possible observations, not the fitted parameters.
+const peak=1/Math.sqrt(2*Math.PI)
+const mu=(v,s)=>-.4+s*Math.sqrt(-2*Math.log(v/peak))
+const control=mu(.03,1), perturbed=mu(.12,-1)
+const midpoint=(control+perturbed)/2
+const x=mix(1.2,midpoint,ease(3,12)) + (-.4-midpoint)*ease(16,23)
+const f=(x,m)=>peak*Math.exp(-.5*(x-m)**2)
+const C=f(x,control), P=f(x,perturbed), score=Math.log(C/P)
+const base=narrow?308:250, left=narrow?44:50, right=narrow?312:441
+const X=z=>left+(z+5)*(right-left)/10, Y=v=>base-400*v
+box(10,10,W-20,H-20,white,10)
+text(W/2,34,'One peptide across conditions',narrow?17:19,deep)
+text(left,base-191,'Density per log-ratio unit',13,quiet,'left')
+for(const y of [0,.2,.4]){
+  line(left,Y(y),right,Y(y),y?rule:ink,1)
+  text(left-5,Y(y),round(y),11,ink,'right')
+}
+for(const z of [-4,-2,0,2,4])text(X(z),base+15,String(z).replace('-','−'),12)
+text(X(0),base+40,'Log ratio   '+x.toFixed(2).replace('-','−'),15)
+line(X(x),base-172,X(x),base,ink,1.6,[4,3])
+for(const [m,c,d] of [[control,blue,[]],[perturbed,coral,[6,4]]]){
+  p.beginPath()
+  for(let i=0;i<=200;i++){const z=-5+i/20;p.lineTo(X(z),Y(f(z,m)))}
+  p.strokeStyle=c;p.lineWidth=3;p.setLineDash(d);p.stroke();p.setLineDash([])
+  circle(X(x),Y(f(x,m)),5,c,white)
+}
+const u=narrow?55:492,v=narrow?390:85
+for(const [i,name,col,val] of [[0,'Control',blue,C],[1,'Perturbed',coral,P]]){
+  const y=v+i*32
+  line(u,y,u+24,y,col,3,i?[6,4]:[])
+  text(u+32,y,name,14,ink,'left')
+  text(u+194,y,val.toFixed(3),15,ink,'right')
+}
+text(u+97,v+78,'ln (control / perturbed)',14,quiet)
+text(u+97,v+116,Math.abs(score)<.005?'0.00':score.toFixed(2).replace('-','−'),25,deep)
+const Z=z=>u+97+18*z
+line(Z(-5),v+156,Z(5),v+156,quiet)
+for(const z of [-5,0,5]){
+  line(Z(z),v+150,Z(z),v+162)
+  text(Z(z),v+176,String(z).replace('-','−'),12)
+}
+circle(Z(score),v+156,6,mark,ink)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

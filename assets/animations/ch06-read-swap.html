@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exchanging two bases while keeping the read qualities fixed</title>
+</head>
+<body>
+<noscript><img src="ch06-read-swap.png" alt="Exchanging two bases while keeping the read qualities fixed" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. Under T/T the first read is ten times as likely to report C as the second.",
+      "Simulated data. Under T/T the first read is ten times as likely to report C as the second."
+    ],
+    [
+      4,
+      "The first read reports C and the second reports T, giving a joint probability of 0.00999.",
+      "The first read reports C and the second reports T, giving a joint probability of 0.00999."
+    ],
+    [
+      8,
+      "Exchanging the two bases preserves each read’s switching probability.",
+      "Exchanging the two bases preserves each read’s switching probability."
+    ],
+    [
+      15,
+      "With the more reliable read now reporting C, the joint probability under T/T falls to 0.00099.",
+      "With the more reliable read now reporting C, the joint probability under T/T falls to 0.00099."
+    ],
+    [
+      22,
+      "Both assignments yield one T and one C, so allele depths alone cannot distinguish them.",
+      "Both assignments yield one T and one C, so allele depths alone cannot distinguish them."
+    ]
+  ],
+  "alt": [
+    "Two reads exchange C and T. The probability of this assignment under T/T falls from 0.00999 to 0.00099.",
+    "Two reads exchange C and T. The probability of this assignment under T/T falls from 0.00999 to 0.00099."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const u=ease(8,15), X=W/2, dy=narrow?124:82, Y=narrow?143:84
+    text(X,narrow?48:28,'T/T   •   two independent reads',16,deep)
+    for(const i of [0,1]){
+      const y=Y+dy*i
+      opacity(1-.95*Math.sin(u*Math.PI),()=>text(X-(narrow?0:190),y-29,'Switch probability  '+[0.01,0.001][i],13,quiet))
+      box(X-W*.43,y-9,W*.86,18,white,7)
+      for(let k=-6;k<=6;k++)if(k!==0){
+        const x=X+k*W*.061
+        line(x,y-5,x,y+5,rule,2)
+      }
+    }
+    for(const i of [0,1]){
+      const a=i?1-u:u, x=X+(i?-1:1)*53*Math.sin(Math.PI*u)
+      circle(x,Y+dy*a,16,i?coral:blue)
+      text(x,Y+dy*a,i?'T':'C',18,white)
+    }
+    // During the exchange no fractional observation enters the probability.
+    const val=[.01*(1-.001),(1-.01)*.001]
+    const left=narrow?35:85, span=W-2*left, base=narrow?510:267
+    text(X,base-(narrow?103:56),'Probability of this assignment under T/T',14,deep)
+    line(left,base,left+span,base,quiet)
+    for(let k=0;k<=5;k++){
+      const x=left+span*k/5
+      line(x,base,x,base+6)
+      text(x,base+22,(.002*k).toFixed(3),12)
+    }
+    val.forEach((v,i)=>{
+      const x=left+span*v/.01
+      opacity(i?ease(15,17):1-.6*u,()=>{
+        line(x,base-21,x,base,deep)
+        circle(x,base,7,i?blue:coral,white)
+        text(x,base-33,v.toFixed(5),14,ink,i?'left':'right')
+      })
+    })
+    if(narrow)text(X,588,'One T and one C in either order',14)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

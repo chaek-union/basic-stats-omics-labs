@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspecting file tails with a 10-line ring buffer and filtering records linearly with grep</title>
+</head>
+<body>
+<noscript><img src="ch01-tail-grep-window.png" alt="Inspecting file tails with a 10-line ring buffer and filtering records linearly with grep" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "성수동의 504줄 파일(Clue13_W.txt)과 광장시장의 892줄 암호 파일(xMarksTheSpot.txt)을 탐색한다고 해 보자.",
+      "Consider inspecting the 504-line Clue13_W.txt at Seongsu and the 892-line xMarksTheSpot.txt at Gwangjang Market."
+    ],
+    [
+      5,
+      "Clue13_W.txt는 첫 줄 아래에 빈 줄이 500줄 이어지므로 cat이나 head만으로는 끝에 숨은 안내문을 읽기 어렵다.",
+      "Clue13_W.txt inserts 500 blank lines beneath its opening line, so cat floods the screen and head misses the ending."
+    ],
+    [
+      10,
+      "tail -n 10은 10줄 링 버퍼만 유지하며 끝까지 지나가 마지막 495–504행(전체의 1.98%)만 출력한다.",
+      "Running tail -n 10 maintains a 10-line ring buffer and emits only lines 495 through 504 (1.98% of the file)."
+    ],
+    [
+      16,
+      "이제 광장시장의 xMarksTheSpot.txt(헤더 3줄과 데이터 889줄)에서 grep polly가 한 줄씩 패턴을 대조한다.",
+      "At Gwangjang Market, grep polly tests each of the 889 data lines in xMarksTheSpot.txt one by one against the pattern."
+    ],
+    [
+      22,
+      "일치하지 않는 888줄은 즉시 버려지고 데이터 564번째 줄(파일 567행)의 polly 42 단 한 줄(0.11%)만 출력된다.",
+      "All 888 non-matching rows are discarded immediately, emitting only data line 564 (file line 567), polly 42 (0.11%)."
+    ],
+    [
+      26,
+      "같은 선형 스캔 원리로 450만 줄 VCF에서도 전체 적재 없이 고영향 변이 312줄만 신속하게 걸러 낼 수 있다.",
+      "The same O(L) linear scan filters 4.50 million WGS VCF lines down to 312 rare high-impact candidates without loading the file."
+    ]
+  ],
+  "alt": [
+    "504줄 Clue13_W.txt에서 tail -n 10이 10줄 링 버퍼만 유지하며 끝부분(495–504행)을 출력하는 과정과 892줄 xMarksTheSpot.txt에서 grep polly가 선형 스캔으로 파일 567행(polly 42) 1줄만 걸러 내는 과정을 보여 준다.",
+    "Sliding a 10-line ring buffer with tail -n 10 exposes lines 495–504 of Clue13_W.txt, while grep polly scans 892 lines of xMarksTheSpot.txt linearly to emit only data line 564 (file line 567, polly 42)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const pTail = ease(3.5, 13.5)
+const pGrep = ease(15.5, 26.0)
+
+panel(0, L('tail -n 10 링 버퍼 (504행)', 'tail -n 10 Ring Buffer (504 L)'), () => {
+  // Document bar on left (x: 18..96, y: 56..230)
+  box(18, 56, 78, 174, '#f4f7f7', 4)
+  for (let i = 0; i < 12; i++) {
+    line(26, 68 + i * 13, 88, 68 + i * 13, '#d3e1e1', 1.2)
+  }
+  text(57, 64, 'L1: top', 11, quiet, 'center', 500)
+  text(57, 138, '500 blank', 11, quiet, 'center', 500)
+
+  // Moving 10-line ring buffer window
+  const winY = mix(56, 206, pTail)
+  box(18, winY, 78, 24, pTail > 0.9 ? '#3669a4' : mark, 3)
+  const curStart = Math.round(mix(1, 495, pTail))
+  const curEnd = Math.min(504, curStart + 9)
+  text(57, winY + 12, curStart + '..' + curEnd, 11, pTail > 0.9 ? white : ink, 'center', 600)
+
+  // Right side: Ring buffer readout
+  box(112, 56, 200, 114, '#edf6f4', 6)
+  text(212, 74, L('현재 유지 중인 링 버퍼', 'Active 10-line buffer'), 11, deep, 'center', 700)
+  text(212, 96, 'Lines ' + curStart + ' .. ' + curEnd + ' / 504', 12, ink, 'center', 600)
+  text(212, 118, pTail > 0.9 ? 'Clue13_W: check toteBag' : L('빈 줄 밀어내는 중...', 'Evicting blank lines...'), 11, pTail > 0.9 ? deep : quiet, 'center', 600)
+  text(212, 142, L('메모리 점유: 10 / 504 (1.98%)', 'Retained: 10 / 504 (1.98%)'), 11, quiet, 'center', 500)
+
+  box(112, 182, 200, 48, pTail > 0.9 ? '#3669a4' : '#f4f7f7', 5)
+  text(212, 198, pTail > 0.9 ? 'GWANGJANG 5N 5W' : L('암호 조합 대기', 'Cipher pending'), 11, pTail > 0.9 ? white : quiet, 'center', 700)
+  text(212, 216, pTail > 0.9 ? 'gwangjang/north5/west5' : 'Clue13_W.txt', 11, pTail > 0.9 ? '#a9dce3' : quiet, 'center', 500)
+
+  footer(pTail > 0.9 ? 'tail -n 10 -> L495..504 (1.98%)' : 'Scanning line ' + curEnd + ' / 504', deep)
+})
+
+panel(1, L('grep polly 선형 필터 (892행)', 'grep polly Linear Scan (892 L)'), () => {
+  const curLine = Math.round(mix(1, 892, pGrep))
+  const found = curLine >= 567
+
+  // Document strip (x: 18..96, y: 56..230)
+  box(18, 56, 78, 174, '#f4f7f7', 4)
+  for (let i = 0; i < 12; i++) {
+    line(26, 68 + i * 13, 88, 68 + i * 13, '#d3e1e1', 1.2)
+  }
+  // File line 567/892 = 63.6% -> y = 56 + 174*0.636 = 166.6
+  box(18, 160, 78, 18, found ? '#f0b64c' : '#e9eeee', 2)
+  text(57, 169, found ? 'L567 hit' : 'L567', 11, ink, 'center', 600)
+
+  // Moving scan cursor
+  if (pGrep > 0 && pGrep < 1) {
+    const sy = mix(58, 226, pGrep)
+    line(14, sy, 100, sy, coral, 2.2)
+  }
+
+  // Filter status box
+  box(112, 56, 200, 114, '#f4f7f7', 6)
+  text(212, 74, 'grep polly xMarksTheSpot.txt', 11, ink, 'center', 700)
+  text(212, 96, L('검사한 줄: ', 'Scanned: ') + curLine + ' / 892', 11, quiet, 'center', 600)
+  text(212, 118, found ? L('일치: 데이터 L564 (파일 L567)', 'Match: data L564 (file L567)') : L('비일치 줄 즉시 폐기', 'Non-matches discarded'), 11, found ? deep : quiet, 'center', 600)
+  text(212, 144, found ? 'STDOUT: polly    42' : 'STDOUT: (empty)', 12, found ? coral : quiet, 'center', 700)
+
+  // VCF scale callout
+  box(112, 182, 200, 48, found ? '#fff7e0' : '#f4f7f7', 5)
+  text(212, 198, L('추출률: 1 / 889 (0.11%)', 'Retention: 1 / 889 (0.11%)'), 11, ink, 'center', 600)
+  text(212, 216, 'WGS VCF: 4.50M -> 312 (O(L))', 11, quiet, 'center', 500)
+
+  footer(found ? 'polly 42 (file L567, 0.11%)' : L('선형 시간 O(L) 스트리밍 검색', 'O(L) linear streaming scan'),
+         found ? coral : deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the weight of each sample changes</title>
+</head>
+<body>
+<noscript><img src="ch05-recount.png" alt="How the weight of each sample changes" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each sector belongs to one of the four called samples in Table 4-2. Its angle reflects read depth.",
+      "Each sector belongs to one of the four called samples in Table 4-2. Its angle reflects read depth."
+    ],
+    [
+      6,
+      "Sample A contributes 36 of the 78 reads. Just one of its reads supports C.",
+      "Sample A contributes 36 of the 78 reads. Just one of its reads supports C."
+    ],
+    [
+      12,
+      "Each diploid genotype now occupies a quarter of the circle. D supplies half the C copies.",
+      "Each diploid genotype now occupies a quarter of the circle. D supplies half the C copies."
+    ],
+    [
+      19,
+      "Counting people gives each carrier one vote, including D.",
+      "Counting people gives each carrier one vote, including D."
+    ],
+    [
+      25,
+      "Only A lacks a C allele in its genotype. Three of the four people carry C.",
+      "Only A lacks a C allele in its genotype. Three of the four people carry C."
+    ]
+  ],
+  "alt": [
+    "The share of the circle assigned to each sample changes with the unit of counting.",
+    "The share of the circle assigned to each sample changes with the unit of counting."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const rows=[[35,1,'TT'],[9,11,'TC'],[6,4,'TC'],[0,12,'CC']]
+    const modes=['Sequencing reads','Called copies','People']
+    const k=t<10?0:t<20?1:2, f=ease(10*k+1,10*k+7)
+    const C=k===2?deep:blue
+    const sum=a=>a.reduce((x,y)=>x+y,0)
+    const units=rows.map(([a,b,g])=>[[a,b],[g.split('T').length-1,g.split('C').length-1],g.includes('C')?[0,1]:[1,0]])
+    const totals=modes.map((_,j)=>[sum(units.map(v=>v[j][1])),sum(units.flatMap(v=>v[j]))])
+    const X=narrow?175:188,Y=narrow?174:164
+    text(X,22,modes[k],18,deep)
+    let angle=-Math.PI/2
+    rows.forEach(([a,b,g],i)=>{
+      const arc=j=>{
+        const share=m=>units[i][m][j]/totals[m][1]
+        return 2*Math.PI*mix(share(Math.max(0,k-1)),share(k),ease(k*10,k*10+1.6))
+      }
+      const mid=angle+(arc(0)+arc(1))/2
+      for(const [j,n] of units[i][k].entries()){
+        const span=arc(j)
+        if(span>.016){
+          p.beginPath();p.arc(X,Y,89,angle+.008,angle+span-.008)
+          p.strokeStyle=j?C:(k===2?violet:coral);p.lineWidth=30;p.lineCap='butt';p.stroke()
+        }
+        angle+=span
+      }
+      line(X+70*Math.cos(angle),Y+70*Math.sin(angle),X+108*Math.cos(angle),Y+108*Math.sin(angle),soft,4)
+      text(X+122*Math.cos(mid),Y+122*Math.sin(mid),'ABCD'[i],16)
+    })
+    const [yes,total]=totals[k]
+    text(X,Y-10,yes+' of '+total,22)
+    text(X,Y+16,['C reads','C copies','carriers'][k],14,C)
+    p.translate(narrow?0:368,narrow?316:15)
+    modes.forEach((v,j)=>{
+      const y=42+j*88
+      if(k===j)box(12,y-30,326,77,white,10)
+      text(27,y-10,v,15,ink,'left')
+      if(j>k)return
+      const [a,b]=totals[j], val=a/b
+      line(31,y+22,231,y+22,rule,3)
+      circle(31+200*val,y+22,7,j===2?deep:blue)
+      if(j===k)circle(31+200*val,y+22,9+4*(1-f),'transparent',deep,1)
+      text(311,y+22,round(val*100)+'%',16,ink,'right')
+    })
+    dotLabel(38,285,k===2?violet:coral,k===2?'No C':'T')
+    dotLabel(166,285,C,k===2?'Carries C':'C')
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

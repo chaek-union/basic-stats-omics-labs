@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing the scale of a profile while holding its contribution fixed</title>
+</head>
+<body>
+<noscript><img src="ch27-scaling.png" alt="Changing the scale of a profile while holding its contribution fixed" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "세포주기 표지자는 성분 P에만 나타납니다. 이 표지자의 예측값은 녹색 직사각형의 넓이입니다.",
+      "The cycle marker occurs only in P. Its predicted value is the area of the green rectangle."
+    ],
+    [
+      4,
+      "프로필에 수를 곱하면 직사각형이 넓어지고 성분 가중치는 같은 배수만큼 작아집니다.",
+      "Multiplying the profile widens the rectangle, and the loading falls by the same factor."
+    ],
+    [
+      14,
+      "척도가 3일 때 내려가는 곡선이 I의 성분 가중치와 만납니다. 이때 두 성분 가중치가 같습니다.",
+      "The falling curve crosses the loading of I at scale three, where the two loadings tie."
+    ],
+    [
+      21,
+      "이제 척도를 맞추지 않은 성분 가중치는 I가 더 큽니다. 세포주기 표지자의 예측값은 여전히 12입니다.",
+      "I now has the larger raw loading, even though the predicted cycle marker has stayed at 12."
+    ]
+  ],
+  "alt": [
+    "직사각형은 종양 A의 세포주기 표지자를 나타냅니다. 너비는 P에서 그 표지자의 특성 가중치이고 높이는 성분 가중치입니다. 성분 가중치가 더 큰 쪽이 P에서 I로 바뀌어도 넓이는 12로 유지됩니다.",
+    "The rectangle represents the cycle marker in tumor A. Its width measures the weight of that marker in P and its height measures the loading. The area stays at 12 even as the larger loading changes from P to I."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Each point on the hyperbola gives exactly the same marker prediction.
+const s=1+3*ease(4,21), h=3/s, x=q=>38+62*q, y=q=>232-54*q
+panel(0,'Tumor A   /   raw loadings',()=>{
+  for(let i=0;i<=4;i++){
+    line(x(i),60,x(i),232,soft);text(x(i),245,i,12)
+    if(i<4)text(21,y(i),i,12)
+  }
+  text(164,273,'Scale of profile P',14)
+  line(x(0),y(1),x(4),y(1),coral,2.5,[6,4])
+  text(53,y(1)-13,'I',14,coral)
+  for(let i=1;i<=120;i++){
+    const a=1+i/40,b=a-.025
+    line(x(b),y(3/b),x(a),y(3/a),a<=s?deep:rule,3)
+  }
+  line(x(s),232,x(s),y(h),quiet,1,[3,4])
+  circle(x(s),y(h),7,mark,ink)
+  text(183,69,'P  '+h.toFixed(2),15,deep)
+  opacity(ease(15,19),()=>text(243,104,'Tie at scale 3',13))
+})
+panel(1,'Marker prediction   /   area',()=>{
+  const bx=68,w=56*s,d=48*h
+  box(bx,215-d,w,d,jade)
+  for(let i=0;i<=4*s;i++)line(bx+i*14,215-d,bx+i*14,215,white,1)
+  for(let i=0;i<=h;i++)line(bx,215-i*48,bx+w,215-i*48,white,1)
+  // Explicit width (W) and height (H) annotations so area = W x H = 12 is self-explanatory
+  text(bx+w/2,201-d,'w = '+(4*s).toFixed(1),12,ink)
+  line(bx-8,215-d,bx-8,215,deep,1.5)
+  line(bx-12,215-d,bx-4,215-d,deep,1.2)
+  line(bx-12,215,bx-4,215,deep,1.2)
+  text(bx-14,215-d/2,'h='+h.toFixed(2),11,deep,'right')
+  box(bx+w/2-22,215-d/2-12,44,24,deep,4)
+  text(bx+w/2,215-d/2,'12',16,white)
+  text(180,231,'Cycle weight (w) \u00d7 loading (h) = 12',11,quiet)
+  footer(s<2.999?'Larger loading   P':s<=3.001?'Equal loadings':'Larger loading   I')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

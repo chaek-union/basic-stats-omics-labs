@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Separating STDOUT and STDERR across redirection and constant-memory Unix pipes</title>
+</head>
+<body>
+<noscript><img src="ch01-streams-redirection-pipe.png" alt="Separating STDOUT and STDERR across redirection and constant-memory Unix pipes" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "반포대교에서 perl Clue06.pl을 실행하거나 60 GiB FASTQ.gz 파일을 zcat으로 읽는다고 해 보자.",
+      "Consider running perl Clue06.pl at Banpo Bridge or streaming a 60 GiB compressed FASTQ.gz archive with zcat."
+    ],
+    [
+      5,
+      "모든 유닉스 프로세스는 입력(FD 0)을 받아 정상 결과는 STDOUT(FD 1)으로, 경고와 오류는 STDERR(FD 2)로 갈라 보낸다.",
+      "Every Unix process reads FD 0 (STDIN) and separates normal results on FD 1 (STDOUT) from diagnostics on FD 2 (STDERR)."
+    ],
+    [
+      11,
+      "> Clue06_J.txt 리다이렉션은 STDOUT만 파일에 저장하고 기존 내용을 덮어쓰며 STDERR 메시지는 출력 파일에 섞이지 않는다.",
+      "Redirecting with > Clue06_J.txt writes only STDOUT to the target file while keeping STDERR warnings out of the data stream."
+    ],
+    [
+      17,
+      "압축된 60 GiB FASTQ.gz를 디스크에 풀고 메모리에 통째로 올리면 210 GiB 추가 디스크와 210 GiB RAM이 필요하다.",
+      "Decompressing 60 GiB FASTQ.gz to disk and loading it whole requires 210 GiB of extra disk space and 210 GiB of RAM."
+    ],
+    [
+      22,
+      "반면 zcat | grep | wc -l 파이프는 압축을 풀며 64 KiB 커널 버퍼로 한 조각씩 흘려보내 추가 디스크가 0 GiB다.",
+      "Chaining zcat | grep | wc -l passes decompressed chunks through a fixed 64 KiB kernel buffer with zero extra disk written."
+    ],
+    [
+      26,
+      "스트리밍 파이프는 전체 적재 대비 최대 메모리를 344만 배(3.44 × 10⁶배) 줄이면서도 정확히 같은 결과를 산출한다.",
+      "Streaming pipes reduce peak RAM by 3.44 × 10⁶-fold relative to full-file loading while yielding identical exact counts."
+    ]
+  ],
+  "alt": [
+    "유닉스 프로세스의 표준 입력(FD 0), 표준 출력(FD 1), 표준 오류(FD 2)가 > 리다이렉션과 64 KiB 파이프(|)로 분기되는 과정과 210 GiB 전체 적재 대 64 KiB 스트리밍 메모리 차이를 보여 준다.",
+    "Routing FD 0 STDIN through a Unix process splits FD 1 STDOUT into > redirection or a 64 KiB pipe while keeping FD 2 STDERR separate, cutting peak RAM from 210 GiB to 64 KiB."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const pSplit = ease(4.5, 10.0)
+const pRedir = ease(10.5, 16.0)
+const pDisk  = ease(16.5, 21.5)
+const pPipe  = ease(21.5, 27.5)
+
+panel(0, L('FD 0 / 1 / 2 스트림 분기', 'FD 0 / 1 / 2 Stream Routing'), () => {
+  // STDIN
+  box(14, 102, 74, 48, '#a9dce3', 5)
+  text(51, 118, 'FD 0', 11, ink, 'center', 700)
+  text(51, 134, 'STDIN', 11, ink, 'center', 500)
+  line(88, 126, 112, 126, ink, 1.8)
+
+  // Process
+  box(112, 92, 84, 68, '#192d47', 6)
+  text(154, 114, pPipe > 0 ? 'zcat' : 'perl', 12, white, 'center', 700)
+  text(154, 134, pPipe > 0 ? 'FASTQ.gz' : 'Clue06.pl', 11, '#a9dce3', 'center', 500)
+
+  // STDOUT upper branch
+  line(196, 110, 214, 110, deep, 2.0)
+  line(214, 78, 214, 110, deep, 2.0)
+  line(214, 78, 232, 78, deep, 2.0)
+  box(232, 54, 84, 52, pPipe > 0 ? '#3669a4' : (pRedir > 0 ? '#3669a4' : '#edf6f4'), 5)
+  const outCol = (pRedir > 0 || pPipe > 0) ? white : ink
+  text(274, 70, 'FD 1 STDOUT', 11, outCol, 'center', 700)
+  text(274, 88, pPipe > 0 ? '| grep | wc' : (pRedir > 0 ? '> Clue06_J' : 'Terminal'), 11, outCol, 'center', 500)
+
+  // Moving data packet along STDIN -> STDOUT
+  const pktPhase = (t * 0.45) % 1
+  if (pSplit > 0) {
+    const px = pktPhase < 0.4 ? mix(88, 112, pktPhase / 0.4)
+             : pktPhase < 0.7 ? mix(196, 232, (pktPhase - 0.4) / 0.3)
+             : 232
+    const py = pktPhase < 0.4 ? 126 : mix(110, 78, clamp((pktPhase - 0.4) / 0.3))
+    if (pktPhase < 0.75) circle(px, py, 4.5, mark, ink, 1.2)
+  }
+
+  // STDERR lower branch
+  line(196, 144, 214, 144, coral, 1.8, [4, 3])
+  line(214, 144, 214, 182, coral, 1.8, [4, 3])
+  line(214, 182, 232, 182, coral, 1.8, [4, 3])
+  box(232, 158, 84, 52, pSplit > 0 ? '#f0b64c' : '#f4f7f7', 5)
+  text(274, 174, 'FD 2 STDERR', 11, ink, 'center', 700)
+  text(274, 192, pRedir > 0 ? '2> err.log' : 'Warnings', 11, ink, 'center', 500)
+
+  // Pipe buffer badge
+  if (pPipe > 0) {
+    box(14, 176, 184, 48, '#e6f2f2', 5)
+    text(106, 192, L('커널 파이프 버퍼: 64 KiB 고정', 'Kernel pipe buffer: 64 KiB'), 11, deep, 'center', 600)
+    text(106, 210, L('압축 해제와 검색을 동시에 스트리밍', 'Decompresses & filters on the fly'), 11, quiet, 'center', 500)
+  } else {
+    box(14, 176, 184, 48, '#f4f7f7', 5)
+    text(106, 192, L('정상 결과와 오류 로그를 분리', 'Data and errors stay separate'), 11, ink, 'center', 600)
+    text(106, 210, L('오류 줄이 출력 파일을 오염시키지 않음', 'Warnings never corrupt output'), 11, quiet, 'center', 500)
+  }
+
+  footer(pPipe > 0 ? 'zcat | grep | wc -l (64 KiB)'
+       : pRedir > 0 ? 'perl Clue06.pl > Clue06_J.txt'
+       : L('FD 0 입력 -> FD 1 출력 / FD 2 오류', 'FD 0 in -> FD 1 out / FD 2 err'),
+         pPipe > 0 ? deep : ink)
+})
+
+panel(1, L('30x WGS 메모리와 디스크', '30x WGS RAM & Disk'), () => {
+  // Top: gzip disk savings (210 GiB -> 60 GiB)
+  text(16, 56, L('단일 시료 FASTQ 디스크 (3.5배 압축)', 'Single-sample FASTQ (3.5x gzip)'), 11, quiet, 'left', 600)
+  box(16, 68, 220, 16, '#f0b64c', 3)
+  text(242, 76, '210 GiB', 11, ink, 'left', 600)
+  box(16, 90, 63, 16, '#3669a4', 3)
+  text(86, 98, '60 GiB (.gz, \u221271.4%)', 11, deep, 'left', 600)
+
+  // Bottom: 3 modes peak RAM (log scale)
+  text(16, 126, L('3가지 실행 방식 최대 RAM (로그 척도)', 'Peak RAM across 3 modes (log)'), 11, quiet, 'left', 600)
+  const modes = [
+    { y: 140, active: pDisk > 0, frac: pDisk, w: 210, col: '#f0b64c', name: 'load all', lbl: '210 GiB RAM | +210 GiB' },
+    { y: 176, active: pDisk > 0.5, frac: clamp((pDisk - 0.5) * 2), w: 62, col: '#a9dce3', name: 'disk scan', lbl: '1.0 MiB RAM | +210 GiB' },
+    { y: 212, active: pPipe > 0, frac: pPipe, w: 22, col: '#3669a4', name: 'pipe', lbl: '64 KiB RAM | +0 GiB' }
+  ]
+  modes.forEach(m => {
+    text(16, m.y + 8, m.name, 11, ink, 'left', 600)
+    box(76, m.y, 234, 16, '#f4f7f7', 3)
+    if (m.active) {
+      box(76, m.y, Math.max(8, m.w * m.frac), 16, m.col, 3)
+      const lx = m.w > 120 ? 82 : (76 + m.w + 6)
+      text(lx, m.y + 8, m.lbl, 11, ink, 'left', 600)
+    }
+  })
+
+  footer(pPipe > 0.6 ? L('파이프: RAM 3.44 \u00d7 10\u2076배 절감', 'Pipe: 3.44 \u00d7 10\u2076x less RAM')
+                     : L('압축 해제 없이 파이프로 스트리밍', 'Stream directly without unzip'),
+         deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

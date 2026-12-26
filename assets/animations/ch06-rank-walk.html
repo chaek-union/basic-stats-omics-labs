@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enumerating all ten pairs of alternate ranks</title>
+</head>
+<body>
+<noscript><img src="ch06-rank-walk.png" alt="Enumerating all ten pairs of alternate ranks" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Simulated data. The two blue reads have the lowest mapping qualities, and their ranks sum to three.",
+      "Simulated data. The two blue reads have the lowest mapping qualities, and their ranks sum to three."
+    ],
+    [
+      4,
+      "Reassigning the two alternate labels across the five reads gives every pair the same chance under the null.",
+      "Reassigning the two alternate labels across the five reads gives every pair the same chance under the null."
+    ],
+    [
+      11,
+      "Different assignments that reach the same sum stack at the same horizontal position.",
+      "Different assignments that reach the same sum stack at the same horizontal position."
+    ],
+    [
+      20,
+      "The largest sum comes from ranks four and five.",
+      "The largest sum comes from ranks four and five."
+    ],
+    [
+      25,
+      "Two pairs lie three units from six, giving an exact two-sided probability of 0.2.",
+      "Two pairs lie three units from six, giving an exact two-sided probability of 0.2."
+    ]
+  ],
+  "alt": [
+    "The ten possible pairs of alternate ranks form a distribution centered at six. Only sums three and nine are extreme.",
+    "The ten possible pairs of alternate ranks form a distribution centered at six. Only sums three and nine are extreme."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        const a=W/2, top=narrow?102:65, base=narrow?502:268
+    const pairs=[]
+    for(let i=1;i<5;i++)for(let j=i+1;j<=5;j++)pairs.push([i,j])
+    const index=Math.min(9,Math.floor(Math.max(0,t-2)/2.3)), active=pairs[t>=25?0:index]
+    const X=i=>a+(i-3)*(narrow?62:116)
+    text(a,top-43,t>=25?'Observed C reads in blue':'Mapping quality   •   C reads in blue',15,deep)
+    for(let i=1;i<=5;i++){
+      const x=X(i), yes=active.includes(i)
+      line(x-24,top,x+24,top,quiet,2)
+      circle(x,top,19,yes?blue:white,yes?blue:rule)
+      text(x,top,10*i,16,yes?white:ink)
+      text(x,top+37,'Rank '+i,12)
+    }
+    const count={}
+    line(X(3),base-102,X(3),base,quiet,1,[3,4])
+    line(18,base,W-18,base)
+    for(let s=3;s<=9;s++)text(a+(s-6)*(narrow?45:87),base+19,s,14)
+    pairs.forEach(([i,j],n)=>{
+      const s=i+j, slot=count[s]||0;count[s]=slot+1
+      const start=2+n*2.3, u=ease(start+.5,start+2)
+      if(t<start+.5)return
+      const x=a+(s-6)*(narrow?45:87),y=base-23-slot*41
+      for(const rank of [i,j]){
+        const xx=mix(X(rank),x,u),yy=mix(top+62,y,u)
+        if(u<1){circle(xx,yy,11,blue);text(xx,yy,rank,12,white)}
+      }
+      if(u===1){
+        circle(x,y,18,Math.abs(s-6)===3?mark:white,deep)
+        text(x,y,i+', '+j,13)
+      }
+    })
+    text(a,base+46,'Sum of the two alternate ranks',14,deep)
+    if(t>=25&&narrow)text(a,580,'Two extreme pairs among ten',15)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

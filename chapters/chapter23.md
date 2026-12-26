@@ -1,355 +1,357 @@
-# Chapter 23. Inferring Kinase Activity From Phosphoproteomics
+# Chapter 23. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering
 
-After treatment with an inhibitor, the phosphopeptide signal at site S1 falls by half. Its **parent protein** also falls by half. The signal at site S2 falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
+A pathologist divides each of several tumors between two laboratories. One measures RNA and the other measures proteins. Both report that a gene involved in cell division is more active in one group of tumors. For a second gene the RNA measurements are nearly identical between groups, yet its protein appears more abundant in one group. For a third gene the protein laboratory returns a blank. Which discrepancies might tell us something about the tumor?
 
-A **phosphosite** is an amino acid residue to which a phosphate group can attach. The mass spectrometer measures ions from peptides. Inferring the activity of a kinase from those ions requires two kinds of evidence. Several sites may change together because they share an enzyme. A set of changes may also reveal how a perturbation traveled through a signaling network.
-
----
-
-## What a Phosphoproteomics Experiment Measures
-
-Two molecules of the same protein can carry different chemical modifications. A cell can change the activity, binding partners or location of a protein by modifying a small fraction of its molecules. In a global protein survey, peptides common to those molecules may give almost identical signals before and after stimulation.
-
-### The Protein, the Peptide, and the Site
-
-**Phosphorylation** attaches a phosphate group to a molecule. In many human signaling studies the focus is on the hydroxyl groups of serine, threonine and tyrosine residues. A kinase can transfer the terminal phosphate of adenosine triphosphate (ATP) to such a group. The extra negative charge can alter local interactions or create a binding site recognized by a second protein. A phosphatase can remove the modification. These reversible changes can occur before the cell has synthesized appreciable amounts of new protein.
-
-The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. **Phosphoproteomics** examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
-
-Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (**Figure 23-1**).
-
-![Two sites on protein P move in opposite directions](../assets/figures/ch23_fig01_site_pairs_v2.png)
-
-**Figure 23-1. A mean of zero can hide two responses.** Both sites start at their own control level. After stimulation one signal quadruples and the other falls to a quarter. The dashed line follows the mean on the log scale.
-
-### Why a Separate Enrichment Experiment Is Necessary
-
-Imagine 10,000 copies of a protein. At a particular position only 100 carry phosphate. Digestion can yield one modified peptide for every 99 unmodified copies of the same sequence. The digest also contains peptides from other parts of the protein and from thousands of other proteins. A survey that identifies the parent protein easily may scarcely sample the modified form.
-
-**Phosphopeptide enrichment** selectively retains peptides carrying phosphate from a complex digest. One approach uses immobilized metal ion affinity chromatography (IMAC). Positively charged metal ions held on a support can interact with phosphate groups. A second approach exploits binding to a metal oxide such as titanium dioxide. Peptides differ in their affinities. Some unmodified acidic peptides can also bind, and different modified sequences can be recovered with different efficiencies ([Baker 2013, Methods in Molecular Biology](https://doi.org/10.1007/978-1-62703-613-9_18), [Montoya et al. 2011, Methods](https://doi.org/10.1016/j.ymeth.2011.02.004)).
-
-In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell (**Figure 23-2**).
-
-![Composition of the enriched fraction as more unmodified peptides coelute](../assets/figures/ch23_fig02_capture_v2.png)
-
-**Figure 23-2. Carryover of unmodified peptides changes the composition of an enriched sample.** The calculation holds the recovery of modified peptides at 80 out of 100. (a) Even a small fraction of the 9,900 unmodified copies can dominate the eluate. The horizontal axis uses the logarithm of one plus the count. (b) A linear scale near the origin shows how 99 unmodified copies bring the modified fraction below half.
-
-### Two Measurements From the Same Tissue
-
-One portion of a digest can support a global survey, while another supplies material for phosphopeptide enrichment. In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) breast cancer study, investigators used iron-based IMAC for the phosphopeptide measurements and collected separate measurements of protein abundance ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Matching the observations requires both a specimen identifier and a mapping from a modified peptide to its parent protein.
-
-Imagine a heat map of proteins and a second heat map with the same columns and many more rows of phosphosites. A tumor rich in immune cells might show strong signals for both an immune protein and several phosphorylated peptides from that protein. A kinase active in immune cells is one possible explanation. Having more of that protein in the specimen is another. The two heat maps allow the second explanation to be examined.
-
-A blank after enrichment can occur when the protein is rare, the modified fraction is small, recovery is poor, or fragment evidence is inconclusive. Each mechanism can remove a site from a substrate set. Comparing kinase scores across specimens without considering which sites contributed can compare different pieces of the signaling system.
-
-### Locating a Phosphate Within a Peptide
-
-A single phosphorylation adds about 79.966 daltons to the neutral mass of a peptide. At charge two the expected shift in m/z is about 39.983. Two peptides with the same sequence and one phosphate each can therefore have identical precursor masses even if the phosphate occupies a different residue in each.
-
-Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence (**Figure 23-3**).
-
-![Phosphate retention by fragments beginning at the first residue](../assets/figures/ch23_fig03_prefix_mass_v2.png)
-
-**Figure 23-3. Only two N-terminal fragments distinguish the assignments.** Each point represents a fragment starting at A, or the full sequence at K. The mass increment assumes that the phosphate stays on its residue. Only A–S and A–S–G distinguish modification at S from modification at T.
-
-An influential study followed phosphorylation after epidermal growth factor stimulation in HeLa cells and detected 6,600 sites on 2,244 proteins ([Olsen et al. 2006, Cell](https://doi.org/10.1016/j.cell.2006.09.026)). Distinguishing sites made it possible to ask whether residues on one protein changed at different times. A protein-level summary could not preserve that sequence of events.
-
-<iframe src="../assets/animations/ch23-phosphate-position.html" title="Localizing a phosphate with a peptide fragment" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Localizing a phosphate with a peptide fragment](../assets/animations/ch23-phosphate-position.png)
-
-</iframe>
-
-A cut between G and T separates the two candidate sites. If the A–S–G fragment retains a phosphate, its extra mass supports modification at S. The intact precursor has the same mass under both assignments.
+The word “abundance” hides a measurement problem. A sequencer can count reads assigned to a transcript. A mass spectrometer records signals from charged molecules, often several different fragments of the same protein. By the time tumors appear as neighboring columns of a heat map, someone has decided which fragments identify a protein, which signals can be compared, what a blank means and how to measure similarity. Each decision can change which tumors appear to belong together.
 
 ---
 
-## What the Mass Spectrometer Measures
+## What a Protein Measurement Represents
 
-For a well-localized site in a consistently measured peptide, a simple model of intensity is I = c × P × f. Here P is total protein abundance, f is the fraction of molecules carrying the modification, and c collects factors such as ionization efficiency. If c stays constant, the log₂ ratio of phosphopeptide intensities equals the log₂ protein ratio plus the log₂ ratio of modified fractions. Subtraction on a log scale removes a multiplicative abundance effect.
+Mass spectrometry (MS) separates ions according to their mass relative to their charge. How does a collection of ion signals become an inventory of proteins?
 
-In **Table 23-1** the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules (**Figure 23-4**).
+A genome describes sequences a cell could use. The set of proteins present in the cell at a particular time is its **proteome**. It changes as the cell grows, responds to signals and degrades molecules. A tumor specimen also contains several kinds of cells. An increase in an immune protein could reflect an influx of lymphocytes or a change within the cells already present.
 
-![Paired log changes for two sites relative to the line of equal change](../assets/figures/ch23_fig04_adjustment_v2.png)
+For a marker confined to lymphocytes, let f be their fraction among all cells and p the mean amount per lymphocyte. At a fixed total cell count, the signal per cell in the mixture is proportional to fp. One measurement leaves many possible combinations of f and p (**Figure 23-1**).
 
-**Figure 23-4. The distance below the diagonal measures the additional loss at S2.** The diagonal marks equal fold changes in protein and peptide. S1 lies on it. The vertical gap at S2 measures the log₂ change in occupancy under constant recovery and response.
+![Lymphocyte fraction against protein per lymphocyte](../assets/figures/ch23_fig01_bulk_signal_v3.png)
 
-**Table 23-1. Parent protein abundance changes the interpretation of two simulated phosphopeptides.**
+**Figure 23-1. Different cell mixtures can give the same bulk signal.** (a) Three eight-cell biopsy grids show how doubling the marker per lymphocyte (2 × 2 = 4) and doubling the lymphocyte fraction (4 × 1 = 4) yield the same bulk total from a baseline of 2 × 1 = 2. (b) Equal-signal contours connect mixtures with the same product fp; vertical and horizontal arrows from baseline (1, 1) reach the same doubled-signal contour.
 
-| Site | Phosphopeptide signal ratio | Protein ratio | Adjusted log₂ change |
-|---|---:|---:|---:|
-| S1 | 0.50 | 0.50 | 0.000 |
-| S2 | 0.67 (rounded) | 1.00 | −0.585 |
+### Why RNA and Protein Can Disagree
 
-A peptide with two candidate serines can carry an accurately measured phosphate whose position remains uncertain. Mapping that peptide to both serines as independent observations doubles the apparent evidence. Check the site localization, protein isoform and residue numbering before matching sites to a kinase database. Missing protein measurements also need a separate flag. Subtracting zero silently assumes a constant protein.
+Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at a per-molecule rate constant b through degradation or dilution. When there are P molecules, the total production rate is aR and the total loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
 
-### What Can Be Learned About Occupancy?
+With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate constant b has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while **turnover** stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 23-2**).
 
-**Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
+![Protein trajectories after a change in translation or loss](../assets/figures/ch23_fig02_turnover_v3.png)
 
-Let r be the treated-to-control ratio of measured phosphopeptide intensities and g the corresponding ratio of measured protein abundance. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 23-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 23-5**).
+**Figure 23-2. Two routes to the same protein abundance.** (a) Biochemical production and loss pathways compare doubling translation (2aR, reaching 50% of the gain by t = 0.69 original mean lifetimes) against halving loss (0.5bP, reaching 50% by t = 1.39), both converging on steady state 2aR/b. (b) Shaded trajectories show the kinetic lag between the two routes at fixed RNA abundance, separating to 1.63 versus 1.39 at t = 1 original mean lifetime.
 
-![Two possible starting occupancies for site S2](../assets/figures/ch23_fig05_occupancy_v2.png)
+**Global proteomics** surveys many proteins in a specimen without selecting a single target or a particular chemical modification in advance. The word global describes the aim of the survey. Proteins outside its detection range, proteins that yield poorly measured fragments and peptides shared by closely related proteins complicate the inventory.
 
-**Figure 23-5. One relative change allows many absolute losses.** Each point on the solid line represents a possible starting and ending occupancy for S2. The two marked gaps below the diagonal show losses of five and twenty percentage points.
+### From Proteins to Peptides
 
-In principle the modified and unmodified forms contain complementary information. If their measured intensities are I₁ and I₀ and the **response factor** of each form is q₁ or q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
+A protein consists of amino acids joined by peptide bonds. In **bottom-up proteomics**, a protein mixture is digested into shorter chains called peptides. A protease such as trypsin tends to cut on the carboxyl side of lysine or arginine. As a result, knowing the amino acid sequence lets us predict many of the peptides that a given protein could produce. Cleavage can be incomplete. The chemical state of a residue can change the mass of a peptide.
 
-<iframe src="../assets/animations/ch23-site-occupancy.html" title="Separating protein abundance from phosphorylation occupancy" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (**Figure 23-3**). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a **protein group** ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
 
-![Separating protein abundance from phosphorylation occupancy](../assets/animations/ch23-site-occupancy.png)
+![Candidate proteins P and Q share u, but only P contains the observed peptide v](../assets/figures/ch23_fig03_shared_peptides_v3.png)
 
-</iframe>
+**Figure 23-3. One peptide links two possible parent proteins.** (a) Protein sequences P and Q share peptide u while carrying unique peptides v and w, respectively, between trypsin cleavage sites. (b) Detecting v and u supports Protein P, whereas the lack of signal for w leaves Protein Q unresolved because u alone cannot separate the two candidates.
 
-Both sites start at 60% occupancy in this illustration. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
-
-### Estimating the Contrast
-
-In a paired experiment, calculate a treated-minus-control log intensity difference within each biological replicate. A mean difference of −1 on the log₂ scale corresponds to a geometric mean treated-to-control ratio of 2⁻¹ = 0.5. The standard error of that mean depends on variation between independent pairs. Technical injections help characterize instrument variation but cannot supply extra biological pairs.
-
-### How Subtraction Changes Uncertainty
-
-Write L for a measured log phosphopeptide change and G for the log change of its parent protein. The adjusted change is L − G. Subtracting an estimated protein change removes a source of biological variation but can add measurement noise. Squaring the centered difference gives two variance terms and a cross term.
-
-Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
-
-The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. The two estimates have equal variance when 2 Cov(L, G) = Var(G), here at a covariance of 0.02. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share (**Figure 23-6**).
-
-![Variance of the adjusted log change across the possible covariances](../assets/figures/ch23_fig06_covariance_v2.png)
-
-**Figure 23-6. Shared measurement error can improve precision after subtraction.** The dashed line marks the variance of the unadjusted measurement. Above a covariance of 0.02, the adjusted estimate has smaller variance. The two marked comparisons use the same standard deviations.
-
-Subtraction also makes a choice about the size of the adjustment. Suppose a plot across specimens puts log protein abundance on the horizontal axis and log phosphopeptide intensity on the vertical axis. Subtracting the first measurement from the second assumes a slope of one. Fitting a line instead lets the data determine the slope. With a fitted slope of 0.6, a one-unit increase in protein predicts a 0.6-unit increase in site intensity. A residual measures the departure from that prediction. It need not equal a change in log occupancy. A comparison of these approaches must also use the same sites, since a missing protein measurement can remove a site from the adjusted analysis ([Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y)).
-
-### Two Enzymes Determine One Occupancy
-
-A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
-
-At steady state these rates are equal, and their common value is the **phosphorylation turnover**. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 23-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
-
-![Balance of phosphate addition and removal under two rate changes](../assets/figures/ch23_fig07_equilibrium_v2.png)
-
-**Figure 23-7. Two steady states have the same occupancy but different turnover.** At each intersection, phosphate addition balances removal. (a) Doubling the addition constant gives twice the turnover of (b) halving the removal constant. The horizontal position of the intersection stays fixed.
-
-In this model the deviation from steady state shrinks by a factor of exp[−(a + b)t] over time t. The two sums of rate constants are 3 and 1.5 per unit time.
-
-<iframe src="../assets/animations/ch23-turnover.html" title="Two rates of approach to the same occupancy" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Two rates of approach to the same occupancy](../assets/animations/ch23-turnover.png)
-
-</iframe>
-
-An early sample could separate these mechanisms. Starting from the same occupancy, the system with faster addition approaches steady state twice as quickly as the system with slower removal. A single sample at steady state loses that information.
-
-A substrate set often depends on evidence from other cell types. Proteins absent from the specimen cannot supply observations, and shared substrates can link the same measured change to several enzymes. The time after treatment also matters. An early loss and a later rebound can give a small average even when both changes are reproducible.
+In phosphoproteomics, a second question arises even after the peptide has been identified. Two copies of v can have the same amino acid sequence while only one carries a phosphate group. The abundance of v and the fraction modified are different biological quantities.
 
 ---
 
-## A Substrate Set as a Readout of Activity
+## How a Mass Spectrometer Sees a Peptide
 
-**Kinase-substrate enrichment analysis** (KSEA) asks whether measured substrates of a kinase shift together relative to the measured background. In acute myeloid leukemia cells, substrate patterns implicated activation of DNA-dependent protein kinase after inhibition of PI3K–mTOR signaling. A response in a second pathway could therefore coexist with suppression of the intended pathway ([Casado et al. 2013, Science Signaling](https://doi.org/10.1126/scisignal.2003573)).
+Imagine all the peptides from a tumor arriving at a detector at once. A weak signal could coincide with several much stronger signals. To reduce the number presented together, one can separate peptides over time and then separate their ions by a physical property.
 
-What would count as a correct answer? In a perturbation experiment we can ask whether the score identifies a kinase that investigators deliberately inhibited. In an untreated tumor, an independent activity measurement is often unavailable. [Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y) also compared tumors with high and low levels of a kinase protein or of a site associated with its activation. The distinction matters for a kinase whose amount stays constant while its activating site changes. A score can track that change and still perform poorly against a reference defined by protein amount.
+### Two Coordinates for a Signal
 
-### Where the Square Root Comes From
+In **liquid chromatography** a solvent carries the peptide mixture through a column. Different peptides interact with the material in the column to different degrees and emerge at different times. The time at which a particular signal emerges is its retention time. A peptide emerges over an interval, so its signal can rise and fall over several measurements.
 
-Let s be the mean log₂ change among m measured substrates, p the mean across all eligible sites and d their standard deviation. A commonly used score is z = (s − p)√m / d ([Wiredja et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx415)). Under a simple independent background model, the variance of a sum of m observations is m times the variance of one. Dividing the sum by m divides its variance by m². The standard deviation of a mean is therefore d/√m.
+A mass spectrometer needs electrically charged particles, or ions. Electrospray produces charged droplets, from which peptide ions emerge as solvent evaporates. An electric field acts on charge, while a particle's inertia depends on mass. Consequently the measurable motion depends on a ratio. The instrument reports the **mass-to-charge ratio**, written m/z, where z denotes the charge number. An ion with twice the mass and twice the charge can have the same m/z.
 
-Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the standard error is 0.6/√4 = 0.3 and z = (−0.8 + 0.2)/0.3 = −2 (**Figure 23-8**). If every phosphosite falls by the same additional amount on the log scale, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
+For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons gives an ion with charge number 2. Using a proton mass of about 1.0073 daltons gives (1,000 + 2 × 1.0073)/2 ≈ 501.0073. With three protons, (1,000 + 3 × 1.0073)/3 ≈ 334.3406. Two peaks need not represent two proteins. Isotopes provide a clue. A mass difference near one dalton produces spacing near 0.5 for charge two and near 0.33 for charge three (**Figure 23-4**).
 
-![Sampling uncertainty and kinase score as the set grows](../assets/figures/ch23_fig08_precision_v2.png)
+![Two isotope series with identical isotope mass increments but different charge numbers](../assets/figures/ch23_fig04_isotope_spacing_v2.png)
 
-**Figure 23-8. A fixed shift gives stronger evidence when independent sites accumulate.** (a) With a background standard deviation of 0.6, four independent sites give a standard error of 0.3. (b) For a fixed difference of −0.6, the standardized score reaches −2 at four sites.
+**Figure 23-4. The spacing between isotope peaks reveals charge.** Each trace starts at the lightest ion shown for that charge state. The same isotope mass increment produces a smaller horizontal gap at charge three. Peak heights illustrate a possible envelope.
 
-Consider a smaller experiment with eight measured changes, −1.1, −0.9, −0.7, −0.5, −0.3, 0.1, 0.4 and 0.6. The first four sites belong to one kinase. Their mean is −0.8 and the background mean is −0.3. How often could an arbitrary set of four sites differ from the background by at least 0.5 in either direction?
+### Reading a Spectrum and a Chromatogram
 
-### An Exact Comparison With the Background
+A mass spectrum displays signal intensity against m/z at a particular time. A chromatogram follows signal against time. An extracted ion chromatogram takes a narrow interval of m/z and follows it across successive scans. Together, the two coordinates help separate ions with similar masses that emerge from the column at different times.
 
-An **exact enumeration** lists every way to choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selections. Each group appears 4 × 3 × 2 × 1 = 24 times, so there are 1,680/24 = 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
+Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple area estimate joins adjacent observations by straight lines. The area of each one-second strip is the mean of its two heights times one second. Adding 2 + 7 + 8 + 3 gives 20 intensity-seconds. The peak height was 10. A broader peak of the same height could have twice the area. For comparable measurements of the same peptide, integrated area can serve as a measure of relative abundance (**Figure 23-5**).
 
-<iframe src="../assets/animations/ch23-substrate-draw.html" title="Following each of the 70 possible substrate sets" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+![Two traces of height ten, with durations of four and eight seconds](../assets/figures/ch23_fig05_peak_width_v3.png)
 
-![Following each of the 70 possible substrate sets](../assets/animations/ch23-substrate-draw.png)
+**Figure 23-5. Two peaks of equal height can have different areas.** Shaded trapezoid strips show integrated area on aligned time and intensity axes. (a) Five scans at one-second intervals give strip areas 2, 7, 8 and 3, summing to 20 intensity-seconds. (b) The same peak height spread over twice the duration doubles each strip area to 4, 14, 16 and 6, summing to 40 intensity-seconds.
+
+The scale is instrument dependent. Peptide u may produce far more detectable ions per molecule than peptide v. A twofold difference between their areas within one specimen need not mean a twofold difference in their molecule counts.
+
+<iframe src="../assets/animations/ch23-chromatogram-area.html" title="Recovering peak area from five successive ion measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Recovering peak area from five successive ion measurements](../assets/animations/ch23-chromatogram-area.png)
 
 </iframe>
 
-When site 5 replaces site 4, the mean moves from −0.80 to −0.75. The measured values stay fixed throughout the comparison.
+Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the two intensities times the elapsed time. Adding the four areas gives 20 intensity-seconds even though the highest single measurement is 10 intensity units.
 
-### Deciding What Is Random
+### Why a Second Spectrum Helps Identify the Sequence
 
-The **null hypothesis** in the eight-site calculation says that, conditional on the measured values and the set size, the kinase label could equally well have marked any four sites. A **p-value** is the probability under a specified null model of an outcome at least as extreme as the observation according to a chosen statistic. The two-sided statistic here is the absolute difference between the substrate mean and the background mean. Two of the 70 allocations qualify, giving 2/70 ≈ 0.029. A prespecified question about decreases alone would keep one tail and give 1/70.
+A survey scan, often called MS1, locates possible **precursor ions**. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (**Figure 23-6**).
 
-The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m, compared with [(N − 1)/N]S²/m for independent draws with replacement from the same N sites. For four of eight sites, the factor 1 − 4/8 halves the variance relative to the infinite-population expression S²/4 (and equals 4/7 of the with-replacement variance). When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
+![Three aligned fragments and their corresponding mass differences](../assets/figures/ch23_fig06_fragment_ladder_v3.png)
 
-In **Figure 23-9** each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
+**Figure 23-6. A series of fragments retains one end of the peptide.** (a) Rectangular residue blocks show N-terminal fragments extending by one C-terminal amino acid at each step (amber highlights the newly added residue). (b) For singly charged ions of the same series, horizontal gaps between consecutive MS/MS peaks reveal the added residue masses mass(R3) and mass(R4). Positions and intensities are illustrative.
 
-![Measured changes at eight sites and the exact distribution of four-site means](../assets/figures/ch23_fig09_substrate_null_v2.png)
+A search algorithm compares the fragment evidence with predictions for candidate sequences. The pairing of one spectrum with a candidate is a **peptide-spectrum match**. Several candidates can explain some peaks by chance, particularly in a large database. A high top score is useful only in relation to what incorrect candidates can achieve.
 
-**Figure 23-9. Two of 70 substrate sets reach the extremes.** (a) The four selected sites have the smallest measured changes. The horizontal reference marks the mean of all eight sites. (b) Each point represents one four-site set. The highlighted sets have means of −0.8 and 0.2, both 0.5 from the background mean of −0.3.
+One common calibration compares candidate matches from a target database with matches to deliberately altered **decoy sequences**, such as reversed peptides that do not exist in the organism. Because every accepted decoy match is known to be a chance coincidence, the count of decoys crossing a score threshold acts as a direct estimate of how many false target matches also crossed by chance. In a simplified competition with equal target and decoy search spaces, suppose 1,000 target matches and 10 decoy matches exceed a threshold. Under the assumption that incorrect matches are equally likely to favor either side, about 10 incorrect target matches would be expected. The estimated fraction is 10/1,000 = 1%. Specific estimators may include a small correction. This is an estimate for a collection of accepted matches. A weak match at the threshold and a very strong one need not have the same error probability. Controlling this fraction among spectra does not automatically control it among proteins.
 
-### Shared Proteins and Independent Replicates
+### Which Peptides Receive a Second Measurement?
 
-Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
+In data-dependent acquisition an instrument selects precursors for fragmentation using information in a survey scan. Limited time can leave a detectable peptide without an identifying spectrum. Small differences in which other ions emerge at the same time can change the selected set. In data-independent acquisition the instrument samples predefined ranges of precursor m/z. Several precursors can contribute fragments together. Their changing intensities over retention time provide information for assigning the fragments.
 
-To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the **sharp null hypothesis** of no treatment effect on any experimental unit, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two tests answer different questions.
+<iframe src="../assets/animations/ch23-precursor-windows.html" title="Following a peptide through two acquisition rules" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
 
-The two curves in **Figure 23-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the **effective number of independent measurements** falls.
+![Following a peptide through two acquisition rules](../assets/animations/ch23-precursor-windows.png)
 
-![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch23_fig10_shared_precision_v2.png)
+</iframe>
 
-**Figure 23-10. Correlated sites supply less information about the mean.** (a) With four sites, a correlation of 0.5 raises the variance of the mean from 0.25 to 0.625 times the variance of one site. (b) The precision then equals that of 1.6 independent measurements. With perfect positive correlation, all four sites together supply the precision of just one.
+Precursor P remains constant while peptide Q, which lies close to P in m/z, elutes. In this example the instrument selects only two individual precursors per survey. A fixed window still includes P when it loses its place among the top two, while the fragments of P and Q then share a spectrum.
 
-### Testing Many Kinases
-
-Suppose a study reports results for 100 kinases and every null hypothesis is true. With individually calibrated continuous p-values, the expected number below 0.05 is 100 × 0.05 = 5. This expectation follows by adding probabilities and does not require independence. It is easy to find one apparently impressive score by inspecting a long list.
-
-The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions (**Figure 23-11**).
-
-![Five ordered p-values and the first three ranks at higher resolution](../assets/figures/ch23_fig11_rank_cutoff_v2.png)
-
-**Figure 23-11. The third kinase narrowly misses its cutoff.** (a) The last two p-values exceed even the largest cutoff. Gold circles mark rejected hypotheses and blue circles mark those retained. (b) White squares mark the rank cutoffs. Circles sit slightly to the right of their ranks so that the third p-value of 0.031 and its cutoff of 0.030 are both visible. The largest qualifying rank is two.
+A blank in a protein matrix may therefore originate in peptide production, ion detection, selection for fragmentation, identification, or the rule that combines peptides into a protein. It is worth distinguishing these mechanisms before assigning a number to that blank.
 
 ---
 
-## How PHONEMeS Connects a Perturbation to a Site
+## From Ion Signals to a Protein Matrix
 
-Two kinases can share every measured substrate. Their enrichment scores will then be identical. An inhibitor directed at an upstream protein adds information about which paths could transmit a change. [PHONEMeS](https://saezlab.github.io/PHONEMeS/) was introduced in 2015 to combine perturbation measurements with candidate kinase and phosphatase interactions. In a time-resolved analysis of endothelin signaling, candidate paths connected a receptor to phosphosites through intermediate kinases and G proteins ([Schäfer et al. 2019, Molecular Systems Biology](https://doi.org/10.15252/msb.20198828)).
+The experimental unit eventually compared across patients is usually a specimen. Suppose one patient contributes tumor A and another contributes tumor B. A dozen peptides measured in both tumors still give us only one pair of patients. Which signals can we compare across that pair?
 
-A **prior knowledge network** (PKN) lists interactions allowed by the model. A missing edge can prevent the correct route from being considered. An edge in the network may have been observed in a different cell type. The experiment helps select among these possibilities.
+### Comparing the Same Peptide Across Specimens
 
-Two questions arise when we use those interactions. How strongly does a measurement favor a change at one site? Which allowed paths explain the pattern across sites? The original study used a Gaussian mixture model to address the first question and a stochastic search with a genetic algorithm for the second. The later PHONEMeS-ILP implementation uses integer linear programming for the search. It can take scores derived from fold changes and statistical significance directly ([Gjerga et al. 2021, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.0c00958)). The two implementations differ in how they use the measurements as well as in how they search.
+For peptide j in sample i, consider the model Iᵢⱼ = sᵢ qⱼ Pᵢ. The factor sᵢ captures how much material reached the instrument, qⱼ captures the response of the peptide and Pᵢ is the amount of its parent protein. If sᵢ has been accounted for and qⱼ is stable, dividing two measurements of the same peptide cancels qⱼ. Comparing two different peptides generally does not.
 
-### What a Gaussian Mixture Estimates
+Suppose a peptide gives areas 100 and 200 in tumors A and B. A second peptide from the same protein gives 20 and 40. Their raw signals differ fivefold within a tumor, but both estimate a B-to-A ratio of two. A third peptide with ratio one may be shared with another protein, affected by a modification or simply measured imprecisely. The median of the three log₂ ratios (1, 1, 0) is 1. This summary is resistant to one outlying value, while the disagreement itself deserves investigation.
 
-Suppose measurements from two groups overlap and we have lost the group labels. A Gaussian mixture model (GMM) describes the observations with a weighted sum of normal densities. Each component has its own mean and standard deviation. Its weight is the fraction of observations we expect from that component before seeing a measurement. The weights sum to one.
+Different peptides from one tumor help estimate its protein abundance. They do not increase the number of patients. Treating those three ratios as three independent pairs of patients would underestimate the uncertainty of a population comparison.
 
-Let L(x) and R(x) be normal densities with means −1 and +1 and standard deviation 1. Suppose the left group contributes three quarters of the observations. The density at x is then 0.75 L(x) + 0.25 R(x). The area under the sum is one. Even two groups can produce a single peak (**Figure 23-12**).
+The peptide with the largest peak area need not show the largest fold change. In **Figure 23-7** the first peptide gains 100 units and the second gains only 20. What happens to that difference when each gain is compared with its starting value?
 
-![Weighted normal components, their sum and the chance of membership in the right component](../assets/figures/ch23_fig12_mixture_v2.png)
+![Paired areas for two peptides and log ratios for all three](../assets/figures/ch23_fig07_peptide_pairs_v2.png)
 
-**Figure 23-12. Component membership changes across a single peak.** (a) The solid dark curve adds the two weighted densities. (b) Each horizontal position gives the probability that an observation there came from the right component. The vertical guides mark the same measurement in both panels.
+**Figure 23-7. Peptide response and protein fold change.** In (a), each line connects measurements of one peptide in tumors A and B. The larger absolute change also starts from a larger area. In (b), the first two peptides agree on a doubling. Only the ratio is known for peptide 3.
 
-After observing x, divide the right component’s contribution by the total density. This gives the posterior probability of membership in that component, 0.25 R(x) / [0.75 L(x) + 0.25 R(x)]. At x = 0 the densities are equal, so the result is 0.25. At x = 1 the right density is about 7.39 times the left density and the probability rises to about 0.71.
+### Comparing Samples in a Multiplexed Experiment
 
-<iframe src="../assets/animations/ch23-model-mixture.html" title="Changing the weights of two Gaussian components" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable **reporter ions** upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
 
-![Changing the weights of two Gaussian components](../assets/animations/ch23-model-mixture.png)
+If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
 
-</iframe>
+Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called **ratio compression** (**Figure 23-8**). Repeating the arithmetic with more decimal places cannot correct contamination by a **coisolated precursor**.
 
-At zero the two unweighted curves have equal height. A measurement there leaves the membership probabilities at their starting weights. A measurement near either peak can change them.
+![Observed B-to-A ratio as both channels receive more background signal](../assets/figures/ch23_fig08_interference_v3.png)
 
-In real data the means, spreads and weights are usually unknown. One way to fit the model is to alternate two calculations. First assign each observation a fractional membership in each component using the current curves. Then update the means and variances with those fractions as weights and update the component proportions. Repeating these steps is the expectation–maximization algorithm. Different starting curves can lead to different fits. A fitted component still needs a biological interpretation.
+**Figure 23-8. Interference draws a reporter ratio toward one.** (a) Stacked reporter intensities compare pure signal (80 versus 320, ratio 4.0) against adding 80 units of co-isolated background to both channels (160 versus 400, compressing the ratio to 2.5). (b) Tracing (320 + c)/(80 + c) across added background c shows the observed ratio shrinking steadily toward the dashed equal-signal line at 1.0.
 
-### How PHONEMeS Scores a Peptide
+A common reference also determines which peptide ratios can be calculated. In a lung adenocarcinoma study, each set of ten labels included a channel for the same physical mixture, prepared from nearly all the specimens ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Suppose a peptide produces a signal in a tumor but no usable signal in that reference channel. The tumor signal can be real while its ratio to the reference is undefined. A reference pool that omits an entire tumor class could make peptides specific to that class especially hard to compare across runs.
 
-An observed log ratio of −0.4 may be remarkable for one peptide and ordinary for another. [Terfve et al. 2015, Nature Communications](https://doi.org/10.1038/ncomms9033) estimated treatment effects for each phosphopeptide and tested changes against control. They fitted Gaussian mixtures across conditions for each peptide and focused on peptides whose measurements supported two components. The control samples helped identify the component corresponding to an unperturbed state. Depending on the peptide, the perturbed component could lie above or below it.
+### What a Heat Map Contains
 
-A p-value from a comparison with control and a probability of component membership answer different questions. The first concerns how unusual a test statistic would be under the null hypothesis. The second asks which fitted component could have produced a measurement. If the two components overlap strongly, assigning a state can remain uncertain.
+In a typical protein matrix, rows are proteins or protein groups and columns are specimens. A heat map assigns a color to each numerical value. Centering subtracts each protein's mean across tumors so positive values appear above average and negative values below average while preserving each protein's original spread. Standardizing further divides each centered row by its standard deviation, converting colors into units of standard deviations. As a result, a noisy protein with modest biological variation acquires the same color range as a protein varying over orders of magnitude.
 
-Consider two fitted states with equal weights. At a measured log ratio, the height of each normal curve is the probability density under that state, in units of inverse log ratio. The area over an interval gives the probability of a measurement in that interval.
-
-A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a **log-likelihood ratio** of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log-likelihood ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 23-13**).
-
-![Control and perturbed density at the same observed value](../assets/figures/ch23_fig13_evidence_v2.png)
-
-**Figure 23-13. The slope from the origin gives the likelihood ratio.** (a) The two illustrative normal curves have unit standard deviation and give densities of 0.03 and 0.12 at −0.4. (b) Each point on the curve pairs the densities at one log ratio. The marked point lies on the fourfold ray. Swapping the densities reflects it across the diagonal.
-
-<iframe src="../assets/animations/ch23-model-peptide.html" title="Reading PHONEMeS evidence across conditions" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Reading PHONEMeS evidence across conditions](../assets/animations/ch23-model-peptide.png)
-
-</iframe>
-
-Each point corresponds to a different condition for the same peptide. The score crosses zero where the two densities agree. It need not cross there when the measured log ratio itself is zero.
-
-For independent observations the joint likelihood is a product. Taking logarithms turns that product into a sum. Two independent observations each favoring perturbation fourfold would give a ratio of 16. Two estimates derived from the same peptide can carry largely the same evidence. Adding them as independent terms would overstate the case.
-
-### Which Whole-Number Plans Fit?
-
-A machine has seven hours available. A job of type X takes two hours and earns three points. A job of type Y takes three hours and earns four points. How many jobs of each type should we finish to earn the most points?
-
-Let x and y count completed jobs. The time constraint is 2x + 3y ≤ 7. The objective is to maximize 3x + 4y. Both expressions are linear and the choices are nonnegative integers. These features define an integer linear program (ILP). **Figure 23-14** separates the time constraint from the requirement to finish whole jobs.
-
-![Feasible integer plans below a time boundary with a line through the best whole-number plan](../assets/figures/ch23_fig14_integer_v2.png)
-
-**Figure 23-14. The time budget admits fractional plans that cannot be completed.** The shaded triangle contains every plan within budget. Filled circles mark feasible integer plans. The dashed line joins plans worth ten points. The diamond at the right corner gives the best score if fractional jobs are allowed. Sliding the dashed line parallel to itself until it reaches the diamond raises the score from 10 to 10.5.
-
-Allowing fractions gives 3.5 jobs of type X and 10.5 points. This is the optimum because X earns more per hour. Every whole-job plan has an integer score, so ten is an upper bound. Two X jobs and one Y job earn exactly ten points in seven hours. This feasible plan attains the bound, which proves it is optimal. Simply rounding 3.5 down to three gives only nine points.
-
-<iframe src="../assets/animations/ch23-model-lattice.html" title="Searching a feasible region for a whole-number solution" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Searching a feasible region for a whole-number solution](../assets/animations/ch23-model-lattice.png)
-
-</iframe>
-
-The moving line joins plans with equal scores. Beyond a score of ten it can still cross the shaded region, but it misses every feasible integer point.
-
-A variable restricted to zero or one represents a yes-or-no decision. A network model can use one such variable for each candidate interaction. The objective can now minimize disagreement with the data, and constraints can require a connected path from the perturbation to a predicted response.
-
-### An Integer Decision About a Path
-
-PHONEMeS-ILP selects a subnetwork from the PKN. A measured site contributes evidence about whether the proposed subnetwork predicts its state correctly. A confident observation can carry more weight than an ambiguous one. To see how the search works, consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example (**Figure 23-15**).
-
-![Paths from the receptor to two phosphosites through A and B](../assets/figures/ch23_fig15_routes_v2.png)
-
-**Figure 23-15. Only one site distinguishes the routes.** Read each network from left to right. (a) Route A predicts responses at both sites. (b) Route B reaches only site 2. The faded branch in each panel belongs to the alternative route. Only B agrees with the observed lack of response at S1.
-
-If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. **Table 23-2** shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
-
-**Table 23-2. Missing evidence creates two equally good explanations for a phosphosite response.**
-
-| Selected route | Predicted sites | Cost if site 1 is unchanged | Cost if site 1 is missing |
-|---|---|---:|---:|
-| Neither | None | 1.00 | 1.00 |
-| A | 1 and 2 | 1.25 | 0.25 |
-| B | 2 | 0.25 | 0.25 |
-| Both | 1 and 2 | 1.50 | 0.50 |
-
-<iframe src="../assets/animations/ch23-model-network.html" title="Selecting a subnetwork in a reduced PHONEMeS model" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Selecting a subnetwork in a reduced PHONEMeS model](../assets/animations/ch23-model-network.png)
-
-</iframe>
-
-The receptor and the two measurements stay fixed. Only the selected edges change. Route B alone accounts for the response at S2 and the lack of response at S1.
-
-This example gives every mismatch the same cost and charges for entire routes. The [published implementation](https://github.com/saezlab/PHONEMeS-ILP) uses site scores and network constraints. The size of the penalty is a scientific choice. If it exceeds the cost of leaving a single response unexplained, even the route to the only observed site may disappear. A sparsely connected network can reflect the criterion used to select it.
-
-### Turning a Biological Rule Into an Optimization Problem
-
-Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound becomes u ≤ 2, but the lower bounds require u ≥ 1 and the binary restriction leaves only u = 1. A shared site can be predicted once even when several paths reach it.
-
-When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (**Figure 23-16**).
-
-![Costs of selecting neither, one or both routes as the penalty rises](../assets/figures/ch23_fig16_route_penalty_v2.png)
-
-**Figure 23-16. The preferred route depends on the evidence and the penalty.** (a) When site 1 is unchanged, B alone wins for penalties strictly between zero and one. (b) When site 1 is missing, either single route achieves the same minimum over that range. At zero, selecting both routes also fits in panel b. At one, choosing neither route also attains the minimum.
-
-With r binary route choices, the number of possible subsets before constraints are imposed is 2 raised to the power r. An integer optimization algorithm can exclude whole families of choices when their best attainable objective is already worse than that of a feasible solution. Finding the best permitted network establishes a property of the objective and constraints. An omitted route or a mistaken interaction can still change the biological conclusion.
-
-### Tracing the Effects of mTOR Inhibition
-
-In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change (**Figure 23-17**).
-
-![Established and hypothetical paths to sites responding to mTOR inhibition](../assets/figures/ch23_fig17_candidate_links_v2.png)
-
-**Figure 23-17. Concordant responses can have more than one explanation.** A solid link marks a known substrate. Dashed links show hypotheses for another responding site. An intermediate kinase or an additional inhibitor target could account for the response without direct phosphorylation by mTOR.
-
-An inhibitor may engage several targets. If a model requires a long chain of poorly supported interactions from the intended target but a short route from another plausible target, the data motivate a comparison of those explanations. The result depends on which interactions the prior permits and how richly each candidate has been studied.
+The number of rows often exceeds the number of tumors. Even if two proteins carry almost the same information, both can influence a distance. A metabolic pathway with many correlated proteins can dominate a partition. Choosing features and scaling them are part of the biological definition of similarity.
 
 ---
 
-## A Route That Survives Omitted Measurements
+## What a Blank Can Tell Us
 
-One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a **selection frequency** of 80/100 = 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
+Six tumors have measured values for two proteins. A seventh has only one value. **Table 23-1** contains simulated abundances on a common transformed scale. Zero is a valid measurement on this scale. The question mark identifies an unmeasured value (**Figure 23-9**).
 
-<iframe src="../assets/animations/ch23-hidden-site.html" title="Withholding the measurement that separates two routes" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+**Table 23-1. Two protein measurements locate each complete tumor in a plane.**
 
-![Withholding the measurement that separates two routes](../assets/animations/ch23-hidden-site.png)
+| Tumor | Protein X | Protein Y |
+|---|---:|---:|
+| A | 0 | 0 |
+| B | 0 | 2 |
+| C | 2 | 2 |
+| D | 8 | 8 |
+| E | 10 | 8 |
+| F | 10 | 10 |
+| U | 0.4 | ? |
+
+![Heat map of X and Y with a missing cell for U, beside the corresponding scatterplot](../assets/figures/ch23_fig09_blank_coordinate_v3.png)
+
+**Figure 23-9. A missing value leaves one coordinate free.** (a) Color intensity encodes the abundances in Table 23-1 on a 0 to 10 scale; low measured entries (0 and 0.4) are labeled directly while a hatched dashed cell with a question mark distinguishes the unmeasured Y of U from zero. (b) In the two-protein plane, every point along the dashed line X = 0.4 agrees with the measured coordinate of U.
+
+Suppose the blank arose because the instrument failed during an unrelated interruption. Now suppose that Y usually goes undetected when its abundance is low. The observed table could be identical. Our beliefs about the missing value would differ.
+
+### Three Assumptions About Missing Measurements
+
+Before choosing how to fill a blank, an analyst has to ask why the measurement disappeared: did the instrument pause at random, did a recorded experimental batch affect detection, or did the protein fall below the instrument's sensitivity limit? To formalize these three cases, let M equal 1 when Y is missing and 0 when it is measured. Writing the probability of M = 1 conditional on X and Y forces us to specify what determines observability.
+
+If Pr(M = 1 | X, Y) = p is constant across all values of X and Y, the measurement is **missing completely at random**. An interruption unrelated to specimen order could approximate this situation. Within a recorded batch, if Pr(M = 1 | X, Y) = Pr(M = 1 | X), it is **missing at random** given those observations. Comparing tumors with similar X in the same batch can then provide relevant evidence.
+
+If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value is **missing not at random**. An instrument that often misses low signals provides a plausible example. Among tumors with X close to 0.4, those with measured Y could have unusually high Y. Their average would overestimate a typical missing value. Observations alone rarely settle this distinction. Different mechanisms can occur in the same mass spectrometry dataset ([Lazar et al. 2016, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.5b00981)).
+
+### Estimating a Missing Value From Neighbors
+
+**Imputation** replaces an unobserved entry with an estimate. Filling U with the mean of all observed Y values gives 30/6 = 5. That uses no information about X. It places U midway between two regions where most of the measurements occur.
+
+The **k-nearest neighbors** (kNN) method instead identifies a small set of comparable observations. For U, only X is available to measure similarity. The absolute differences from A through F are 0.4, 0.4, 1.6, 7.6, 9.6 and 9.6. With two neighbors and equal weights the estimate is (0 + 2)/2 = 1. With three it is (0 + 2 + 2)/3 = 4/3. The letter k counts donors. It says nothing about how many subtypes exist (**Figure 23-10**).
+
+![Distance from U along X and observed Y for six candidate donors](../assets/figures/ch23_fig10_donors_v2.png)
+
+**Figure 23-10. The closest donors can disagree on Y.** Read each row across from the distance to U in (a) to the measured Y in (b). The two nearest donors (blue) tie on X but differ by two units on Y. C (gold) joins them in the three-neighbor estimate. Neither estimate uses D, E or F (light blue).
+
+With more proteins we might average squared differences over the coordinates measured in both samples and then take a square root. Dividing by the number of overlapping measurements makes distances less sensitive to the number available. A small distance based on a single shared protein remains less persuasive than a similarly small distance based on hundreds. Requiring sufficient overlap protects against accidental matches.
+
+<iframe src="../assets/animations/ch23-donor-radius.html" title="Expanding the search for donors around tumor U" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
+
+![Expanding the search for donors around tumor U](../assets/animations/ch23-donor-radius.png)
 
 </iframe>
 
-If site 1 is missing, A and B make the same prediction about the only observed site. Measuring a lack of response at site 1 rules out A in this error-free example. A blank entry cannot do that.
+A and B enter the search together because they have the same X. The estimated Y jumps from 1 to 4/3 when C enters, and the mean stays fixed between arrivals even as the search widens.
 
-For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the site that supplies the strongest evidence. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.
+In **Table 23-1** the neighbors are tumors. One can instead compare proteins across the tumors in which both were measured, then use neighboring proteins within a specimen to estimate its missing entry. The orientation of the input matrix matters. Earlier work on gene expression used similarity among genes for this purpose ([Troyanskaya et al. 2001, Bioinformatics](https://doi.org/10.1093/bioinformatics/17.6.520)).
+
+---
+
+## How k-Means Finds Groups Without Labels
+
+Set U aside for a moment. Imagine drawing each of the six complete tumors in a plane with coordinates X and Y. The distance from A to B is 2. The distance from A to D is √(8² + 8²) ≈ 11.31. How can these local comparisons define a partition of all six tumors?
+
+### A Distance Is a Choice of Units
+
+The **Euclidean distance** between two tumors is the square root of the sum of squared differences across proteins. In two dimensions this is the hypotenuse of a right triangle. The horizontal leg measures the difference in X and the vertical leg measures the difference in Y. Additional proteins add additional squared terms.
+
+Multiplying all X measurements by ten increases the contribution of X to squared distance by a factor of 100. For A and D, the squared distance changes from 8² + 8² = 128 to 80² + 8² = 6,464. This could happen through a change in units alone. Standardizing each protein can remove such arbitrary unit effects, but it also gives a noisy protein with little variation a chance to contribute as much as a precise one. The scientific question determines whether magnitude, relative variation or similarity of shape should dominate (**Figure 23-11**).
+
+![A right triangle for tumors A and D beside the contribution of X to squared distance](../assets/figures/ch23_fig11_units_v2.png)
+
+**Figure 23-11. Changing units changes the weight of a protein.** In (a), the legs have equal length. In (b), multiplying X by ten leaves Y unchanged and raises the share of squared distance due to X from one half to nearly all of it.
+
+**Unsupervised clustering** seeks groups using a chosen definition of similarity without supplying the desired labels. A tumor's eventual response to a drug can remain hidden during clustering. The resulting groups may reflect treatment biology, tissue composition or the instrument used to measure them. No external outcome has told the algorithm which difference matters.
+
+### Why the Center Is a Mean
+
+**k-means clustering** partitions observations into k groups and represents each group by a center called a **centroid**. Its objective is the **within-cluster sum of squares**, often written WCSS. For each tumor, square its distance to its assigned center. Add those squared distances over all tumors. A good solution for a specified k makes this sum small.
+
+Why does the arithmetic mean minimize this sum of squared distances? Because squaring penalizes large misses much more heavily than small ones, shifting a center away from the group's balance point lengthens the farthest distances faster than it shortens the nearest ones; the arithmetic mean sits at the lowest bottom of the resulting quadratic bowl. To see this algebraically for one coordinate of n tumors, let m denote the mean and c a proposed center. Write each difference xᵢ − c as (xᵢ − m) + (m − c). Squaring gives two squared terms and a cross term. Summing the cross terms gives zero because the deviations xᵢ − m sum to zero. Consequently
+
+Σᵢ(xᵢ − c)² = Σᵢ(xᵢ − m)² + n(m − c)².
+
+The first term stays fixed as c moves. The second is smallest at c = m. Repeating the reasoning for every coordinate yields the vector of means. For A, B and C, the minimum along X occurs at 2/3 and the minimum along Y at 4/3 (**Figure 23-12**).
+
+![Squared deviations from a candidate center along X and Y](../assets/figures/ch23_fig12_loss_surface_v3.png)
+
+**Figure 23-12. Each coordinate has its own minimum.** (a) Concentric contours show the two-dimensional within-cluster sum of squares for tumors A, B and C, reaching its unique minimum of 5.33 at the mean center (2/3, 4/3). (b) One-dimensional slices along X (solid, minimum at 2/3) and Y (dashed, minimum at 4/3) separate the total loss into independent quadratic bowls whose minima locate the centroid.
+
+A different loss would imply a different center. For example, in one dimension a median minimizes the sum of absolute deviations.
+
+### Following Two Iterations
+
+Start with k = 2 and choose A and B as centers. Both have X = 0. A remains alone because all five other tumors lie closer to B. The new centers are (0, 0) and (6, 6), since the five tumors in the second group sum to 30 on each coordinate.
+
+Now B is 2 units from the first center and √52 from the second. C is √8 from the first and √32 from the second. Both move to the first group. D, E and F remain together. Recomputing the centers gives (2/3, 4/3) and (28/3, 26/3). A further assignment step leaves all memberships unchanged.
+
+For the first group the squared distances are 20/9, 8/9 and 20/9. Their sum is 16/3. The second group contributes the same amount, giving WCSS = 32/3. One center at (5, 5) would give WCSS = 204. The separation is large in these simulated data.
+
+With centers fixed, assigning each tumor to its closest center cannot increase the objective. With assignments fixed, replacing each center with its mean cannot increase it either. These two facts explain why alternating the operations produces a sequence of nonincreasing losses. Different initial centers can lead to different final partitions. Repeated starts address this dependence on initialization.
+
+<iframe src="../assets/animations/ch23-moving-centroids.html" title="Two iterations of k-means on six tumor specimens" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Two iterations of k-means on six tumor specimens](../assets/animations/ch23-moving-centroids.png)
+
+</iframe>
+
+The six tumor measurements stay fixed. During reassignment the connecting lines change partners. During the update the centers move to the means of their assigned tumors. Either step can lower the within-cluster sum of squares.
+
+### Estimating a Missing Value From a Cluster
+
+Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. The midpoint between the two X coordinates is 5. Values below 5 select the first group and values above 5 select the second. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases (**Figure 23-13**).
+
+![Two constant predicted Y levels separated by a boundary at X of five](../assets/figures/ch23_fig13_centroid_choice_v3.png)
+
+**Figure 23-13. A cluster supplies a prediction for an incomplete tumor.** (a) Shaded half-planes separate the six complete tumors (A, B, C versus D, E, F) at the X midpoint of 5, assigning each side its centroid Y level (1.33 or 8.67) and placing U at X = 0.4 inside Cluster 1. (b) Direct bar comparison contrasts three imputation rules for U: the all-tumor mean (5.00), the centroid or three-neighbor rule (1.33) and the two-neighbor rule (1.00). None of these values is an observed measurement of Y.
+
+The estimate equals the three-neighbor result here because the three donors happen to be exactly the members of one cluster. The rules can disagree. The two-neighbor estimate was 1, even though we used two clusters. A nearest-neighbor procedure chooses donors separately for each incomplete observation. A centroid procedure shares a group estimate among all observations assigned to that group.
+
+A more ambitious model estimates the groups and the missing entries together. Define loss by summing squared errors only over observed coordinates. With assignments fixed, each coordinate of a center is the mean of its observed entries in that cluster. With centers fixed, compare a tumor to all centers on the coordinates it actually has. If no member of a cluster has a measured Y, the data cannot locate its Y center.
+
+An alternative iterative strategy fills the missing entries with current fitted values, optimizes a complete-data k-means problem and updates the replacements. At the previous fit the added errors on the filled entries are zero. Elsewhere they are nonnegative. Decreasing this augmented loss therefore cannot increase the observed-entry loss from its previous value. This is the reasoning behind k-POD ([Chi et al. 2016, The American Statistician](https://doi.org/10.1080/00031305.2015.1086685)). The intermediate replacements are predictions. Treating them as new independent measurements would exaggerate precision.
+
+---
+
+## How Many Clusters Can the Measurements Support?
+
+Increasing k lets more centers follow the observed points. With one center per tumor the within-cluster sum of squares is zero. With only six tumors we can enumerate every partition and find the minimum for each k. Even a featureless cloud would show improvement. Selecting k therefore requires an additional criterion (**Figure 23-14**).
+
+![Minimum within-cluster sum of squares for every partition size from one to six](../assets/figures/ch23_fig14_within_cluster_v2.png)
+
+**Figure 23-14. More centers reduce the minimum achievable error.** Panel (a) shows the full decrease. Panel (b) expands the vertical scale for two through six centers. Each point is the lowest cost among all ways to partition the six tumors into that many nonempty groups.
+
+### The Silhouette of One Tumor
+
+Intuitively, a tumor is well clustered when it sits tightly next to its own group members and far away from every competing group. For a tumor i, let aᵢ be its mean distance to the other members of its group, and let bᵢ be the smallest of its mean distances to each competing group. The **silhouette coefficient** turns that gap bᵢ − aᵢ into a dimensionless score between −1 and +1 by dividing by the larger of the two distances.
+
+sᵢ = (bᵢ − aᵢ) / max(aᵢ, bᵢ).
+
+B lies two units from both A and C, so a = 2. Its distances to D, E and F are 10, √136 and √164. Their mean is about 11.49. The silhouette is (11.49 − 2)/11.49 ≈ 0.83. This calculation uses distances between observations, even though k-means was fitted by minimizing squared distances to centers.
+
+When a is small relative to b, the coefficient approaches 1. When a and b are alike, it approaches zero. A negative value indicates that a competing group is closer on average. A singleton has no other member, so the conventional score is zero. If both distances are zero the score is also defined as zero. A mean across tumors can conceal a small poorly separated group. Viewing scores by group preserves that information ([Rousseeuw 1987, Journal of Computational and Applied Mathematics](https://doi.org/10.1016/0377-0427%2887%2990125-7)).
+
+**Figure 23-15** shows why the choice of distance matters. The distance from B to the center of D, E and F is about 11.47. The silhouette uses the mean of the three individual distances, 11.49. The two numbers are close here, but they can differ substantially when the other group is more dispersed.
+
+![Five segments from B and the distances grouped by cluster](../assets/figures/ch23_fig15_silhouette_v2.png)
+
+**Figure 23-15. Five distances determine the silhouette of B.** In (a), each segment starts at B. In (b), dashed marks locate the two group means. A and C are equally far from B, whereas the three distances to the other group vary.
+
+### A Probability Model for Clusters
+
+A hard assignment gives each tumor one label, hiding whether a specimen sits safely inside a cluster or straddles the boundary between two. A **Gaussian mixture model** instead preserves that uncertainty by giving each group a center, a spread and a population fraction, so each tumor receives soft membership probabilities derived from the relative heights of the overlapping group densities. For one protein a normal density is highest near its mean and decreases as the squared distance from the mean grows. A larger standard deviation spreads probability over a wider interval, lowering the peak. In several dimensions a covariance matrix also describes which proteins tend to vary together.
+
+For a measurement vector x, write gⱼ(x) for its density under group j and πⱼ for the fraction of tumors in that group. All πⱼ are nonnegative and sum to one. The mixture density is the sum of πⱼgⱼ(x) over groups. The conditional probability of membership in group j is πⱼgⱼ(x) divided by that sum. For example, take a single standardized coordinate with group means of −1 and 1, equal fractions and a common standard deviation of 1. At zero the two weighted densities are equal, so each group has probability 1/2 (**Figure 23-16**).
+
+![Weighted normal densities aligned with the probability of membership in the first group](../assets/figures/ch23_fig16_membership_v2.png)
+
+**Figure 23-16. Density and membership answer different questions.** In (a), two equally frequent groups have the same variance. Their weighted densities add to the black curve. In (b), the first group’s share of that total falls as abundance increases. Both groups are equally probable at the midpoint.
+
+If all groups have equal fractions and the same spherical variance σ², the log density for a given group is a constant minus the squared distance to its center divided by 2σ². The closest center gives the most probable group under those assumptions. A mixture fit still sums over possible groups when evaluating the observed data. Ordinary k-means commits to a single group in its loss. A k-means sum of squares alone is insufficient to specify a mixture likelihood.
+
+### Deriving the Penalty in BIC
+
+Adding another Gaussian component gives the model extra flexibility to track the sample, so the maximized log likelihood never decreases and can rise even when the data contain only noise. Model selection therefore treats cluster choice as a tug-of-war between better fit and an explicit complexity fee for every extra parameter. For n independent tumors, multiplying their mixture densities and taking the logarithm gives a sum of log densities. Denote the maximized sum by ℓ and the number of independently estimated parameters by d. One common convention defines the **Bayesian information criterion** (BIC) as
+
+BIC = −2ℓ + d log n.
+
+Here log denotes the natural logarithm. Smaller values are preferred under this convention. A more flexible model can raise ℓ, but each additional parameter costs log n. Some software reports the negative of this expression and prefers larger values. Reading the definition prevents a reversal of the ranking.
+
+Where does the logarithm of sample size come from? For a regular model, more independent observations usually narrow the range of plausible values for one well-estimated parameter in proportion to 1/√n. Averaging likelihood over parameter values therefore discounts a narrow peak compared with a broad one of the same height. In d dimensions the volume near the peak scales approximately as n raised to −d/2. Taking logs and multiplying by −2 gives the penalty d log n, up to terms that do not grow with n ([Schwarz 1978, The Annals of Statistics](https://doi.org/10.1214/aos/1176344136)).
+
+Consider two proteins and k spherical Gaussian components with one common unknown variance. There are 2k mean coordinates, k − 1 free fractions and one variance. Thus d = 3k. For a separate simulated cohort of 100 tumors, suppose the two-group fit has ℓ = −310 and the three-group fit has ℓ = −300. Their BIC values are 620 + 6 log 100 ≈ 647.63 and 600 + 9 log 100 ≈ 641.45. The extra penalty is 3 log 100 ≈ 13.82. The third component wins when the gain in ℓ exceeds half that amount, about 6.91. If the new fit had reached only −305, its BIC would be about 651.45 and the conclusion would reverse (**Figure 23-17**).
+
+![Difference in BIC between three and two components against log likelihood gain](../assets/figures/ch23_fig17_bic_threshold_v3.png)
+
+**Figure 23-17. A third component must improve the fit enough to offset its cost.** (a) Diverging component bars at n = 100 contrast the fit improvement (−2Δℓ) against the fixed three-parameter complexity penalty (+13.82): a gain of 5 yields a net BIC increase of +3.82 (favoring two groups), whereas a gain of 10 yields −6.18 (favoring three groups). (b) Shaded decision regions along the crossover line show two groups preferred above zero and three preferred below zero beyond the tie at Δℓ = 6.91.
+
+A component with zero weight or two coincident components can violate the regularity assumptions behind this derivation. Very flexible mixtures can also concentrate around individual observations. Covariance restrictions, sensitivity to starting values and agreement in independent specimens matter when using BIC for mixture selection. Comparing values across different sets of observed proteins or different imputed datasets can confound a change of data with a change of model.
+
+---
+
+## What Proteogenomic Studies Actually Compared
+
+A molecular subtype claim involves at least two decisions. One determines which numbers enter the data matrix. A second determines how the tumors are grouped. The two decisions can involve similar names and different mathematical operations.
+
+### From Missing Features to Molecular Subtypes
+
+In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma study, investigators limited missingness for integrated clustering and estimated the remaining missing values using five nearest neighbors before matrix factorization ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Five referred to the neighbors in the imputation procedure. It did not specify a number of tumor subtypes.
+
+A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. Multi-omics breast cancer subtyping took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
+
+The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first **coverage** requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (**Figure 23-18**).
+
+![Acceptable ranges for measured coverage in two analyses](../assets/figures/ch23_fig18_coverage_v3.png)
+
+**Figure 23-18. The same percentage applies to different events.** (a) An example feature measured in 40 of 100 tumors is 40% measured and 60% missing. (b) On the aligned measured-percentage scale, the same 40% feature falls inside the shaded passing band of the general coverage rule (at least 30% measured) yet inside the excluded band of the integrated clustering rule (at most 30% missing, or at least 70% measured).
+
+### Testing Whether the Groups Depend on Imputation
+
+Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the **root mean squared error** is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
+
+Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (**Figure 23-19**).
+
+![Held-out Y values and predictions from two neighbors or all five remaining tumors](../assets/figures/ch23_fig19_holdout_v2.png)
+
+**Figure 23-19. Predictions can be tested where Y is known.** Each pair of lines holds out one measured Y from Table 23-1. The two lines begin at the same observed value and end at the two-neighbor prediction (upper) and the five-tumor mean (lower). Shorter lines indicate smaller errors. This test covers measured entries only.
+
+Randomly hiding abundant proteins primarily tests prediction for proteins that were detectable. If the actual blanks occur at low abundance, this experiment can be optimistic. Hiding values preferentially near the detection boundary tests a different assumption. Evaluating a new cohort also requires estimating centers and preprocessing parameters from the discovery cohort alone.
+
+A different check asks whether changing the imputation method moves tumors between clusters. Fit the partition again under each rule and compare which pairs of tumors stay together.
+
+Suppose U is assigned to a group from X and receives the group's mean Y. A later analysis declares the group homogeneous in Y. Part of that homogeneity was imposed when the blank was filled. A stronger argument would show the separation in measured Y values among independent tumors. The same concern returns when a phosphorylated peptide disappears after treatment. Before calling that loss a regulatory response, we need to know which molecules the experiment selected and how much of the parent protein was present.

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How cp, same-volume mv, and rm transform directory entries, inodes, and data blocks</title>
+</head>
+<body>
+<noscript><img src="ch01-inode-cp-mv-rm.png" alt="How cp, same-volume mv, and rm transform directory entries, inodes, and data blocks" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "북한산 폴더의 granite.txt나 24 GiB FASTQ.gz 파일이 inode #4821을 거쳐 디스크 블록을 가리킨다고 해 보자.",
+      "Consider granite.txt or a 24 GiB FASTQ.gz archive linking through inode #4821 to 6.29 million 4 KB data blocks."
+    ],
+    [
+      5,
+      "cp를 실행하면 새 디렉터리 항목과 새 inode #4822가 생기고 629만 개의 4 KB 데이터 블록 전체가 새로 복제된다.",
+      "Running cp allocates a second inode (#4822) and sequentially duplicates all 6,291,456 four-kilobyte data blocks."
+    ],
+    [
+      10,
+      "그 결과 24 GiB 파일 복사는 500 MB/s SSD 기준 약 49.2초가 걸리고 저장 공간도 +24 GiB 늘어난다.",
+      "Duplicating a 24 GiB file therefore takes about 49.2 seconds at 500 MB/s and adds +24 GiB of disk usage."
+    ],
+    [
+      15,
+      "같은 파일시스템 안의 mv는 toteBag/Clue12_5.txt로 디렉터리 포인터 1개만 바꾸므로 데이터 복사 0바이트, 1 ms 미만으로 끝난다.",
+      "A same-volume mv updates a single directory entry to toteBag/Clue12_5.txt while keeping inode #4821 intact with zero data copied."
+    ],
+    [
+      21,
+      "홍대 단계의 rm은 디렉터리 항목을 끊어 링크 수를 1에서 0으로 내리며 휴지통 없이 블록을 즉시 해제한다.",
+      "At Hongdae, rm unlinks falseClue11.txt, dropping the link count from 1 to 0 and releasing blocks with no recycle bin."
+    ],
+    [
+      26,
+      "세 연산의 비교는 대용량 오믹스 파일을 옮길 때 mv가 안전하고 빠르며 rm은 되돌릴 수 없음을 분명히 보여 준다.",
+      "Contrasting all three operations clarifies why same-volume mv is instantaneous and zero-copy whereas rm is permanent."
+    ]
+  ],
+  "alt": [
+    "24 GiB FASTQ.gz 파일에 cp, 같은 볼륨 mv, rm을 실행할 때 디렉터리 엔트리, inode 링크 수, 4 KB 데이터 블록 복사량과 디스크 증감(+24 GiB, 0 GiB, −24 GiB)이 어떻게 달라지는지 비교한다.",
+    "Side-by-side inode table and I/O metrics compare cp allocating a new inode and copying 6.29 million blocks, same-volume mv moving only one pointer in under a millisecond, and rm irreversibly dropping link count to zero."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const pCp = ease(4.5, 13.5)
+const pMv = ease(14.5, 20.0)
+const pRm = ease(21.0, 26.5)
+
+const stage = pRm > 0 ? 3 : (pMv > 0 ? 2 : (pCp > 0 ? 1 : 0))
+
+panel(0, L('디렉터리 항목과 Inode', 'Entries & Inode Table'), () => {
+  // Left column: Directory Entry
+  text(68, 56, L('디렉터리 항목', 'Dir entry'), 11, quiet, 'center', 600)
+  text(176, 56, 'Inode', 11, quiet, 'center', 600)
+  text(274, 56, L('데이터 블록', 'Data blocks'), 11, quiet, 'center', 600)
+
+  // Original row (y=74..128)
+  const origAlpha = stage === 2 ? mix(1, 0.25, pMv) : (stage === 3 ? mix(1, 0.2, pRm) : 1)
+  opacity(origAlpha, () => {
+    box(14, 74, 108, 42, stage === 3 ? '#fdeaea' : '#edf6f4', 5)
+    text(68, 89, stage === 3 ? 'falseClue11.txt' : 'granite.txt', 11, ink, 'center', 600)
+    text(68, 105, stage === 3 ? L('(항목 삭제됨)', '(unlinked)') : 'bukhansan/', 11, quiet, 'center', 500)
+  })
+
+  // Inode #4821
+  const links4821 = stage === 3 && pRm > 0.5 ? 0 : 1
+  box(138, 74, 76, 42, links4821 === 0 ? '#f0b64c' : '#a9dce3', 5)
+  text(176, 89, '#4821', 12, ink, 'center', 600)
+  text(176, 105, 'links = ' + links4821, 11, ink, 'center', 500)
+
+  // Data blocks B1..Bn
+  box(232, 74, 82, 42, links4821 === 0 ? '#f4f7f7' : '#3669a4', 5)
+  text(273, 89, links4821 === 0 ? L('해제됨', 'Freed') : 'B1..Bn', 11, links4821 === 0 ? coral : white, 'center', 600)
+  text(273, 105, links4821 === 0 ? L('복구 불가', 'No undo') : '24 GiB', 11, links4821 === 0 ? coral : white, 'center', 500)
+
+  if (stage < 2) {
+    line(122, 95, 138, 95, ink, 1.5)
+    line(214, 95, 232, 95, ink, 1.5)
+  } else if (stage === 2) {
+    line(214, 95, 232, 95, deep, 1.8)
+  } else {
+    line(122, 95, 138, 95, coral, 1.4, [4, 3])
+    line(214, 95, 232, 95, coral, 1.4, [4, 3])
+  }
+
+  // Second row for cp (stage 1) or mv destination (stage 2)
+  if (stage === 1) {
+    opacity(pCp, () => {
+      box(14, 146, 108, 42, '#fff7e0', 5)
+      text(68, 161, 'copy.txt', 11, ink, 'center', 600)
+      text(68, 177, 'cp (new)', 11, quiet, 'center', 500)
+      line(122, 167, 138, 167, ink, 1.5)
+      box(138, 146, 76, 42, '#f0b64c', 5)
+      text(176, 161, '#4822', 12, ink, 'center', 600)
+      text(176, 177, 'links = 1', 11, ink, 'center', 500)
+      line(214, 167, 232, 167, ink, 1.5)
+      box(232, 146, 82, 42, '#f0b64c', 5)
+      text(273, 161, 'C1..Cn', 11, ink, 'center', 600)
+      text(273, 177, '+24 GiB', 11, ink, 'center', 500)
+    })
+  } else if (stage === 2) {
+    opacity(pMv, () => {
+      box(14, 146, 108, 42, '#3669a4', 5)
+      text(68, 161, 'Clue12_5.txt', 11, white, 'center', 600)
+      text(68, 177, 'toteBag/', 11, white, 'center', 500)
+      line(122, 167, 138, 95, '#3669a4', 2.0)
+      box(138, 146, 176, 42, '#edf6f4', 5)
+      text(226, 161, L('같은 inode #4821 유지', 'Same inode #4821'), 11, deep, 'center', 600)
+      text(226, 177, L('디스크 블록 복사 0 B', '0 bytes copied'), 11, quiet, 'center', 500)
+    })
+  } else if (stage === 3) {
+    box(14, 146, 300, 42, '#fff7e0', 5)
+    text(164, 161, L('rm: 휴지통 없음, 링크 0 시 즉시 해제', 'rm: no recycle bin; unlinked at 0'), 11, coral, 'center', 600)
+    text(164, 177, L('원시 FASTQ.gz에 rm -rf 사용 주의', 'Protect raw FASTQ.gz from rm -rf'), 11, quiet, 'center', 500)
+  } else {
+    box(14, 146, 300, 42, '#f4f7f7', 5)
+    text(164, 167, L('이름과 데이터 블록은 inode로 분리된다', 'Inode separates name from data blocks'), 11, quiet, 'center', 500)
+  }
+
+  footer(stage === 1 ? 'cp: #4821 + #4822 (2x blocks)'
+       : stage === 2 ? 'mv: #4821 (1 pointer swap)'
+       : stage === 3 ? 'rm: links 1 -> 0 (permanent)'
+       : L('초기 상태: 링크 수 1', 'Initial state: links = 1'),
+         stage === 3 ? coral : deep)
+})
+
+panel(1, L('24 GiB 파일 I/O 비교', '24 GiB File I/O Metrics'), () => {
+  const items = [
+    { y: 66,  name: 'cp',  active: pCp > 0, frac: pCp, w: 200, col: '#f0b64c', lbl: '6.29M blks | +24 GiB | 49.2 s' },
+    { y: 126, name: 'mv',  active: pMv > 0, frac: pMv, w: 12,  col: '#3669a4', lbl: '1 blk | 0 GiB | < 1 ms' },
+    { y: 186, name: 'rm',  active: pRm > 0, frac: pRm, w: 12,  col: '#192d47', lbl: '1 blk | \u221224 GiB | < 1 ms' }
+  ]
+  text(16, 52, L('기록한 4 KB 블록 수 (로그 척도)', '4 KB blocks written (log scale)'), 11, quiet, 'left', 600)
+  items.forEach(it => {
+    box(16, it.y, 40, 26, it.active ? it.col : '#e9eeee', 4)
+    const tc = (it.active && (it.name === 'mv' || it.name === 'rm')) ? white : ink
+    text(36, it.y + 13, it.name, 12, tc, 'center', 600)
+    box(64, it.y + 4, 246, 18, '#f4f7f7', 3)
+    if (it.active) {
+      box(64, it.y + 4, Math.max(8, it.w * it.frac), 18, it.col, 3)
+    }
+    text(64, it.y + 36, it.active ? it.lbl : L('대기 중', 'Pending'), 11, it.active ? ink : quiet, 'left', 500)
+  })
+
+  footer(stage === 3 ? L('복구 가능: cp, mv 예 / rm 아니오', 'Undo: cp & mv yes / rm no')
+                     : L('cp: O(N) 복사 vs mv: O(1) 이동', 'cp: O(N) copy vs mv: O(1) move'),
+         stage === 3 ? coral : deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

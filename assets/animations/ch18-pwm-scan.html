@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanning a candidate sequence with a position weight matrix</title>
+</head>
+<body>
+<noscript><img src="ch18-pwm-scan.png" alt="Scanning a candidate sequence with a position weight matrix" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The six-base PWM window starts at position 1 on ATTCCAGGGCGGATCA, where five mismatches outweigh the single match at column 4.",
+      "The six-base PWM window starts at position 1 on ATTCCAGGGCGGATCA, where five mismatches outweigh the single match at column 4."
+    ],
+    [
+      6,
+      "Through starts 1 to 6, mismatched positions keep the additive score below zero.",
+      "Through starts 1 to 6, mismatched positions keep the additive score below zero."
+    ],
+    [
+      13,
+      "At start 7, the window aligns over GGGCGG and every column adds a positive log₂-odds weight.",
+      "At start 7, the window aligns over GGGCGG and every column adds a positive log₂-odds weight."
+    ],
+    [
+      19,
+      "The score reaches +9.57 bits, crossing the 7.5-bit threshold with exact null probability 1 in 4,096 (p = 0.000244).",
+      "The score reaches +9.57 bits, crossing the 7.5-bit threshold with exact null probability 1 in 4,096 (p = 0.000244)."
+    ],
+    [
+      25,
+      "Shifting past position 7 breaks alignment with the invariant G core; the score falls to about zero at start 8 and turns negative from start 9.",
+      "Shifting past position 7 breaks alignment with the invariant G core; the score falls to about zero at start 8 and turns negative from start 9."
+    ]
+  ],
+  "alt": [
+    "Top sequence track shows a 16-base DNA sequence with a sliding 6-base highlight box. Lower plot tracks the summed PWM log2-odds score at each window start from 1 to 11 against the 7.5-bit threshold, peaking at +9.57 bits on GGGCGG at position 7 with exact p = 0.000244.",
+    "Top sequence track shows a 16-base DNA sequence with a sliding 6-base highlight box. Lower plot tracks the summed PWM log2-odds score at each window start from 1 to 11 against the 7.5-bit threshold, peaking at +9.57 bits on GGGCGG at position 7 with exact p = 0.000244."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Slide 6-bp PWM window across 16-bp candidate enhancer and plot log2-odds score vs threshold.
+    const amber='#d99b26'
+    const seq='ATTCCAGGGCGGATCA'
+    const pwm={
+      A:[-1.170,-3.755,-3.755,-3.755,-3.755,-0.295],
+      C:[-1.170,-3.755,-3.755, 1.769,-3.755,-0.295],
+      G:[ 1.415, 1.918, 1.918,-1.170, 1.918, 0.637],
+      T:[-1.170,-3.755,-3.755,-3.755,-3.755,-0.295]
+    }
+    const scores=[]
+    for(let s=0;s<=10;s++){
+      let tot=0
+      for(let j=0;j<6;j++)tot+=pwm[seq[s+j]][j]
+      scores.push(tot)
+    }
+    // Map time t (0..30) to window index 0..10, pausing cleanly at index 6 (start 7, GGGCGG) from t=14..22!
+    let pos
+    if(t<14) pos=clamp(t/14)*6
+    else if(t<22) pos=6
+    else pos=6+clamp((t-22)/6)*4
+    const cur=Math.round(pos)
+    const hit=cur===6
+    const fmt=v=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(2)
+
+    box(8,8,W-16,H-16,white,12)
+    text(22,29,narrow?'PWM sliding scan':'PWM sliding scan  ·  16-bp candidate',narrow?15:16,deep,'left')
+    text(W-22,29,'Cutoff: +7.50 bits',12,coral,'right')
+
+    // Sequence bar (16 bases)
+    const sx0=narrow?24:64, stepX=narrow?19:38
+    const seqY=narrow?92:74
+    // Sliding highlight frame around 6 bases
+    const fx=sx0+pos*stepX-stepX*0.44
+    box(fx,seqY-19,stepX*5.88,38,hit?'#d7ece8':'#fff3d6',6)
+    p.strokeStyle=hit?deep:amber;p.lineWidth=2;p.strokeRect(fx,seqY-19,stepX*5.88,38)
+
+    for(let i=0;i<seq.length;i++){
+      const x=sx0+i*stepX
+      const inWin=(i>=cur && i<cur+6)
+      text(x,seqY,seq[i],narrow?13:16,inWin?(hit?deep:ink):quiet,'center',inWin?700:500)
+      if(!narrow || i%2===0)text(x,seqY-27,i+1,10,quiet)
+    }
+
+    // Per-position log2-odds contributions for current window
+    const subY=narrow?145:118
+    for(let j=0;j<6;j++){
+      const w=pwm[seq[cur+j]][j]
+      const x=sx0+(cur+j)*stepX
+      if(!narrow)text(x,subY,fmt(w),10.5,w>0?deep:coral,'center',700)
+    }
+    if(narrow){
+      text(W/2,subY,'Window '+(cur+1)+': '+seq.slice(cur,cur+6)+'  =  '+fmt(scores[cur])+' bits',13,hit?deep:ink)
+    }
+
+    // Score profile plot across starts 1..11
+    const px0=narrow?48:72, px1=W-28
+    const py0=narrow?180:136, py1=narrow?510:246
+    const X=i=>px0+i*(px1-px0)/10
+    const Y=v=>py1-(v-(-18))/(12-(-18))*(py1-py0)
+
+    // Gridlines at -15, -10, -5, 0, +5, +10
+    for(const v of [-15,-10,-5,0,5,10]){
+      line(px0,Y(v),px1,Y(v),v===0?quiet:soft,v===0?1.2:1)
+      text(px0-8,Y(v),(v<0?'−':'')+Math.abs(v),11,quiet,'right')
+    }
+    // Threshold line at +7.50 bits
+    line(px0,Y(7.5),px1,Y(7.5),coral,1.6,[5,4])
+    text(px1-4,Y(7.5)-10,'FIMO cutoff (+7.5)',11,coral,'right')
+
+    // Revealed score polyline up to cur
+    p.beginPath()
+    for(let i=0;i<=cur;i++){
+      if(i===0)p.moveTo(X(i),Y(scores[i]))
+      else p.lineTo(X(i),Y(scores[i]))
+    }
+    p.strokeStyle=blue;p.lineWidth=2.4;p.stroke()
+    for(let i=0;i<=cur;i++){
+      const isHit=(i===6)
+      circle(X(i),Y(scores[i]),isHit?6.5:4.2,isHit?deep:(i===cur?amber:blue),white,1.2)
+    }
+    for(let i=0;i<=10;i++){
+      if(!narrow || i%2===0)text(X(i),py1+14,i+1,11,quiet)
+    }
+    text((px0+px1)/2,py1+30,'Window start position',12,quiet)
+
+    // Status banner
+    box(18,H-46,W-36,29,hit?'#d7ece8':'#edf6f4',7)
+    const msg=hit?'Start 7: GGGCGG   ·   S = +9.57 bits   ·   p = 0.000244 (1 / 4,096)'
+      :'Start '+(cur+1)+': '+seq.slice(cur,cur+6)+'   ·   S = '+fmt(scores[cur])+' bits'
+    text(W/2,H-31.5,msg,narrow?12:14,hit?deep:ink)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

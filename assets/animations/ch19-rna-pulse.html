@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two RNA pools after the same transcription pulse</title>
+</head>
+<body>
+<noscript><img src="ch19-rna-pulse.png" alt="Two RNA pools after the same transcription pulse" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "이 예시 모형에서는 두 전사 산물이 같은 속도로 RNA 풀에 유입됩니다.",
+      "Both transcripts enter the pool at the same rate in this illustrative model."
+    ],
+    [
+      5,
+      "RNA가 생성되자마자 제거 과정도 시작됩니다. 수명이 짧은 RNA는 더 천천히 축적됩니다.",
+      "Removal begins as soon as RNA appears. The shorter-lived RNA accumulates more slowly."
+    ],
+    [
+      12,
+      "두 전사 산물 모두 합성이 멈춥니다. 이미 존재하는 분자는 계속 감소합니다.",
+      "Synthesis stops for both transcripts. The molecules already present continue to decay."
+    ],
+    [
+      20,
+      "두 유전자가 같은 전사 입력을 받았더라도 늦게 채취하면 수명이 긴 RNA가 더 많이 남습니다.",
+      "Sampling late favors the more persistent RNA, even though both genes received the same input."
+    ]
+  ],
+  "alt": [
+    "두 RNA 집단이 같은 짧은 전사 펄스를 받습니다. 수명이 긴 RNA는 반응 폭이 더 넓고 전사가 멈춘 뒤에도 더 오래 남습니다.",
+    "The two populations receive the same pulse of transcription. A long-lived RNA produces a broader response and persists longer after the pulse ends."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // A short input pulse followed by exponential survival at two illustrative rates.
+const start=4, stop=12, now=Math.max(0,t-start), duration=stop-start
+const pools=[{k:.36,c:coral,label:'Fast removal'},{k:.065,c:deep,label:'Slow removal'}]
+const amount=(k,s)=>(1-Math.exp(-k*Math.min(s,duration)))/k*Math.exp(-k*Math.max(0,s-duration))
+const x=s=>38+s*(W-76)/26
+const top=narrow?80:38, mid=narrow?195:98, baseY=H-(narrow?100:55)
+const y=q=>baseY-q*(baseY-mid)/9
+box(12,12,W-24,H-24,white,12)
+text(38,top,'Input on',14,ink,'left')
+const h=top+27
+line(38,h,x(8),h,jade,5)
+line(x(8),h,x(26),h,rule,3)
+line(x(8),h-9,x(8),baseY,quiet,1,[3,5])
+text(x(8)+9,top,'Input off',14,quiet,'left')
+text(36,mid,'RNA pool',14,ink,'left');text(W-36,mid,'Relative amount',12,quiet,'right')
+line(38,mid+20,38,baseY,quiet)
+line(38,baseY,W-38,baseY,quiet)
+for(const {k,c,label} of pools){
+  p.beginPath()
+  for(let i=0;i<=160;i++){
+    const u=i*now/160
+    p.lineTo(x(u),y(amount(k,u)))
+  }
+  p.strokeStyle=c;p.lineWidth=3.5;p.stroke()
+  circle(x(now),y(amount(k,now)),5,c,ink,1)
+}
+// Keep the time cursor out of the axis-label band.
+line(x(now),h-7,x(now),h+9,ink,1)
+line(x(now),mid+16,x(now),baseY,ink,1)
+circle(x(now),h,6,mark,ink)
+text(W-36,baseY+16,'Time',12,quiet,'right')
+for(let i=0;i<2;i++)dotLabel(39+i*(W/2-20),H-(narrow?46:26),pools[i].c,pools[i].label)
+text(38,baseY+16,'Onset',12,quiet,'left')
+text(26,baseY,'0',12,quiet)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

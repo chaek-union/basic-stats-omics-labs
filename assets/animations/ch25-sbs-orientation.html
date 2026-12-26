@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a substitution on the opposite strand</title>
+</head>
+<body>
+<noscript><img src="ch25-sbs-orientation.png" alt="Reading a substitution on the opposite strand" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "원래 가닥의 AGC에서 가운데 G가 A로 바뀝니다.",
+      "The central G in AGC changes to A on the original strand."
+    ],
+    [
+      5,
+      "반대 가닥에서는 C가 T로 바뀝니다. 두 가닥은 서로 반대 방향으로 놓여 있습니다.",
+      "On the opposite strand C changes to T. The two strands run in opposite directions."
+    ],
+    [
+      11,
+      "가운데에 C가 있는 가닥을 5′에서 3′ 방향으로 읽으려면 오른쪽부터 읽습니다.",
+      "Reading the strand with C at its center from 5′ to 3′ begins at the right."
+    ],
+    [
+      19,
+      "참조 서열은 GCT이고 바뀐 서열은 GTT입니다. 읽는 방향이 달라지면 양옆 인접 염기도 달라집니다.",
+      "The reference triplet is GCT and the altered triplet is GTT. The flanking bases change with the orientation."
+    ],
+    [
+      25,
+      "두 가닥이 나타내는 사건은 하나입니다. SBS96의 G[C>T]T 채널에 한 번만 기록합니다.",
+      "The two strands describe one event, recorded once in the SBS96 channel G[C>T]T."
+    ]
+  ],
+  "alt": [
+    "원래 가닥의 AGC에서 G가 A로 바뀝니다. 반대 가닥을 5′에서 3′ 방향으로 읽으면 GCT에서 C가 T로 바뀌므로 G[C>T]T에 속합니다.",
+    "Reverse-complementing the triplet AGC and its alternate AAC yields GCT and GTT, which describe one G[C>T]T event."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const bases={T:coral,C:blue,A:jade,G:'#d69614'}, pair={A:'T',C:'G',G:'C',T:'A'}
+    const triplets=['AGC','AAC']
+    const opposite=triplets.map(s=>[...s].map(c=>pair[c]).reverse().join(''))
+    const channel=opposite[0][0]+'['+opposite[0][1]+'>'+opposite[1][1]+']'+opposite[0][2]
+    function nt(x,y,b,active){
+      if(active)box(x-22,y-18,44,36,mark,5)
+      box(x-18,y-14,36,28,bases[b],3)
+      text(x,y,b,18,white)
+    }
+    panel(0,L('같은 사건의 두 가닥','One event on two strands'),()=>{
+      triplets.forEach((triplet,i)=>{
+        const y=86+i*101
+        text(164,y-28,i?L('변이','Alternate'):L('기준','Reference'),13,quiet)
+        line(79,y,249,y,rule,3);text(61,y,'5′');text(267,y,'3′')
+        opacity(ease(3,5),()=>{
+          line(79,y+40,249,y+40,rule,3);text(61,y+40,'3′');text(267,y+40,'5′')
+        })
+        ;[...triplet].forEach((b,j)=>{
+          const x=108+56*j
+          opacity(ease(3+j*.8,5+j*.8),()=>{
+            line(x,y+12,x,y+28,quiet,1.5,[2,3]);nt(x,y+40,pair[b],j===1&&t>=6&&t<12)
+          })
+          nt(x,y,b,j===1&&t<6)
+        })
+      })
+      footer(t<6?'G  →  A':'G  →  A           C  →  T')
+    })
+    panel(1,L('반대 가닥을 5′에서 3′으로','Opposite strand, 5′ to 3′'),()=>{
+      opposite.forEach((triplet,i)=>{
+        const y=102+i*100
+        opacity(1-ease(10,11)+ease(17,18),()=>text(164,y-36,i?L('변이','Alternate'):L('기준','Reference'),13,quiet))
+        const f=ease(10,18)
+        opacity(ease(6,9),()=>{
+          opacity(1-ease(10,12),()=>{text(61,y,'3′');text(267,y,'5′')})
+          opacity(ease(16,18),()=>{text(61,y,'5′');text(267,y,'3′')})
+          ;[...triplet].forEach((b,j)=>{
+            const angle=Math.PI*f
+            nt(164+(1-j)*56*Math.cos(angle),y+(1-j)*34*Math.sin(angle),b,j===1&&t>=18)
+          })
+        })
+      })
+      footer(t<19?'3′    ←    5′':channel)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

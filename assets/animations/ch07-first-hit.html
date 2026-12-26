@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following the first observation across growing samples</title>
+</head>
+<body>
+<noscript><img src="ch07-first-hit.png" alt="Following the first observation across growing samples" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Each dot represents one simulated study. Every study starts with zero chromosomes.",
+      "Each dot represents one simulated study. Every study starts with zero chromosomes."
+    ],
+    [
+      6,
+      "At 100 chromosomes, most studies have yet to encounter the allele.",
+      "At 100 chromosomes, most studies have yet to encounter the allele."
+    ],
+    [
+      12,
+      "A study changes color once, at the first chromosome carrying the allele. Later copies do not change its status.",
+      "A study changes color once, at the first chromosome carrying the allele. Later copies do not change its status."
+    ],
+    [
+      19,
+      "The moving trace gives the exact detection probability. The dots show one finite simulation.",
+      "The moving trace gives the exact detection probability. The dots show one finite simulation."
+    ],
+    [
+      25,
+      "At 3,000 chromosomes the chance of detection is about 95%. Some studies can still miss the allele.",
+      "At 3,000 chromosomes the chance of detection is about 95%. Some studies can still miss the allele."
+    ]
+  ],
+  "alt": [
+    "Across independent samples, the proportion with at least one observation rises from 9.5% at 100 chromosomes to 95.0% at 3,000.",
+    "Across independent samples, the proportion with at least one observation rises from 9.5% at 100 chromosomes to 95.0% at 3,000."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Inverse geometric CDF, one deterministic draw for each independent study.
+let seed=173
+const prob=.001, count=100
+const hits=Array.from({length:count},()=>{
+ seed=(Math.imul(1664525,seed)+1013904223)>>>0
+ return 1+Math.floor(Math.log1p(-seed/4294967296)/Math.log1p(-prob))
+})
+const n=Math.round(100*ease(1,6)+2900*ease(9,26))
+const P=m=>-Math.expm1(m*Math.log1p(-prob))
+const cx=narrow?175:536, cy=narrow?455:157
+const X=m=>(narrow?49:54)+m/3000*(narrow?263:272)
+const Y=q=>(narrow?239:250)-q*176
+box(7,7,W-14,H-14,white,9)
+text(narrow?175:185,33,'Chance of detection   '+(100*P(n)).toFixed(1)+'%',15,deep)
+for(const v of [0,.5,1]){
+ line(X(0),Y(v),X(3000),Y(v),rule,1)
+ text(X(0)-7,Y(v),100*v+'%',12,quiet,'right')
+}
+for(let m=0;m<=3000;m+=1000)text(X(m),Y(0)+18,m,12,quiet)
+for(let m=0;m<n;m+=10){
+ const j=Math.min(n,m+10)
+ line(X(m),Y(P(m)),X(j),Y(P(j)),deep,2.8)
+}
+circle(X(n),Y(P(n)),6,mark,ink)
+text(narrow?175:185,Y(0)+44,n+' chromosomes',15)
+text(cx,cy-125,'Simulated studies   ·   '+hits.filter(h=>h<=n).length+' of 100',15,deep)
+hits.forEach((h,i)=>{
+ const seen=n>=h
+ circle(cx+(i%10-4.5)*21,cy+(Math.floor(i/10)-4.5)*21,seen?7.8:6,seen?jade:white,seen?deep:quiet,1)
+})
+dotLabel(cx-110,cy+124,jade,'Detected')
+circle(cx+24,cy+124,5,white,quiet,1)
+text(cx+37,cy+124,'No copy yet',12,quiet,'left')
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

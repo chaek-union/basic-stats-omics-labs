@@ -1,414 +1,334 @@
-# Chapter 6. Combining VCFs in Hail and Interpreting Allele Frequencies
+# Chapter 6. Genotype Likelihoods and Quality Metrics in the Variant Call Format
 
-Two teams sequenced three people each. At an autosomal site called L1, the North team reported one copy of a C allele among four called chromosomes. The South team sent a file with no record at L1. A student pooled the six people and reported a frequency of 1/12. A second student kept the original estimate of 1/4. What evidence would settle the disagreement?
+At a T-to-C variant, one sample has six reads supporting T and four supporting C. Another has thirty-five reads supporting T and one supporting C. Both samples contain evidence of C. Why might the first receive a heterozygous call and the second a homozygous reference call (**Figure 6-1**)? If a caller also reports a quality score for the site, how could that score be high even when a third person's genotype remains unknown?
 
-Population allele-frequency calculations begin once a genotype matrix already exists. Here we have to build that matrix. The files come from different studies, the samples occupy different columns and the laboratories may have made different decisions about which sites to report. The arithmetic of an allele frequency takes one division. Most of the scientific work lies in deciding which copies enter that division.
+![C reads at the same site in two samples](../assets/figures/ch06_fig01_read_stacks_v2.png)
 
-North and South are fictitious study names. The letters A through F identify new samples in a teaching example. Neither study label specifies genetic ancestry.
+**Figure 6-1. C reads at the same site in two samples.** Each line represents one read. The first sample has six T and four C observations. The second has one C among 36 reads, shown in three stacks of twelve. The order of reads within a sample is arbitrary.
 
----
-
-## What Was Missing From the Second Study?
-
-The North team can show us a line of text, complete with a field for each sample. South has no such line. Before interpreting that difference, consider how much information a laboratory can discard when it prepares a file of variant sites.
-
-Suppose all three people in South had complete reference calls. They would contribute six chromosomes and no alternate copies. A laboratory reporting only sites with a nonreference call could omit this row.
-
-Suppose instead that none of the three samples had enough coverage for a call. How would the two reports differ if the laboratory listed only sites with a nonreference call?
-
-### The Three Possible Meanings of an Empty Cell
-
-The Variant Call Format (VCF) uses integer indices for the genotype field GT. At a T-to-C site the index 0 refers to T and 1 refers to C. A diploid 0/0 call reports two reference copies. It is a positive assertion about the genotype, with whatever uncertainty accompanied the call. A diploid ./. records a missing genotype. Two allele slots exist in the notation and neither has an assigned allele.
-
-A third situation arises when the entire site is absent from a file. Imagine a laboratory that reports a site only if at least one of its samples carries a nonreference allele. South might have obtained three excellent reference calls. Alternatively, coverage might have failed in every sample. Both histories can produce the same file (**Figure 6-1**).
-
-![All reference calls and all missing calls both lead to omission of L1.](../assets/figures/ch06_fig01_lost_row_v3.png)
-
-**Figure 6-1. Two histories lead to the same missing row.** Two rectangular diploid genotype-card tracks compare all-reference calls (`T|T`) with all-missing calls (`?|?`) across D, E and F; a report limited to sites with a nonreference call omits L1 in both cases. Only the upper six solid tiles carry known bases.
-
-These three observations have different consequences. An accepted 0/0 adds two to the allele number. An unresolved ./. adds zero. An absent row prompts a question about the reporting policy. The answer may require information that the file no longer contains.
-
-### The Dimensions of a Hail MatrixTable
-
-Hail represents many genetic datasets as a [MatrixTable](https://hail.is/docs/0.2/hail.MatrixTable.html). Imagine a ledger with one row per variant record and one column per sample. Each intersection, called an entry, can hold a genotype, the number of reads and the quality of the call. A row key identifies a variant, often by its genomic locus and ordered list of alleles. A column key identifies a sample. A key is the information by which two records can be matched.
-
-A person's study membership belongs on the column. A genomic annotation shared by every sample belongs on the row. A summary of the entire release can be stored once as a global field. These distinctions determine which pieces of information must be reconciled when studies meet.
-
-To find the frequency at one variant, keep its row fixed and visit the entries across columns. To find the call rate of one person, keep a column fixed and visit entries down the rows. Both operations reduce many values to one summary. Hail calls this reduction an aggregation. Sample quality control follows the second direction.
-
-Consider the first three people at two sites, L1 and L2. Two calls across the first row supply four chromosomes. Down the last column, one call in two opportunities gives sample C a call rate of 1/2 (**Figure 6-2**).
-
-![Dosage dots for A, B and C highlight two complete calls across L1 and one down C.](../assets/figures/ch06_fig02_aggregation_v2.png)
-
-**Figure 6-2. A row and a column answer different questions.** For North, an open circle marks a reference homozygote. Filled circles encode alternate dosage. A cross marks an unresolved call. Reading across L1 gives two complete genotypes. Reading down sample C gives one complete genotype at two sites.
+The answers depend on what the numbers describe. A base call concerns one sequenced molecule. A genotype call combines evidence from a sample. A site-level decision can combine information from many samples. Each level has its own alternatives and its own sources of error.
 
 ---
 
-## Which Axis Does a New File Extend?
+## The Anatomy of a Variant Record
 
-Three files can describe three chromosomes from one group of people, three groups of people sequenced over the same regions, or three individuals with separate records of confidence in the reference sequence. Each case calls for a different operation. Inspecting the sample names, genomic intervals and header definitions tells us which axis should grow.
+Read across one variant record from left to right. The first fields describe a genomic site, while the later fields describe the evidence contributed by individual samples.
 
-North contributes three specimen columns. South supplies three different people. Matching variant rows lets each row describe all six sample positions.
+The reference and alternate bases establish the allele order. FORMAT specifies a common order for reading the sample fields. At this same site the two sample columns can report different genotypes.
 
-### The Same People at Different Loci
+### The Site and the Samples
 
-Suppose one file describes chromosome 1 and another describes chromosome 2 for A, B and C in that order. With 80 rows in the first file and 120 in the second, the combined matrix has 200 rows and three columns. A locus on chromosome 1 gains no additional people when chromosome 2 arrives.
+The **Variant Call Format** (VCF) provided a common representation for sequence variation and sample genotypes across studies ([Danecek et al. 2011, Bioinformatics](https://doi.org/10.1093/bioinformatics/btr330)). The first fields locate a record and identify its reference and alternate sequences. QUAL summarizes confidence in the assertion about variation at the site. FILTER records the outcome of site filters. INFO holds annotations about the record (**Figure 6-2**).
 
-Hail's [VCF importer](https://hail.is/docs/0.2/methods/impex.html#hail.methods.import_vcf) supports a collection of files partitioned by variants. The sample identities and order must agree, as must the interpretation of the fields. If the second file orders its samples C, B, A, simply borrowing the first header would assign C's observations to A. A header can name a column. It cannot move its data (**Figure 6-3**).
+![One record contains two calls](../assets/figures/ch06_fig02_record_scope_v2.png)
 
-![C and A exchange positions around B before rows from chromosomes 1 and 2 are stacked.](../assets/figures/ch06_fig03_sample_order_v2.png)
+**Figure 6-2. One record contains two calls.** The site annotations apply to both samples. A dot in QUAL means the score is unavailable for this record. FORMAT supplies a key for reading each sample in the same order. In this excerpt the first sample carries C and the second has a reference call.
 
-**Figure 6-3. Sample order determines which observations belong together.** On the left, each path follows one sample through the second file. On the right, the two colors distinguish chromosomes. Once the data columns match the first file, the two chromosome intervals can occupy consecutive rows.
+FORMAT defines the order and identities of the fields in the sample columns that follow. A sample with a genotype of 0/1 carries one copy of the reference and one copy of the first alternate allele. Another person can have a genotype of 0/0 in the same record. Their evidence differs even though the site-level QUAL and FILTER are shared.
 
-Overlapping intervals create another hazard. If both files contain a boundary variant, stacking their rows can count it twice in a later burden analysis. Checking that a row key identifies one intended record is part of defining the matrix.
+### Why the Header Matters
 
-<iframe src="../assets/animations/ch06-sample-order.html" title="Following sample columns through a change of order" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) uses the Number declaration to describe how many values a field stores. Number=A means one per alternate allele, Number=R includes the reference, and Number=G means one per possible genotype. **Table 6-1** shows the consequences for a diploid site with reference T and two alternate alleles C and G.
 
-![A and C trade places with their data intact, so both files now read A, B, C.](../assets/animations/ch06-sample-order.png)
+**Table 6-1. The number of values depends on the object described by the field.**
 
-</iframe>
+| Example | Scope | Number | Order or meaning |
+|---|---|---|---|
+| AC | INFO | A | C count, G count |
+| AN | INFO | 1 | Total called allele copies |
+| AD | FORMAT | R | Read depths assigned to T, C and G |
+| PL | FORMAT | G | TT, TC, CC, TG, CG, GG |
+| DP | FORMAT | 1 | Depth for this sample under the caller's rules |
+| DP | INFO | 1 | Site depth under the caller's aggregation rules |
 
-In the second file, sample C moves with its data column so that both sets of rows align under one shared header.
+With three alleles there are three homozygotes and three unordered heterozygotes. More generally, a diploid locus with k alleles admits k(k + 1)/2 unordered genotypes. The ordering of PL follows the genotype-index convention in the specification. Treating its second position as the evidence for every heterozygote would misread a multiallelic record.
 
-### Different People at the Same Loci
+### Tracking One Sample Across Fields
 
-Now suppose North has columns A, B, C and South has D, E, F. Each contains 100 distinct row keys, of which 80 occur in both. Joining the columns creates six columns. The number of rows depends on a choice about which variants are eligible.
+Imagine a record in which the reference is T and the alternate is C. For the first sample the reported genotype (GT) is 0/1, the **allele depth** (AD) values are 6 and 4, the depth (DP) is 10 and the normalized Phred-scaled likelihoods (PL) are 50, 0 and 90. These numbers describe four different objects. GT is a selected genotype. AD counts observations assigned to individual alleles. DP summarizes eligible reads. PL compares possible genotypes.
 
-An **inner join** keeps the intersection, giving 80 rows. An **outer join** keeps the union, giving 100 + 100 − 80 = 120. For the 20 North-only rows, the three South entries lack observations from that file. The reverse holds for the 20 South-only rows. Hail's [column union](https://hail.is/docs/0.2/hail.MatrixTable.html#hail.MatrixTable.union_cols) uses an inner row join by default. Its outer option leaves the new entry fields missing where a row was absent. The inputs need compatible field types and keys (**Figure 6-4**).
+For a second sample at the same site, suppose the two allele depths are 35 and 1 and GT is 0/0. The row can now carry an alternate allele count (AC) of one and an allele number (AN) of four if these are the only calls. Among called chromosome copies, the C frequency is 1/4 = 0.25. Among reads, the C fraction is (4 + 1)/(10 + 36) = 5/46 ≈ 0.109. The deeper sample contributes 36 reads but only two chromosomes. A site annotation summarizing genotypes cannot be reconstructed by simply adding the sample depths (**Figure 6-3**).
 
-![Eighty shared rows lie between twenty North-only and twenty South-only rows.](../assets/figures/ch06_fig04_row_support_v2.png)
+![The two samples contribute different numbers of reads but equal numbers of copies](../assets/figures/ch06_fig03_copy_counts_v2.png)
 
-**Figure 6-4. The join determines which variants survive.** Each group of three columns belongs to one study. The middle band contains the shared keys. The hatched corners are entries with no matching row in the other file. The outer join keeps both flanks.
+**Figure 6-3. The two samples contribute different numbers of reads but equal numbers of copies.** The caller assigns one diploid genotype to each sample. Four C observations in the first sample support one called C copy. The single C observation in the second sample contributes no called C copy.
 
-This choice can alter a discovery. In files that list only segregating variants, requiring a row in both studies can remove precisely the alleles seen in only one study. Keeping all rows preserves those candidates while leaving their frequencies in the second study unresolved.
+In this small example the allele depths sum to DP. Some callers count reads in DP that they cannot assign confidently to one allele in AD. Definitions in the file header and the caller documentation determine whether equality is expected. An apparent discrepancy can reflect a difference in eligibility rules.
 
-Before adding columns, establish that the sample sets are disjoint. A participant enrolled twice can appear under two identifiers. Two aliases for one genome would give that genome twice the weight in a cohort frequency.
+### Ordering the Genotypes at a Multiallelic Site
 
-### What Makes Two Rows the Same Variant?
+For diploid allele indices i ≤ j, first list pairs whose larger index is zero, then pairs whose larger index is one, and so on. The block for j contains j + 1 possibilities. There are 1 + 2 + … + j = j(j + 1)/2 earlier positions. The zero-based index of i/j is therefore j(j + 1)/2 + i (**Figure 6-4**).
 
-At the same reference position, a row with alleles [T, C] and a row with alleles [T, G] have different keys. Joining on position alone would equate two biologically distinct substitutions. Joining on the complete row key keeps them apart. To describe a single site with three alleles we would need to construct a common allele list and translate the genotypes into it.
+![The six entries of a diploid PL vector](../assets/figures/ch06_fig04_genotype_order_v2.png)
 
-The reverse problem occurs in a run of repeated bases. In a stretch of four consecutive As, deleting any one A can leave exactly the same sequence. Laboratories may record the deletion at different positions. Normalization chooses a consistent representation, usually trimming redundant sequence and moving an indel to the leftmost equivalent position on the same reference assembly (**Figure 6-5**).
+**Figure 6-4. The six entries of a diploid PL vector.** Reading each column from top to bottom pairs the larger allele index with each permissible smaller one. C/G occupies the fifth slot, at index 4. Here j is the larger allele index. Each slot refers to one genotype.
 
-![Replacing T with C and replacing T with G produce distinct alleles. Deleting the first or last A of AAAA leaves AAA.](../assets/figures/ch06_fig05_equivalence_v2.png)
+<iframe src="../assets/animations/ch06-pl-order.html" title="Adding G to the diploid genotype list" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-**Figure 6-5. Variant identity depends on the sequence.** The two substitutions on the left produce different bases at one position. On the right, placing a gap at opposite ends of the repeat gives the same sequence after the gap is removed.
-
-A useful test reconstructs the sequence obtained by applying each allele to the surrounding reference. If the reconstructed sequences differ, equal coordinates did not establish equivalence. If they agree, different raw keys may reflect the choice of representation. Reference genome builds, chromosome names and the handling of multiallelic records all matter before matching rows.
-
-<iframe src="../assets/animations/ch06-repeat-gap.html" title="Moving a deletion within a run of four bases" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![All four gap placements leave the same three A bases.](../assets/animations/ch06-repeat-gap.png)
-
-</iframe>
-
-The gap moves along the alignment while the sequence read from the remaining bases stays the same. A sequence comparison can reveal a match that the recorded coordinates hide.
-
-### One Local Index and Two Global Alleles
-
-Consider a sample whose local list is [T, G]. Its local genotype 0/1 contains T and G. After adding another study, the shared list is [T, C, G]. The same person now has genotype 0/2. Copying the original integers directly would turn a G into a C.
-
-A **local allele map** gives the shared index of each allele in the sample's own list. In this example the map is [0, 2]. Look up each local genotype index in the map. The first returns 0 and the second returns 2. In the Hail VariantDataset representation, LA holds that map and LGT is a local genotype. Hail's [local-to-global conversion](https://hail.is/docs/0.2/vds/hail.vds.lgt_to_gt.html) implements this lookup.
-
-The distinction extends to arrays of read counts and likelihoods. A depth for the second local allele belongs to G. A likelihood for two copies of G must occupy the slot for the corresponding global genotype if the array is expanded. A row can be rectangular and still contain local fields.
-
-Why keep a separate list for each sample? With m alleles there are m ways to choose two identical copies and m(m − 1)/2 ways to choose two different copies without regard to order. Together these give m(m + 1)/2 possible unphased diploid genotypes. The local list [T, G] needs three likelihoods. The shared list [T, C, G] needs six. At a site with 100 alleles, a full array would need 5,050 values per person. Keeping the local list also tells us which genotypes the original caller considered. A missing likelihood for C/C gives us no reason to assign that genotype probability zero ([Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746)) (**Figure 6-6**).
-
-![TT, TG and GG occupy three solid cells in the 3×3 shared lower-triangular grid beside three unmeasured C-containing cells.](../assets/figures/ch06_fig06_likelihood_space_v3.png)
-
-**Figure 6-6. Only three of six shared genotypes have local likelihoods.** Aligned lower-triangular grids compare the local `[T, G]` genotype space (left) with the shared `[T, C, G]` space (right), where G shifts from index 1 to 2. Solid tiles mark the three genotypes carried over from the local list, whereas dashed tiles mark genotypes involving C for which the local caller supplied no likelihood.
-
-<iframe src="../assets/animations/ch06-local-alleles.html" title="Mapping local allele indices into a shared allele list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![The local index 1 for G becomes 2 in the shared list.](../assets/animations/ch06-local-alleles.png)
+![Adding G to the diploid genotype list](../assets/animations/ch06-pl-order.png)
 
 </iframe>
 
-The letters carried by this person remain T and G. Adding C to the shared allele list changes the index assigned to G. The local allele map preserves the sample’s genotype by replacing local index 1 with shared index 2.
+When G enters the record, the existing T and C pairs stay in place while the three new pairs occupy consecutive positions at the end of the list.
+
+With T, C and G indexed 0, 1 and 2, the genotype C/G has i = 1 and j = 2. It occupies index 4, the fifth position in **Table 6-1**. Its evidence competes with T/G and G/G as well as the genotypes that contain no G. Dropping the G allele changes the set of competing explanations. It also changes what information must be preserved or combined when a record is split.
 
 ---
 
-## How a Sparse Record Becomes a Genotype
+## Probability and Likelihood Use the Same Model
 
-A matrix with a million sites and ten thousand samples has 1,000,000 × 10,000 = 10,000,000,000 possible entries. At a site with one alternate copy, thousands of entries may say 0/0. How could we avoid writing out these repeated values while retaining evidence about the people who contributed them?
+A proposed genotype predicts the reads we might observe. Once we have observed the reads, we can hold them fixed and compare the predictions of several genotypes.
 
-### Dense Matrices and Sparse Evidence
+A heterozygote predicts a mixture of T and C observations. Suppose the result is six T and four C reads. Keeping these counts fixed lets us compare the three possible genotypes.
 
-A **dense matrix** allocates a place for every row and column combination. An explicit missing value can occupy that place. A **sparse matrix** stores selected entries and a rule for interpreting omitted positions. In an ordinary numerical matrix, an omitted value often means zero. Genetic data require a more precise rule. Zero alternate copies and zero information are distinct observations.
+### A Read as a Random Observation
 
-A multisample VCF usually has a field for every sample on each retained variant row. In that sense it is dense across samples. The same file may say nothing about most positions in the genome. In that second sense it is sparse across positions. An all-sites VCF can explicitly include nonvariant positions too (**Figure 6-7**).
+Consider a deliberately simplified two-allele model. Every informative read comes from one independent DNA molecule and reports either T or C. With probability 0.01 the reported allele is switched to the other one. Both chromosome copies are equally likely to be sampled and neither maps more readily than the other. These assumptions make the probability of observing C equal to 0.01 under T/T, 0.5 under T/C and 0.99 under C/C. Each genotype therefore predicts a different distribution of C counts in ten reads (**Figure 6-5**).
 
-![Two contiguous six-sample rectangular strips carry explicit no-calls while a dashed band marks positions omitted from a variant-only file.](../assets/figures/ch06_fig07_sparsity_v3.png)
+![Three predictions for ten reads](../assets/figures/ch06_fig05_count_profiles_v2.png)
 
-**Figure 6-7. A file can be dense across people and sparse across sites.** Along the broken genomic coordinate axis, the two amber markers locate retained variant rows L1 and L2, each holding a contiguous strip of six sample cells (sky for called genotypes, crosses for explicit no-calls). The dashed band between them marks omitted positions that carry no sample fields in a variant-only file.
+**Figure 6-5. Three predictions for ten reads.** Each point gives the probability of a count under one proposed genotype. On the logarithmic scale, 1e-4 denotes 0.0001. The vertical guide fixes the observation at four C reads. The two homozygotes place almost all their mass near opposite ends of the count axis.
 
-The expressions “dense VCF” and “sparse VCF” therefore need a definition. Ask which genomic positions receive rows, which samples receive entries and whether omitted calls are recoverable. Compressing a file changes its size in bytes. It need not change any of these answers.
+A heterozygote can produce four C reads among ten because the chromosome sampled by each read varies. The expected count is five. The standard deviation of a binomial count is √[np(1 − p)], about 1.58 at n = 10 and p = 0.5. Four and six both lie close to the expectation. Requiring exactly half the reads to support each allele would discard many ordinary heterozygotes.
 
-### Reference Confidence in a gVCF
+### One Read With Unequal Quality
 
-A genome VCF (gVCF) can retain evidence about positions where a sample showed no alternate allele. Many producers compress stretches of similar reference confidence into a **reference block**. The record marks a starting coordinate and an inclusive end, often in the INFO field END. The sample fields summarize evidence over the interval. A symbolic allele such as `<NON_REF>` can represent an unspecified alternative in this model. It does not identify a particular observed substitution.
+The equal-error model is useful for learning how counts translate into likelihoods. A likelihood ratio compares how many times more probable the same reads are under one candidate genotype than under another. Now suppose two reads report C. One has switching probability 0.01 and the other 0.001. Under T/T the probability of these two observations is 0.01 × 0.001 = 0.00001, assuming independence. Under T/C either chromosome can be sampled. For an individual read with error probability e, the chance of reporting C is 0.5e + 0.5(1 − e) = 0.5. For the pair it is 0.25.
 
-A block is a summary, so its fields need interpretation. A minimum depth over a block and a read depth at one position answer different questions. A region can also contain no-call intervals or gaps. Only a block that supports a usable reference genotype under the analysis criteria can supply reference copies.
+The likelihood ratio favoring T/C over T/T is therefore 25,000. Had both reads been of the lower quality, the ratio would have been 2,500. The alternate depth is two in either case. These likelihood ratios compare just two hypotheses. C/C is a further possibility that would explain both reads well (**Figure 6-6**).
 
-For a new variant discovered in another sample, the block lets us ask retrospectively what evidence existed here. This is information that a file of variant sites alone can lose.
+![Two C observations with different error probabilities](../assets/figures/ch06_fig06_error_weight_v3.png)
 
-### Combining Reference Blocks in Hail
+**Figure 6-6. Two C observations with different error probabilities.** (a) With two C reads (an alternate AD of 2) and the first read fixed at e₁ = 0.01, improving the second read from e₂ = 0.01 (Q20) to e₂ = 0.001 (Q30) multiplies the T/C-versus-T/T likelihood ratio tenfold, from 2,500× to 25,000×. (b) Across intermediate switching probabilities on a logarithmic scale, the ratio decreases smoothly as 0.25 / (0.01 × e₂) for this two-genotype comparison.
 
-Hail's [VariantDataset](https://hail.is/docs/0.2/vds/index.html), abbreviated VDS, separates reference blocks from variant entries. The reference matrix records where blocks begin for individual samples and how far they extend. The variant matrix records observations at variant loci with the allele information needed to interpret local indices. The two matrices describe the same samples.
+The model assigns every base error to the other allele. In a four-base model with errors equally distributed among the three wrong bases, a particular wrong base has probability e/3. Mapping uncertainty, molecular damage and alignment around an indel can alter these probabilities further. The meaning assigned to e has to match the observation being modeled.
 
-A combiner can bring together compatible gVCFs and existing VariantDatasets. At a site with several alternative alleles across samples it constructs a shared allele representation while retaining sample-specific information. The reference blocks remain available separately. Keeping them as intervals avoids expanding long runs of reference calls each time more samples arrive.
+### The Probability of Four Observations in Ten
 
-Return to locus L1. The North file contains a T-to-C substitution and the calls A = 0/1, B = 0/0 and a missing call (./.) for C. In South, imagine a reference block for D covering positions 90 through 120 and one for E covering positions 100 through 109 on the same chromosome. L1 lies at position 100. Both blocks support a diploid reference call and pass the same quality criteria. F has a block ending at position 99 and no evidence at 100 (**Figure 6-8**).
+One particular ordering of four C reads and six T reads has probability p⁴(1 − p)⁶. There are 10!/(4! × 6!) = 210 ways to choose the four C positions among ten. Thus the probability of the count is 210p⁴(1 − p)⁶. With p = 0.5 this gives 210/1,024 ≈ 0.205. If the sample really is T/C, this is the probability of observing precisely four C reads under the model (**Figure 6-7**).
 
-![Variant entries and reference blocks resolve four calls at L1, leaving C and F unresolved.](../assets/figures/ch06_fig08_vds_v2.png)
+![All 210 ways to place four C reads among ten](../assets/figures/ch06_fig07_orders_v2.png)
 
-**Figure 6-8. Two sources contribute to the same row.** Variant records supply the North entries. Reference evidence supplies D and E at L1. The missing call for C and the lack of a covering record for F both leave the genotype unresolved.
+**Figure 6-7. All 210 ways to place four C reads among ten.** Each narrow column represents one ordering, read from top to bottom. Amber marks the four C positions and pale blue marks the six T positions. The groups separate orderings by the position of the first C.
 
-A joint analysis can now select a set of variant sites and recover the relevant evidence across people. A statistical caller may also use likelihoods and a population model to reconsider genotypes. Combining records, changing their storage and making a new genotype decision are three operations whose effects can be examined separately.
+Now hold the observations fixed and compare all three genotypes. This use of the same expression gives a **genotype likelihood**. In **Table 6-2** each row substitutes the C probability implied by one genotype. Only the proposed genotype varies.
 
-### When a Block Covers the Locus
+**Table 6-2. Six T reads and four C reads favor a heterozygote under a symmetric two-allele error model.**
 
-To recover a genotype at L1, first look for a variant entry for the sample at position 100. In its absence, examine the sample's reference information. A block beginning at 90 and extending through 120 covers 100 even though it has no line beginning there. E's block includes its first position. F's block cannot be extended past its last position. The reconstructed South calls are 0/0, 0/0 and missing.
+| Proposed genotype | Probability of C | Likelihood of the count | Relative PL |
+|---|---:|---:|---:|
+| T/T | 0.01 | 1.98 × 10⁻⁶ | 50 |
+| T/C | 0.50 | 0.205 | 0 |
+| C/C | 0.99 | 2.02 × 10⁻¹⁰ | 90 |
 
-The original North genotypes supply one copy of C among four called copies. D and E add four reference copies. With all six people considered, AC = 1, AN = 8 and AF = 1/8. The maximum AN would be 12. Two of the six people still lack calls. Hail's [conversion to a dense MatrixTable](https://hail.is/docs/0.2/vds/hail.vds.to_dense_mt.html) makes the sample positions explicit at variant sites. The uncertainty for F survives the change in representation.
+The ratio of the first two likelihoods is about 1 to 104,000. The factor 210 cancels because the same observations are being compared. The number 0.205 is not a 20.5% probability that the person is heterozygous. The three likelihoods do not have to sum to one.
 
-How far upstream must we search to recover D's call? Suppose we split each long block into pieces of at most 15 bases, retaining its original summary in each piece. D's first piece now spans 90 through 104. Any piece covering 100 must start at 100 − 15 + 1 = 86 or later because a piece starting at 85 ends by 99. A reader can therefore limit its search for starts to positions 86 through 100. Splitting blocks creates more records but shortens the search, an example of the tradeoff described by [Poterba et al. 2025, Bioinformatics](https://doi.org/10.1093/bioinformatics/btae746). The evidence for the genotype stays the same (**Figure 6-9**).
+### When the Order of the Reads Matters
 
-![D spans 90 through 120. Its first piece ends at 104. The earliest possible start for a 15-base block covering 100 is 86.](../assets/figures/ch06_fig09_search_limit_v2.png)
+Why did we multiply by 210 in **Table 6-2**? If the observation is an unordered count, any four of the ten reads could be the C observations. With equal switching probabilities all these assignments have the same probability. If the observation instead records which read carried which base, only one ordering is being evaluated. The two likelihoods differ by a factor of 210 that is the same for all three genotypes. Normalizing them therefore gives identical PL values.
 
-**Figure 6-9. A limit on block length narrows the search.** Splitting D’s block preserves coverage at position 100. The last two tracks show the boundary for a 15-base block. A start at 85 falls short, whereas a start at 86 can reach the query.
+<iframe src="../assets/animations/ch06-read-swap.html" title="Exchanging two bases while keeping the read qualities fixed" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-<iframe src="../assets/animations/ch06-reference-blocks.html" title="Recovering diploid calls from reference blocks at position 100" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![D and E have blocks covering position 100, while F does not.](../assets/animations/ch06-reference-blocks.png)
+![Exchanging two bases while keeping the read qualities fixed](../assets/animations/ch06-read-swap.png)
 
 </iframe>
 
-At position 100, D contributes two reference copies from a block that began earlier. E contributes two more from a block beginning at that position. F has no supporting entry there. Only the two supported reference calls enlarge the denominator.
+Moving the C observation from the less reliable read to the more reliable one keeps allele depths fixed while changing the assignment probability under T/T.
 
-### The Evidence That a Merge Cannot Recover
+Take a pair of reads with switching probabilities 0.01 and 0.001. Under T/T, observing C on the first and T on the second has probability 0.01 × 0.999 = 0.00999. Exchanging the bases gives 0.99 × 0.001 = 0.00099.
 
-Suppose instead that South supplied only a variant-only VCF. An outer join keeps L1 but offers no basis for assigning D and E two reference copies each. From the files alone we can report the observed ratio 1/4 in North, with South unassessed. Substituting three reference calls for the missing South entries would give 1/10. Replacing C's explicit missing call as well gives the first student's 1/12. Neither replacement follows from the observed data (**Figure 6-10**).
+A list of ten observations with their individual error probabilities then carries information beyond the count. Collapsing it to AD can discard precisely the distinction needed to evaluate a proposed genotype.
 
-![Four diploid genotype-tile rows paired with AF bars show dilution from 0.250 (1/4) to 0.125 (1/8) with blocks and unsupported 0.100 (1/10) or 0.083 (1/12) without them.](../assets/figures/ch06_fig10_evidence_v3.png)
+### Why a Single Discordant Read Can Fit T/T
 
-**Figure 6-10. Every extra pair needs evidence.** Each row pairs rectangular diploid genotype tiles across samples A through F with the resulting allele number (AN) and horizontal allele frequency bar (AF = 1 / AN). Above the horizontal rule, North alone yields 1/4 (0.250) and South reference blocks for D and E bring supported calls to 1/8 (0.125). Below the rule, dashed tiles and bars mark unsupported assumptions that dilute the estimate to 1/10 (0.100) or 1/12 (0.083).
+For 35 T reads and one C read the likelihood under T/T is 36 × 0.01 × 0.99³⁵, about 0.253. Under T/C it is 36 × 0.5³⁶, about 5.24 × 10⁻¹⁰. Observing one C read is quite plausible at this depth even for T/T under the assumed error rate. The same C read would carry different weight if its base quality were unusually high or if nearby sequence made its alignment uncertain (**Figure 6-8**).
 
-A real example of this distinction comes from the harmonization of the Human Genome Diversity Project and the 1000 Genomes Project. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) describe how sample gVCFs entered a larger joint analysis, how the Hail combiner produced a VDS and how investigators used a dense matrix for subsequent analysis. The original inputs retained information that would have been lost in lists of study-specific variant sites.
+![One discordant read at depth 36](../assets/figures/ch06_fig08_discordant_read_v2.png)
+
+**Figure 6-8. One discordant read at depth 36.** Under T/T the observed count falls close to the peak. Under T/C the peak is at 18. The guide marks the same observation in both distributions.
+
+One specified read must switch and the other 35 must report T. Any of the 36 reads can be the one reporting C. Summing those mutually exclusive outcomes gives a probability near one quarter under T/T.
 
 ---
 
-## Recounting Alleles After a Merge
+## From Evidence to a Confidence Score
 
-We can reconstruct exactly which numbers in the combined dataset are observations and which are consequences of a counting rule. A useful audit starts from the genotypes and ignores all frequencies imported from the two files. We will return to the original annotations once we have an independent result.
+A likelihood ratio expresses how much more readily one genotype could produce the data than another. To assign a probability that a call is wrong, we need to specify what else could have generated the data.
 
-At L1 we counted one C among eight called chromosomes. Can those same six people supply a different denominator at a second site?
+At a biallelic diploid site three genotypes can explain the reads. The best likelihood has the smallest normalized PL. The gap expresses relative support on a transformed scale.
 
-### Counting Genotypes One Copy at a Time
+### Why Genomics Uses Logarithms
 
-At locus j, let cᵢ be one when sample i has an accepted complete genotype and zero otherwise. Let mᵢ be its expected ploidy at this locus. For each accepted genotype let dᵢ be the number of copies of the allele of interest. A missing call contributes zero to both sums. For convenience set its contribution dᵢ to zero without assigning a genotype. Then
+A **Phred score** Q represents a probability of error e on the scale Q = −10 log₁₀ e. An error probability of 0.01 gives Q20 and 0.001 gives Q30. An increase of ten points means a tenfold decrease in the corresponding error probability. Probabilities from many independent observations multiply, whereas their logarithms add, turning products of tiny per-read probabilities into manageable sums and compressing orders of magnitude onto one scale.
 
-AN = Σᵢ cᵢmᵢ,   AC = Σᵢ cᵢdᵢ,   AF = AC/AN when AN > 0.
+The **PL field** applies a related transformation to likelihood ratios. Divide each genotype likelihood by the largest likelihood, take −10 times the base-ten logarithm and round to an integer. The best likelihood becomes 1 before transformation and 0 afterward. The normalized values for **Table 6-2** are approximately 50, 0 and 90. A PL of zero means that the genotype provides the best fit among the alternatives considered. It says nothing by itself about the gap to the runner-up.
 
-For N diploid people and K accepted calls, AN = 2K and the maximum possible value is 2N. A 0/0 contributes (AC, AN) = (0, 2), a 0/1 contributes (1, 2) and a 1/1 contributes (2, 2). A missing diploid call contributes (0, 0). In particular, changing ./. to 0/0 changes AN alone at that row. Changing ./. to 0/1 changes both counts.
+<iframe src="../assets/animations/ch06-pl-scan.html" title="Comparing genotype support as the C count changes" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-At a second locus, L2, suppose the calls for A through F are 0/0, 0/1, 1/1, 0/0, ./. and 0/1. Try counting from left to right. After D the totals are AC = 3 and AN = 8. E leaves both totals unchanged (**Figure 6-11**).
-
-![A missing call adds neither count. At L2 the path pauses at three alternate copies among eight after D and E, then ends at four among ten.](../assets/figures/ch06_fig11_increments_v2.png)
-
-**Figure 6-11. A missing call leaves both running counts unchanged.** (a) A complete genotype adds two to AN. A missing genotype adds nothing to either count. (b) At L2, D adds two reference copies. The ring marks the total after E, whose missing call leaves the point where D put it. F adds one alternate copy and two copies in all.
-
-We use complete calls throughout. A partial call such as 0/. requires an explicit policy and knowledge of how the importer handles it. A study counting individual observed alleles could retain one copy. A study requiring a complete diploid genotype would omit both. Even an apparently simple check for an even AN assumes a particular policy and ploidy.
-
-### One Cohort and Two Denominators
-
-**Table 6-1** brings the calls at both autosomal loci together. The symbols 0 and 1 refer to the reference and first alternate allele at each respective site. Both loci are within the intended scope of both studies. The calls already reflect the available reference evidence and quality filters.
-
-**Table 6-1. Six diploid people supply different numbers of observations at two loci.**
-
-| Locus | A | B | C | D | E | F | AC | AN | AF |
-|---|---|---|---|---|---|---|---:|---:|---:|
-| L1 | 0/1 | 0/0 | ./. | 0/0 | 0/0 | ./. | 1 | 8 | 0.125 |
-| L2 | 0/0 | 0/1 | 1/1 | 0/0 | ./. | 0/1 | 4 | 10 | 0.400 |
-
-The maximum is 12 at both sites. At L1 two people lack calls, so AN = 12 − 4 = 8. At L2 one lacks a call, so AN = 12 − 2 = 10. The alternate count at L2 is 0 + 1 + 2 + 0 + 1 = 4. If the only missing call at L2 were later established as 0/0, the estimate would become 4/12. A 0/1 would give 5/12. If it were 1/1, it would become 6/12. Knowing the missing person's ploidy alone cannot distinguish those outcomes (**Figure 6-12**).
-
-![Five observed L2 genotype tiles and three dashed hypothetical calls for E yield full-cohort AFs of 0.333, 0.417 and 0.500 around the observed 0.400.](../assets/figures/ch06_fig12_missing_e_v3.png)
-
-**Figure 6-12. One unresolved person leaves three possible outcomes at L2.** (a) Five observed diploid tiles account for four alternate copies among ten chromosomes, while three dashed candidate tiles show the possible complete genotypes for unresolved sample E. (b) Across all twelve copies (AN = 12), the resulting alternate allele frequencies (4/12 = 0.333, 5/12 = 0.417 and 6/12 = 0.500) bracket the observed five-person estimate (4/10 = 0.400, dashed line).
-
-At L1 the two unresolved people have four chromosome copies between them. If k of those four copies are C, the full six-person frequency is (1 + k)/12. As k runs from zero to four, the frequency ranges from 1/12 to 5/12. This interval enumerates possibilities for missing data. A confidence interval for random sampling from a larger population asks a different question.
-
-<iframe src="../assets/animations/ch06-missing-copies.html" title="Bounding the frequency across all six people at L1" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![Four unresolved copies allow a full-cohort frequency from 1/12 to 5/12.](../assets/animations/ch06-missing-copies.png)
+![Comparing genotype support as the C count changes](../assets/animations/ch06-pl-scan.png)
 
 </iframe>
 
-Each step assigns one more C to the four unresolved copies. The assignments describe possible completions of the data. None changes the observed count.
+At every count, the best-supported genotype sits at the top of the plot with PL equal to zero. At four C reads, the two homozygotes lie 50 and 90 units below T/C.
 
-Coverage can vary with local sequence, alignment difficulty and capture design. The same depth can also yield a different genotype quality because the reads disagree. These mechanisms change the number of usable calls while the enrollment list stays fixed. In a region with different expected ploidies or different eligibility by design, even the maximum AN can vary.
+### Reading the Likelihood Scale Backward
 
-### Why an Average of Frequencies Can Fail
+For T/T in **Table 6-2** the relative likelihood is about 1.98 × 10⁻⁶ divided by 0.205, or 9.65 × 10⁻⁶. Taking −10 log₁₀ gives about 50.2. For T/C the ratio is one, giving zero. An entry rounded to 50 therefore represents evidence roughly one hundred thousandth as large as that of the best genotype. Each increase of ten PL units divides the relative likelihood by ten.
 
-At L2 North contributed three alternate copies among six chromosomes. South contributed one among four. Intuitively, a weighted average lets the larger denominator pull the combined estimate closer to the study that supplied more chromosomes. The simple mean of their frequencies is (0.50 + 0.25)/2 = 0.375. The combined estimate is 0.400. A mean over studies gives each study one vote. A mean over chromosomes gives the study with six called copies more influence (**Figure 6-13**).
+To recover an approximate relative likelihood, raise ten to the power −PL/10. The three values 50, 0 and 90 give relative weights 0.00001, 1 and 0.000000001. Their common absolute scale has been discarded. If all three genotypes were assigned equal prior probability and the caller used exactly this likelihood model, dividing each weight by their sum would give approximate posterior probabilities. Different genotype frequencies would change that calculation (**Figure 6-9**).
 
-![Four summary bars and the linear weighting curve show how equal study weights (0.375) differ from equal chromosome weights (0.400) between South (0.250) and North (0.500).](../assets/figures/ch06_fig13_weight_v3.png)
+![The distance between genotypes on the PL scale](../assets/figures/ch06_fig09_phred_ruler_v2.png)
 
-**Figure 6-13. The weight assigned to North changes the estimate.** (a) Zero-based bars compare the South-only frequency (0.250), the equal-study average (0.375), the equal-copy pooled estimate (0.400) and the North-only frequency (0.500). (b) Across continuous North weights from 0 to 1, giving each called chromosome equal weight sets w = 6/10 = 0.6 and shifts the estimate from 0.375 to 0.400.
+**Figure 6-9. The distance between genotypes on the PL scale.** Each interval of ten PL units corresponds to a tenfold loss of relative support. The first gap spans five such intervals. Rounding makes the weights on the lower scale approximate.
 
-To derive the weights, replace each count by its frequency times its denominator. If the study frequencies are p₁ and p₂ and their allele numbers are n₁ and n₂, the pooled frequency is
+### Why GQ and QUAL Can Disagree
 
-(n₁p₁ + n₂p₂)/(n₁ + n₂).
+**Genotype quality** (GQ) summarizes uncertainty in a particular genotype. In the [GATK explanation of PL and GQ](https://gatk.broadinstitute.org/hc/en-us/articles/360035890451-Calculation-of-PL-and-GQ-by-HaplotypeCaller-and-GenotypeGVCFs), the gap between the two smallest PL values gives the reported confidence measure, subject to a reporting cap of 99. The gap in **Table 6-2** is about 50. Another caller can incorporate priors or implement a different calculation. A normalized likelihood gap and an exact **posterior error probability** are distinct quantities.
 
-This identity requires compatible alleles, disjoint samples and frequencies calculated from the same calls as the counts. It need not recover a frequency estimated from likelihoods. If a study supplied no calls, its frequency is undefined. Pool its zero counts directly. If both studies supplied no calls, the combined frequency is undefined too.
+For a variant record, QUAL addresses confidence that variation is present at the site. One strongly supported alternate genotype can provide compelling evidence that the site varies even when another sample contributes only one read. Suppose a caller reports a high QUAL for such a site. A sample with strong support for 0/0 can also have high GQ there. In **Figure 6-2** the caller supplies no QUAL, so we cannot assess site confidence from that field. Site-level PASS means that the applied site filters passed. A dot in FILTER means filters were not applied. Neither value certifies every genotype in the record.
 
-A target population could assign different weights to the two studies. Those weights require a sampling argument about the people we want to describe. The number of called chromosomes describes the data in hand.
+### The Role of Prior Allele Frequency
 
-<iframe src="../assets/animations/ch06-study-weight.html" title="Shifting weight from studies to chromosomes at L2" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+A **posterior probability** answers the reverse question, how probable a genotype is given the observations and the assumed model. Multiply each likelihood by its prior genotype probability and divide by the sum of all three products. Before observing reads, an alternate frequency of 0.001 under random pairing gives prior probabilities of 0.998001, 0.001998 and 0.000001 for T/T, T/C and C/C (**Figure 6-10**).
 
-![Giving every called copy equal weight raises the estimate from 0.375 to 0.400.](../assets/animations/ch06-study-weight.png)
+![Population frequency changes the odds supplied to the caller](../assets/figures/ch06_fig10_frequency_v2.png)
 
-</iframe>
+**Figure 6-10. Population frequency changes the odds supplied to the caller.** Under random pairing the prior odds for T/C against T/T rise with C frequency. Multiplication by the likelihood ratio for four C reads in ten shifts the curve upward. At a frequency of 0.001 the posterior odds are about 208 to one. Both axes are logarithmic.
 
-Each called chromosome gets the same weight in the pooled estimate. The marker moves toward North because North supplies six of the ten observations.
+For a C frequency f, the prior odds of T/C against T/T are 2f(1 − f)/(1 − f)² = 2f/(1 − f). Using the unrounded likelihoods in **Table 6-2** gives posterior odds for T/C against T/T of approximately 104,000 × 0.001998/0.998001, or about 208 to one. The data still favor the heterozygote, but the odds differ substantially from the likelihood ratio. The prior must be appropriate for the population and the question. An inherited-variant prior applied uncritically to a search for new mutations can favor the wrong explanation.
 
-### Which Allele Did the Number Describe?
+### A Posterior Decision Can Change With the Population
 
-At L1 seven of the eight called copies are T and one is C. Hail's [call statistics](https://hail.is/docs/0.2/aggregators.html#hail.expr.aggregators.call_stats) use the ordered allele list [T, C], yielding AC = [7, 1], AF = [0.875, 0.125] and AN = 8. Adding the counts gives eight. Adding the two frequencies gives one. These checks can detect a denominator error even when every entry looks plausible.
+Odds express the ratio of one genotype's probability to another's. When T/T and T/C are the only candidates, posterior odds of 100 to one correspond to a 99.0% posterior probability for T/C (100/101), whereas one to ten corresponds to 9.1% (1/11). Suppose two observations yield a likelihood ratio of 100 in favor of T/C over T/T. If both genotypes have equal prior probabilities, the posterior odds for that comparison are 100 to one. If T/C starts at prior odds of one to 1,000, the same evidence gives posterior odds of one to ten. The model now favors T/T. The reads did not change. The relative frequency assigned to the competing explanations changed (**Figure 6-11**).
 
-For [T, C, G], consider calls 0/2, 1/2 and 0/0. The resulting count vector is [3, 1, 2] and AN is six. An alternate-only AC field in a VCF contains [1, 2]. Taking the first component from each array would compare different alleles. Nor does adding the two alternate counts give the number of carriers. Here two people carry three nonreference copies between them (**Figure 6-14**).
+![Two priors place the same evidence on opposite sides of even odds](../assets/figures/ch06_fig11_odds_shift_v3.png)
 
-![Three diploid genotype cards tally into ordered allele counts of 3 T, 1 C and 2 G, distinguishing Hail AC [3, 1, 2] from VCF AC [1, 2].](../assets/figures/ch06_fig14_allele_counts_v3.png)
+**Figure 6-11. Two priors place the same evidence on opposite sides of even odds.** (a) Multiplying by the same likelihood ratio of 100 raises the odds by two orders of magnitude on the logarithmic scale in both cases, from 1:1 to 100:1 under an equal prior and from 1:1,000 to 1:10 under a rare prior. (b) Expressed as posterior probability P(T/C | data) with T/T and T/C as the only candidates, the same evidence yields 99.0% (favoring T/C) under the equal prior but only 9.1% (favoring T/T) under the rare prior.
 
-**Figure 6-14. Allele counts preserve the order of the allele list.** Three rectangular diploid genotype cards on the left tally into ordered allele-count bars (0: T = 3, 1: C = 1, 2: G = 2) on the right. Scope brackets separate Hail AC (`[3, 1, 2]`, including the reference count) from VCF AC (`[1, 2]`, alternate alleles only); the middle heterozygote (`1/2`) contributes one copy to each alternate count.
+A prior estimated from a population poorly matched to the individual can bias the result. Using observations twice can also make the evidence appear stronger than it is. A prior taken from a data set that already includes the person's reads may depend on the evidence being evaluated. A joint population model must account for this dependence.
 
-The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) gives a further reason to inspect the header. Its reserved INFO field AF describes an estimate from primary data. In practice a producer may report a frequency derived from calls or add an external reference frequency under a separate definition. Record the estimator, population and release that a field represents.
+### What a Haplotype-Based Caller Adds
 
-### What Filtering Does to a Reported Frequency
+A fixed one-percent switching rate cannot capture the evidence in a real alignment. A base quality concerns whether a base was read correctly. A mapping quality concerns whether a read belongs at that location. A high-quality base on a misplaced read can support an incorrect variant. Neighboring insertions and deletions can change the alignment of several bases together.
 
-Suppose B's heterozygous call at L2 fails a revised quality criterion. Its removal takes away one alternate copy and two total copies. The new estimate is 3/8 = 0.375. If instead D's reference call alone had failed, the result would have been 4/8 = 0.5. The same reduction in AN can move AF either way (**Figure 6-15**).
+A haplotype-based caller evaluates plausible local sequences. A pair hidden Markov model sums probabilities across possible paths of aligned bases, insertions and deletions. A path with a plausible gap may explain several apparent mismatches at once. For a diploid genotype the read likelihood can then average the two candidate haplotype likelihoods before evidence is combined across reads. Two samples with identical allele depths can consequently have different PL values. The arithmetic in **Table 6-2** explains the scale and comparison without claiming to reconstruct a production caller from AD alone (**Figure 6-12**).
 
-![AF bars move from 0.400 to 0.375 without B or 0.500 without D, explained by stacked ALT and REF chromosome copy counts dropping from AN = 10 to AN = 8.](../assets/figures/ch06_fig15_filter_v3.png)
+![Two routes through one alignment grid](../assets/figures/ch06_fig12_path_lattice_v2.png)
 
-**Figure 6-15. A filter can move the frequency in either direction.** (a) Zero-based AF bars show the initial pooled frequency (0.400, dashed line) falling by 0.025 when heterozygous sample B (0/1) is excluded (0.375) and rising by 0.100 when reference homozygote D (0/0) is excluded (0.500). (b) Stacked ALT and REF copy bars show that both exclusions cut the denominator from AN = 10 to AN = 8, while only excluding B removes an alternate copy.
+**Figure 6-12. Two routes through one alignment grid.** Read from the lower left to the upper right. A diagonal step uses one base from each sequence. A vertical step consumes only a read base and a horizontal step only a haplotype base. The detour and the diagonal route reach the same coordinates.
 
-An inherited row annotation may still say 0.400 in both cases. A calculation across the retained entries is what connects a reported frequency to a specified sample set and genotype filter. If the probability of passing depends on which allele a person carries, that recalculation accurately describes accepted calls but can still misrepresent the underlying cohort.
+### Adding Across Alignments and Multiplying Across Molecules
+
+Intuitively, if one read can align to a candidate haplotype in two mutually exclusive ways, both alignments contribute supporting evidence for that haplotype, so their probabilities add rather than compete. Suppose one candidate haplotype allows two mutually exclusive alignment paths for a read with joint probabilities of path and observed read equal to 0.006 and 0.004. If those are the only paths, their sum gives a read likelihood of 0.010. Taking only the better path would give 0.006. A competing haplotype with one plausible path of probability 0.008 would win by the best-path rule but lose by the sum (**Figure 6-13**).
+
+![Summing over paths reverses the ranking of the haplotypes](../assets/figures/ch06_fig13_path_sums_v3.png)
+
+**Figure 6-13. Summing over paths reverses the ranking of the haplotypes.** (a) Stacked contributions show how Haplotype A combines two mutually exclusive alignment paths (0.006 + 0.004 = 0.010), whereas Haplotype B has a single path (0.008). (b) Comparing scoring rules on the same scale shows that Haplotype B leads under the best-path rule (0.008 versus 0.006), whereas Haplotype A leads once all paths are summed (0.010 versus 0.008).
+
+The number of possible paths grows rapidly with sequence length. Dynamic programming groups paths that reach the same positions in the read and candidate sequence in the same alignment state. A partial probability at that position sums predecessor probabilities, each weighted by a **transition probability** and the probability of the observed bases. Each partial sum can be used again as the calculation extends. This is the logic of the forward algorithm for a pair hidden Markov model.
+
+There are three distinct operations. Alternative alignment paths for the same read contribute by addition. Alternative parental copies for the same read contribute a weighted average. Read likelihoods from conditionally independent molecules combine by multiplication. Two reads copied from the same starting molecule can violate that last assumption, creating an impression of stronger evidence than the original DNA supports.
 
 ---
 
-## Private, Rare, and Common Alleles
+## Quality Metrics Describe Different Failure Modes
 
-Only North contributed an observed C at L1. Does that make the allele private to North? Would the answer change if South sequenced a thousand more people? These questions concern a comparison set as much as the allele itself.
+Two sites can have the same depth and differ sharply in reliability. Evidence confined to one strand or one end of a read raises a question that the total count cannot answer.
 
-North supplies the only observed copy of C. South supplies four reference copies and one unresolved genotype. The pooled observation is a singleton relative to these eight called chromosomes.
+### Depth and Allele Balance
 
-### A Singleton in One Study
+**Allele balance** (AB) for a biallelic heterozygote is often the alternate depth divided by the sum of the reference and alternate depths. The six and four reads give 0.4. Under the simple binomial model the standard deviation of the fraction is √[0.25/n]. It is about 0.158 at depth 10 and 0.05 at depth 100. A balance of 0.4 is about 0.63 standard deviations below the mean at depth 10 and two standard deviations below it at depth 100 (**Figure 6-14**).
 
-A **singleton** is an allele observed exactly once in the specified collection of called chromosomes. A **private allele** is confined, in the observed data, to one named individual, family or group relative to specified comparison groups. The designation needs both a unit and a comparison. Ten copies in one family and none in the families compared can qualify as private to that family. Ten copies cannot qualify as a singleton.
+![The spread of allele balance narrows as depth increases](../assets/figures/ch06_fig14_balance_band_v2.png)
 
-At L1, C is a singleton in the pooled calls. It appears only in North among the genotypes we can assess, with four called chromosomes in South. If D and E had no evidence either, South would contribute zero assessed chromosomes. Describing C as private on the strength of that comparison would imply a test we never made.
+**Figure 6-14. The spread of allele balance narrows as depth increases.** Under a binomial model with equal sampling, the shaded region extends one standard deviation on either side of 0.5. An observed balance of 0.4 lies inside the band at depth 10 and outside it at depth 100.
 
-Some software counts a nonreference allele observed once as a private allele in a sample summary. A study comparing populations may use the same word for alleles restricted to one population regardless of copy count. Expressing the definition in counts makes the two uses easy to distinguish.
+AD can exclude reads that cannot distinguish the alleles. DP can apply a different set of filters. A derived AB field can be restricted to heterozygotes, leaving a missing value for a homozygote even when AD is present. In a multiallelic genotype the denominator and the allele of interest must be stated explicitly.
 
-### How Likely Is a Second Observation?
+A family can help evaluate where a filter begins to discard plausible calls. In 149 exome trios, [Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3) tracked two groups as they tightened filters. A heterozygous child with one heterozygous parent provided evidence of transmission. A heterozygous child with two parents called homozygous reference gave an apparent violation of ordinary inheritance. Some violations could be genuine new mutations. The useful part of the comparison was a range of settings where many apparent violations disappeared while most apparent transmissions survived.
 
-Imagine that an allele has frequency p = 0.001 in a comparison population. A randomly sampled chromosome misses it with probability 0.999. Under independent draws the probability that all n chromosomes miss it is (1 − p) raised to the power n. The probability of at least one observation is therefore 1 − (1 − p)ⁿ.
+### Strand Bias as a Contingency Table
 
-With 100 called chromosomes the chance of observing the allele at least once is about 9.5%. With 3,000 it is about 95.0%. The population frequency has stayed constant. The description “observed only in the discovery study” will often change as the reference panel grows (**Figure 6-16**).
+Suppose twelve reference reads split evenly between forward and reverse alignments while all eight alternate reads align forward. The analytical question is whether the alternate signal depends on read orientation, a pattern called **strand bias**. Conditioning on the observed margins fixes the exact totals of 14 forward reads, 6 reverse reads, 8 alternate reads and 12 reference reads, then asks how unusual the observed strand split is among all reassignments that preserve those totals. Under independence, the eight alternate reads could occupy any eight of the twenty read positions with equal probability.
 
-![Detection rises from 9.5 percent at 100 chromosomes to 95.0 percent at 3,000.](../assets/figures/ch06_fig16_detection_v2.png)
+Fourteen reads align forward. The chance that all eight alternate labels fall among those fourteen is the number of ways to choose eight from fourteen divided by the number of ways to choose eight from twenty, or 3,003/125,970 ≈ 0.0238. This is the probability of one table. A two-sided **Fisher exact test** also sums probabilities of other tables at least as unlikely under the null. Here two additional tables meet that criterion. With two alternate reads on the forward strand and six on the reverse, there are 91 assignments. With three on the forward strand and five on the reverse, there are 2,184. The two-sided p-value is therefore (91 + 2,184 + 3,003)/125,970 ≈ 0.0419.
 
-**Figure 6-16. A larger comparison sample can reveal an apparently private allele.** The rising curve gives the chance of at least one observation at a population frequency of 0.001. The falling curve gives the chance of missing the allele on every independent draw.
+A Phred-scaled Fisher strand statistic, FS, transforms that tail probability. Applying −10 log₁₀ to 0.0419 gives about 13.8 for this simplified example. A high value raises concern about strand dependence. Strand odds ratio (SOR) describes asymmetry through a different calculation and has a different scale.
 
-Relatives can contribute correlated chromosomes. Poor detection of the alternate allele can also make these calculations optimistic. A more informative report names the comparison groups, gives AC and AN in each and specifies the genomic regions in which the allele could have been detected.
+For each possible count k of forward alternate reads, choose k positions from the fourteen forward reads and the other 8 − k from the six reverse reads. The observed count is the rightmost point in **Figure 6-15**.
 
-<iframe src="../assets/animations/ch06-first-hit.html" title="Following the first observation across growing samples" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+![Three strand allocations enter the exact test](../assets/figures/ch06_fig15_strand_tail_v2.png)
 
-![At a frequency of 0.001, about 95% of samples of 3,000 chromosomes include the allele.](../assets/animations/ch06-first-hit.png)
+**Figure 6-15. Three strand allocations enter the exact test.** Each arrow represents a read in its alignment orientation. All eight alternate reads point forward. The distribution on the right holds the strand and allele totals fixed. The highlighted outcomes have probabilities no greater than the observed one.
+
+<iframe src="../assets/animations/ch06-strand-margins.html" title="Redistributing eight alternate labels across fixed strands" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+
+![Redistributing eight alternate labels across fixed strands](../assets/animations/ch06-strand-margins.png)
 
 </iframe>
 
-The curve gives the probability of detection across repeated samples. A study moves out of the group with no observations as soon as its first copy appears.
+Each exchange of one alternate label with one reference label changes the strand counts within the two allele groups while preserving both margins.
 
-### Frequency Cutoffs and the Minor Allele
+### Mapping and Read Position
 
-The **minor allele frequency** (MAF) at a biallelic site is the smaller of p and 1 − p. If the alternate allele has frequency 0.998, the reference allele is rare and the MAF is 0.002. The reference sequence supplies a coordinate system. It does not guarantee that its allele is more frequent or ancestral.
+A site-level root-mean-square mapping quality (MQ) squares individual values, averages them and takes the square root. It summarizes the mapping evidence across reads. MQRankSum asks a different question, whether alternate-supporting reads tend to map less confidently than reference-supporting reads. ReadPosRankSum compares where the alleles fall within reads. Alternate observations concentrated near read ends can indicate a technical problem (**Figure 6-16**).
 
-As a study convention, we might call a variant rare below 1% MAF, low frequency from 1% up to 5%, and common at 5% or above. Different analyses choose different boundaries. At multiallelic sites, name the particular allele and its frequency before applying a threshold. Pooling several rare alleles can obscure the distinction (**Figure 6-17**).
+![Read position can distinguish two sets of observations with identical counts](../assets/figures/ch06_fig16_read_ends_v2.png)
 
-![Minor allele frequency peaks at one half and falls to 0.002 at an alternate frequency of 0.998.](../assets/figures/ch06_fig17_minor_v2.png)
+**Figure 6-16. Read position can distinguish two sets of observations with identical counts.** Each stack contains four T and three C observations in this example. The vertical line marks the same genomic position in each stack. In the first stack the alternate observations lie near read ends. In the second they lie near the middle. Read lengths and offsets show possible placements.
 
-**Figure 6-17. Either allele can be the minor allele.** (a) The less frequent allele switches at the midpoint. (b) The enlarged right end shows how the reference allele meets the example rarity criterion when the alternate allele is very common.
+A rank-sum comparison pools two sets of observations, orders them, and adds the ranks assigned to one group. If the group labels satisfy **exchangeability** under the null hypothesis, each group should receive its share of low and high ranks. A standardized negative value under the alternate-minus-reference convention indicates lower alternate ranks. If one group has no informative reads, the comparison can be undefined. A missing rank statistic supplies no evidence of equal distributions.
 
-A group-private allele can be common within that group. Conversely, an allele present at low frequency in many populations can be rare in every one and private to none. At L1 a single observed copy gives an estimate of 12.5%. In eight chromosomes the smallest possible positive frequency is already 12.5%. This small example has little power to resolve a 1% boundary.
+### A Small Rank-Sum Calculation
+
+Replacing raw quality scores with their ordered ranks (1 through 5) tests whether one allele's reads systematically sit near the low end of the scale without assuming a bell-shaped distribution. Suppose two alternate-supporting reads have mapping qualities 10 and 20, while three reference-supporting reads have values 30, 40 and 50. The alternate values occupy ranks 1 and 2 among the five observations, so their rank sum is 3. Under random assignment of the two labels, each rank has probability 2/5 of receiving an alternate label. The expected sum is (2/5)(1 + 2 + 3 + 4 + 5) = 6.
+
+There are ten equally likely ways to choose two ranks. Only one pair has sum 3 and one pair has the symmetric extreme of 9. An exact two-sided comparison based on distance from 6 gives 2/10 = 0.2. Both alternate reads have lower mapping quality than every reference read, yet only five observations are available. A standardized statistic reported by a caller can differ from this exact calculation, particularly with tied ranks or a small sample (**Figure 6-17**).
+
+![The ten possible pairs of alternate ranks](../assets/figures/ch06_fig17_rank_pairs_v2.png)
+
+**Figure 6-17. The ten possible pairs of alternate ranks.** The five mapping qualities give the ordered ranks on the left. Here C marks an alternate read and T a reference read. Each point on the right represents a pair of those ranks. Only the pairs (1, 2) and (4, 5) lie three units from the expected sum of six.
+
+<iframe src="../assets/animations/ch06-rank-walk.html" title="Enumerating all ten pairs of alternate ranks" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+
+![Enumerating all ten pairs of alternate ranks](../assets/animations/ch06-rank-walk.png)
+
+</iframe>
+
+Each pair maps to its rank sum on the horizontal axis. Different pairs can reach the same sum, so each assignment contributes a separate point.
+
+Depth asks how much evidence accumulated. The rank comparison asks whether evidence for different alleles came from systematically different kinds of reads. Increasing depth can make a persistent technical difference more evident.
+
+### Quality Relative to Depth
+
+A site with unusually many reads can accumulate substantial nominal evidence from a systematic error. Quality by depth (QD) scales variant confidence by a caller-defined measure of contributing depth. In a multisample [GATK record](https://gatk.broadinstitute.org/hc/en-us/articles/360035531692-VCF-Variant-Call-Format), the relevant denominator can be restricted to samples with nonreference genotype calls. Dividing QUAL by the total INFO depth across all reference and alternate samples need not reproduce QD.
+
+For the two samples with depths 10 and 36, only the first has a nonreference call. If the caller supplied QUAL and counted all ten reads from that sample, QD would equal QUAL/10. The missing QUAL in **Figure 6-2** prevents a numerical calculation. Using QUAL/46 would include 36 reads from the sample called 0/0.
 
 ---
 
-## What Allele Frequency Can Tell Us About Selection
+## How a Family Changes the Interpretation of a Call
 
-Population frequencies are records of births, deaths, migration, inheritance and chance. A large molecular consequence may affect reproductive success. It may also occur late in life or affect a trait that has little bearing on reproduction. To connect an observed frequency to a biological explanation we need to specify what is being measured.
+The same ambiguous reads in a child can lead to different conclusions depending on the genotypes of the parents. Inheritance supplies information beyond the sequence of the child (**Figure 6-18**).
 
-Begin with an allele occupying one tenth of the haploid population. Give its carriers a two percent reproductive disadvantage. After weighting contributions and normalizing, the predicted frequency falls slightly.
+![A missing parental call changes the interpretation of a trio](../assets/figures/ch06_fig18_trio_calls_v2.png)
 
-### Fitness and the Change in Frequency
+**Figure 6-18. A missing parental call changes the interpretation of a trio.** The two upper circles represent the parents. The child has the same heterozygous call throughout. One carrier parent permits ordinary transmission. Two reference calls suggest a possible new mutation. Withholding a weak reference call leaves transmission unresolved.
 
-In population genetics, fitness measures expected reproductive contribution relative to a reference. A **selection coefficient** describes a relative fitness difference under a specified model. Consider a simple haploid population with two alleles. Give the reference type relative fitness 1 and the alternative relative fitness 1 − s. For s > 0 the alternative contributes fewer descendants on average. This is an example of **purifying selection**.
+Consider the middle trio. How much evidence supports each parental reference call?
 
-If the alternative initially occupies fraction p, its expected contribution after selection is proportional to p(1 − s). The other type contributes 1 − p. The sum is 1 − ps. Dividing by that sum gives the new frequency p′ = p(1 − s)/(1 − ps). Subtract p and simplify to obtain
+### A Candidate New Mutation
 
-p′ − p = −sp(1 − p)/(1 − ps).
+A child has a high-quality heterozygous call. One parent has 30 reference reads and the other has one. A genotype table might list both parents as 0/0. Under equal sampling the probability that a heterozygous parent produces only reference reads in n independent draws is (1/2)ⁿ. It is 0.5 at depth one and 1/1,073,741,824 at depth thirty. The two parental calls therefore supply very different evidence for an apparent *de novo* event (**Figure 6-19**).
 
-For p = 0.10 and s = 0.02, the predicted frequency is 0.098/0.998 ≈ 0.09820. The disadvantage is 2% in relative fitness, yet the frequency falls by about 0.18 percentage points in one generation. The normalization accounts for the change in total reproductive contribution.
+![A heterozygous parent can appear to carry only T](../assets/figures/ch06_fig19_parental_depth_v2.png)
 
-Human autosomal alleles occur in pairs. A diploid model must assign fitness to both homozygotes and the heterozygote. A recessive fitness cost can be largely hidden in heterozygotes when an allele is rare. Random transmission in a finite population also produces genetic drift. A low count in today's cohort cannot identify s without assumptions about mutation, dominance and population history.
+**Figure 6-19. A heterozygous parent can appear to carry only T.** Each independent read halves the probability that every observation so far is T. On the left, the curve soon looks flat. The logarithmic scale on the right shows the continued decrease to less than one in a billion at depth thirty.
 
-Repeated application of the same rule gives the trajectory over 50 generations. At a starting frequency of zero or one, no change is possible under selection alone because only one type is present (**Figure 6-18**).
+A family-based study evaluated depth, genotype quality, allele balance and population frequency against the number of candidate variants retained. Additional restrictions on rarity and predicted impact reduced the most common candidate count from three to one per exome trio in that analysis ([Pedersen et al. 2021, npj Genomic Medicine](https://doi.org/10.1038/s41525-021-00227-3)). The number of surviving candidates measures the burden of follow-up. It does not measure how many true events were lost.
 
-![The deterministic trajectory declines. The one-generation loss is small near frequencies of zero and one and largest near the middle.](../assets/figures/ch06_fig18_fitness_v2.png)
+In the exome comparison, a genotype quality of at least 20 and a heterozygote allele balance between 0.2 and 0.8 retained 98.6% of the presumed transmissions. The investigators observed a similar trade-off in 36 additional exome trios. That 98.6% measures how often the filters preserved apparent transmissions, a proxy for inherited variants. A correctly called new mutation in a child of two homozygous reference parents would enter the other group. Estimating how many new mutations a filter misses would require a separate set of independently established events.
 
-**Figure 6-18. The same fitness cost produces different frequency changes.** (a) The curve follows a haploid population from an initial frequency of 0.10 over successive generations. (b) The curve gives the loss in percentage points over one generation for different starting frequencies. Both use a constant disadvantage of 2% and omit drift.
+### A Missing Call Is an Unresolved Question
 
-### A Trait Effect Has Its Own Units
-
-An **effect size** measures how much a specified outcome differs with genotype under a model. Let Y be a quantitative trait and G the number of alternate copies. If the predicted trait value is α + βG, the slope β measures the expected difference per additional copy. A study measuring height in centimeters might report β = 0.5 cm. Reporting the same height in millimeters changes β to 5. It leaves reproductive fitness unchanged.
-
-Suppose the predicted height with zero copies is 170 cm. With two copies the prediction is 171 cm. How much does that tell us about a particular person? The answer depends on the spread of heights within each genotype group (**Figure 6-19**).
-
-![The means rise from 170 to 170.5 to 171 cm, but the three groups overlap.](../assets/figures/ch06_fig19_units_v2.png)
-
-**Figure 6-19. Individual heights overlap even when group means differ.** Each group contains nine hypothetical heights. The open circles represent individuals. The diamonds mark the means, which rise by half a centimeter per copy. An individual with two copies can still be shorter than one with none.
-
-For a binary outcome, an effect may instead be reported as a log odds ratio. An odds ratio of two for a disease does not imply a 50% reduction in reproductive success. The age at onset, penetrance, environment and effects on other traits all matter. An association can also arise because the measured allele tracks a nearby causal variant.
-
-Selection acts through differences in reproductive contribution. A study may estimate an effect on a molecular measurement, a symptom or a laboratory trait. The direction and magnitude of one quantity cannot be substituted directly for the other.
-
-### From an Effect per Copy to Variation Across People
-
-A variant can change a carrier's phenotype substantially and explain little of the differences among people. Intuitively, a variant's contribution to population trait variance depends on both how strongly each copy shifts the trait (β²) and how much the number of copies varies among people (2p(1 − p), which is tiny when p is near 0 or 1 and peaks at p = 0.5). Let G count copies of an allele of frequency p. Under random pairing, G is the sum of two independent indicators, each with variance p(1 − p). Thus Var(G) = 2p(1 − p). In the additive model the predicted difference from the baseline is βG. Multiplying a random variable by β multiplies every deviation from its mean by β. Squaring those deviations gives
-
-Var(βG) = 2p(1 − p)β².
-
-Consider hypothetical effects of 0.5 and 0.1 trait units per copy at frequencies 0.001, 0.01, 0.10 and 0.50. For β = 0.5, the four variances in squared trait units are 0.0004995, 0.00495, 0.045 and 0.125. For β = 0.1, divide each result by 25. At frequency 0.10, the smaller effect contributes 0.0018. That is more than three times the variance contributed by the larger effect at frequency 0.001.
-
-The distinction arises because so few people carry the rare allele. To express any of these contributions as a fraction of trait variance, we also need the total phenotypic variance. Correlation among loci can complicate the attribution of variance to individual variants.
-
-The ratio is 0.0018/0.0004995 ≈ 3.60. Comparing the two values on a single scale makes the reversal visible (**Figure 6-20**).
-
-![Variance curves across log allele frequency paired with zero-based bars show that effect 0.1 at p = 0.10 (0.0018) contributes 3.60× more variance than effect 0.5 at p = 0.001 (0.0004995).](../assets/figures/ch06_fig20_variance_v3.png)
-
-**Figure 6-20. A smaller effect can contribute more variance.** (a) Both additive variance curves (`2p(1 − p)β²`) share one vertical scale across logarithmic allele frequency. (b) Zero-based comparison bars contrast the two marked cases directly: an effect of 0.1 at frequency 0.10 contributes 0.0018 squared trait units, 3.60× as much variance as an effect of 0.5 at frequency 0.001 (0.0004995).
-
-### What a Pattern Across Variants Can Establish
-
-Investigators can ask whether the distribution of trait effects changes systematically with allele frequency. [Zeng et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0101-4) modeled that relationship across 28 traits in UK Biobank. For 23 traits the authors found evidence consistent with selection under their model. Simulations helped them evaluate whether negative selection could produce the observed pattern. That conclusion concerns the architecture of a trait across many variants.
-
-Why did Zeng and colleagues use a significance threshold of 0.05/28, or about 0.00179 per test? If a null hypothesis is true, a valid test at this threshold has at most a 0.05/28 chance of a false positive. The probability of at least one false positive cannot exceed the sum of those probabilities across all true null hypotheses. Even if all 28 are true, that sum is at most 0.05. This Bonferroni correction works even when the traits are correlated. It addresses the risk of calling a pattern significant across many tests. It leaves open which evolutionary mechanism produced the pattern.
-
-A different comparison asks whether a gene carries fewer disruptive variants than expected given its opportunities for mutation. [Karczewski et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2308-7) used this logic to study constraint. A depletion of disruptive variants in a gene and a large estimated effect of a particular allele on one trait are different findings. Neither observation identifies the fitness cost of every allele in that gene.
-
-### Returning to the Missing Row
-
-At L1 the decisive observations came from the two South reference blocks. They changed the denominator without adding a single C. The block ending one position too early explained why the sixth person could contribute no copies there.
-
-A precise account of the L1 example can fit in two sentences. One C allele was observed among eight called chromosomes from six eligible diploid people, with one of four called copies in North and zero of four in South. The genotype remained unresolved for one person in each study. The reader can reconstruct the estimate, see how much evidence supports the comparison between studies and recognize what another measurement could change.
+A stringent filter can remove an unreliable genotype while leaving other samples intact. It can also reduce the denominator of a frequency estimate and change which families are informative. If uncertainty is concentrated in one sequencing batch or one allele, those losses can bias a comparison. In this family, withholding the second parent’s call reduces the number of called parental chromosome copies from four to two. The child still carries C. With only one read from the second parent, we cannot tell whether that parent also carries C.

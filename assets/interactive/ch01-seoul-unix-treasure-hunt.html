@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seoul Unix Treasure Hunt: Interactive Virtual Terminal</title>
+<style>
+:root{
+  --cw-bg:#ffffff;--cw-panel:#f4f7f7;--cw-surface:#e9eeee;--cw-border:#d8e2e2;
+  --cw-ink:#26383a;--cw-muted:#5a6f72;--cw-primary:#2d6a6a;--cw-amber:#d69614;
+  --term-bg:#111820;--term-bar:#1a2430;--term-border:#2b3a4a;--term-fg:#e2eaf0;
+  --term-muted:#8da0b2;--term-green:#4cc9a0;--term-blue:#7cb4f5;--term-amber:#f0b64c;--term-coral:#ef7b6c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45;padding:2px}
+.cw-card{background:var(--cw-bg);border:1px solid var(--cw-border);border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(25,45,71,.06)}
+
+/* Header */
+.cw-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;background:var(--cw-panel);border-bottom:1px solid var(--cw-border)}
+.cw-header-text{min-width:0}
+.cw-title{font-size:15px;font-weight:700;color:var(--cw-primary);line-height:1.25}
+.cw-subtitle{font-size:12px;color:var(--cw-muted);margin-top:2px}
+.cw-header-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cw-badge{font-size:11px;font-weight:600;color:var(--cw-primary);background:#e6f2f2;border:1px solid #c3dddd;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.lang-group{display:inline-flex;border:1px solid var(--cw-border);border-radius:6px;overflow:hidden;background:#fff}
+.lang-btn{background:transparent;border:0;color:var(--cw-muted);font:600 11px/1 system-ui;padding:5px 9px;cursor:pointer}
+.lang-btn.active{background:var(--cw-primary);color:#fff}
+.reset-btn{background:#fff;border:1px solid var(--cw-border);color:var(--cw-ink);font:600 11px/1 system-ui;padding:5px 9px;border-radius:6px;cursor:pointer}
+.reset-btn:hover{border-color:var(--cw-primary);color:var(--cw-primary)}
+
+/* Workspace split */
+.workspace{display:flex;min-height:470px;height:506px;background:var(--term-bg);position:relative}
+#terminal{flex:1;min-width:0;display:flex;flex-direction:column;font-family:'Menlo','Consolas','SFMono-Regular','D2Coding','Courier New',monospace;font-size:12.5px;color:var(--term-fg)}
+#titlebar{background:var(--term-bar);padding:6px 12px;display:flex;align-items:center;border-bottom:1px solid var(--term-border);user-select:none;gap:8px}
+.dots{display:flex;gap:5px}.dot{width:10px;height:10px;border-radius:50%}
+.dot.r{background:#ef7b6c}.dot.y{background:#f0b64c}.dot.g{background:#4cc9a0}
+.tb-title{color:var(--term-muted);font-size:11.5px;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#output-wrap{flex:1;overflow-y:auto;padding:10px 12px;scroll-behavior:smooth}
+#output{white-space:pre-wrap;word-wrap:break-word;line-height:1.48}
+#input-line{display:flex;align-items:center;padding:7px 12px 9px;border-top:1px solid rgba(255,255,255,.06);background:#0d131a}
+#prompt{color:var(--term-green);white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis;margin-right:6px;font-weight:700;flex-shrink:0}
+#cmd-input{flex:1;min-width:60px;background:transparent;border:0;color:var(--term-fg);font:inherit;outline:none;caret-color:var(--term-blue)}
+
+/* Sidebar */
+#sidebar{width:248px;background:#16202a;border-left:1px solid var(--term-border);display:flex;flex-direction:column;overflow-y:auto;color:var(--term-fg);font-size:12px}
+.sb-sec{padding:10px 12px;border-bottom:1px solid var(--term-border)}
+.sb-lbl{color:var(--term-muted);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+#nabi-wrap{text-align:center;padding:10px 12px;border-bottom:1px solid var(--term-border)}
+#bubble{background:#1f2d3b;border:1px solid #32465a;border-radius:8px;padding:8px 10px;text-align:left;font-size:11.5px;line-height:1.42;color:#e6edf3;min-height:48px;white-space:pre-line;overflow-wrap:anywhere;word-break:break-word}
+#nabi-art{color:var(--term-amber);font-family:'Menlo','Consolas',monospace;font-size:11.5px;line-height:1.15;margin:6px 0 2px}
+#nabi-name{color:var(--term-muted);font-size:10.5px}
+.prog-bar{background:#233140;border-radius:999px;height:8px;overflow:hidden;margin:4px 0 5px}
+#prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#4cc9a0,#5c9ce6);transition:width .35s ease}
+#prog-txt{font-size:11px;color:var(--term-muted);display:flex;justify-content:space-between}
+.clues{list-style:none;margin-top:6px;max-height:112px;overflow-y:auto;font-size:11px}
+.clues li{padding:1.5px 0;color:#6e8398}
+.clues li.found{color:var(--term-green)}
+.clues li.found::before{content:'✓ '}
+.clues li:not(.found)::before{content:'○ '}
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-family:'Menlo','Consolas',monospace;font-size:11px;color:var(--term-muted)}
+.cmd-grid b{color:var(--term-blue);font-weight:600}
+
+/* Terminal colors */
+.dir{color:var(--term-blue);font-weight:700}.exec{color:var(--term-green)}.gz{color:var(--term-coral)}
+.clue-text{color:var(--term-amber)}.sys{color:var(--term-muted)}
+.prompt-echo{color:var(--term-green);font-weight:700}.cmd-echo{color:#fff}
+
+/* Overlays inside workspace */
+.overlay{display:none;position:absolute;inset:0;background:var(--term-bg);z-index:20;flex-direction:column;font-family:'Menlo','Consolas',monospace;font-size:12.5px;color:var(--term-fg)}
+.overlay.active{display:flex}
+.ov-head{background:var(--term-bar);padding:7px 12px;border-bottom:1px solid var(--term-border);text-align:center;font-weight:700}
+#nano-content{flex:1;background:var(--term-bg);color:var(--term-fg);border:0;padding:12px;font:inherit;resize:none;outline:none}
+#less-content{flex:1;padding:12px;overflow-y:auto;white-space:pre-wrap;word-wrap:break-word;outline:none}
+.ov-foot{background:var(--term-bar);padding:7px 12px;border-top:1px solid var(--term-border);display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--term-muted);align-items:center}
+.ov-btn{background:#243444;color:#e6edf3;border:1px solid #3c5268;border-radius:4px;padding:3px 8px;font:inherit;cursor:pointer}
+.ov-btn:hover{border-color:var(--term-blue)}
+#less-search{display:none;padding:6px 12px;background:var(--term-bar);border-top:1px solid var(--term-border)}
+#less-search input{background:var(--term-bg);border:1px solid var(--term-border);color:var(--term-fg);padding:3px 7px;border-radius:4px;font:inherit;width:200px;outline:none}
+.less-hl{background:var(--term-amber);color:#111820;border-radius:2px}
+
+#celebration{display:none;position:absolute;inset:0;z-index:30;background:rgba(14,22,30,.92);flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;cursor:pointer}
+#celebration.active{display:flex}
+.celeb-title{font-size:20px;font-weight:800;color:var(--term-amber);margin-bottom:8px;white-space:pre-line}
+.celeb-sub{font-size:12.5px;color:#c9d8e6;max-width:440px;margin-bottom:14px}
+.celeb-chest{color:var(--term-green);font-family:'Menlo','Consolas',monospace;font-size:12px;line-height:1.25;margin-bottom:14px}
+.celeb-dismiss{font-size:11.5px;color:var(--term-muted)}
+
+/* Footer attribution */
+.cw-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--cw-panel);border-top:1px solid var(--cw-border);font-size:11.5px;color:var(--cw-muted)}
+.cw-footer a{color:var(--cw-primary);text-decoration:underline;text-underline-offset:2px}
+
+/* Mobile stack (<580px) */
+@media(max-width:580px){
+  .workspace{flex-direction:column;height:auto;min-height:0}
+  #terminal{height:340px}
+  #sidebar{width:100%;border-left:0;border-top:1px solid var(--term-border);max-height:250px}
+  .cw-title{font-size:14px}
+  #terminal{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<div class="cw-card" id="root">
+  <div class="cw-header">
+    <div class="cw-header-text">
+      <div class="cw-title" id="ui-title">Seoul Unix Treasure Hunt</div>
+      <div class="cw-subtitle" id="ui-sub">15,874-directory virtual filesystem across 33 Seoul landmarks (runs locally in your browser)</div>
+    </div>
+    <div class="cw-header-right">
+      <span class="cw-badge" id="ui-badge">Interactive Shell</span>
+      <div class="lang-group" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" id="btn-en">EN</button>
+        <button type="button" class="lang-btn" id="btn-ko">한국어</button>
+      </div>
+      <button type="button" class="reset-btn" id="btn-reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div id="terminal">
+      <div id="titlebar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <span class="tb-title" id="tb-title">explorer@seoul: /home/explorer/seoulHunt</span>
+      </div>
+      <div id="output-wrap"><div id="output"></div></div>
+      <div id="input-line">
+        <span id="prompt"></span>
+        <input id="cmd-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Unix command input">
+      </div>
+    </div>
+
+    <aside id="sidebar">
+      <div id="nabi-wrap">
+        <div id="bubble"><span id="hint-text"></span></div>
+        <pre id="nabi-art"></pre>
+        <div id="nabi-name">Nabi (나비)</div>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl" id="lbl-prog">Progress</div>
+        <div class="prog-bar"><div id="prog-fill"></div></div>
+        <div id="prog-txt"><span id="prog-count">0 / 14</span><span id="cipher-txt">Cipher: -------------</span></div>
+        <ul class="clues" id="checklist"></ul>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl" id="lbl-cmds">Commands</div>
+        <div class="cmd-grid" id="cmd-grid"></div>
+      </div>
+    </aside>
+
+    <!-- Nano overlay -->
+    <div class="overlay" id="nano-overlay">
+      <div class="ov-head" id="nano-header">GNU nano</div>
+      <textarea id="nano-content" spellcheck="false"></textarea>
+      <div class="ov-foot">
+        <button type="button" class="ov-btn" id="nano-save">Ctrl+S Save</button>
+        <button type="button" class="ov-btn" id="nano-exit">Ctrl+X Save &amp; Exit</button>
+      </div>
+    </div>
+
+    <!-- Less overlay -->
+    <div class="overlay" id="less-overlay">
+      <div class="ov-head" id="less-header">less</div>
+      <div id="less-content" tabindex="0"></div>
+      <div id="less-search"><span>/</span> <input id="less-search-input" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="ov-foot">
+        <button type="button" class="ov-btn" id="less-quit">q Quit</button>
+        <span>/ search</span><span>n next</span><span>Space / b page</span>
+      </div>
+    </div>
+
+    <!-- Celebration overlay -->
+    <div id="celebration">
+      <div class="celeb-title" id="celeb-title"></div>
+      <div class="celeb-sub" id="celeb-sub"></div>
+      <pre class="celeb-chest">
+   +===========================+
+   |   *   GWANGJANG 5N 5W   * |
+   +===========================+
+   |   [ FORT LAUDERDALE ]     |
+   |   [   &amp; FAIR DATA   ]     |
+   +===========================+
+      </pre>
+      <div class="celeb-dismiss" id="celeb-dismiss"></div>
+    </div>
+  </div>
+
+  <div class="cw-footer">
+    <span id="ui-credit">Adapted from Stephan J. Sanders (Oxford / MBL Woods Hole), Jun Kim (CNU), and Joon An</span>
+    <a href="https://joonan30.github.io/treasurehunt-web/" target="_blank" rel="noopener" id="ui-orig">Standalone original version</a>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict'
+
+  const params = new URLSearchParams(window.location.search)
+  const STILL = params.get('still') === '1' || params.get('still') === 'true'
+
+  function detectLang() {
+    const q = params.get('lang')
+    if (q === 'ko' || q === 'en') return q
+    try {
+      const h1 = window.parent !== window && window.parent.document.querySelector('.book-content h1')
+      if (h1 && /[가-힣]/.test(h1.textContent || '')) return 'ko'
+    } catch {}
+    return 'en'
+  }
+
+  let lang = detectLang()
+  const HOME_PATH = '/home/explorer/seoulHunt'
+
+  // Exact 33 Seoul landmarks (matched 1:1 with Chapter 1 data.R)
+  const PLACES = [
+    'namsanTower','gyeongbokgung','gwanghwamun','bukchon','insadong',
+    'cheonggye','myeongdong','seongsu','hangangPark','banpoBridge',
+    'dongdaemun','hongdae','itaewon','gangnam','coexLibrary',
+    'lotteTower','seoulForest','bukhansan','yeouido','noryangjin',
+    'garosugil','jamsil','daehakro','ikseondong','euljiro',
+    'jongno','yongsan','seochon','anamCampus','sinchon',
+    'olympicPark','gwangjang','changdeok'
+  ]
+  const DIRS1 = [
+    'eastOneStep','eastTwoSteps','eastThreeSteps','eastFourSteps','eastFiveSteps',
+    'southOneStep','southTwoSteps','southThreeSteps','southFourSteps','southFiveSteps',
+    'westOneStep','westTwoSteps','westThreeSteps','westFourSteps','westFiveSteps',
+    'northOneStep','northTwoSteps','northThreeSteps','northFourSteps','northFiveSteps'
+  ]
+  const LONG_DIRS = [
+    'atThreeOClockFollowTheGinkgoShadowBesideTheDeerEnclosure',
+    'closeEyesAndWalkTowardsTheSoundOfTheCheonggyeStream',
+    'atSunriseLookWhereTheFirstRayMeetsTheHanRiverSkyline'
+  ]
+  const DIRS2 = [...DIRS1, ...LONG_DIRS]
+  const CMDS = ['cat','cd','clear','cp','echo','grep','gunzip','head','help','history','less','ls','man','mkdir','more','mv','nano','perl','pwd','reset','rm','tail','touch','vi','whoami']
+  const CODE_CHARS = ['G','W','A','N','G','J','A','N','G','5','N','5','W']
+
+  const UI = {
+    en: {
+      title: 'Seoul Unix Treasure Hunt',
+      sub: '15,874-directory virtual filesystem across 33 Seoul landmarks (runs locally in your browser)',
+      badge: 'Interactive Shell',
+      reset: 'Reset',
+      prog: 'Progress',
+      cmds: 'Core Commands',
+      credit: 'Adapted from Stephan J. Sanders (Oxford / MBL Woods Hole), Jun Kim (CNU), and Joon An',
+      orig: 'Standalone original version',
+      celebTitle: 'Treasure Found at Gwangjang Market!',
+      celebSub: 'You navigated 15,874 directories across Seoul and unlocked the box with key 42.',
+      celebDismiss: 'Click anywhere to return to the terminal',
+      clues: [
+        '01: Library Diary (G)','02: Namsan Tower (W)','03: Gwanghwamun .gz (A)','04: Insadong 1/101 (N)',
+        '05: Hangang Jump (G)','06: Banpo Perl > (J)','07: Bukchon Intro (A)','08: Seoul Forest Tab (N)',
+        '09: Cheonggye Tab (G)','10: Lotte Tower Tab (5)','11: Hongdae rm Lesson (N)','12: Bukhansan mv (5)',
+        '13: Seongsu tail (W)','14: Gwangjang Treasure!'
+      ],
+      hints: [
+        "Type 'cat Clue01_G.txt' to read the first clue.",
+        "Run 'mkdir toteBag', 'cp Clue01_G.txt toteBag/', then go to namsanTower.",
+        "Head to gwanghwamun/northTwoSteps/westFourSteps and run gunzip.",
+        "At insadong/southFiveSteps/westOneStep, use 'ls -la' or 'ls -lS' to find the non-zero file.",
+        "Jump straight to hangangPark using the absolute path with cd.",
+        "At banpoBridge/eastOneStep/southOneStep, run 'perl Clue06.pl > Clue06_J.txt'.",
+        "Copy Clue06_J.txt to ~/toteBag and head to bukchon/northFiveSteps/westOneStep.",
+        "Press Tab to complete the long path in seoulForest!",
+        "Keep using Tab to glide through cheonggye's long directory name.",
+        "One more Tab sprint to lotteTower's skyline overlook.",
+        "At hongdae/northOneStep/eastFourSteps, rm falseClue11.txt then run perl realClue11.pl.",
+        "At bukhansan/southTwoSteps/westFourSteps, mv granite.txt to ~/toteBag/Clue12_5.txt.",
+        "At seongsu/southThreeSteps/eastOneStep, use 'tail Clue13_W.txt'.",
+        "Spell the 13 code characters in toteBag -> gwangjang/northFiveSteps/westFiveSteps, grep polly, save 42 in key.txt, run perl openLock.pl!"
+      ],
+      excited: 'Meow! Clue logged.\nCheck your next Seoul landmark!',
+      done: 'MEOW! All 14 stages clear!\nGwangjang Market treasure unlocked!'
+    },
+    ko: {
+      title: '서울 유닉스 보물찾기',
+      sub: '서울 명소 33곳, 15,874개 디렉터리 가상 파일시스템 (브라우저 안에서 바로 실행)',
+      badge: '인터랙티브 셸',
+      reset: '초기화',
+      prog: '진행 상황',
+      cmds: '핵심 명령어',
+      credit: '원작 Stephan J. Sanders (Oxford / MBL Woods Hole), 한국어판 김준 (충남대), 웹 구현 안준용',
+      orig: '독립 실행 원본 페이지',
+      celebTitle: '광장시장 보물을 찾았습니다!',
+      celebSub: '서울 15,874개 디렉터리를 누비며 비밀번호 42로 나무 상자를 열었습니다.',
+      celebDismiss: '아무 곳이나 클릭하면 터미널로 돌아갑니다',
+      clues: [
+        '01: 도서관 노트 (G)','02: 남산타워 (W)','03: 광화문 압축해제 (A)','04: 인사동 1/101 (N)',
+        '05: 한강 절대경로 (G)','06: 반포대교 Perl > (J)','07: 북촌 Tab 입문 (A)','08: 서울숲 Tab (N)',
+        '09: 청계천 Tab (G)','10: 롯데타워 Tab (5)','11: 홍대 rm 교훈 (N)','12: 북한산 mv (5)',
+        '13: 성수동 tail (W)','14: 광장시장 보물!'
+      ],
+      hints: [
+        "'cat Clue01_G.txt'를 입력해 첫 번째 단서를 읽어 보세요.",
+        "mkdir toteBag 후 cp로 단서를 담고 namsanTower로 출발하세요.",
+        "gwanghwamun/northTwoSteps/westFourSteps에서 gunzip으로 압축을 푸세요.",
+        "insadong/southFiveSteps/westOneStep에서 ls -la 또는 ls -lS로 0바이트가 아닌 파일을 찾으세요.",
+        "절대 경로를 복사해 cd로 hangangPark까지 단번에 이동하세요.",
+        "banpoBridge/eastOneStep/southOneStep에서 'perl Clue06.pl > Clue06_J.txt'를 실행하세요.",
+        "Clue06_J.txt를 ~/toteBag에 복사하고 bukchon/northFiveSteps/westOneStep으로 가세요.",
+        "seoulForest의 긴 경로에서 Tab 키 자동완성을 써 보세요.",
+        "cheonggye의 긴 물소리 경로도 Tab으로 가볍게 통과하세요.",
+        "lotteTower의 스카이라인 경로까지 Tab으로 이동하세요.",
+        "hongdae/northOneStep/eastFourSteps에서 falseClue11.txt를 rm하고 perl realClue11.pl을 실행하세요.",
+        "bukhansan/southTwoSteps/westFourSteps에서 granite.txt를 ~/toteBag/Clue12_5.txt로 mv하세요.",
+        "seongsu/southThreeSteps/eastOneStep에서 'tail Clue13_W.txt'로 끝줄을 확인하세요.",
+        "toteBag의 13글자 암호(GWANGJANG 5N 5W)로 이동해 grep polly, key.txt에 42 저장 후 perl openLock.pl을 실행하세요."
+      ],
+      excited: '야옹! 단서를 찾았습니다.\n다음 서울 명소로 이동하세요!',
+      done: '야옹! 14단계 완주 완료!\n광장시장 보물 상자를 열었습니다!'
+    }
+  }
+
+  const CMD_REF = [
+    ['cd', 'move dir'], ['ls -la', 'metadata'], ['cat', 'print file'], ['mkdir', 'new dir'],
+    ['cp', 'copy file'], ['mv', 'move/rename'], ['rm', 'unlink'], ['gunzip', 'unzip'],
+    ['grep', 'match text'], ['tail', 'end lines'], ['perl', 'run script'], ['nano', 'edit text']
+  ]
+
+  const NABI_NORM = '  /\\_/\\\n ( o.o )\n  /   \\>'
+  const NABI_HAPPY = '  /\\_/\\ !\n ( ^.^ )\n /|   |\\'
+  const NABI_WIN = ' * /\\_/\\ *\n  (=^.^=)\n   (")(")'
+
+  const T = {
+    en: {
+      CLUE01: "While browsing the campus library in Seoul, you found a weathered field notebook left by Polly the C. elegans and an omics graduate student:\n\n\"We hid our bioinformatics treasure across 33 Seoul landmarks and 15,874 nested directories! Anyone clicking folders one by one would grow old before leaving Jongno. Only a shell explorer who reads paths, byte sizes, streams, and grep patterns will collect all 13 clues.\"\n\nFirst, create a folder named 'toteBag' (mkdir toteBag), copy this clue into it (cp Clue01_G.txt toteBag/), and check with ls.\nThen head to Namsan Tower: namsanTower -> westThreeSteps -> southFiveSteps.\n",
+      CLUE02: "Pinned beside the love locks at Namsan Tower! Copy this clue to ~/toteBag first.\nNext stop: Gwanghwamun (gwanghwamun), two steps north and four steps west.\nTo tuck the note behind King Sejong's statue, we compressed it with gzip; decompress it with gunzip before reading.\n",
+      CLUE03: "Decompressed cleanly at Gwanghwamun! Remember to cp Clue03_A.txt ~/toteBag.\nPolly worried rival pipelines might follow our trail, so at Insadong's hanji paper alley (insadong/southFiveSteps/westOneStep) we mixed 100 blank 0-byte sheets with 1 real clue.\nUse ls -la (or ls -lS) to spot the lone non-empty file without opening 100 blanks.\n",
+      CLUE04: "Time to change the organoid culture media across town — no time for three subway transfers!\nJump straight to the next landmark with a single root-anchored absolute path:\ncd " + HOME_PATH + "/hangangPark/westThreeSteps/northTwoSteps\n(Copy Clue04_N_78.txt to ~/toteBag before leaving!)\n",
+      CLUE05: "Found on a Hangang Park bench beside a warm cup of ramyeon! Copy Clue05_G.txt to ~/toteBag.\nA gleaming pearl (Perl script) waits by the Banpo Bridge Moonlight Rainbow Fountain: banpoBridge, one step east, one step south.\nRun the script with perl to print the next clue.\n",
+      CLUE06_OUT: "What a clean rainbow stream from Banpo Bridge! Screen output vanishes unless you capture STDOUT.\nRun 'perl Clue06.pl > Clue06_J.txt' to redirect STDOUT into Clue06_J.txt, then copy it to ~/toteBag.\nNext stop: Bukchon Hanok Village (bukchon), five steps north and one step west.\n",
+      CLUE07: "Looking over Bukchon's tiled roofs, Polly designed a Tab auto-completion test.\nTyping a 96-character path letter by letter invites typos and sore wrists.\nHead to Seoul Forest (seoulForest), five steps north, then follow the ginkgo shadow at three o'clock beside the deer enclosure — press Tab after a few unique letters!\n",
+      CLUE08: "Long live Tab! You compressed 96 manual characters down to 18 keystrokes.\nCopy Clue08_N.txt to ~/toteBag, then glide to Cheonggyecheon (cheonggye), three steps east, and close your eyes to walk towards the sound of the stream (use Tab!).\n",
+      CLUE09: "Another effortless Tab jump along Cheonggyecheon! Copy Clue09_G.txt to ~/toteBag.\nOne final Tab sprint: Lotte World Tower (lotteTower), five steps west, to where the first sunrise ray meets the Han River skyline.\n",
+      CLUE10: "High above Seoul at Lotte Tower! Copy Clue10_5.txt to ~/toteBag.\nSo far you have created and copied files. Now visit Hongdae (hongdae), one step north and four steps east, to learn how Unix handles deletion.\n",
+      FALSE11: "Nothing inside this decoy flyer! Try running realClue11.pl with perl.\n",
+      PERL11_RM: "The decoy file falseClue11.txt is still blocking the stage. Remove it with 'rm falseClue11.txt' and run 'perl realClue11.pl' again.\n",
+      PERL11_DEL1: "Wait — you deleted falseClue11.txt! Hurry, check the recycle bin to restore it!\n",
+      PERL11_DEL2: "Just kidding! In Unix, rm unlinks the file permanently with zero recycle bin and no undo. Guard raw FASTQ archives carefully before ever running rm.\nYour real Clue11_N.txt has been placed inside ~/toteBag — cd ~/toteBag and read it!\n",
+      CLUE11: "Next lesson: moving and renaming without duplicating data blocks.\nClimb Bukhansan (bukhansan), two steps south and four steps west.\nAmong 21 rock files, find granite.txt — do NOT copy it; move and rename it in one step using mv into ~/toteBag/Clue12_5.txt!\n",
+      QUARTZ: "Solid Bukhansan granite moved cleanly with zero bytes copied!\nFor the penultimate clue, head to Seongsu (seongsu), three steps south and one step east.\nClue13_W.txt hides its message below 500 blank lines — use tail to inspect the bottom directly.\n",
+      CLUE13_TOP: "Nothing up here — 500 empty lines lie below. Try 'tail Clue13_W.txt'.\n",
+      CLUE13_BOTTOM: "Brilliant! Copy Clue13_W.txt to ~/toteBag and run 'ls ~/toteBag'.\nRead the single letter or digit after each clue number (01 through 13) in order: it spells your final Seoul landmark, direction, and step counts!\n",
+      XMARKS: "Behind a bustling bindaetteok stall at Gwangjang Market sits an old wooden chest.\nIts brass combination lock reads: 'Polly knows the answer.'\nSearch this 892-line ledger for 'polly' with grep, write the matching number into key.txt (using nano or echo 42 > key.txt), then run 'perl openLock.pl'.\n",
+      LOCK_OK: "Click! The brass lock opens and reveals openTheBox.txt. Run 'ls' and 'cat openTheBox.txt'.\n",
+      LOCK_FAIL: "Wrong key in key.txt. Use 'grep polly xMarksTheSpot.txt' to find the exact number.\n",
+      LOCK_NOKEY: "key.txt is empty. Write the secret number into key.txt first.\n",
+      TREASURE: "TREASURE UNLOCKED AT GWANGJANG MARKET!\nInside the chest rests a golden scroll quoting the 2003 Fort Lauderdale Agreement and the FAIR principles:\nGreat bioinformatics relies on reproducible command-line workflows, transparent provenance, and open sharing of genomic data for the whole scientific community.\nCongratulations on completing the Seoul Unix Treasure Hunt!\n"
+    },
+    ko: {
+      CLUE01: "서울의 대학 도서관 서가를 둘러보다가 예쁜꼬마선충 폴리(Polly)와 오믹스 연구자가 남긴 낡은 노트를 발견했습니다:\n\n\"서울 명소 33곳, 15,874개 디렉터리 미로 속에 보물을 숨겨 두었습니다! 폴더를 마우스로 하나씩 클릭하다가는 종로를 벗어나기도 전에 해가 저물 겁니다. 경로, 파일 크기, 표준 스트림, grep 검색을 다룰 줄 아는 셸 탐험가만 13개 단서를 모두 모을 수 있습니다.\"\n\n먼저 단서를 모을 'toteBag' 폴더를 만들고(mkdir toteBag), 이 첫 번째 단서를 복사한 뒤(cp Clue01_G.txt toteBag/) ls로 확인하세요.\n준비가 끝나면 남산타워(namsanTower)에서 서쪽으로 세 걸음(westThreeSteps), 남쪽으로 다섯 걸음(southFiveSteps) 이동하세요!\n",
+      CLUE02: "남산타워 자물쇠 벽 옆에서 두 번째 단서를 찾았습니다! 먼저 ~/toteBag에 복사해 두세요.\n다음 목적지는 광화문(gwanghwamun)에서 북쪽으로 두 걸음(northTwoSteps), 서쪽으로 네 걸음(westFourSteps)입니다.\n세종대왕 동상 뒤에 숨기려고 gzip으로 압축해 두었으니 gunzip으로 압축을 풀고 읽어 보세요.\n",
+      CLUE03: "광화문에서 압축을 깔끔하게 풀었습니다! Clue03_A.txt를 ~/toteBag에 복사하는 것도 잊지 마세요.\n다른 팀이 뒤쫓아 올까 봐 인사동 한지 골목(insadong/southFiveSteps/westOneStep)에 빈 한지 100장과 진짜 단서 1장을 섞어 두었습니다.\n100개를 일일이 열지 말고 ls -la(또는 ls -lS)로 0바이트가 아닌 유일한 파일을 찾아내세요.\n",
+      CLUE04: "세포 배양 배지를 갈아 줄 시간이라 지하철을 세 번 갈아탈 여유가 없습니다!\n루트(/)에서 시작하는 절대 경로 한 줄로 다음 서울 명소까지 단번에 이동하세요:\ncd " + HOME_PATH + "/hangangPark/westThreeSteps/northTwoSteps\n(떠나기 전에 Clue04_N_78.txt를 ~/toteBag에 복사하세요!)\n",
+      CLUE05: "한강공원 라면 벤치 아래에서 단서를 발견했습니다! ~/toteBag에 복사해 두세요.\n반포대교 달빛무지개분수(banpoBridge)에서 동쪽으로 한 걸음(eastOneStep), 남쪽으로 한 걸음(southOneStep) 가면 빛나는 진주(Clue06.pl)가 기다립니다.\nperl로 스크립트를 실행해 단서를 꺼내세요.\n",
+      CLUE06_OUT: "반포대교 분수처럼 시원한 출력입니다! 하지만 화면 출력(STDOUT)은 저장하지 않으면 사라집니다.\n'perl Clue06.pl > Clue06_J.txt'로 출력을 파일에 리다이렉션해 저장하고 ~/toteBag에 복사하세요.\n다음은 북촌 한옥마을(bukchon)에서 북쪽으로 다섯 걸음(northFiveSteps), 서쪽으로 한 걸음(westOneStep)입니다.\n",
+      CLUE07: "북촌 기와지붕 전망대에서 폴리가 Tab 자동완성 시험을 준비했습니다.\n96자나 되는 긴 경로를 손으로 치면 오타도 나고 손목도 아픕니다.\n서울숲(seoulForest) 북쪽 다섯 걸음 뒤 사슴 방사장 옆 3시 방향 은행나무 그림자 길(atThreeOClock...)로 이동하세요. 앞 몇 글자만 치고 Tab을 눌러 보세요!\n",
+      CLUE08: "Tab 키 만세! 96자 수동 입력을 18키 만에 정확히 끝냈습니다.\nClue08_N.txt를 ~/toteBag에 담고 청계천(cheonggye) 동쪽 세 걸음 뒤 물소리가 들리는 길(closeEyes...)로 Tab을 눌러 이동하세요.\n",
+      CLUE09: "청계천 물길을 Tab 한 번으로 가볍게 통과했습니다! Clue09_G.txt를 ~/toteBag에 복사하세요.\n마지막 Tab 질주입니다: 롯데월드타워(lotteTower) 서쪽 다섯 걸음, 일출 첫 빛이 한강 스카이라인과 만나는 길(atSunrise...)로 가세요.\n",
+      CLUE10: "서울 전경이 내려다보이는 롯데월드타워입니다! Clue10_5.txt를 ~/toteBag에 복사하세요.\n지금까지 파일 생성과 복사를 익혔으니 이제 홍대 거리(hongdae) 북쪽 한 걸음, 동쪽 네 걸음으로 이동해 유닉스 삭제의 교훈을 확인해 보세요.\n",
+      FALSE11: "가짜 전단지입니다! realClue11.pl을 perl로 실행해 보세요.\n",
+      PERL11_RM: "가짜 단서 falseClue11.txt가 아직 남아 있습니다. 'rm falseClue11.txt'로 지운 뒤 'perl realClue11.pl'을 다시 실행하세요.\n",
+      PERL11_DEL1: "어머나, falseClue11.txt를 지워 버리셨군요! 얼른 휴지통으로 가서 복구해 보세요!\n",
+      PERL11_DEL2: "농담입니다! 유닉스의 rm에는 휴지통도 실행 취소도 없습니다. 파일은 링크가 끊기는 즉시 영구 삭제되므로 원시 FASTQ 폴더에서는 rm을 각별히 주의해야 합니다.\n진짜 Clue11_N.txt는 ~/toteBag 안에 넣어 두었습니다. cd ~/toteBag으로 이동해 확인하세요!\n",
+      CLUE11: "다음은 데이터 블록을 복제하지 않고 옮기고 이름을 바꾸는 법입니다.\n북한산(bukhansan) 남쪽 두 걸음, 서쪽 네 걸음으로 올라가세요.\n21개 암석 파일 가운데 화강암(granite.txt)을 복사하지 말고 mv로 ~/toteBag/Clue12_5.txt로 이동하며 이름까지 바꾸세요!\n",
+      QUARTZ: "북한산 화강암을 0바이트 복사로 깔끔하게 옮겼습니다!\n열세 번째 단서는 성수동 카페거리(seongsu) 남쪽 세 걸음, 동쪽 한 걸음에 있습니다.\nClue13_W.txt는 빈 줄 500줄 맨 끝에 단서를 숨겨 두었으니 tail로 끝부분을 확인하세요.\n",
+      CLUE13_TOP: "여기는 비어 있습니다. 아래에 빈 줄이 500줄 이어지니 'tail Clue13_W.txt'를 시도하세요.\n",
+      CLUE13_BOTTOM: "훌륭합니다! Clue13_W.txt를 ~/toteBag에 복사한 뒤 'ls ~/toteBag'을 실행하세요.\n1번부터 13번까지 파일명 번호 뒤에 붙은 글자와 숫자를 차례로 이으면 최종 서울 명소와 방향, 걸음 수가 나타납니다!\n",
+      XMARKS: "광장시장 빈대떡 골목 끝에서 오래된 나무 상자를 발견했습니다.\n자물쇠에는 '폴리가 답을 알고 있다(Polly knows the answer)'고 적혀 있습니다.\n이 892줄 장부에서 grep으로 'polly'를 검색해 나온 숫자를 key.txt에 저장하고(nano 또는 echo 42 > key.txt), 'perl openLock.pl'을 실행하세요.\n",
+      LOCK_OK: "철컥! 자물쇠가 열리며 openTheBox.txt가 나타났습니다. ls와 'cat openTheBox.txt'로 보물을 확인하세요.\n",
+      LOCK_FAIL: "key.txt의 비밀번호가 맞지 않습니다. 'grep polly xMarksTheSpot.txt'로 숫자를 다시 확인하세요.\n",
+      LOCK_NOKEY: "key.txt가 비어 있습니다. 비밀번호를 먼저 기록하세요.\n",
+      TREASURE: "광장시장 보물 상자를 열었습니다!\n상자 안 황금 두루마리에는 2003년 Fort Lauderdale Agreement와 FAIR 원칙이 적혀 있습니다:\n훌륭한 생물정보학 연구는 재현 가능한 커맨드라인 워크플로, 투명한 이력 관리, 그리고 유전체 데이터의 개방적 공유 위에서 자랍니다.\n서울 유닉스 보물찾기 14단계 완주를 축하합니다!\n"
+    }
+  }
+
+  function rc(txt) { return txt.replace(/__([A-Z0-9_]+)__/g, (m, k) => (T[lang] && T[lang][k]) || m) }
+
+  // Virtual File System
+  const root = { type: 'dir', name: '/', parent: null, children: {} }
+  let cwd, homeNode, prevCwd
+  const found = new Array(14).fill(false)
+  const history = []
+  let histIdx = -1
+  let moodTimer = null
+
+  function mkNode(p, name, type, content) {
+    const n = { type, name, parent: p, children: {}, content: content || '' }
+    p.children[name] = n
+    return n
+  }
+  function mkdirp(ps) {
+    let n = root
+    for (const part of ps.split('/').filter(Boolean)) {
+      if (!n.children[part]) mkNode(n, part, 'dir')
+      n = n.children[part]
+    }
+    return n
+  }
+  function resolve(ps, from) {
+    if (!ps) return from || cwd
+    if (ps === '~') return homeNode
+    let parts, start
+    if (ps.startsWith('~/')) { parts = ps.slice(2).split('/').filter(Boolean); start = homeNode }
+    else if (ps.startsWith('/')) { parts = ps.split('/').filter(Boolean); start = root }
+    else { parts = ps.split('/').filter(Boolean); start = from || cwd }
+    let n = start
+    for (const p of parts) {
+      if (p === '.') continue
+      if (p === '..') { n = n.parent || n; continue }
+      if (!n.children || !n.children[p]) return null
+      n = n.children[p]
+    }
+    return n
+  }
+  function splitTarget(ps, from) {
+    const idx = ps.lastIndexOf('/')
+    if (idx === -1) return { dir: from || cwd, name: ps }
+    const dp = ps.slice(0, idx)
+    return { dir: ps.startsWith('/') && idx === 0 ? root : resolve(dp, from), name: ps.slice(idx + 1) }
+  }
+  function getPath(n) {
+    const parts = []
+    while (n && n !== root) { parts.unshift(n.name); n = n.parent }
+    return '/' + parts.join('/')
+  }
+  function dispPath() {
+    const p = getPath(cwd), h = getPath(homeNode)
+    if (p === h) return '~'
+    if (p.startsWith(h + '/')) return '~' + p.slice(h.length)
+    return p
+  }
+  function writeFile(ps, content, from) {
+    const t = splitTarget(ps, from)
+    if (!t.dir || t.dir.type !== 'dir' || !t.name) return false
+    if (t.dir.children[t.name] && t.dir.children[t.name].type === 'dir') return false
+    if (t.dir.children[t.name]) t.dir.children[t.name].content = content
+    else mkNode(t.dir, t.name, 'file', content)
+    return true
+  }
+  function fileSize(n) {
+    if (n.type === 'dir') return 4096
+    const raw = rc(n.content)
+    return raw.length === 0 ? 0 : (n.name === 'Clue04_N_78.txt' ? 312 : new TextEncoder().encode(raw).length)
+  }
+  function fixParents(n) {
+    for (const c of Object.values(n.children)) { c.parent = n; if (c.type === 'dir') fixParents(c) }
+  }
+  function seeded(seed) {
+    let a = seed | 0
+    return () => {
+      a = (a + 0x6d2b79f5) | 0
+      let t = Math.imul(a ^ (a >>> 15), 1 | a)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+
+  function setupGame() {
+    root.children = {}
+    homeNode = mkdirp(HOME_PATH)
+    cwd = homeNode
+    prevCwd = homeNode
+    for (const place of PLACES) {
+      const pn = mkNode(homeNode, place, 'dir')
+      for (const d1 of DIRS1) {
+        const dn = mkNode(pn, d1, 'dir')
+        for (const d2 of DIRS2) mkNode(dn, d2, 'dir')
+      }
+    }
+    mkNode(homeNode, 'Clue01_G.txt', 'file', '__CLUE01__')
+    mkNode(resolve('namsanTower/westThreeSteps/southFiveSteps'), 'Clue02_W.txt', 'file', '__CLUE02__')
+    mkNode(resolve('gwanghwamun/northTwoSteps/westFourSteps'), 'Clue03_A.txt.gz', 'file', '__CLUE03__')
+    const c4d = resolve('insadong/southFiveSteps/westOneStep')
+    for (let i = 0; i <= 100; i++) mkNode(c4d, 'Clue04_N_' + i + '.txt', 'file', '')
+    c4d.children['Clue04_N_78.txt'].content = '__CLUE04__'
+    mkNode(resolve('hangangPark/westThreeSteps/northTwoSteps'), 'Clue05_G.txt', 'file', '__CLUE05__')
+    mkNode(resolve('banpoBridge/eastOneStep/southOneStep'), 'Clue06.pl', 'file', '__PERL_CLUE06__')
+    mkNode(resolve('bukchon/northFiveSteps/westOneStep'), 'Clue07_A.txt', 'file', '__CLUE07__')
+    mkNode(resolve('seoulForest/northFiveSteps/atThreeOClockFollowTheGinkgoShadowBesideTheDeerEnclosure'), 'Clue08_N.txt', 'file', '__CLUE08__')
+    mkNode(resolve('cheonggye/eastThreeSteps/closeEyesAndWalkTowardsTheSoundOfTheCheonggyeStream'), 'Clue09_G.txt', 'file', '__CLUE09__')
+    mkNode(resolve('lotteTower/westFiveSteps/atSunriseLookWhereTheFirstRayMeetsTheHanRiverSkyline'), 'Clue10_5.txt', 'file', '__CLUE10__')
+    const c11d = resolve('hongdae/northOneStep/eastFourSteps')
+    mkNode(c11d, 'falseClue11.txt', 'file', '__FALSE11__')
+    mkNode(c11d, 'realClue11.pl', 'file', '__PERL_REALCLUE11__')
+    mkNode(resolve('hongdae/southThreeSteps/westThreeSteps'), 'Clue11_N.txt', 'file', '__CLUE11__')
+    const c12d = resolve('bukhansan/southTwoSteps/westFourSteps')
+    mkNode(c12d, 'granite.txt', 'file', '__QUARTZ__')
+    for (const r of ['basalt','quartz','schist','gneiss','marble','slate','sandstone','shale','limestone','pumice','obsidian','gabbro','diorite','rhyolite','andesite','dolomite','chert','flint','jasper','chalk']) {
+      mkNode(c12d, r + '.txt', 'file', '')
+    }
+    let c13 = '__CLUE13_TOP__'
+    for (let i = 0; i < 500; i++) c13 += '\n'
+    c13 += '__CLUE13_BOTTOM__'
+    mkNode(resolve('seongsu/southThreeSteps/eastOneStep'), 'Clue13_W.txt', 'file', c13)
+
+    // Final treasure at gwangjang/northFiveSteps/westFiveSteps (892 total lines: 3 header + 563 + polly 42 + 325)
+    const fin = resolve('gwangjang/northFiveSteps/westFiveSteps')
+    const rng = seeded(20261226)
+    const abc = 'abcdefghijklmnopqrstuvwxyz'
+    let xc = '__XMARKS__'
+    const randLine = () => {
+      let s = 'lly'
+      while (s === 'lly') s = abc[Math.floor(rng() * 26)] + abc[Math.floor(rng() * 26)] + abc[Math.floor(rng() * 26)]
+      return 'po' + s + '\t' + (Math.floor(rng() * 100) + 1) + '\n'
+    }
+    for (let i = 0; i < 563; i++) xc += randLine()
+    xc += 'polly\t42\n'
+    for (let i = 0; i < 325; i++) xc += randLine()
+    mkNode(fin, 'xMarksTheSpot.txt', 'file', xc)
+    mkNode(fin, 'key.txt', 'file', '')
+    mkNode(fin, 'openLock.pl', 'file', '__PERL_OPENLOCK__')
+  }
+
+  // DOM refs
+  const outEl = document.getElementById('output')
+  const outWrap = document.getElementById('output-wrap')
+  const cmdInput = document.getElementById('cmd-input')
+  const promptEl = document.getElementById('prompt')
+  const tbTitle = document.getElementById('tb-title')
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+  function print(txt, isHtml) {
+    const d = document.createElement('div')
+    if (isHtml) d.innerHTML = txt
+    else d.textContent = txt
+    outEl.appendChild(d)
+    outWrap.scrollTop = outWrap.scrollHeight
+  }
+  function updatePrompt() {
+    promptEl.textContent = 'explorer@seoul:' + dispPath() + '$ '
+    tbTitle.textContent = 'explorer@seoul: ' + getPath(cwd)
+  }
+
+  function updateUI() {
+    const u = UI[lang]
+    document.documentElement.lang = lang
+    document.getElementById('ui-title').textContent = u.title
+    document.getElementById('ui-sub').textContent = u.sub
+    document.getElementById('ui-badge').textContent = u.badge
+    document.getElementById('btn-reset').textContent = u.reset
+    document.getElementById('lbl-prog').textContent = u.prog
+    document.getElementById('lbl-cmds').textContent = u.cmds
+    document.getElementById('ui-credit').textContent = u.credit
+    document.getElementById('ui-orig').textContent = u.orig
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en')
+    document.getElementById('btn-ko').classList.toggle('active', lang === 'ko')
+
+    const count = found.filter(Boolean).length
+    document.getElementById('prog-fill').style.width = (count / 14 * 100) + '%'
+    document.getElementById('prog-count').textContent = count + ' / 14'
+    const cipherStr = CODE_CHARS.map((ch, i) => found[i] ? ch : '-').join('')
+    document.getElementById('cipher-txt').textContent = (lang === 'ko' ? '암호: ' : 'Cipher: ') + cipherStr
+
+    const ul = document.getElementById('checklist')
+    ul.innerHTML = ''
+    u.clues.forEach((lbl, i) => {
+      const li = document.createElement('li')
+      li.textContent = lbl
+      if (found[i]) li.classList.add('found')
+      ul.appendChild(li)
+    })
+
+    const cg = document.getElementById('cmd-grid')
+    cg.innerHTML = CMD_REF.map(([c, d]) => '<div><b>' + c + '</b> ' + d + '</div>').join('')
+
+    const nextIdx = found.indexOf(false)
+    document.getElementById('nabi-art').textContent = nextIdx === -1 ? NABI_WIN : NABI_NORM
+    document.getElementById('hint-text').textContent = nextIdx === -1 ? u.done : u.hints[nextIdx]
+    fitHeight()
+  }
+
+  function markClue(idx) {
+    if (found[idx]) return
+    found[idx] = true
+    updateUI()
+    clearTimeout(moodTimer)
+    if (idx === 13) {
+      document.getElementById('nabi-art').textContent = NABI_WIN
+      document.getElementById('hint-text').textContent = UI[lang].done
+      if (!STILL) showCelebration()
+    } else {
+      document.getElementById('nabi-art').textContent = NABI_HAPPY
+      document.getElementById('hint-text').textContent = UI[lang].excited
+      moodTimer = setTimeout(updateUI, 2800)
+    }
+  }
+
+  function showCelebration() {
+    const u = UI[lang]
+    document.getElementById('celeb-title').textContent = u.celebTitle
+    document.getElementById('celeb-sub').textContent = u.celebSub
+    document.getElementById('celeb-dismiss').textContent = u.celebDismiss
+    document.getElementById('celebration').classList.add('active')
+  }
+  document.getElementById('celebration').addEventListener('click', () => {
+    document.getElementById('celebration').classList.remove('active')
+    cmdInput.focus()
+  })
+
+  function detectClue(cmd, fname) {
+    const name = fname.split('/').pop()
+    const map = {
+      'Clue01_G.txt': 0, 'Clue02_W.txt': 1, 'Clue03_A.txt': 2, 'Clue04_N_78.txt': 3,
+      'Clue05_G.txt': 4, 'Clue07_A.txt': 6, 'Clue08_N.txt': 7, 'Clue09_G.txt': 8,
+      'Clue10_5.txt': 9, 'Clue11_N.txt': 10, 'granite.txt': 11, 'Clue12_5.txt': 11,
+      'openTheBox.txt': 13
+    }
+    if (map[name] !== undefined) markClue(map[name])
+    if (cmd === 'tail' && name === 'Clue13_W.txt') markClue(12)
+  }
+
+  function parseCmd(input) {
+    let redirect = null, append = false
+    if (input.includes('>>')) {
+      const p = input.split('>>'); input = p[0].trim(); redirect = p.slice(1).join('>>').trim(); append = true
+    } else if (input.includes('>')) {
+      const p = input.split('>'); input = p[0].trim(); redirect = p.slice(1).join('>').trim(); append = false
+    }
+    const tokens = input.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || []
+    tokens.forEach((t, i) => {
+      if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) tokens[i] = t.slice(1, -1)
+    })
+    return { cmd: tokens[0] || '', args: tokens.slice(1), redirect, append }
+  }
+
+  function fmtLong(e) {
+    const d = e.type === 'dir'
+    const p = d ? 'drwxr-xr-x' : e.name.endsWith('.pl') ? '-rwxr-xr-x' : '-rw-r--r--'
+    const lk = d ? String(Object.keys(e.children).length + 2).padStart(2) : ' 1'
+    return p + ' ' + lk + ' explorer staff ' + String(fileSize(e)).padStart(6) + ' Apr  1 12:00 ' + e.name
+  }
+
+  const handlers = {
+    cd(args) {
+      const t = args[0]
+      if (!t || t === '~') { prevCwd = cwd; cwd = homeNode; updatePrompt(); return }
+      if (t === '-') { const o = cwd; cwd = prevCwd; prevCwd = o; updatePrompt(); return }
+      const n = resolve(t)
+      if (!n) return 'bash: cd: ' + t + ': No such file or directory'
+      if (n.type !== 'dir') return 'bash: cd: ' + t + ': Not a directory'
+      prevCwd = cwd; cwd = n; updatePrompt()
+    },
+    pwd() { return getPath(cwd) },
+    ls(args) {
+      let lng = false, all = false, sortS = false, tp = null
+      for (const a of args) {
+        if (a.startsWith('-')) { if (a.includes('l')) lng = true; if (a.includes('a')) all = true; if (a.includes('S')) sortS = true }
+        else tp = a
+      }
+      const dir = tp ? resolve(tp) : cwd
+      if (!dir) return "ls: cannot access '" + tp + "': No such file or directory"
+      if (dir.type !== 'dir') return dir.name
+      let entries = Object.values(dir.children)
+      if (!all) entries = entries.filter(e => !e.name.startsWith('.'))
+      entries.sort((a, b) => a.name.localeCompare(b.name))
+      if (sortS) entries.sort((a, b) => fileSize(b) - fileSize(a))
+      if (!entries.length) return ''
+      if (lng) {
+        const plain = 'total ' + entries.length + '\n' + entries.map(fmtLong).join('\n')
+        const html = plain.split('\n').map(line => {
+          const nm = line.split(/\s+/).pop()
+          const entry = entries.find(e => e.name === nm)
+          if (!entry) return esc(line)
+          const cls = entry.type === 'dir' ? 'dir' : nm.endsWith('.pl') ? 'exec' : nm.endsWith('.gz') ? 'gz' : ''
+          return cls ? esc(line.slice(0, line.length - nm.length)) + '<span class="' + cls + '">' + esc(nm) + '</span>' : esc(line)
+        }).join('\n')
+        return { text: html, plain, html: true }
+      }
+      const maxL = Math.max(...entries.map(e => e.name.length + (e.type === 'dir' ? 1 : 0))) + 2
+      const cols = Math.max(1, Math.floor(62 / maxL))
+      let html = '', plain = ''
+      entries.forEach((e, i) => {
+        const disp = e.name + (e.type === 'dir' ? '/' : '')
+        const pad = ' '.repeat(Math.max(1, maxL - disp.length))
+        const cls = e.type === 'dir' ? 'dir' : e.name.endsWith('.pl') ? 'exec' : e.name.endsWith('.gz') ? 'gz' : ''
+        html += (cls ? '<span class="' + cls + '">' + esc(disp) + '</span>' : esc(disp)) + pad
+        plain += disp + pad
+        if ((i + 1) % cols === 0 && i < entries.length - 1) { html += '\n'; plain += '\n' }
+      })
+      return { text: html, plain, html: true }
+    },
+    cat(args) {
+      if (!args.length) return 'cat: missing operand'
+      const out = []
+      for (const a of args) {
+        const n = resolve(a)
+        if (!n) return 'cat: ' + a + ': No such file or directory'
+        if (n.type === 'dir') return 'cat: ' + a + ': Is a directory'
+        if (n.name.endsWith('.gz')) return 'cat: ' + a + ': compressed data; run gunzip first'
+        out.push(rc(n.content))
+        detectClue('cat', a)
+      }
+      return out.join('')
+    },
+    head(args) {
+      let num = 10, files = []
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-n' && args[i + 1]) { num = parseInt(args[++i], 10) }
+        else if (args[i].startsWith('-') && !isNaN(parseInt(args[i].slice(1), 10))) { num = parseInt(args[i].slice(1), 10) }
+        else files.push(args[i])
+      }
+      if (!files.length) return 'head: missing operand'
+      const f = resolve(files[0])
+      if (!f) return "head: cannot open '" + files[0] + "': No such file or directory"
+      if (f.type === 'dir') return 'head: Is a directory'
+      if (f.name.endsWith('.gz')) return 'head: compressed data; run gunzip first'
+      return rc(f.content).split('\n').slice(0, num).join('\n')
+    },
+    tail(args) {
+      let num = 10, files = []
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-n' && args[i + 1]) { num = parseInt(args[++i], 10) }
+        else if (args[i].startsWith('-') && !isNaN(parseInt(args[i].slice(1), 10))) { num = parseInt(args[i].slice(1), 10) }
+        else files.push(args[i])
+      }
+      if (!files.length) return 'tail: missing operand'
+      const f = resolve(files[0])
+      if (!f) return "tail: cannot open '" + files[0] + "': No such file or directory"
+      if (f.type === 'dir') return 'tail: Is a directory'
+      if (f.name.endsWith('.gz')) return 'tail: compressed data; run gunzip first'
+      detectClue('tail', files[0])
+      const lines = rc(f.content).split('\n')
+      return lines.slice(Math.max(0, lines.length - num)).join('\n')
+    },
+    mkdir(args) {
+      if (!args.length) return 'mkdir: missing operand'
+      for (const a of args) {
+        const t = splitTarget(a)
+        if (!t.name || !t.dir || t.dir.type !== 'dir') return "mkdir: cannot create '" + a + "'"
+        if (t.dir.children[t.name]) return "mkdir: cannot create '" + a + "': File exists"
+        mkNode(t.dir, t.name, 'dir')
+      }
+    },
+    cp(args) {
+      if (args.length < 2) return 'cp: missing operand'
+      const src = resolve(args[0])
+      if (!src) return "cp: cannot stat '" + args[0] + "': No such file or directory"
+      if (src.type === 'dir') return "cp: -r not specified; omitting directory '" + args[0] + "'"
+      const dst = resolve(args[1])
+      if (dst && dst.type === 'dir') { mkNode(dst, src.name, 'file', src.content); return }
+      const t = splitTarget(args[1])
+      if (!t.dir || t.dir.type !== 'dir') return "cp: cannot create '" + args[1] + "': No such file or directory"
+      writeFile(args[1], src.content)
+    },
+    mv(args) {
+      if (args.length < 2) return 'mv: missing operand'
+      const src = resolve(args[0])
+      if (!src) return "mv: cannot stat '" + args[0] + "': No such file or directory"
+      const dst = resolve(args[1])
+      if (dst && dst.type === 'dir') {
+        const nn = mkNode(dst, src.name, src.type, src.content)
+        if (src.type === 'dir') { nn.children = src.children; fixParents(nn) }
+        delete src.parent.children[src.name]
+        if (src.name === 'granite.txt') markClue(11)
+        return
+      }
+      const t = splitTarget(args[1])
+      if (!t.dir || t.dir.type !== 'dir' || !t.name) return "mv: cannot move '" + args[0] + "'"
+      const nn = mkNode(t.dir, t.name, src.type, src.content)
+      if (src.type === 'dir') { nn.children = src.children; fixParents(nn) }
+      delete src.parent.children[src.name]
+      if (src.name === 'granite.txt' || t.name === 'Clue12_5.txt') markClue(11)
+    },
+    rm(args) {
+      let rec = false, files = []
+      for (const a of args) { if (a === '-r' || a === '-rf' || a === '-fr') rec = true; else files.push(a) }
+      for (const f of files) {
+        const n = resolve(f)
+        if (!n) return "rm: cannot remove '" + f + "': No such file or directory"
+        if (n === root) return "rm: refusing to remove '/'"
+        if (n.type === 'dir' && !rec) return "rm: cannot remove '" + f + "': Is a directory"
+        delete n.parent.children[n.name]
+      }
+    },
+    touch(args) { for (const a of args) if (!resolve(a)) writeFile(a, '') },
+    echo(args) { return args.join(' ') },
+    grep(args) {
+      if (args.length < 2) return 'Usage: grep PATTERN FILE'
+      const pat = args[0], files = args.slice(1), htmlOut = [], plainOut = []
+      const re = new RegExp(esc(pat).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
+      for (const f of files) {
+        const n = resolve(f)
+        if (!n) { const msg = 'grep: ' + f + ': No such file or directory'; htmlOut.push(esc(msg)); plainOut.push(msg); continue }
+        if (n.type === 'dir') { const msg = 'grep: ' + f + ': Is a directory'; htmlOut.push(esc(msg)); plainOut.push(msg); continue }
+        for (const line of rc(n.content).split('\n')) {
+          if (line.includes(pat)) {
+            const hl = esc(line).replace(re, '<span class="gz" style="font-weight:700">' + esc(pat) + '</span>')
+            htmlOut.push(files.length > 1 ? '<span class="dir">' + esc(f) + ':</span>' + hl : hl)
+            plainOut.push(files.length > 1 ? f + ':' + line : line)
+          }
+        }
+      }
+      return { text: htmlOut.join('\n'), plain: plainOut.join('\n'), html: true }
+    },
+    gunzip(args) {
+      if (!args.length) return 'gunzip: missing operand'
+      const n = resolve(args[0])
+      if (!n) return 'gunzip: ' + args[0] + ': No such file or directory'
+      if (!n.name.endsWith('.gz')) return 'gunzip: ' + args[0] + ': unknown suffix'
+      const nn = n.name.slice(0, -3), content = n.content
+      delete n.parent.children[n.name]
+      mkNode(n.parent, nn, 'file', content)
+    },
+    perl(args) {
+      if (!args.length) return 'Usage: perl script.pl'
+      const n = resolve(args[0])
+      if (!n) return 'Can\'t open perl script "' + args[0] + '": No such file or directory'
+      if (n.content === '__PERL_CLUE06__') { markClue(5); return T[lang].CLUE06_OUT }
+      if (n.content === '__PERL_REALCLUE11__') {
+        if (n.parent.children['falseClue11.txt']) return T[lang].PERL11_RM
+        const c11 = resolve(HOME_PATH + '/hongdae/southThreeSteps/westThreeSteps/Clue11_N.txt')
+        let bag = resolve('toteBag', homeNode)
+        if (!bag) bag = mkNode(homeNode, 'toteBag', 'dir')
+        if (c11 && bag.type === 'dir') mkNode(bag, 'Clue11_N.txt', 'file', c11.content)
+        setTimeout(() => print(T[lang].PERL11_DEL2), 900)
+        return T[lang].PERL11_DEL1
+      }
+      if (n.content === '__PERL_OPENLOCK__') {
+        const kf = resolve('key.txt', n.parent)
+        if (!kf || !kf.content.trim()) return T[lang].LOCK_NOKEY
+        if (/42/.test(kf.content)) { writeFile('openTheBox.txt', '__TREASURE__', n.parent); return T[lang].LOCK_OK }
+        return T[lang].LOCK_FAIL
+      }
+      return 'perl: cannot execute script'
+    },
+    less(args) { if (!args.length) return 'Missing filename'; openLess(args[0]) },
+    more(args) { if (!args.length) return 'Missing filename'; openLess(args[0]) },
+    nano(args) { openNano(args[0] || '') },
+    vi(args) { openNano(args[0] || '') },
+    clear() { outEl.innerHTML = '' },
+    whoami() { return 'explorer' },
+    history() { return history.map((h, i) => String(i + 1).padStart(3) + '  ' + h).join('\n') },
+    reset() { resetAll() },
+    help() {
+      const k = lang === 'ko'
+      return {
+        text: '<span class="clue-text">=== ' + (k ? '서울 유닉스 보물찾기 명령어' : 'Seoul Unix Treasure Hunt Commands') + ' ===</span>\n' +
+          'Nav:    cd [path], pwd, ls [-laS] [path]\n' +
+          'Files:  cat, head, tail, less, mkdir, cp, mv, rm, nano, echo > file\n' +
+          'Tools:  gunzip file.gz, grep PATTERN FILE, perl script.pl\n' +
+          'Other:  help, man [cmd], history, clear, reset   (Tab: autocomplete)',
+        html: true
+      }
+    },
+    man(args) {
+      const pages = {
+        cd: 'cd [dir] — change working directory (.. parent, ~ home, - previous)',
+        ls: 'ls [-laS] [path] — list files (-l long metadata, -a all, -S sort by size)',
+        cat: 'cat FILE — stream entire file contents to STDOUT',
+        head: 'head [-n N] FILE — emit first N lines (default 10)',
+        tail: 'tail [-n N] FILE — emit last N lines (default 10)',
+        mkdir: 'mkdir DIR — create a new directory',
+        cp: 'cp SRC DST — duplicate file blocks to a new inode',
+        mv: 'mv SRC DST — move or rename entry without copying same-volume blocks',
+        rm: 'rm [-r] FILE — unlink permanently (no recycle bin)',
+        gunzip: 'gunzip FILE.gz — decompress a gzip archive',
+        grep: 'grep PATTERN FILE — print lines containing PATTERN',
+        perl: 'perl SCRIPT.pl — run a Perl script',
+        nano: 'nano FILE — open plain-text editor (Ctrl+S save, Ctrl+X exit)'
+      }
+      return args[0] ? (pages[args[0]] || 'No manual entry for ' + args[0]) : 'What manual page do you want?'
+    }
+  }
+
+  function runCmd(input) {
+    input = input.trim()
+    if (!input) return
+    history.push(input)
+    histIdx = history.length
+    print('<span class="prompt-echo">' + esc(promptEl.textContent) + '</span><span class="cmd-echo">' + esc(input) + '</span>', true)
+    const p = parseCmd(input)
+    if (!p.cmd) return
+    const fn = handlers[p.cmd]
+    if (!fn) { print(p.cmd + ': command not found'); return }
+    const res = fn(p.args, p)
+    if (res === undefined) return
+    const text = typeof res === 'object' ? res.text : res
+    const isHtml = typeof res === 'object' && res.html
+    if (p.redirect) {
+      const plain = typeof res === 'object' ? (res.plain || text) : text
+      const dst = resolve(p.redirect)
+      if (dst && dst.type === 'dir') { print('bash: ' + p.redirect + ': Is a directory'); return }
+      writeFile(p.redirect, p.append && dst ? dst.content + plain + '\n' : plain)
+      if (p.redirect.endsWith('Clue06_J.txt')) markClue(5)
+    } else if (text) {
+      print(text, isHtml)
+    }
+  }
+
+  // Nano editor
+  let nanoPath = ''
+  const nanoOv = document.getElementById('nano-overlay')
+  const nanoArea = document.getElementById('nano-content')
+  function openNano(fname) {
+    if (!fname) { print('Usage: nano filename'); return }
+    nanoPath = fname
+    const ex = resolve(fname)
+    document.getElementById('nano-header').textContent = 'GNU nano — ' + fname
+    nanoArea.value = ex && ex.type === 'file' ? ex.content : ''
+    nanoOv.classList.add('active')
+    nanoArea.focus()
+  }
+  function closeNano(save) {
+    if (save) writeFile(nanoPath, nanoArea.value)
+    nanoOv.classList.remove('active')
+    cmdInput.focus()
+  }
+  document.getElementById('nano-save').addEventListener('click', () => {
+    writeFile(nanoPath, nanoArea.value)
+    document.getElementById('nano-header').textContent = 'GNU nano — ' + nanoPath + ' (saved)'
+  })
+  document.getElementById('nano-exit').addEventListener('click', () => closeNano(true))
+  nanoArea.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key.toLowerCase() === 'x') { e.preventDefault(); closeNano(true) }
+    if (e.ctrlKey && e.key.toLowerCase() === 's') {
+      e.preventDefault(); writeFile(nanoPath, nanoArea.value)
+      document.getElementById('nano-header').textContent = 'GNU nano — ' + nanoPath + ' (saved)'
+    }
+  })
+
+  // Less pager
+  const lessOv = document.getElementById('less-overlay')
+  const lessBody = document.getElementById('less-content')
+  const lessSearch = document.getElementById('less-search')
+  const lessInput = document.getElementById('less-search-input')
+  function openLess(fname) {
+    const n = resolve(fname)
+    if (!n) { print('less: ' + fname + ': No such file or directory'); return }
+    if (n.type === 'dir') { print('less: Is a directory'); return }
+    if (n.name.endsWith('.gz')) { print('less: compressed data; run gunzip first'); return }
+    detectClue('cat', fname)
+    document.getElementById('less-header').textContent = 'less — ' + fname
+    lessBody.textContent = rc(n.content)
+    lessSearch.style.display = 'none'
+    lessOv.classList.add('active')
+    lessBody.scrollTop = 0
+    lessBody.focus()
+  }
+  function closeLess() { lessOv.classList.remove('active'); lessSearch.style.display = 'none'; cmdInput.focus() }
+  document.getElementById('less-quit').addEventListener('click', closeLess)
+  lessBody.addEventListener('keydown', e => {
+    if (e.key === 'q') { e.preventDefault(); closeLess() }
+    else if (e.key === '/') { e.preventDefault(); lessSearch.style.display = 'block'; lessInput.value = ''; lessInput.focus() }
+    else if (e.key === ' ') { e.preventDefault(); lessBody.scrollBy(0, lessBody.clientHeight - 30) }
+    else if (e.key === 'b') { e.preventDefault(); lessBody.scrollBy(0, -(lessBody.clientHeight - 30)) }
+  })
+  lessInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      const term = lessInput.value
+      if (term) {
+        const re = new RegExp('(' + esc(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi')
+        lessBody.innerHTML = esc(lessBody.textContent).replace(re, '<span class="less-hl">$1</span>')
+        const first = lessBody.querySelector('.less-hl')
+        if (first) first.scrollIntoView({ block: 'center' })
+      }
+      lessSearch.style.display = 'none'
+      lessBody.focus()
+    } else if (e.key === 'Escape') {
+      lessSearch.style.display = 'none'; lessBody.focus()
+    }
+  })
+
+  // Tab completion (LCP)
+  function commonPfx(arr) {
+    if (!arr.length) return ''
+    let p = arr[0]
+    for (const s of arr) while (!s.startsWith(p)) p = p.slice(0, -1)
+    return p
+  }
+  function handleTab() {
+    const val = cmdInput.value
+    const pos = cmdInput.selectionStart
+    const parts = val.slice(0, pos).split(/\s+/)
+    if (parts.length <= 1) {
+      const part = parts[0] || ''
+      const m = CMDS.filter(c => c.startsWith(part))
+      if (m.length === 1) { cmdInput.value = m[0] + ' ' + val.slice(pos); cmdInput.setSelectionRange(m[0].length + 1, m[0].length + 1) }
+      else if (m.length > 1) {
+        const cp = commonPfx(m)
+        if (cp.length > part.length) cmdInput.value = cp + val.slice(pos)
+        print('<span class="prompt-echo">' + esc(promptEl.textContent) + '</span>' + esc(val), true)
+        print(m.join('  '))
+      }
+      return
+    }
+    const partial = parts[parts.length - 1]
+    const ls = partial.lastIndexOf('/')
+    const dp = ls === -1 ? null : (partial.slice(0, ls) || '/')
+    const np = ls === -1 ? partial : partial.slice(ls + 1)
+    const dir = dp ? resolve(dp) : cwd
+    if (!dir || dir.type !== 'dir') return
+    const m = Object.keys(dir.children).filter(k => k.startsWith(np)).sort()
+    if (!m.length) return
+    const pfx = ls === -1 ? '' : partial.slice(0, ls + 1)
+    if (m.length === 1) {
+      const isD = dir.children[m[0]].type === 'dir'
+      parts[parts.length - 1] = pfx + m[0] + (isD ? '/' : ' ')
+      const left = parts.join(' ')
+      cmdInput.value = left + val.slice(pos)
+      cmdInput.setSelectionRange(left.length, left.length)
+    } else {
+      const cp = commonPfx(m)
+      if (cp.length > np.length) {
+        parts[parts.length - 1] = pfx + cp
+        const left = parts.join(' ')
+        cmdInput.value = left + val.slice(pos)
+        cmdInput.setSelectionRange(left.length, left.length)
+      }
+      print('<span class="prompt-echo">' + esc(promptEl.textContent) + '</span>' + esc(val), true)
+      print(m.map(k => dir.children[k].type === 'dir' ? '<span class="dir">' + esc(k) + '/</span>' : esc(k)).join('  '), true)
+    }
+  }
+
+  cmdInput.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); handleTab() }
+    else if (e.key === 'Enter') { e.preventDefault(); const v = cmdInput.value; cmdInput.value = ''; runCmd(v) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (histIdx > 0) { histIdx--; cmdInput.value = history[histIdx] } }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (histIdx < history.length - 1) { histIdx++; cmdInput.value = history[histIdx] } else { histIdx = history.length; cmdInput.value = '' } }
+    else if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); outEl.innerHTML = '' }
+  })
+  outWrap.addEventListener('click', () => cmdInput.focus())
+
+  document.getElementById('btn-en').addEventListener('click', () => { lang = 'en'; updateUI() })
+  document.getElementById('btn-ko').addEventListener('click', () => { lang = 'ko'; updateUI() })
+  document.getElementById('btn-reset').addEventListener('click', resetAll)
+
+  function showWelcome() {
+    const k = lang === 'ko'
+    print(
+      '<span class="clue-text">+------------------------------------------------------+</span>\n' +
+      '<span class="clue-text">|  ' + (k ? '서울 유닉스 보물찾기  (Seoul Unix Treasure Hunt)  ' : 'Seoul Unix Treasure Hunt  (33 Seoul Landmarks)   ') + ' |</span>\n' +
+      '<span class="clue-text">+------------------------------------------------------+</span>\n' +
+      (k ? "시작하려면 <span class=\"exec\">cat Clue01_G.txt</span> 를 입력하세요. (help / man / Tab 지원)\n"
+         : "Type <span class=\"exec\">cat Clue01_G.txt</span> to start. (help, man, and Tab completion enabled)\n"),
+      true
+    )
+  }
+
+  function resetAll() {
+    outEl.innerHTML = ''
+    found.fill(false)
+    history.length = 0
+    histIdx = -1
+    document.getElementById('celebration').classList.remove('active')
+    setupGame()
+    updatePrompt()
+    updateUI()
+    showWelcome()
+  }
+
+  function fitHeight() {
+    const card = document.getElementById('root')
+    if (!card) return
+    const h = Math.ceil(card.getBoundingClientRect().height + 6)
+    try { if (window.frameElement) window.frameElement.style.height = h + 'px' } catch {}
+    try { window.parent.postMessage({ type: 'chaek-widget-resize', height: h }, '*') } catch {}
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(fitHeight).observe(document.getElementById('root'))
+  }
+
+  // Expose deterministic test API
+  window.__seoulHunt = {
+    run: runCmd,
+    getState: () => ({ cwd: getPath(cwd), found: [...found], count: found.filter(Boolean).length, lang }),
+    setLang: l => { lang = l; updateUI() }
+  }
+
+  resetAll()
+
+  // Deterministic print fallback (?still=1): show clean 2-step progress (G, W) without overflow
+  if (STILL) {
+    runCmd('cat Clue01_G.txt')
+    runCmd('mkdir toteBag')
+    runCmd('cp Clue01_G.txt toteBag/')
+    outEl.innerHTML = ''
+    runCmd('cd namsanTower/westThreeSteps/southFiveSteps')
+    runCmd('ls -la')
+    runCmd('cat Clue02_W.txt')
+    updateUI()
+    outWrap.scrollTop = 0
+  }
+})()
+</script>
+</body>
+</html>

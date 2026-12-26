@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following a peptide through two acquisition rules</title>
+</head>
+<body>
+<noscript><img src="ch23-precursor-windows.png" alt="Following a peptide through two acquisition rules" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 스펙트럼입니다. 피크 하나는 전구체 이온 하나입니다. 금색으로 표시한 P의 신호 세기는 일정하고 다른 세 전구체 이온의 세기는 변합니다.",
+      "Simulated spectra. Each peak is a precursor. Precursor P, marked in gold, stays constant while three other precursors change in intensity."
+    ],
+    [
+      4,
+      "위쪽 방식은 가장 강한 피크 두 개를 고릅니다. 아래쪽 방식은 고정한 m/z 구간을 차례로 모두 측정합니다.",
+      "The upper scan selects the two strongest peaks. Below, the instrument samples every fixed window in succession."
+    ],
+    [
+      10,
+      "P는 그대로인데 Q가 강해지면서 P가 상위 두 개에서 밀려납니다.",
+      "Q grows stronger while P stays constant, pushing P below the two strongest precursors."
+    ],
+    [
+      14,
+      "Q와 R이 두 자리를 모두 차지합니다. 아래쪽의 첫 번째 고정 구간에는 여전히 P와 Q가 함께 들어갑니다.",
+      "Q and R take both slots. The first fixed window still admits P alongside Q."
+    ],
+    [
+      20,
+      "Q가 약해지기 시작합니다. P는 자기 신호가 커지지 않아도 다시 선택될 수 있습니다.",
+      "Q begins to fade. P can regain a slot without any increase in its own signal."
+    ],
+    [
+      25,
+      "P가 다시 개별적으로 측정됩니다. 각 스펙트럼에 딸린 기록은 P가 포함된 회차를 보여 줍니다.",
+      "P receives an individual scan again. The record below each spectrum shows when P was included."
+    ]
+  ],
+  "alt": [
+    "모의 전체 스캔 세 번에서 전구체 이온 P는 가장 강한 두 신호에서 밀려났다가 돌아옵니다. 고정한 m/z 구간에는 P와 Q가 늘 함께 들어갑니다.",
+    "In three simulated survey scans, precursor P drops below the two strongest signals, then returns. A fixed isolation window always includes P together with Q."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        // The two rows share the same survey. P has constant intensity.
+    const surveys=[[.67,.23,.86,.33],[.67,.96,.86,.47],[.67,.38,.78,.52]]
+    const cycle=Math.min(2,Math.floor(t/10)), sec=t-cycle*10
+    const h=surveys[cycle].map((v,i)=>mix(surveys[Math.max(0,cycle-1)][i],v,ease(cycle*10,cycle*10+3)))
+    const top=values=>[0,1,2,3].sort((a,b)=>values[b]-values[a]).slice(0,2)
+    const x0=narrow?32:54, span=narrow?290:444, dh=narrow?133:77
+    const positions=[.12,.25,.53,.83].map(v=>x0+v*span)
+    for(let row=0;row<2;row++){
+      p.save()
+      p.translate(0,(narrow?310:160)*row)
+      box(8,8,W-16,narrow?302:154,white,9)
+      text(24,29,row?'Fixed windows':'Two strongest precursors',16,deep,'left')
+      const y=narrow?197:129, w=span/3
+      const nDone=sec<4?0:Math.min(3,Math.floor((sec-4)/1.55)+1)
+      if(row){
+        for(let i=0;i<3;i++){
+          const a=x0+i*w
+          box(a,y-dh-10,w-1,dh+10,i<nDone?(i===nDone-1&&sec<9?'#c6e4e0':'#e1efee'):'#f1f4f5')
+          line(a,y-dh-10,a,y,rule,1)
+        }
+      }
+      line(x0,y,x0+span,y,ink,1)
+      text(x0+span-4,y+13,'m/z',12,ink,'right')
+      text(x0,y+13,'Ion intensity',11,quiet,'left')
+      positions.forEach((x,i)=>{
+        const tip=y-h[i]*dh
+        const hit=row ? x<x0+w*nDone : top(h).slice(0,nDone).includes(i)
+        if(hit&&!row) box(x-10,y-dh-10,20,dh+10,'#d8eae7',4)
+        line(x,y-1,x,tip,i?blue:'#ad7000',3)
+        if(hit)circle(x,tip,5,i?jade:mark,ink,1)
+        text(x,tip-13,'PQRS'[i],13,ink)
+      })
+      const rx=narrow?174:607, ry=narrow?249:79
+      text(rx,ry-23,'P by survey scan',12,quiet)
+      surveys.forEach((v,i)=>{
+        const done=i<cycle||(i===cycle&&sec>=(row?4:5.55))
+        const yes=!!row||top(v).includes(0)
+        const cx=rx+(i-1)*54
+        box(cx-24,ry-5,48,31,done?(yes?'#d8eae7':'#f7e4db'):soft,5)
+        text(cx,ry+10,done?(yes?'In':'Out'):'…',13)
+        text(cx,ry+40,i+1,12,quiet)
+        if(i===cycle)line(cx-17,ry+28,cx+17,ry+28,deep,2)
+      })
+      p.restore()
+    }
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

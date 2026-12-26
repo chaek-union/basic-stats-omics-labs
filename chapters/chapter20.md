@@ -1,205 +1,294 @@
-# Chapter 20. Single-Cell Lineage and Trajectory Inference
+# Chapter 20. Gene Regulatory Networks and Cell States
 
-A tissue biopsy collected at a single moment often contains progenitor cells, intermediate cells mid-transition, and mature cells occupying distinct fates. Bulk RNA sequencing averages those subpopulations together, hiding rapid molecular switches behind nearly flat collection-day means. In primary human myoblasts differentiating in culture, single-cell transcriptomes revealed that inactivation of the transcriptional repressor ID1 systematically preceded activation of the differentiation regulator MYOG, even though cells harvested on the same day spanned both states and blurred the order in bulk averages ([Trapnell et al. 2014, Nature Biotechnology](https://doi.org/10.1038/nbt.2859)).
+A dividing cell in a melanoma and a dividing cell in a brain tumor express some of the same genes. A second cell from the same melanoma may share the first cell's genetic background yet express few of those genes. Should cells be grouped by their tumor of origin, their lineage, or what they are doing at the moment of sampling?
 
-Because cells inside a developing tissue progress at different speeds, a single experimental snapshot acts like a photograph of runners spread along a marathon course. Some cells have just left the starting line, others are approaching a fork in the road, and still others have already reached separate finish lines. **Trajectory inference** uses similarities among individual transcriptomes to reconstruct that underlying continuum of developmental states and order each cell by its inferred progress rather than by collection time alone.
-
-Standard **unsupervised clustering** partitions cells into discrete groups with hard boundaries. That partition works well when cell types are well separated, such as circulating T cells and B cells, but imposes artificial walls when cells glide smoothly across a continuous differentiation program (**Figure 20-1**). Chopping a smooth transition into adjacent clusters treats cells sitting just across a boundary as belonging to different categories while lumping early and late cells inside the same cluster together.
-
-![Single-cell ID1 and MYOG switching against bulk means paired with a twelve-cell branching developmental continuum](../assets/figures/ch20_fig01_asynchronous_continuum.png)
-
-**Figure 20-1. Asynchronous differentiation turns one static tissue snapshot into a continuous developmental path.** (a) Across simulated developmental progress in one snapshot, ID1 declines before MYOG rises, leaving a clear switch lag that disappears in the horizontal dashed bulk means. (b) Twelve simulated single cells span progenitor stem cluster P, transition cluster T, and two diverging branches A and B in reduced expression coordinates; dashed lines indicate how discrete clustering chops a smooth continuum.
-
-To trace how trajectory methods work and where they disagree, the worked calculations below reuse the twelve simulated single cells plotted in **Figure 20-1b** and listed in **Table 20-1**. Three progenitor cells (P1, P2, P3) progress through three transition cells (T1, T2, T3), where the lineage forks into three cells along Lineage A (A1, A2, A3) and three cells along Lineage B (B1, B2, B3). Each cell has two reduced expression coordinates (PC1 and PC2) obtained after normalization, selection of highly variable genes, and **principal component analysis**.
-
-**Table 20-1. Twelve simulated single cells trace a curved bifurcation in reduced expression space.**
-
-| Cell | Cluster | PC1 | PC2 | Euclidean distance from P1 | Manifold arc length |
-|---|---|---|---|---:|---:|
-| P1 | P | 0.0 | 0.00 | 0.00 | 0.00 |
-| P2 | P | 0.9 | 0.25 | 0.93 | 0.93 |
-| P3 | P | 1.8 | 0.20 | 1.81 | 1.84 |
-| T1 | T | 2.6 | 1.00 | 2.79 | 2.97 |
-| T2 | T | 3.1 | 1.75 | 3.56 | 3.87 |
-| T3 | T | 3.2 | 2.55 | 4.09 | 4.67 |
-| A1 | A | 2.6 | 3.10 | 4.05 | 5.49 |
-| A2 | A | 1.7 | 3.35 | 3.76 | 6.42 |
-| A3 | A | 0.7 | 2.95 | 3.03 | 7.50 |
-| B1 | B | 4.2 | 2.25 | 4.77 | 5.72 |
-| B2 | B | 5.1 | 1.35 | 5.28 | 6.99 |
-| B3 | B | 5.6 | 0.25 | 5.61 | 8.20 |
-
-Notice the geometry built into **Table 20-1**. Along Lineage A, mature cells fold back above the progenitor stem, creating an empty gap between P and A. Every trajectory algorithm examined in the following sections faces the same core challenge: measuring progress along the populated ribbon of cells without jumping straight across empty expression space.
+Each answer describes a source of variation in single-cell RNA sequencing (scRNA-seq). If a common transcriptional program operates in several tumors, the genes under its control may change together even when the absolute abundance of individual transcripts differs between patients. This observation motivates a search for the regulators that organize the shared response.
 
 ---
 
-## Why Straight Distances Cut Across Developmental Paths
+## How Individual Cells Become an Expression Matrix
 
-A single-cell RNA sequencing count matrix begins with thousands of genes per cell, most of which stay silent or fluctuate with technical sampling noise. Preprocessing normalizes counts for capture depth, applies a variance-stabilizing log transformation, retains highly variable genes whose fluctuations reflect biological state transitions, and compresses those genes into a handful of top principal components. Even inside that lower-dimensional space, developing cells rarely travel along a straight line. Sequential waves of transcription factors turn genes on and off in staggered cascades, bending cell states along curved ribbons and branching sheets.
+Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. For either gene, (20 + 0)/2 = (10 + 10)/2 = 10. Pooling erases the information about which genes occur together (**Figure 20-1**).
 
-A **developmental manifold** is the lower-dimensional curved surface inside expression space along which real cells actually reside. Think of a curved mountain trail wrapping around a steep valley. Two hikers standing on opposite walls of the valley may be separated by only a short straight line through empty air, yet walking from one to the other requires hours along the trail. In expression space, straight-line **Euclidean distance** measures the chord through empty air rather than the biological path cells actually traverse.
+![Equal bulk means can conceal opposite patterns of coexpression](../assets/figures/ch20_fig01_pooling_v3.png)
 
-**Table 20-1** illustrates this shortcut numerically. Starting at root progenitor P1 at (0.0, 0.00), the straight-line Euclidean distance to intermediate bifurcation cell T3 at (3.2, 2.55) is √(3.2² + 2.55²) = 4.09 units. Yet the straight-line distance from P1 to mature terminal cell A3 at (0.7, 2.95) is only √(0.7² + 2.95²) = 3.03 units. Any ordering rule based on raw Euclidean distance from the root therefore places the fully differentiated cell A3 ahead of the transition state T3.
+**Figure 20-1. Equal bulk means can conceal opposite patterns of coexpression.** Grouped bars compare Gene 1 and Gene 2 across populations A and B and their equal-RNA bulk average (dashed line at 10). (a) Both genes are expressed at 20 in population A and 0 in B. (b) Gene 1 is expressed only in A and Gene 2 only in B, yet both scenarios yield the identical bulk average of 10 for each gene.
 
-To stay inside the populated manifold, trajectory methods build a **k-nearest neighbors** (kNN) graph linking each cell only to its k closest transcriptional neighbors. Across short local steps, a curved ribbon is nearly flat, so Euclidean distance between immediate neighbors accurately approximates local biological change. When k is small enough for the local sampling density, linking those hops end to end avoids jumps across unpopulated gaps. In our twelve-cell example with a symmetric k = 2 neighborhood graph, no edge crosses the empty gap between P and A, and adding the distances between consecutive cells along the developmental ribbon from P1 gives a manifold arc length of 4.67 at T3 and 7.50 at A3.
+### Cell Barcodes and Molecular Counts
 
-<iframe src="../assets/animations/ch20-manifold-shortcut.html" title="Why straight-line distance misorders a curved lineage" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference (**Figure 20-2**).
 
-![Two-panel comparison of straight-line Euclidean chords against cumulative kNN manifold arc length across the twelve cells of a curved developmental bifurcation](../assets/animations/ch20-manifold-shortcut.png)
+![A barcode and a UMI answer different counting questions](../assets/figures/ch20_fig02_molecule_tags_v2.png)
+
+**Figure 20-2. A barcode and a UMI answer different counting questions.** The reads all map to gene X. Matching segments link reads to a possible molecule of origin. The same UMI can label separate molecules in different compartments.
+
+<iframe src="../assets/animations/ch20-read-families.html" title="From six reads to three captured molecules" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+
+![From six reads to three captured molecules](../assets/animations/ch20-read-families.png)
 
 </iframe>
 
-The developmental lineage curves back above the progenitor cluster, so straight-line Euclidean distance jumps across empty expression space and places mature cell A3 (3.03) closer to root P1 than intermediate cell T3 (4.09). Stepping along local k-nearest-neighbor edges measures manifold arc length and restores the true progression from P1 through T3 (4.67) to A3 (7.50).
+UMI 1 appears under both barcodes. Merging those reads across barcodes would erase a molecule from the second cell.
 
-Neighborhood size k introduces an unavoidable trade-off. Too small a value of k fragments sparse transitional regions into disconnected islands, breaking a continuous lineage in two. Too large a value of k reaches across the empty valley between P and A, inserting a spurious shortcut edge that collapses the manifold back toward straight-line Euclidean distance. Inspecting the neighborhood graph before fitting a trajectory verifies that bridges connect genuinely transitional cells rather than distant mature states.
+A count matrix usually places genes in rows and barcodes in columns. A column may contain RNA from two cells captured together. It can also include free RNA from broken cells. If two lineage markers appear in the same column, one hypothesis is a cell in transition. Another is a mixed capture. A network learned from these observations inherits the ambiguity.
 
-### Ordering Cells With Pseudotime and Minimum Spanning Trees
+### Why Many Entries Are Zero
 
-Once a local graph preserves manifold geometry, each cell needs a continuous numerical coordinate summarizing how far it has progressed from the starting state. Imagine sorting undated photographs of hikers taken along one mountain trail by measuring their distance along the path from the trailhead. That distance orders the photographs sequentially even though it does not record how many minutes each hiker walked. **Pseudotime** plays the same role for single cells: it is a quantitative ordering coordinate inferred from transcriptional progression along a developmental manifold rather than chronological wall-clock time. Equal pseudotime intervals can correspond to very different numbers of hours if cells pause in metastable states and accelerate rapidly across unstable intermediates.
+Suppose a cell contains m copies of a **transcript**, the RNA molecule made when a gene is transcribed, and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (**Figure 20-3**).
 
-The earliest single-cell trajectory algorithm, Monocle, combined independent component analysis (ICA) with a cell-level **minimum spanning tree** (MST) ([Trapnell et al. 2014, Nature Biotechnology](https://doi.org/10.1038/nbt.2859)). A spanning tree of a weighted graph is a subset of edges that connects every node without forming any closed loops; the minimum spanning tree is the spanning tree with the smallest possible total edge length. Connecting all single cells by an MST gives the acyclic backbone with the smallest total edge length, although the route it provides between any two particular cells need not be the shortest one. Measuring distance along the longest path (the diameter) or from a designated root cell yields each cell's pseudotime.
+![The chance of an empty count falls as copy number rises](../assets/figures/ch20_fig03_missed_rna_v2.png)
 
-On our clean twelve-cell dataset, the cell-level MST connects P1–P2–P3–T1–T2–T3, then branches at T3 into A1–A2–A3 and B1–B2–B3, exactly matching the manifold arc lengths in **Table 20-1** and reversing the Euclidean inversion at A3 (**Figure 20-2**).
+**Figure 20-3. The chance of an empty count falls as copy number rises.** Each molecule has a 10% chance of capture. (a) The marked points correspond to five and fifty copies. (b) An expanded probability scale shows the remaining chance of missing an abundant transcript.
 
-![Curved manifold Euclidean shortcut versus kNN path paired with normalized Euclidean, arc-length, and diffusion pseudotime orderings across all twelve cells](../assets/figures/ch20_fig02_pseudotime_dpt.png)
+Cells with more captured RNA tend to have more nonzero entries. Dividing counts by the cell total and multiplying by a common scale can reduce variation in library size. It also makes the coordinates depend on a shared denominator. If one cell expresses a single transcript very strongly, the relative shares of many other genes can fall together. Even the direction of a measured association can depend on which variation the normalization removes.
 
-**Figure 20-2. Local manifold steps and diffusion random walks remove the Euclidean ordering inversion.** (a) In the twelve-cell PC1–PC2 map, the dashed Euclidean chord from P1 to A3 (3.03) is shorter than the dotted chord to T3 (4.09), whereas the solid k-nearest-neighbor path traces 7.50 units along the populated manifold. (b) Normalized progress from P1 along Lineage A and Lineage B shows straight-line Euclidean distance dropping backward from T3 to A3, while manifold arc length and density-normalized diffusion pseudotime (DPT) increase monotonically along both branches.
-
-A single-cell MST is transparent, yet connecting individual noisy cells directly makes the backbone brittle. When hundreds or thousands of cells contain **technical dropout**, in which transcripts of an expressed gene are lost during capture or detection, and biological jitter, removing or resampling a few cells near a branch point can rewire shortest edges, sprout spurious side twigs, or shift the inferred bifurcation point ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)). Two major strategies emerged to stabilize trajectory ordering against single-cell noise: averaging over random walks of every length across the neighborhood graph, and replacing cell-level trees with cluster-level trees smoothed by continuous curves.
-
-### Averaging Random Walks in Diffusion Pseudotime
-
-Rather than committing to a single shortest path through a noisy cloud of cells, a trajectory can be measured by asking how easily a random walker travels from one cell to another across all possible multi-step paths. Picture dropping ink into a winding stream filled with pebbles. The dye cannot jump across dry land between bends of the stream; instead it spreads along every interconnected channel, smoothing out local eddies and dead ends. **Diffusion pseudotime** (DPT) turns that physical intuition into a multiscale distance metric on the single-cell neighborhood graph ([Haghverdi et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3971)).
-
-Constructing a Markov random walk begins with pairwise local affinities W_ij between neighboring cells i and j, commonly using a Gaussian kernel W_ij = exp(−d_ij² / (2σ²)) (where d_ij is the distance between cells i and j in reduced expression space and σ is the kernel width) restricted to the k-nearest-neighbor graph with W_ii = 0. To prevent densely sampled clusters from trapping the walker solely because they contain more cells, density normalization divides each affinity by the product of the endpoint degrees before normalizing each row to sum to one. The resulting row-stochastic transition matrix T holds the probability T_ij of hopping from cell i to cell j in one step. Raising T to power m gives Tᵐ, whose entry (Tᵐ)_ij is the total probability of moving from cell i to cell j across all paths of length m.
-
-As the number of steps m grows large, the random walk forgets its starting cell and converges to the stationary distribution π, represented by the rank-one equilibrium matrix 1 πᵀ (where 1 is a column vector of ones). Subtracting that equilibrium baseline and summing over every walk length m = 1, 2, 3, … yields the accumulated multi-scale transition matrix M = Σ (Tᵐ − 1 πᵀ) = (I − (T − 1 πᵀ))⁻¹ − I (with identity matrix I). In spectral form, if T for n cells has eigenvalues 1 = λ₁ > λ₂ ≥ … ≥ λ_n, each non-trivial diffusion component k receives weight λ_k / (1 − λ_k), emphasizing slow, large-scale developmental modes with λ_k near 1 while dampening fast local noise modes with small λ_k.
-
-The DPT distance between root cell x and any cell y is the stationary-weighted L2 distance between their rows in M, measuring how differently random walks starting from x and y explore the entire manifold across all timescales simultaneously. Applying density-normalized DPT with σ = 1.0 to our twelve-cell symmetric k = 2 graph yields top eigenvalues 1.000, 0.955, 0.931, 0.657, and 0.303. Normalizing DPT by its maximum produces strictly monotonic progression along both branches: from 0.000 at P1 through 0.034 (P2), 0.098 (P3), 0.298 (T1), 0.529 (T2), and 0.727 (T3), rising to 0.918, 0.992, and 1.000 along Lineage A and 0.736, 0.840, and 0.852 along Lineage B (**Figure 20-2b**).
-
-Because DPT averages across all multi-step paths rather than relying on one shortest-path tree, it remains stable when individual cells are perturbed or subsampled. In mouse early hematopoiesis, DPT cleanly ordered mesodermal precursors into diverging erythroid and endothelial branches and identified the branching transition window without forcing a rigid cluster hierarchy ([Haghverdi et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3971)). Yet DPT still requires choosing a root cell to orient time and does not by itself fit parametric curves through separate lineages.
+Regulator-activity scoring assumes a known regulatory network and scores a regulator's targets from expression changes. Here the first task is to propose the targets themselves from cell-to-cell variation. A relationship generated by capture efficiency or cell composition can enter the network before any activity score is calculated.
 
 ---
 
-## Fitting Smooth Branching Lineages With Slingshot
+## What Counts as Evidence for a Regulatory Edge?
 
-A complementary way to suppress single-cell jitter is to infer global branching structure at the level of cell clusters first and smooth that skeleton back into continuous cell-level curves afterward. Slingshot implements this two-stage architecture ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)). Because clusters average over many cells, a cluster-level minimum spanning tree is dramatically more reproducible under bootstrap resampling than a tree drawn through individual cells.
+If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them (**Figure 20-4**).
 
-In Stage 1, Slingshot computes each cluster's **centroid** μ_k and within-cluster **covariance** matrix Σ_k in reduced expression space. Rather than measuring Euclidean distance between centroids, Slingshot scales the centroid difference by the combined cluster spread using a covariance-scaled **Mahalanobis distance**: d(C₁, C₂) = √((μ₁ − μ₂)ᵀ (Σ₁ + Σ₂)⁻¹ (μ₁ − μ₂)). Intuitively, Mahalanobis distance measures separation in units of cluster width along the direction connecting the two centroids. Moving along the long axis of an elongated developmental cluster covers many coordinates per standard deviation and counts as a small step, whereas jumping perpendicular to the cluster across an unpopulated gap crosses many standard deviations and incurs a steep penalty. When any cluster contains too few cells to invert a full p × p covariance matrix (specifically when the smallest cluster size is at most the number of reduced dimensions p), Slingshot automatically falls back to diagonal covariance scaling using only the per-axis variances.
+![Two regulatory histories can produce the same coexpression](../assets/figures/ch20_fig04_common_input_v3.png)
 
-Our twelve-cell dataset shows why covariance scaling protects developmental topology (**Figure 20-3a**). Each of the four clusters contains three non-collinear cells in two dimensions (n = 3 > p = 2), permitting full 2 × 2 covariance inversion. In raw Euclidean distance, centroids P and A sit only 3.08 units apart—barely farther than P and T at 2.62 units. Because clusters P and A are stretched horizontally along PC1 while narrow vertically along PC2, crossing the empty vertical gap between them yields a Mahalanobis distance of 14.19, more than five times the P–T distance of 2.50. The resulting cluster MST cleanly joins P–T (2.50), T–A (2.71), and T–B (2.73), defining two ordered cluster lineages from root P: P → T → A and P → T → B.
+**Figure 20-4. Two regulatory histories can produce the same coexpression.** (a) Direct regulation in which TF gene A activates target B. (b) A shared upstream signal independently drives both Gene A and Gene B. Underneath each diagram, the observed RNA profiles across two cells are identical, so measuring both transcripts together cannot distinguish the two mechanisms.
 
-![Cluster covariance ellipses and Mahalanobis MST paired with unshrunk versus cosine-shrunk simultaneous principal curves](../assets/figures/ch20_fig03_slingshot_curves.png)
+### A Network Learned From the Cells Themselves
 
-**Figure 20-3. Slingshot combines a covariance-scaled cluster tree with simultaneous cosine-shrunk principal curves.** (a) Dashed ellipses depict cluster spread around each centroid (diamonds); horizontal elongation of P and A inflates their cross-gap Mahalanobis distance to 14.2, locking the cluster minimum spanning tree onto P–T–A and P–T–B. (b) Independent lineage smoothers (dashed) separate along the shared progenitor stem, whereas cosine-shrunk simultaneous principal curves (solid) stay unified along P–T before diverging cleanly into Lineage A and Lineage B.
+A **gene regulatory network** represents genes or regulators as nodes and proposed regulatory relationships as edges. A directed edge from a transcription factor (TF) to a target gene expresses a hypothesis about which molecule acts upstream. An experimentally curated regulon starts with targets reported in previous studies. A new tissue may contain a combination of regulators and targets missing from those studies. Its expression matrix offers another source of candidates.
 
-In Stage 2, Slingshot converts each piecewise-linear cluster lineage into a smooth **principal curve**, a one-dimensional curve passing through the middle of a multidimensional point cloud. Each cell projects orthogonally to its closest point on the curve, and each point on the curve is the average of the cells that project there, a property called self-consistency. Fitting each lineage's principal curve independently creates an artifact: mature cells in A pull the Lineage A curve upward even inside the shared progenitor stem P–T, while mature cells in B pull the Lineage B curve downward. In our twelve-cell example, independent smoothers open a gap of 0.50 coordinate units across the shared stem.
+Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three questions. Which TFs help predict expression of a gene across cells? Which groups of predicted targets carry DNA sequences compatible with regulation by those factors? In which cells do those targets rank near the top of the expression profile? These questions concern different objects, a gene pair, a set of genes and an individual cell ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)).
 
-Slingshot eliminates premature splitting through iterative simultaneous fitting with **shrinkage** toward a shared consensus stem. Along the shared segment, each lineage j's original curve s_orig,j(λ) (parameterized by arc-length coordinate λ along the curve) is pulled toward the average curve s_avg,j(λ) via the convex combination s_shrunk,j(λ) = w(λ) s_avg,j(λ) + (1 − w(λ)) s_orig,j(λ), where the default cosine kernel w(λ) equals 1 over the shared progenitor trunk and tapers smoothly to 0 past the bifurcation point. Projecting every cell orthogonally onto each converged curve yields smooth, lineage-specific arc-length pseudotimes together with soft lineage weights indicating how strongly each cell belongs to each branch.
+### Why Coexpression Can Be Misleading
 
-<iframe src="../assets/animations/ch20-slingshot-shrinkage.html" title="How Slingshot aligns shared stems across branching lineages" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
 
-![Two-panel animation of Slingshot Stage 1 cluster minimum spanning tree construction and Stage 2 cosine shrinkage merging two principal curves on the shared progenitor stem](../assets/animations/ch20-slingshot-shrinkage.png)
+A **correlation coefficient** measures how strongly two measurements move together along a straight line, scaling the average product of centered deviations by each gene's variability (positive when both rise together, negative when one falls as the other rises, and near zero when no linear trend exists). Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
+
+### Separating Within-Group and Between-Group Association
+
+Take two genes X and Y with values (1, 1), (1, 3), (3, 1) and (3, 3) in four cells of one type. Each gene has mean 2. The centered products are 1, −1, −1 and 1, summing to zero. A second cell type has exactly the same four pairs with 8 added to each coordinate. Its means are 10 and its centered products also sum to zero.
+
+Pooled across eight cells, both genes have mean 6. The means of the two cell types are four units below or above 6 on both coordinates. Each group contributes a positive between-type product of 16. Using the population divisor eight, the pooled covariance is 16 and each variance is 1 + 16 = 17. The pooled correlation is 16/17 ≈ 0.94 despite a correlation of zero within each type.
+
+The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question (**Figure 20-5**).
+
+![Cell identity can account for a pooled correlation](../assets/figures/ch20_fig05_pooled_cells_v2.png)
+
+**Figure 20-5. Cell identity can account for a pooled correlation.** (a) The dashed line fits Y to X across eight cells. The slope equals the correlation here because the two variances are equal. (b) After centering each type separately, a circle and a square coincide at each of four positions.
+
+<iframe src="../assets/animations/ch20-centering.html" title="Removing the distance between the two cell types" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+
+![Removing the distance between the two cell types](../assets/animations/ch20-centering.png)
 
 </iframe>
 
-Slingshot first connects the four cluster centroids into a branching tree using covariance-scaled distances, then fits smooth principal curves to Lineage A and Lineage B. Without shrinkage, the two curves pull apart prematurely across the shared progenitor stem; applying cosine shrinkage draws both curves onto their consensus average along the stem while leaving the distal branches free to diverge.
+The two groups move without changing shape. When their centers coincide, every blue square shares its position with an orange circle.
 
-Like DPT, Slingshot treats the global cluster tree as a point estimate conditioned on the input clustering and root choice. If an upstream clustering splits one transitional state into separate clusters or merges two distinct branches, the downstream curves inherit that choice without reporting uncertainty over alternative topologies ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)).
+### Dependence Beyond a Straight Line
 
-### Graph Abstraction and Absorbing Fate Probabilities
+A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance, leaving a linear correlation of zero even when the TF level predicts the target perfectly. **Mutual information** captures such curved or switch-like relationships by comparing the probability of each pair of values with the product of their individual probabilities expected under independence. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
 
-Tree-based models such as minimum spanning trees assume that developmental trajectories never loop back, converge, or contain disconnected cell lineages. Real tissues frequently violate strict tree structure: an atlas of a whole organ mixes unrelated immune, endothelial, and epithelial lineages alongside cycling progenitors whose cell-cycle gene expression forms a closed loop. Partition-based graph abstraction (PAGA) reconciles discrete clusters with arbitrary continuous topologies by quantifying statistical connectivity directly from the single-cell k-nearest-neighbor graph ([Wolf et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1663-x)).
+Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction (**Figure 20-6**).
 
-For every pair of clusters, PAGA counts how many kNN edges cross between them and compares that count against the number expected under a random-graph null model matching the cluster sizes and node degrees. Pairs linked by far more inter-cluster edges than expected by chance receive high connectivity scores and thick edges in the abstracted graph, whereas unrelated cell populations remain disconnected rather than being forced into one spanning tree. In our twelve-cell example using a symmetric k = 3 neighborhood graph, exactly three edges cross between P and T, four cross between T and A, and four cross between T and B, while zero edges cross between P and A, P and B, or A and B—recovering the exact bifurcation without presupposing a tree.
+![A linear correlation of zero can hide a predictable response](../assets/figures/ch20_fig06_joint_mass_v3.png)
 
-Even when the branching topology is known, cells approaching a bifurcation do not switch instantaneously from uncommitted progenitor to fully committed fate. Palantir models fate commitment as a continuous probabilistic process using an **absorbing Markov chain** built over the single-cell neighborhood graph ([Setty et al. 2019, Nature Biotechnology](https://doi.org/10.1038/s41587-019-0068-4)). An absorbing state is a terminal state from which a random walker can never leave (transition probability 1 to itself and 0 elsewhere). Partitioning the transition matrix T into transient-to-transient moves Q and transient-to-absorbing moves R lets us compute the fundamental matrix N = (I − Q)⁻¹, whose entries record expected visit counts among transient states before absorption. Multiplying B = N R gives exact branch fate probabilities (p_A, p_B) for every transient cell—the chance that a random walk launched from that cell terminates in Fate A versus Fate B (with absorbing terminal states assigned probability 1 to themselves).
+**Figure 20-6. A linear correlation of zero can hide a predictable response.** Stacked bars show the joint probabilities across three equally frequent TF levels (each column sums to 1/3). (a) Only the middle TF level turns the target on, yielding zero linear correlation (r = 0) yet 0.92 bits of mutual information. (b) Under independence the same 1/3 total on-state probability spreads evenly as 1/9 on and 2/9 off at every level (MI = 0.00 bits).
 
-From each cell's fate-probability vector, Palantir summarizes multipotency by Shannon branch entropy, H = −Σ p_k log₂(p_k) (measured in bits). A progenitor poised equally between two fates (p_A = p_B = 0.50) has maximum **differentiation potential** of H = 1.00 bit, whereas a cell fully committed to one fate (p_A = 1.00, p_B = 0.00) has H = 0.00 bits. **Table 20-2** places our twelve cells' DPT values, manifold arc lengths, absorbing-chain fate probabilities (with A3 and B3 as absorbing terminal states), and branch entropies side by side.
+### Reading Information in Bits
 
-**Table 20-2. Twelve simulated cells compared across diffusion pseudotime, arc length, absorbing fate probabilities, and branch entropy.**
+For independent variables, the probability of observing a particular pair equals the product of its marginal probabilities. The ratio of the joint probability to that product is then one. Measuring information in bits uses base-2 logarithms so that one bit corresponds to resolving a single equally likely yes-or-no choice: for a pair of values (x, y) (such as a TF level x and a target state y), the information is log₂[P(x, y)/(P(x)P(y))]. A ratio of one therefore gives zero bits. A pair twice as common as independence predicts contributes a log ratio of one bit before weighting. Rare observations receive little weight because mutual information averages the log ratio under the joint distribution.
 
-| Cell | Cluster | DPT | Arc length | Fate A (p_A) | Fate B (p_B) | Entropy H (bits) |
-|---|---|---:|---:|---:|---:|---:|
-| P1 | P | 0.000 | 0.00 | 0.382 | 0.618 | 0.959 |
-| P2 | P | 0.034 | 0.93 | 0.382 | 0.618 | 0.959 |
-| P3 | P | 0.098 | 1.84 | 0.382 | 0.618 | 0.959 |
-| T1 | T | 0.298 | 2.97 | 0.382 | 0.618 | 0.959 |
-| T2 | T | 0.529 | 3.87 | 0.382 | 0.618 | 0.959 |
-| T3 | T | 0.727 | 4.67 | 0.503 | 0.497 | 1.000 |
-| A1 | A | 0.918 | 5.49 | 0.809 | 0.191 | 0.703 |
-| A2 | A | 0.992 | 6.42 | 0.933 | 0.067 | 0.356 |
-| A3 | A | 1.000 | 7.50 | 1.000 | 0.000 | 0.000 |
-| B1 | B | 0.736 | 5.72 | 0.241 | 0.759 | 0.797 |
-| B2 | B | 0.840 | 6.99 | 0.058 | 0.942 | 0.319 |
-| B3 | B | 0.852 | 8.20 | 0.000 | 1.000 | 0.000 |
-
-Read **Table 20-2** from top to bottom alongside **Figure 20-5b**. Every stem and early transition cell retains high entropy (0.959–1.000 bits), reflecting high inferred differentiation potential before fate probabilities concentrate on one branch; note that T2 shares a local edge with B1, slightly tilting early stem probability toward Fate B until cells reach the exact fork at T3 (p_A = 0.503, H = 1.000 bit). Once cells step into Lineage A or Lineage B, fate probability sharpens rapidly toward 1.000 and differentiation potential collapses to 0.000 bits at A3 and B3. Yet the direction of time still has to come from outside these calculations. DPT and arc length are measured from P1, so both rely on designating P1 as the starting state, whereas the fate probabilities and entropy rely on the transition matrix and on designating A3 and B3 as terminal states. Without biological markers or time-series sampling, nothing in the static spliced transcript matrix alone tells an algorithm whether cells move from P1 to A3 or backward from A3 to P1.
+In the three-level example the target is completely determined by the TF level. Once we know that level, there is no uncertainty left about whether the target is on. The target itself is on one third of the time, so its initial uncertainty is −(1/3) log₂(1/3) − (2/3) log₂(2/3) ≈ 0.918 bits. All of that uncertainty is removed. A positive result establishes dependence under this distribution. Exchanging the two variables leaves the mutual information unchanged, so the calculation alone cannot establish direction.
 
 ---
 
-## Inferring Direction From Splicing Kinetics
+## How a Forest Finds Candidate Regulators
 
-Conventional exon-only single-cell counts tally mature spliced mRNAs whose introns have already been removed. Because spliced counts measure where a cell currently stands rather than where it is heading, a static transcriptome snapshot leaves the direction of time reversible. Yet routine single-cell sequencing protocols capture a substantial fraction of reads mapping inside introns—newly transcribed, unspliced pre-mRNA molecules that have not yet undergone splicing. **RNA velocity** turns the imbalance between unspliced intronic pre-mRNA u and spliced exonic mRNA s into an instantaneous time derivative ds/dt predicting a cell's future transcriptional state over the next few hours ([La Manno et al. 2018, Nature](https://doi.org/10.1038/s41586-018-0414-6)).
+Suppose we hide the expression of one target gene and try to predict it from candidate regulators. A tree divides cells into groups that make the prediction easier.
 
-Think of unspliced pre-mRNA as water pouring into an upper basin and spliced mRNA as water collecting in a lower basin fed by a drain from the upper one. Whenever the faucet turns on, the upper basin fills before the lower basin catches up; whenever the faucet shuts off, the upper basin empties first while water still lingers in the lower basin. A differential equation simply writes down that balance of inflows and outflows as rates of change per unit time. Letting α denote the transcription rate, β the splicing rate, and γ the mature mRNA degradation rate gives the coupled kinetic pair du/dt = α − βu and ds/dt = βu − γs.
+### One Split and Its Reduction in Error
 
-At steady state, production balances removal and neither pool changes, so du/dt = 0 and ds/dt = 0. Solving these two equations gives the steady-state abundances u* = α/β and s* = α/γ. Dividing u* by s* eliminates α and yields a straight steady-state diagonal through the origin: u = (γ/β)s. Every cell resting at steady state—whether transcription is fully off at (0, 0) or fully on at (s*, u*)—sits along that line.
+GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** works like a sequence of yes-or-no threshold questions (such as whether TF A exceeds 2.5) that divide cells into smaller groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
 
-To see the dynamics numerically, consider a gene with transcription rate α = 12 molecules per hour during induction (and α = 0 during repression), splicing rate β = 1.0 per hour, and degradation rate γ = 0.5 per hour. Its steady-state ratio is γ/β = 0.5, so its steady-state diagonal is u = 0.5s with an induced steady state at (s*, u*) = (24, 12). Plotting spliced abundance s on the horizontal axis against unspliced abundance u on the vertical axis creates a **phase portrait** (**Figure 20-4**).
+**Table 20-1** shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
 
-![RNA velocity splicing time courses, full phase portrait around steady-state line u = 0.5 s, and truncated-induction steady-state bias](../assets/figures/ch20_fig04_rna_velocity.png)
+**Table 20-1. A split between the third and fourth cells separates two expression levels.**
 
-**Figure 20-4. Splicing lag separates transcriptional induction above the steady-state diagonal from repression below it.** (a) Under α = 12, β = 1.0, and γ = 0.5, unspliced pre-mRNA u rises ahead of spliced mRNA s during induction (0–6 hours) and drops ahead of s after transcription turns off (6–12 hours). (b) Across 60 simulated cells on the full cycle, induction traces an upper arc above u = 0.5s with positive velocity (v = +5.73 at 1 hour) and repression traces a lower arc below the line with negative velocity (v = −5.73 at 1 hour). (c) When observed cells capture only early induction (≤ 1.8 hours) and never reach steady state, fitting the extreme quantiles inflates the estimated slope to 1.25 and mislabels induced cells as repressed (v < 0).
+| Cell | TF A | TF B | Target |
+|---|---:|---:|---:|
+| 1 | 0 | 0 | 1 |
+| 2 | 1 | 1 | 1 |
+| 3 | 2 | 0 | 2 |
+| 4 | 3 | 1 | 6 |
+| 5 | 4 | 0 | 7 |
+| 6 | 5 | 1 | 7 |
 
-Starting from zero at induction, exact integration yields u(τ) = 12(1 − e⁻ᵀ) and s(τ) = 24(1 − 2e⁻⁰·⁵ᵀ + e⁻ᵀ) at elapsed time τ. At τ = 1.0 hour, unspliced abundance has already jumped to u = 7.59 while spliced abundance lags at s = 3.72; the vertical residual above the steady-state diagonal is v = u − 0.5s = 7.59 − 1.86 = +5.73. Because ds/dt = β(u − 0.5s) and β = 1.0 per hour, this residual corresponds to a velocity of +5.73 molecules per cell per hour, signaling active induction (ds/dt > 0). Conversely, starting from steady state (24, 12) and shutting transcription off (α = 0), unspliced transcripts fall to u = 4.41 after 1.0 hour while spliced transcripts remain high at s = 20.28, leaving a negative residual v = 4.41 − 10.14 = −5.73 and signaling active repression (ds/dt < 0).
+A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor (**Figure 20-7**).
 
-<iframe src="../assets/animations/ch20-rna-velocity-phase.html" title="Why unspliced transcripts lead spliced transcripts around a phase portrait" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+![Two splits give different errors for the same six cells](../assets/figures/ch20_fig07_split_residuals_v2.png)
 
-![Two-panel kinetic animation showing unspliced pre-mRNA rising and falling ahead of spliced mRNA to trace induction above and repression below the steady-state line u = 0.5 s](../assets/animations/ch20-rna-velocity-phase.png)
+**Figure 20-7. Two splits give different errors for the same six cells.** The horizontal lines give the predictions. Each vertical segment spans the residual for one cell. (a) A cut at 2.5 on TF A separates cells with low and high target expression. (b) Both values of TF B occur among cells with low and high target expression.
+
+<iframe src="../assets/animations/ch20-split-search.html" title="Testing all five possible splits on TF A" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+
+![Testing all five possible splits on TF A](../assets/animations/ch20-split-search.png)
 
 </iframe>
 
-When transcription switches on, unspliced pre-mRNA rises faster than mature spliced mRNA can accumulate, pushing the cell above the steady-state diagonal u = 0.5s with positive velocity. Once transcription shuts off, unspliced transcripts clear first and pull the cell below the diagonal with negative velocity, turning static intronic and exonic counts into a directional arrow.
+The split at 2.5 gives the smallest error. Moving the cut one cell farther puts a target value of six in the same group as one, one and two.
 
-Aggregating these gene-wise velocity estimates across hundreds of dynamic genes yields a high-dimensional velocity vector for each cell. Comparing that velocity vector with the expression differences between a cell and its local kNN neighbors assigns directional transition probabilities pointing from progenitors toward differentiated fates without requiring an arbitrary root cell.
+### Why the Size of Each Daughter Group Matters
 
-### Steady-State Estimation and Dynamical Models
+For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m₁ and m₂ their target means. Replacing the parent mean by each daughter's mean saves n₁(m₁ − m)² + n₂(m₂ − m)² in squared error, where m is the parent mean. This follows by expanding squared deviations around each daughter mean. The cross terms vanish because deviations within a daughter sum to zero.
 
-In real single-cell data, the true splicing rate β and degradation rate γ are unknown for every gene and must be estimated from the observed scatter of spliced and unspliced counts across cells. Because individual UMI counts of intronic reads are sparse and noisy, workflows such as scVelo first smooth counts across local kNN neighborhoods to obtain first-order moments (M_s, M_u) before estimating kinetic parameters ([Bergen et al. 2020, Nature Biotechnology](https://doi.org/10.1038/s41587-020-0591-3)).
+Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to [n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
 
-The classical steady-state model assumes that every dynamic gene includes cells resting near both its inactive lower steady state and its induced upper steady state, and that splicing rate β is shared across genes so relative degradation γ′ = γ/β can be inferred from the slope of the diagonal. In scVelo, steady-state estimation ranks cells by normalized combined expression M_s / max(M_s) + M_u / max(M_u), keeps only cells in the extreme quantiles (by default, the bottom 5% at or below the 5th percentile and the top 5% at or above the 95th percentile), and fits ordinary least squares through the origin to estimate γ̂ = Σ(u_i s_i) / Σ(s_i²). Each cell's velocity is then simply the vertical residual v = M_u − γ̂ M_s. On our 60-cell full-cycle simulation in **Figure 20-4b**, keeping only the cells beyond the 5th and 95th percentiles recovers γ̂ = 0.523, closely matching the true ratio 0.500 and assigning positive velocity to induced cells and negative velocity to repressed cells.
+For TF A the weight set by the two group sizes is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B that weight is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (**Figure 20-8**).
 
-Steady-state regression fails sharply whenever a gene violates the steady-state assumption. Suppose a rapidly differentiating population captures cells only during the first 1.8 hours of transcriptional induction, before the gene ever approaches its upper steady state (24, 12). The top 5% quantile then consists of transiently induced cells sitting high on the upper arc where u/s is still much steeper than γ/β. Fitting a line through the origin to those extreme points inflates the estimated slope from 0.500 to 1.252 (**Figure 20-4c**). Under that inflated diagonal, 13.3% of truly induced cells now fall below the line and receive a spurious negative velocity—pointing developmental arrows backward!
+![Balanced groups give more weight to a fixed difference in means](../assets/figures/ch20_fig08_size_penalty_v2.png)
 
-To overcome steady-state bias, scVelo's dynamical model fits the full closed-form analytical solution of the splicing differential equations—u(τ) = u₀ e⁻ᵝᵀ + (α/β)(1 − e⁻ᵝᵀ) and s(τ) = s₀ e⁻ᵞᵀ + (α/γ)(1 − e⁻ᵞᵀ) + ((α − u₀ β)/(γ − β))(e⁻ᵞᵀ − e⁻ᵝᵀ), where u₀ and s₀ are the initial unspliced and spliced abundances at the state switch and τ is elapsed time since that switch—jointly estimating gene-specific rates (α, β, γ), transcriptional state switching times, and a shared **latent time** across cells via expectation–maximization ([Bergen et al. 2020, Nature Biotechnology](https://doi.org/10.1038/s41587-020-0591-3)). Even the dynamical model retains strict assumptions: it presumes constant kinetic rates per state across all branches, whereas transcription rate α or degradation rate γ can change abruptly mid-trajectory, as when hemoglobin expression surges in the erythroid lineage, motivating cell-specific kinetic extensions such as DeepVelo ([Cui et al. 2024, Genome Biology](https://doi.org/10.1186/s13059-023-03148-9)).
+**Figure 20-8. Balanced groups give more weight to a fixed difference in means.** (a) The weight peaks at three cells per group. (b) Holding each of the two mean gaps from Table 20-1 fixed gives two gain curves. Only the middle points describe the two actual splits.
 
-Practical pitfalls extend beyond the ODE equations. Intronic read capture depends heavily on internal poly(A) priming tracts inside long introns, causing gene-length and platform biases between 3′-end droplet protocols and full-length sequencing. Furthermore, projecting high-dimensional velocity vectors onto a two-dimensional UMAP or t-SNE embedding can exaggerate apparent flow along dense cluster boundaries even when single-gene phase portraits show weak signal. Inspecting individual marker phase portraits alongside kinetic goodness-of-fit diagnostics is essential before trusting arrow fields drawn on a low-dimensional plot.
+### Random Forests and Variable Importance
+
+A single tree can change abruptly if one influential cell is removed. To stabilize those predictions, a **random forest** fits many diverse trees (each trained on a resampled set of cells and allowed to consider only a random subset of candidate predictors at every split) and averages their outputs. Averaging their predictions reduces the variation attributable to any one tree. A measure of **variable importance** accumulates reductions in prediction error credited to splits on that TF across the forest.
+
+If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
+
+### Why Randomizing the Trees Can Help
+
+Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ² (**Figure 20-9**).
+
+![Correlated errors limit the benefit of averaging](../assets/figures/ch20_fig09_forest_floor_v2.png)
+
+**Figure 20-9. Correlated errors limit the benefit of averaging.** (a) The fraction of single-tree error variance approaches 0.4 as the forest grows. (b) The expanded scale shows the small change from 100 to 200 trees. The dashed line marks the limiting value.
+
+Random subsets of predictors give different regulators a chance to compete at different splits. They can lower the correlation between tree errors at the cost of sometimes withholding a strong predictor. Averaging reduces variance, but it cannot erase a bias common to all trees. If a batch effect makes one TF predict a target across every tree, the forest may reproduce that association very precisely.
+
+### Why Boosting Can Give a Different Ranking
+
+Unlike a random forest that fits separate trees in parallel and averages their predictions, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this approach, called **boosting**, to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 20-10**).
+
+![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch20_fig10_boosting_path_v2.png)
+
+**Figure 20-10. Successive corrections shrink as the fit approaches the observation.** Suppose each new tree predicts the entire remaining residual and the learning rate stays at 0.1. (a) The fit approaches seven. (b) The residual shrinks by a tenth of its current value at each step.
 
 ---
 
-## Testing Gene Expression Along Branches
+## Does the DNA Sequence Support the Proposed Targets?
 
-Once a trajectory assigns pseudotime coordinates and lineage membership weights to every cell, the central biological question turns from geometry to genes: which transcription factors turn on transiently near the branch point, and which effector programs diverge between Lineage A and Lineage B? Fitting an ordinary straight line against pseudotime misses almost every interesting developmental pattern, because genes frequently surge mid-transition and fall again, or remain flat across the progenitor stem before rising sharply along only one branch.
+A regulator that predicts a target may share an upstream signal with it. The sequence near the target offers an independent kind of evidence about possible binding.
 
-A **generalized additive model** (GAM) extends generalized linear count regression (such as negative binomial models with sequencing-depth offsets) by replacing a rigid straight-line slope with a flexible smooth curve built from joined local polynomial pieces called splines. Imagine tracing a winding road with a few smoothly glued bends rather than forcing a single straight ruler across the map; a smoothness penalty prevents the curve from wiggling through every noisy cell while letting it bend wherever expression genuinely rises, peaks, or forks.
+### Motif Rankings and the Gene Universe
 
-In the tradeSeq framework, a separate smooth spline f_l(t) is fitted for each lineage l using negative binomial count regression weighted by each cell's lineage assignment probability, enabling targeted Wald or likelihood-ratio hypothesis tests along and between branches ([Van den Berge et al. 2020, Nature Communications](https://doi.org/10.1038/s41467-020-14766-3)). Testing whether f_l(t) is constant across pseudotime identifies dynamic genes changing within a lineage (association test), whereas testing whether f_A(t) and f_B(t) differ after the shared stem identifies candidate branch-diverging fate regulators (pattern test).
+A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
 
-**Figure 20-5a** demonstrates a branch-divergence test on simulated single-cell counts along our manifold pseudotime (arc length 0 to 8). Along the shared progenitor stem up to T3 (arc length 4.67), expression stays near four transcripts per cell on both branches; after T3, counts surge above 25 along Lineage A while drifting gently downward along Lineage B. Fitting a single pooled Poisson GAM across both branches leaves a large residual deviance of 281.2 because one curve cannot simultaneously follow both fates. Allowing branch-specific smoothers drops the residual deviance to 80.1—a deviance reduction of 201.1—cleanly flagging the gene as branch-dependent and localizing divergence right past T3.
+RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer (**Figure 20-11**).
 
-![Branch-specific Poisson GAM smoothers against pooled null paired with Palantir absorbing fate probabilities and Shannon entropy across all twelve cells](../assets/figures/ch20_fig05_branch_gams_limits.png)
+![A promoter search can miss a distant motif](../assets/figures/ch20_fig11_motif_window_v2.png)
 
-**Figure 20-5. Branch-specific smoothers separate diverging fate programs as absorbing-chain entropy collapses.** (a) Simulated single-cell counts remain flat along the shared stem before surging on Lineage A (marine) and staying low on Lineage B (amber); branch-specific Poisson GAM smoothers with 95% confidence bands reduce residual deviance by 201.1 relative to the dashed pooled smoother. (b) Across the twelve cells from Table 20-2, Palantir absorbing-chain fate probabilities are divided relatively evenly between the two fates in stem and transition states (p_A = 0.382–0.503, Shannon entropy H near 1.00 bit), and entropy falls to H = 0.00 bits at A3 and B3 as cells commit to Fate A or Fate B.
+**Figure 20-11. A promoter search can miss a distant motif.** The two tracks show the same locus. The brackets mark regions included in each search. The distal site enters only the broader search. The arc indicates a possible enhancer contact.
 
-Two statistical cautions govern trajectory differential expression. First, because the same single-cell count matrix was already used to select variable genes, build the PCA embedding, and infer pseudotime, naive p-values testing genes along that inferred pseudotime suffer from selection bias (**double dipping**), inflating false discoveries unless validated on held-out genes, independent cohorts, or permutation controls. Second, cells drawn from the same biological donor share donor-level variation and batch effects: treating thousands of cells from two donors as independent observations overstates statistical confidence when comparing trajectories between disease and control groups.
+### Recovery Curves and Motif Enrichment
 
-### Root Ambiguity, Method Disagreement, and Clonal Lineage
+Imagine a module of 20 genes among 1,000 genes in a motif database. Under random ordering the expected number recovered in the first 50 positions is 20 × 50/1,000 = 1. Finding eight is unexpected under that simple background. The **recovery curve** records how many module genes have appeared as one moves down the ranking. A module concentrated near the beginning accumulates a large area early.
 
-Every trajectory plot invites a vivid biological story of stem cells progressing toward mature fates, yet three structural limitations separate an inferred expression path from proven developmental ancestry.
+RcisTarget compares the early areas obtained for different motifs. A normalized enrichment score subtracts the mean area across the motif collection and divides by its standard deviation. A score of three places the area three standard deviations above that mean. Motifs are correlated and their scores need not be normally distributed, so this number has no automatic interpretation as a tail probability.
 
-The first limit is root-state ambiguity. Pairwise distances, kNN graphs, minimum spanning trees, diffusion operators, and principal curves are all symmetric with respect to time: reversing the direction of a path leaves every distance and curve fit unchanged. Designating P1 as the root places P1 at pseudotime 0 and A3 at 7.50, whereas designating A3 as the root reverses the ordering along the P–T–A path (placing A3 at 0 and P1 at 7.50 while leaving the B branch directed away from T3) without contradicting a single spliced count. Grounding direction requires external evidence—early developmental collection times, known stem-cell markers, perturbation time courses, or well-calibrated RNA velocity supported by clean single-gene phase portraits.
+The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
 
-The second limit is genuine disagreement across trajectory inference methods. In a systematic benchmark evaluating 45 trajectory inference algorithms across 110 real and 229 synthetic single-cell datasets, no single method dominated across all topologies: even the best-performing method ranked first on only 27% of benchmarked datasets ([Saelens et al. 2019, Nature Biotechnology](https://doi.org/10.1038/s41587-019-0071-9)). Furthermore, accuracy in recovering global branching topology often diverged from accuracy in fine-grained cell ordering. Tree methods such as Slingshot excelled when the true biology followed linear or cleanly bifurcating lineages, whereas graph-abstraction methods such as PAGA proved far more reliable when tissues contained disconnected components, cycles, or complex reticulate meshes. Checking robustness across at least two distinct algorithmic families—for instance pairing PAGA graph connectivity with Slingshot curves or diffusion pseudotime—guards against building biological conclusions on an artifact of one embedding or clustering parameter.
+In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether module genes cluster unusually near the top of that motif's sequence-based ranking. The annotation asks which protein could recognize it (**Figure 20-12**).
 
-The third and deepest limit is the distinction between transcriptional state similarity and true clonal lineage. Trajectory inference assumes that cells with similar gene expression are close relatives in developmental time. That assumption breaks down whenever two unrelated embryonic lineages converge onto a similar transcriptional phenotype (convergent differentiation), when cells return to a less differentiated state (**dedifferentiation**) or switch from one mature cell type to another (**transdifferentiation**), or when rapid proliferation biases the cell density along one branch. Conversely, sister cells descended from the same progenitor division can diverge rapidly in gene expression and appear far apart on a manifold. Establishing true ancestor–descendant lineage relationships requires direct genetic history—such as heritable CRISPR–Cas9 lineage barcodes, lentiviral tags, or endogenous somatic mitochondrial mutations—integrated alongside single-cell transcriptomes rather than inferred from expression snapshots alone.
+![The highest enrichment score can belong to an unrelated motif](../assets/figures/ch20_fig12_motif_link_v3.png)
+
+**Figure 20-12. The highest enrichment score can belong to an unrelated motif.** (a) Normalized enrichment scores for a linked motif (3.4) and an unlinked motif (4.1), both exceeding the threshold of 3.0 (dashed line). (b) A two-stage filter requires both NES > 3.0 and an annotation link to the candidate TF, retaining the linked motif (3.4) while excluding the unlinked motif (4.1).
+
+### What Recovery Would Look Like by Chance
+
+For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement, like drawing 50 marbles from an urn containing 20 marked and 980 unmarked marbles. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution** (**Figure 20-13**).
+
+![Eight hits lie far beyond the usual count in a random ranking](../assets/figures/ch20_fig13_motif_tail_v2.png)
+
+**Figure 20-13. Eight hits lie far beyond the usual count in a random ranking.** (a) Each dot gives the probability of an exact count among the first 50 genes. (b) Each dot includes that count and all larger counts. The logarithmic scale makes the tail at eight visible.
+
+Writing C(n, r) for the number of unordered choices of r objects from n, the probability of eight or more hits is the sum of C(20, j) C(980, 50 − j) / C(1,000, 50) over j from 8 to 20. The sum is about 0.00000177. This probability refers to a fixed module and a single random ordering. It ignores the ordering within the first 50 ranks. The recovery area used in motif analysis keeps that information. Nor does a random list account for similarities among related DNA motifs. Several factors in one family can recognize closely related sequences.
+
+---
+
+## Measuring Regulon Activity Within a Cell
+
+Once a target set has been proposed, we can ask where its members fall in the expression ranking of a particular cell. This changes the unit of analysis from a gene pair to a whole set of genes.
+
+### Two Rankings With Different Meanings
+
+Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell. For example, the same three targets might occupy ranks 1, 3 and 8 in cell A and ranks 3, 4 and 8 in cell B (**Figure 20-14**).
+
+![The same targets can occupy different expression ranks](../assets/figures/ch20_fig14_rank_tracks_v3.png)
+
+**Figure 20-14. The same targets can occupy different expression ranks.** Schematic descending expression bars rank eight genes separately in (a) cell A and (b) cell B, highlighting the three regulon targets (filled bars with markers). Both cells place two targets before the rank-5 cutoff (dashed line between ranks 4 and 5) and one target at rank 8, but cell A recovers its first hit earlier.
+
+### The Area Under a Recovery Curve
+
+Keep these two rankings and set the cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff (**Figure 20-15**).
+
+![Earlier hits increase the area even when hit counts match](../assets/figures/ch20_fig15_recovery_v2.png)
+
+**Figure 20-15. Earlier hits increase the area even when hit counts match.** (a) The steps count the targets encountered by each rank. (b) Each interval adds the current height of the step to the running area. At rank five the areas differ by three. Both curves stop accumulating at the cutoff.
+
+Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
+
+<iframe src="../assets/animations/ch20-intervals.html" title="How long each target contributes to recovery" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+
+![How long each target contributes to recovery](../assets/animations/ch20-intervals.png)
+
+</iframe>
+
+A target at rank one contributes through four intervals. A target at rank eight never enters the window. Both cells have two early hits, but those hits contribute for twice as many intervals in A.
+
+### Sparse Counts and Tied Ranks
+
+A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
+
+A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
+
+In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity (**Figure 20-16**).
+
+![Breaking a tie can give a silent target a positive score](../assets/figures/ch20_fig16_tie_orders_v3.png)
+
+**Figure 20-16. Breaking a tie can give a silent target a positive score.** (a) Four random rank assignments place one zero-count regulon target across tied ranks 3 to 6, with the dashed cutoff between ranks 4 and 5 showing which slots score. (b) Resulting AUC contributions (2, 1, 0 and 0) average to 3/4 (0.75, dashed line) even though all four genes have zero counts.
+
+---
+
+## Regulatory Programs Shared Across Tumors
+
+A program observed in hundreds of cells may come from a single patient. Evidence that it recurs across patients requires keeping track of which tumor contributed each cell.
+
+### What Reappeared in Independent Lesions
+
+The original SCENIC study ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)) examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2 (**Figure 20-17**).
+
+![The two tumor collections share a cycling program](../assets/figures/ch20_fig17_cycling_v3.png)
+
+**Figure 20-17. The two tumor collections share a cycling program.** Structured program blocks summarize the reported associations in oligodendroglioma (6 tumors, 4,043 cells) and melanoma (14 lesions, 1,252 cells). SOX and OLIG mark brain lineage programs, FOXM1 and MYBL2 appear in each cohort's cycling program, and shared E2F factors connect both cycling programs across distinct tumor lineages.
+
+The recurrence of a proliferation program in distinct tumors changes what can be inferred from a cluster. Cells can be similar because both are moving through the cell cycle while retaining very different lineage identities. A useful comparison asks whether the same state appears in several tumors after accounting for the number of cells contributed by each.
+
+### Which Evidence Is Independent?
+
+A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells cannot distinguish memorization of the training data from generalization to new data. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (**Figure 20-18**).
+
+![Holding out a whole donor changes the test of recurrence](../assets/figures/ch20_fig18_donors_v3.png)
+
+**Figure 20-18. Holding out a whole donor changes the test of recurrence.** Each tile represents one cell in a hypothetical study, labeled as training or test. (a) Under a cell-level split, every donor contributes three training cells and one test cell. (b) Under a donor-level split, donors 1 and 2 supply all training cells while donor 3 is held out entirely for testing.
+
+<iframe src="../assets/animations/ch20-held-out-donor.html" title="Withholding a donor before learning the regulon" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+
+![Withholding a donor before learning the regulon](../assets/animations/ch20-held-out-donor.png)
+
+</iframe>
+
+The first split tests cells from familiar donors. The second split instead tests whether the targets selected in donors 1 and 2 also rank highly in donor 3.
+
+The resulting evidence has several levels. A TF may predict a target, the target may carry a compatible motif, and a coherent group of targets may recur across patients. Whether that TF is necessary for the state remains a distinct biological question. A perturbation that alters the predicted program in the expected cells would address it directly.

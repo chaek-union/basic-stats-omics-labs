@@ -1,557 +1,355 @@
-# Chapter 24. Mutational Signatures in Cancer
+# Chapter 24. Inferring Kinase Activity From Phosphoproteomics
 
-Two tumors each carry 10,000 single-base substitutions. In one, a large fraction of the changes replace C with T at sites where the next base is G. In the other, many of the altered cytosines sit between T and either A or T. Counting mutations gives the two tumors the same burden. Reading the neighboring bases gives us two different histories to investigate (**Figure 24-1**).
+After treatment with an inhibitor, the phosphopeptide signal at site S1 falls by half. Its **parent protein** also falls by half. The signal at site S2 falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
 
-![Two tumors with the same burden](../assets/figures/ch24_fig01_contexts_v3.png)
-
-**Figure 24-1. Two tumors with the same burden.** Both tumors carry 10,000 substitutions. The first pattern involves a C followed by G. In the second, T precedes the altered C and either A or T follows it.
-
-A **mutational signature** is a characteristic distribution of mutation types associated with a process that generates or repairs DNA damage. A tumor can carry several signatures. The difficult question is how much of the pattern we can attribute to each process when they act on the same genome.
+A **phosphosite** is an amino acid residue to which a phosphate group can attach. The mass spectrometer measures ions from peptides. Inferring the activity of a kinase from those ions requires two kinds of evidence. Several sites may change together because they share an enzyme. A set of changes may also reveal how a perturbation traveled through a signaling network.
 
 ---
 
-## The Origins of Mutational Signature Research
+## What a Phosphoproteomics Experiment Measures
 
-A chemical lesion lasts until the cell repairs it or copies the damaged strand. How could a researcher working years later recognize the original insult in a tumor?
+Two molecules of the same protein can carry different chemical modifications. A cell can change the activity, binding partners or location of a protein by modifying a small fraction of its molecules. In a global protein survey, peptides common to those molecules may give almost identical signals before and after stimulation.
 
-A lesion can vanish while a substitution persists. The distinction depends on what the cell copies before it repairs the damage.
+### The Protein, the Peptide, and the Site
 
-### How Damage Becomes a Mutation
+**Phosphorylation** attaches a phosphate group to a molecule. In many human signaling studies the focus is on the hydroxyl groups of serine, threonine and tyrosine residues. A kinase can transfer the terminal phosphate of adenosine triphosphate (ATP) to such a group. The extra negative charge can alter local interactions or create a binding site recognized by a second protein. A phosphatase can remove the modification. These reversible changes can occur before the cell has synthesized appreciable amounts of new protein.
 
-Ultraviolet light can bond adjacent pyrimidines on one strand of DNA. A reactive product of tobacco smoke can attach to guanine. Both events change the chemistry of DNA. A lesion can disappear through accurate repair, stall a polymerase, or lead to incorporation of an incorrect base. Only some of these encounters leave a stable change in the sequence passed to daughter cells.
+The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. **Phosphoproteomics** examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
 
-Even in the absence of an external exposure, a methylated cytosine can lose an amino group and become thymine. At a CpG site this leaves a T paired with G. If repair fails to restore the original pair, replication can produce a T–A pair in one daughter molecule. The resulting C-to-T substitution has a recognizable neighbor, the G that was already present. This mechanism explains why the letters beside a mutation carry information about its origin (**Figure 24-2**).
+Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (**Figure 24-1**).
 
-![Two possible descendants of a mismatch](../assets/figures/ch24_fig02_lesion_v2.png)
+![Two sites on protein P move in opposite directions](../assets/figures/ch24_fig01_site_pairs_v2.png)
 
-**Figure 24-2. Two possible descendants of a mismatch.** Deamination at a methylated CpG leaves T opposite G. Copying the two strands before repair can produce one T–A pair and one C–G pair.
+**Figure 24-1. A mean of zero can hide two responses.** Both sites start at their own control level. After stimulation one signal quadruples and the other falls to a quarter. The dashed line follows the mean on the log scale.
 
-<iframe src="../assets/animations/ch24-mismatch-copy.html" title="Copying the two strands of an unrepaired mismatch" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+### Why a Separate Enrichment Experiment Is Necessary
 
-![Copying the two strands of an unrepaired mismatch](../assets/animations/ch24-mismatch-copy.png)
+Imagine 10,000 copies of a protein. At a particular position only 100 carry phosphate. Digestion can yield one modified peptide for every 99 unmodified copies of the same sequence. The digest also contains peptides from other parts of the protein and from thousands of other proteins. A survey that identifies the parent protein easily may scarcely sample the modified form.
+
+**Phosphopeptide enrichment** selectively retains peptides carrying phosphate from a complex digest. One approach uses immobilized metal ion affinity chromatography (IMAC). Positively charged metal ions held on a support can interact with phosphate groups. A second approach exploits binding to a metal oxide such as titanium dioxide. Peptides differ in their affinities. Some unmodified acidic peptides can also bind, and different modified sequences can be recovered with different efficiencies ([Baker 2013, Methods in Molecular Biology](https://doi.org/10.1007/978-1-62703-613-9_18), [Montoya et al. 2011, Methods](https://doi.org/10.1016/j.ymeth.2011.02.004)).
+
+In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell (**Figure 24-2**).
+
+![Composition of the enriched fraction as more unmodified peptides coelute](../assets/figures/ch24_fig02_capture_v2.png)
+
+**Figure 24-2. Carryover of unmodified peptides changes the composition of an enriched sample.** The calculation holds the recovery of modified peptides at 80 out of 100. (a) Even a small fraction of the 9,900 unmodified copies can dominate the eluate. The horizontal axis uses the logarithm of one plus the count. (b) A linear scale near the origin shows how 99 unmodified copies bring the modified fraction below half.
+
+### Two Measurements From the Same Tissue
+
+One portion of a digest can support a global survey, while another supplies material for phosphopeptide enrichment. In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) breast cancer study, investigators used iron-based IMAC for the phosphopeptide measurements and collected separate measurements of protein abundance ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Matching the observations requires both a specimen identifier and a mapping from a modified peptide to its parent protein.
+
+Imagine a heat map of proteins and a second heat map with the same columns and many more rows of phosphosites. A tumor rich in immune cells might show strong signals for both an immune protein and several phosphorylated peptides from that protein. A kinase active in immune cells is one possible explanation. Having more of that protein in the specimen is another. The two heat maps allow the second explanation to be examined.
+
+A blank after enrichment can occur when the protein is rare, the modified fraction is small, recovery is poor, or fragment evidence is inconclusive. Each mechanism can remove a site from a substrate set. Comparing kinase scores across specimens without considering which sites contributed can compare different pieces of the signaling system.
+
+### Locating a Phosphate Within a Peptide
+
+A single phosphorylation adds about 79.966 daltons to the neutral mass of a peptide. At charge two the expected shift in m/z is about 39.983. Two peptides with the same sequence and one phosphate each can therefore have identical precursor masses even if the phosphate occupies a different residue in each.
+
+Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence (**Figure 24-3**).
+
+![Phosphate retention by fragments beginning at the first residue](../assets/figures/ch24_fig03_prefix_mass_v2.png)
+
+**Figure 24-3. Only two N-terminal fragments distinguish the assignments.** Each point represents a fragment starting at A, or the full sequence at K. The mass increment assumes that the phosphate stays on its residue. Only A–S and A–S–G distinguish modification at S from modification at T.
+
+An influential study followed phosphorylation after epidermal growth factor stimulation in HeLa cells and detected 6,600 sites on 2,244 proteins ([Olsen et al. 2006, Cell](https://doi.org/10.1016/j.cell.2006.09.026)). Distinguishing sites made it possible to ask whether residues on one protein changed at different times. A protein-level summary could not preserve that sequence of events.
+
+<iframe src="../assets/animations/ch24-phosphate-position.html" title="Localizing a phosphate with a peptide fragment" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Localizing a phosphate with a peptide fragment](../assets/animations/ch24-phosphate-position.png)
 
 </iframe>
 
-The thick lines mark the parental strands. Only the daughter molecule that inherits the T acquires the C>T substitution.
-
-### What Early Studies of *TP53* Could See
-
-In 1991, researchers comparing mutations in *TP53* found that substitutions of a G–C pair by a T–A pair were especially common in lung and liver cancers. Colon cancers more often carried transitions, changes between two purines or between two pyrimidines ([Hollstein et al. 1991, Science](https://doi.org/10.1126/science.1905840)). Studying the same gene in several tissues held the available sequence nearly constant. Why, then, did different changes recur in different tissues (**Figure 24-3**)?
-
-![Transitions and transversions in the same gene](../assets/figures/ch24_fig03_base_classes_v2.png)
-
-**Figure 24-3. Transitions and transversions in the same gene.** The lung and liver example crosses from a purine to a pyrimidine. The two transitions on the sides stay within a base class. A change detected in a tumor has also survived selection.
-
-The choice of *TP53* also limited what researchers could infer. A mutation in a tumor suppressor must arise and the cell that carries it must survive and expand to be sampled. The spectrum in a driver gene therefore reflects selection as well as mutagenesis. Pooling tumors also conceals whether two kinds of damage occurred together in each patient or separately in different patients.
-
-### Thousands of Observations From One Tumor
-
-Whole-genome sequencing (WGS) changed the unit of observation. Thousands of somatic changes outside known drivers could contribute to one patient's spectrum. An analysis of 7,042 cancers identified 21 validated signatures across 30 cancer classes ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)). The study combined 507 whole genomes and 6,535 exomes. Its important source of information was the variation among tumors. Some patterns occurred together in one patient but separated in others. Such differences made it possible to infer more than one process in the same tumor.
-
-A later analysis separated single-base substitutions, adjacent doublet substitutions, and small insertions and deletions. The authors also analyzed exomes separately from whole genomes ([Alexandrov et al. 2020, Nature](https://doi.org/10.1038/s41586-020-1943-3)). The distinction matters even for one tumor. An exome capture experiment samples a different distribution of sequence contexts from the genome as a whole.
+A cut between G and T separates the two candidate sites. If the A–S–G fragment retains a phosphate, its extra mass supports modification at S. The intact precursor has the same mass under both assignments.
 
 ---
 
-## What COSMIC Counts
+## What the Mass Spectrometer Measures
 
-The [Catalogue of Somatic Mutations in Cancer (COSMIC)](https://cancer.sanger.ac.uk/signatures/) distinguishes a mutation, a category into which it falls, and a signature comprising probabilities across categories. A **mutational catalog** records observed counts for a sample. For instance, single-base substitution signature 1 (SBS1) is a distribution across many categories. A single C-to-T change at a CpG site can be consistent with several distributions.
+For a well-localized site in a consistently measured peptide, a simple model of intensity is I = c × P × f. Here P is total protein abundance, f is the fraction of molecules carrying the modification, and c collects factors such as ionization efficiency. If c stays constant, the log₂ ratio of phosphopeptide intensities equals the log₂ protein ratio plus the log₂ ratio of modified fractions. Subtraction on a log scale removes a multiplicative abundance effect.
 
-### Single-Base Substitutions and SBS96
+In **Table 24-1** the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules (**Figure 24-4**).
 
-A **single-base substitution** (SBS) replaces one nucleotide with another. Four original bases each have three alternatives, giving 12 oriented substitutions. The two strands of a DNA duplex describe the same event in complementary ways. A G-to-A change on one strand is a C-to-T change on the opposite strand. Representing the original base as a pyrimidine leaves six possibilities, C>A, C>G, C>T, T>A, T>C and T>G.
+![Paired log changes for two sites relative to the line of equal change](../assets/figures/ch24_fig04_adjustment_v2.png)
 
-A **mutation channel** groups events sharing specified features. For a G-to-A change in 5′-AGC-3′, reverse complement the entire triplet to obtain 5′-GCT-3′. Complement the alternate A to T as well. The [SBS](https://cancer.sanger.ac.uk/signatures/sbs/) channel is `G[C>T]T`. Changing the central letter alone would put the event in the wrong bin. Four possible left neighbors, six substitutions and four right neighbors yield 96 channels (**Figure 24-4**). Each event adds one count to a single channel.
+**Figure 24-4. The distance below the diagonal measures the additional loss at S2.** The diagonal marks equal fold changes in protein and peptide. S1 lies on it. The vertical gap at S2 measures the log₂ change in occupancy under constant recovery and response.
 
-![The address of one substitution in SBS96](../assets/figures/ch24_fig04_sbs96_v3.png)
+**Table 24-1. Parent protein abundance changes the interpretation of two simulated phosphopeptides.**
 
-**Figure 24-4. The address of one substitution in SBS96.** Each square represents a pair of flanking bases, with the 5′ neighbor along the rows and the 3′ neighbor across the columns. The row for a left G and the column for a right T intersect in the C>T group at G[C>T]T. The highlight identifies a channel, irrespective of its count.
-
-<iframe src="../assets/animations/ch24-sbs-orientation.html" title="Reading a substitution on the opposite strand" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Reading a substitution on the opposite strand](../assets/animations/ch24-sbs-orientation.png)
-
-</iframe>
-
-The middle base is a G on the original strand. Reading the other strand in its own 5′ to 3′ direction changes both neighbors as well as the substituted base. Each strand records the same event once.
-
-### Doublet Base Substitutions and DBS78
-
-A **doublet base substitution** (DBS) replaces both bases of an adjacent pair in a single event. The change CC>TT preserves length. Treating it as two independent SBS events loses evidence about adjacency and inflates the SBS count. Nearby calls on opposite chromosome copies cannot represent a single doublet on one molecule. When calls arrive separately, evidence that they occur on the same DNA molecules helps assess a proposed merger. Proximity alone cannot establish a shared cause (**Figure 24-5**).
-
-![Evidence for a doublet depends on the molecule](../assets/figures/ch24_fig05_phase_v3.png)
-
-**Figure 24-5. Evidence for a doublet depends on the molecule.** (a) Cis arrangement: two adjacent C-to-T changes occur on the same DNA copy, supporting a CC>TT doublet. (b) Trans arrangement: one change sits on each chromosome copy, representing two separate single-base substitutions rather than one doublet.
-
-Why does [DBS78](https://cancer.sanger.ac.uk/signatures/dbs/) have 78 channels? There are 16 possible original pairs and 3 × 3 possible replacements that change both positions, giving 144 directed descriptions. Reverse complementation usually pairs two descriptions. A description stands alone when both the original pair and its replacement are their own reverse complements. The four self-complementary pairs are AT, TA, CG and GC. Each can become any of the other three while changing both bases. That accounts for 4 × 3 = 12 descriptions. The remaining 132 form 66 pairs, giving 12 + 66 = 78 channels.
-
-<iframe src="../assets/animations/ch24-doublet-strands.html" title="Reading two doublets from the opposite strand" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Reading two doublets from the opposite strand](../assets/animations/ch24-doublet-strands.png)
-
-</iframe>
-
-Reading both the reference and replacement pairs in the 5′ to 3′ direction shows that CC>TT becomes GG>AA on the opposite strand, whereas the self-complementary change AT>GC reads identically on both strands.
-
-### How ID83 Classifies Small Insertions and Deletions
-
-An **indel** (ID) adds or removes a short stretch of DNA. If a run of six thymidines becomes five, several alignments place the deletion at different positions and produce the same sequence. The length of the run carries more mechanistic information than a choice among equivalent coordinates. During replication the two strands can slip out of register, generating an extra or a missing repeat unit (**Figure 24-6**).
-
-![One deletion with several possible coordinates](../assets/figures/ch24_fig06_repeats_v2.png)
-
-**Figure 24-6. One deletion with several possible coordinates.** Moving the gap along the six thymidines in the reference changes the alignment. Removing the gap leaves the same five thymidines each time.
-
-The [ID83 classification](https://cancer.sanger.ac.uk/signatures/id/) groups single-base insertions and deletions by direction, base class and repeat context. Longer events are grouped by length and repeated sequence. Some deletions leave **microhomology**, a short matching sequence at the two ends brought together during repair. In a segment reading AC–GTT–AC, annealing one AC to the complement of the other copy can leave one AC and delete five bases. Such junctions can support a hypothesis about repair, although more than one mechanism can form them.
-
-<iframe src="../assets/animations/ch24-junction.html" title="Tracing the two AC copies at a deletion junction" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Tracing the two AC copies at a deletion junction](../assets/animations/ch24-junction.png)
-
-</iframe>
-
-The two AC microhomology copies flank GTT in the reference sequence ACGTTAC. Annealing one AC to the complement of the other copy deletes five bases (GTTAC) and leaves one AC at the junction, so the final sequence alone cannot distinguish which AC copy survived.
-
-The [ID83 counting scheme](https://sigprofilersuite.org/SigProfilerMatrixGenerator/Output-ID.html) allocates 24 channels to single-base insertions and deletions. There are two directions, two base classes after accounting for strand and six run-length categories. For longer events the repeat classification has two directions, four length groups (2, 3, 4 and at least 5 bases) and six repeat categories, giving 48 channels. The remaining 11 describe deletions with microhomology. For lengths 2, 3 and 4, the matching tract can be shorter than the deletion in 1, 2 and 3 ways, respectively. The longest group has five tract-length categories. This gives 24 + 48 + (1 + 2 + 3 + 5) = 83. The boundaries reflect a choice about how much sequence detail to keep.
-
-**Table 24-1** compares the information retained by the three classifications. The numbers 96, 78 and 83 are dimensions of the respective measurements. A new signature can be discovered without changing any of them.
-
-**Table 24-1. Each catalog preserves a different feature of the altered sequence.**
-
-| Catalog | One recorded event | Information retained |
-|---|---|---|
-| SBS96 | G[C>T]T | Central change and two neighbors |
-| DBS78 | CC>TT | Joint replacement of adjacent bases |
-| ID83 | Loss of a T in a T run | Direction, length and local sequence structure |
-
-### From Somatic Calls to a Matrix
-
-A tumor–normal comparison distinguishes acquired variants from inherited differences. The reference assembly used to call variants also supplies their flanking bases. A region with no reliable coverage provides little information about mutation rates. For each class, every retained event contributes to one channel. With one patient per column, the SBS matrix has 96 rows and its column sums give the retained burdens. For an empty column the denominator would be zero, so the relative spectrum is undefined (**Figure 24-7**).
-
-![A substitution enters one catalog row](../assets/figures/ch24_fig07_calls_v2.png)
-
-**Figure 24-7. A substitution enters one catalog row.** The normal and tumor sequences differ at the central base. Reading both alleles on the opposite strand puts the call in the same channel as the example in Figure 24-4.
-
-### Opportunity and Propensity
-
-Suppose one context occurs at twice as many callable sites as another. Equal per-site mutation rates would give twice as many expected events in the first context. The number of sites at which a mutation could occur and be detected is the **sequence opportunity**, and unequal opportunities create this problem. To transfer a probability profile between territories under equal context-specific rates, multiply each original probability by the target-to-source opportunity ratio and renormalize the profile to sum to one. This calculation requires support in the source territory. Verify whether the reference has already been adjusted before making a correction.
-
-**Figure 24-8** illustrates this with two biological contexts from the opening example, NCG (CpG) and TCA or TCT, using hypothetical site counts. At an equal 1% per-site mutation rate, 1,000 sites in each context yield 10 expected mutations each, or a 50% share for NCG (panel a). Doubling the sequenced NCG territory to 2,000 sites while keeping the same 1% per-site rate doubles its expected mutations to 20 and raises its expected share from 1/2 to 20/(20 + 10) = 2/3 (panel b). Dividing each count by its available sites recovers the same 1% per-site propensity in both panels.
-
-![Opportunity changes the expected share of mutations](../assets/figures/ch24_fig08_opportunity_v3.png)
-
-**Figure 24-8. Opportunity changes the expected share of mutations.** Hypothetical site counts compare two contexts at an equal 1% per-site mutation rate. (a) When NCG (CpG) and TCA or TCT each span 1,000 sequenced sites, both yield 10 expected mutations and a 50% share. (b) Doubling the NCG territory to 2,000 sites yields 20 expected mutations and raises its expected share to 67% (2/3) even though the per-site rate has not changed.
-
----
-
-## A Cancer Genome as a Mixture of Processes
-
-A mutation catalog tells us how many events fell in each category. It leaves a second set of counts hidden. How many events did each process contribute?
-
-For example, 46 of 100 mutations may fall in channel I. Could process A have produced 60 mutations in this tumor even though no channel contains that many?
-
-### From Counts to Probabilities
-
-Pick one event at random from 100 observed substitutions. If 46 belong to channel I, the relative frequency of I is 0.46. This is an exact description of the sample. The probability that a new mutation would fall in I under the same conditions is an unknown property of a model. A sample frequency estimates that probability if the sampled events represent the process of interest.
-
-A **mixture distribution** arises when each event can come from one of several processes. Suppose 60% come from process A and 40% from B. If their respective probabilities of channel I are 0.70 and 0.10, the probability of arriving in I through A is 0.60 × 0.70. The alternative route through B contributes 0.40 × 0.10. The sum is 0.42 + 0.04 = 0.46. Of the 60 events expected from A, 42 enter I and 18 enter the other two channels. This is the law of total probability applied to two mutually exclusive origins (**Figure 24-9**).
-
-![Two routes to each mutation channel](../assets/figures/ch24_fig09_routes_v2.png)
-
-**Figure 24-9. Two routes to each mutation channel.** Ribbon width represents expected events. Of the 60 from A, 42 enter channel I. Of the 40 from B, four enter I. Summing at each destination gives 46, 20 and 34.
-
-### Inferring an Unobserved Contribution
-
-Suppose two known signatures, A and B, distribute mutations across three pooled channels as in **Table 24-2**. The smaller catalog is artificial so that each number can be checked by hand.
-
-**Table 24-2. Two signature profiles generate a mixture of 100 substitutions.**
-
-| Channel | A | B | Observed count |
+| Site | Phosphopeptide signal ratio | Protein ratio | Adjusted log₂ change |
 |---|---:|---:|---:|
-| I | 0.70 | 0.10 | 46 |
-| II | 0.20 | 0.20 | 20 |
-| III | 0.10 | 0.70 | 34 |
+| S1 | 0.50 | 0.50 | 0.000 |
+| S2 | 0.67 (rounded) | 1.00 | −0.585 |
 
-An **exposure** is the estimated contribution of a signature to a sample, expressed here in mutations. The word does not mean contact with an external agent in this setting. We know how many substitutions fell in each channel. We have no labels telling us which of the 46 events in channel I came from A. Let x denote the unknown expected contribution of A. For a fixed total of 100, B contributes 100 − x. Trying two candidate mixtures first shows how changing the recipe shifts all three channels at once: an equal 50:50 mix predicts (40, 20, 40), which falls short by 6 mutations in channel I and runs over by 6 in channel III, whereas a 60:40 mix predicts (46, 20, 34) and hits all three observed counts (**Figure 24-10a**). Allowing x to vary continuously between 0 and 100 traces every mixture these two signatures can generate, with all three channel predictions meeting the observed catalog simultaneously at x = 60 (**Figure 24-10b**).
+A peptide with two candidate serines can carry an accurately measured phosphate whose position remains uncertain. Mapping that peptide to both serines as independent observations doubles the apparent evidence. Check the site localization, protein isoform and residue numbering before matching sites to a kinase database. Missing protein measurements also need a separate flag. Subtracting zero silently assumes a constant protein.
 
-![The predictions available to two signatures](../assets/figures/ch24_fig10_mixture_v3.png)
+### What Can Be Learned About Occupancy?
 
-**Figure 24-10. The predictions available to two signatures.** (a) Stacked expected counts from Signature A and Signature B for a 50:50 trial mixture and a 60:40 mixture compared against the mutation counts observed in the tumor (diamonds). The 50:50 mix falls short by 6 in channel I and runs over by 6 in channel III, whereas 60:40 matches all three channels. (b) Expected counts as A's contribution x sweeps from 0 to 100. Channel I rises and channel III falls while channel II stays fixed at 20, meeting the observed counts together at A = 60, B = 40.
+**Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
 
-### What Does It Mean to Fit a Model?
+Let r be the treated-to-control ratio of measured phosphopeptide intensities and g the corresponding ratio of measured protein abundance. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 24-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 24-5**).
 
-In everyday laboratory work, biologists adjust an unknown quantity until a calculated curve lines up with actual measurements, such as matching a standard curve to spectrophotometric readings or adjusting ingredient proportions until a blended mixture matches a target composition. In statistics, that process is called fitting a model. A model is a mathematical rule that turns hidden biological quantities we cannot see directly, such as how many mutations each process generated inside a tumor, into numbers we can count from sequencing data. Given a proposed value of x, the rule for channel I predicts 0.70x + 0.10(100 − x) = 10 + 0.60x mutations on average. That forward calculation starts from a biological hypothesis and computes a prediction. **Model fitting** works backward from the sequenced tumor: we hold the observed counts fixed and search for the parameter value x whose predictions come closest to those counts under an explicit mismatch rule. Once that best parameter value is chosen, the prediction it produces for each channel is called its fitted value, distinguishing the model's chosen best match from the prediction of an arbitrary trial value.
+![Two possible starting occupancies for site S2](../assets/figures/ch24_fig05_occupancy_v2.png)
 
-Try an equal 50:50 contribution from A and B as an initial guess. The model predicts 35 + 5 = 40 mutations in channel I, 10 + 10 = 20 in II and 5 + 35 = 40 in III. The numbers 40, 20 and 40 are trial expected counts. A **residual** measures how far an observation lies from its model prediction, defined as observed minus predicted. Our three residuals are 46 − 40 = +6, 20 − 20 = 0 and 34 − 40 = −6. The model underpredicts the first category by exactly as much as it overpredicts the third.
+**Figure 24-5. One relative change allows many absolute losses.** Each point on the solid line represents a possible starting and ending occupancy for S2. The two marked gaps below the diagonal show losses of five and twenty percentage points.
 
-Their sum is zero. In fact, the sum must be zero for every candidate x because the observed and predicted totals both equal 100. A criterion based on that sum could never tell a poor guess apart from a close fit. Squaring each residual removes the canceling signs and gives 6² + 0² + (−6)² = 36 + 0 + 36 = 72. A numerical score that an estimation procedure seeks to minimize or maximize is its **objective function**. Here the objective is to minimize the sum of squared residuals so that the fitted predictions stay as close as possible to the tumor's observed catalog.
+In principle the modified and unmodified forms contain complementary information. If their measured intensities are I₁ and I₀ and the **response factor** of each form is q₁ or q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
 
-### Following a Parameter Through the Calculation
+<iframe src="../assets/animations/ch24-site-occupancy.html" title="Separating protein abundance from phosphorylation occupancy" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-Changing one contribution affects several channels at once. Moving ten expected events from B to A raises channel I by 10 × (0.70 − 0.10) = 6, leaves II unchanged, and lowers III by 6. The new predictions match all three observations. At x = 70 the discrepancy returns with its sign reversed.
-
-The same calculation works without trying individual values. The prediction in III is 70 − 0.60x. The squared error is therefore
-
-S(x) = [46 − (10 + 0.60x)]² + [20 − 20]² + [34 − (70 − 0.60x)]².
-
-Collecting terms gives S(x) = 2(36 − 0.60x)² = 0.72(x − 60)². A square cannot fall below zero. At x = 60 it reaches zero, so our fitted exposure vector is (60, 40). Plugging that chosen solution back into the channel rules gives the **fitted value** in each channel: 46 in channel I, 20 in channel II and 34 in channel III. Notice the distinction between two numbers students often conflate: the exposure (60 mutations) estimates how many mutations arose from biological process A, whereas the fitted value (46 mutations) estimates the expected number of mutations in sequence channel I once the model has been fitted.
-
-Suppose a second tumor has counts (46, 24, 30). The model still predicts 20 for II regardless of x. Matching I alone gives x = 60. Matching III alone gives x ≈ 66.67. Neither satisfies both equations, so no single exposure can make every residual zero. Least squares chooses x ≈ 63.33, yielding fitted values of 48 in I, 20 in II and 32 in III, with residuals (−2, +4, −2) and a minimum squared error of 24 (**Figure 24-11**).
-
-![Two fits to two catalogs](../assets/figures/ch24_fig11_residuals_v3.png)
-
-**Figure 24-11. Two fits to two catalogs.** (a) Predicted counts under an equal 50:50 trial guess for the first tumor leave residuals of +6, 0 and −6 (squared error 72). (b) For the second tumor, least squares estimates x = 63.3, and the resulting fitted values minimize the squared error at 24, leaving residuals of −2, +4 and −2. In both panels, the direction from the open prediction or fitted value to the filled observation gives the sign of the residual.
-
-An estimate may be fractional because it represents an expected contribution across possible catalogs.
-
-<iframe src="../assets/animations/ch24-fitting-signatures.html" title="Changing two exposures and measuring the residuals" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![Changing two exposures and measuring the residuals](../assets/animations/ch24-fitting-signatures.png)
+![Separating protein abundance from phosphorylation occupancy](../assets/animations/ch24-site-occupancy.png)
 
 </iframe>
 
-The first tumor fixes the black marks at 46, 20 and 34. The colored lengths show expected counts from each signature. Moving ten expected mutations from B to A changes the outer channels by six each, so the squared errors vanish together at the bottom of the curve.
+Both sites start at 60% occupancy in this illustration. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
 
-### Why an Exact Fit Can Still Be Uncertain
+### Estimating the Contrast
 
-Imagine using the fitted mixture to generate another 100 mutations. A single draw can land in any of the three channels. The new counts will seldom be exactly 46, 20 and 34. An exact fit to the original catalog therefore leaves an important question open. How much would the estimate change across repetitions of this sampling process?
+In a paired experiment, calculate a treated-minus-control log intensity difference within each biological replicate. A mean difference of −1 on the log₂ scale corresponds to a geometric mean treated-to-control ratio of 2⁻¹ = 0.5. The standard error of that mean depends on variation between independent pairs. Technical injections help characterize instrument variation but cannot supply extra biological pairs.
 
-One way to see the scale of the problem is to change the signature profiles. If A and B differed by only 0.06 in their probabilities for channel I, moving ten expected mutations from B to A would change the expected count by just 0.6. Ordinary sampling variation could easily hide that change. A small residual and a precise estimate of exposure answer different questions.
+### How Subtraction Changes Uncertainty
 
-### From One Trial to Many Channels
+Write L for a measured log phosphopeptide change and G for the log change of its parent protein. The adjusted change is L − G. Subtracting an estimated protein change removes a source of biological variation but can add measurement noise. Squaring the centered difference gives two variance terms and a cross term.
 
-For one event let X be 1 if the mutation falls in I and 0 otherwise. This **Bernoulli trial** has mean p, because 1 occurs with probability p and 0 with probability 1 − p. Its variance, the expected squared distance from the mean, is p(1 − p). For 100 independent events with the same p, the sum has a **binomial distribution**. Its mean is 100p and its variance is 100p(1 − p). At p = 0.46 the expected count is 46 and its standard deviation is about 5. The variance is 100 × 0.46 × 0.54 = 24.84. A shift of 0.6 would be hard to distinguish from this variation. Even a count of 50 would hardly be surprising (**Figure 24-12**).
+Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
 
-![Sampling noise and the separation of two profiles](../assets/figures/ch24_fig12_sampling_v2.png)
+The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. The two estimates have equal variance when 2 Cov(L, G) = Var(G), here at a covariance of 0.02. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share (**Figure 24-6**).
 
-**Figure 24-12. Sampling noise and the separation of two profiles.** The dots show the binomial probabilities for channel I in 100 draws. Changing ten assignments shifts the expected count by six for the original profiles and only 0.6 for the similar pair.
+![Variance of the adjusted log change across the possible covariances](../assets/figures/ch24_fig06_covariance_v2.png)
 
-Keeping all three channel counts gives a **multinomial distribution**. For counts v₁, v₂ and v₃ totaling n, the probability of one ordered sequence is the product of the channel probabilities, each raised to its observed count. There are n!/(v₁!v₂!v₃!) ways to order those events. Multiplying by that number gives the probability of the unordered catalog. Since the total is fixed, an extra count in one channel has to come at the expense of another.
+**Figure 24-6. Shared measurement error can improve precision after subtraction.** The dashed line marks the variance of the unadjusted measurement. Above a covariance of 0.02, the adjusted estimate has smaller variance. The two marked comparisons use the same standard deviations.
 
-### A Rate Model for Counts
+Subtraction also makes a choice about the size of the adjustment. Suppose a plot across specimens puts log protein abundance on the horizontal axis and log phosphopeptide intensity on the vertical axis. Subtracting the first measurement from the second assumes a slope of one. Fitting a line instead lets the data determine the slope. With a fitted slope of 0.6, a one-unit increase in protein predicts a 0.6-unit increase in site intensity. A residual measures the departure from that prediction. It need not equal a change in log occupancy. A comparison of these approaches must also use the same sites, since a missing protein measurement can remove a site from the adjusted analysis ([Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y)).
 
-A different experiment could count mutations over a fixed interval without conditioning on their total. Imagine dividing the interval into m short pieces. In a simple constant-rate model each piece independently contains one event with probability λ/m and otherwise contains none. Here λ is the expected count for the entire interval. The probability of no events is (1 − λ/m) raised to the power m. As the pieces get shorter this approaches exp(−λ). The function exp is the inverse of the natural logarithm.
+### Two Enzymes Determine One Occupancy
 
-For a fixed count v, the binomial coefficient counts ways to choose the occupied pieces. Its numerator has v factors close to m, and (λ/m) raised to the power v has v factors of m in its denominator. As m grows without bound, the ratio of these two products approaches 1, leaving v factorial, written v!, in the denominator. Taking the limit gives the **Poisson distribution**, with probability exp(−λ) times λ raised to the power v, divided by v!. The mean of the original binomial count is λ and its variance is λ(1 − λ/m). Both approach λ. This explains the equal mean and variance assumption behind a Poisson model.
+A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
 
-Real cells can experience bursts of damage and changes in repair. A group of mutations from one episode can violate independence. The calculation explains a useful starting model and specifies what a burst would disrupt.
+At steady state these rates are equal, and their common value is the **phosphorylation turnover**. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 24-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
 
-### Conditioning on the Total
+![Balance of phosphate addition and removal under two rate changes](../assets/figures/ch24_fig07_equilibrium_v2.png)
 
-Let three independent Poisson counts have expected values μ₁, μ₂ and μ₃. Their sum has a Poisson distribution with mean M = μ₁ + μ₂ + μ₃. To see why, imagine a stream of events with total rate M. Each event independently enters channel i with probability μᵢ/M. Counting all events ignores their labels. Keeping the labels distributes them among the channels.
+**Figure 24-7. Two steady states have the same occupancy but different turnover.** At each intersection, phosphate addition balances removal. (a) Doubling the addition constant gives twice the turnover of (b) halving the removal constant. The horizontal position of the intersection stays fixed.
 
-The algebra makes the connection explicit. For counts summing to n, divide the product of their three Poisson probabilities by the probability of a total of n. The factors exp(−μ₁) exp(−μ₂) exp(−μ₃) and exp(−M) cancel. The remaining factorials give n!/(v₁!v₂!v₃!). Dividing the three powers of the means by M raised to n replaces each μᵢ with μᵢ/M. The result is exactly the multinomial probability.
+In this model the deviation from steady state shrinks by a factor of exp[−(a + b)t] over time t. The two sums of rate constants are 3 and 1.5 per unit time.
 
-In our example M = 100 and the means are 46, 20 and 34. For example, if I contains 46 events and II contains 20, then III must contain 100 − 46 − 20 = 34. A conditional analysis estimates the composition given that 100 events occurred. A model for the total can also address why one tumor accumulated more events than another. That second question requires comparable opportunities for mutation and detection (**Figure 24-13**).
+<iframe src="../assets/animations/ch24-turnover.html" title="Two rates of approach to the same occupancy" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
 
-![Conditioning fixes the total](../assets/figures/ch24_fig13_conditioning_v3.png)
-
-**Figure 24-13. Conditioning fixes the total.** For 100 draws with probabilities 0.46, 0.20 and 0.34, each dot represents a possible pair of counts in I and II near the center of the distribution, and its area reflects the probability of that pair. Diagonal constraint lines trace fixed counts in channel III (III = 20, 30, 34, 40 and 50), showing that once the total is fixed at 100, observing (46, 20) forces channel III to equal 34.
-
-### Which Mixture Makes the Observations Most Probable?
-
-Squared error asks how close predicted counts are to observed counts, but it does not ask how probable the sequenced tumor catalog would be under each biological hypothesis. Imagine holding the observed tumor mutations fixed in front of you and testing different candidate proportions of Signature A versus Signature B, asking for each candidate: if this mixture had truly acted in the tumor, how likely would it be to generate the exact counts (46, 20, 34)? A **likelihood** turns that question into a score by holding the observed data fixed and varying a model parameter. Write f = x/100 for the fraction from A. The three probabilities are 0.1 + 0.6f, 0.2 and 0.7 − 0.6f. Every proposed f specifies a different experiment that might have generated the observed counts. We can compare two proposals by dividing their probabilities for the same catalog. A ratio above one favors the proposal in the numerator under the assumed model.
-
-Products of small probabilities are cumbersome. A logarithm changes multiplication into addition, and the logarithm of a power is its exponent times the logarithm of its base. Since the natural logarithm increases with its argument, the value of f with the largest probability also has the largest log probability. In **Table 24-2** the multinomial coefficient and the contribution 20 log(0.2) are constant across mixtures. The remaining log likelihood is
-
-ℓ(f) = 46 log(0.1 + 0.6f) + 34 log(0.7 − 0.6f).
-
-For example, the difference ℓ(0.6) − ℓ(0.5) is 46 log(46/40) + 34 log(34/40), about 0.90. Exponentiating gives a likelihood ratio of about 2.47. The exact match at f = 0.6 gives only modest evidence over an equal mixture. An estimate of 60 mutations from A says nothing by itself about how strongly the data rule out 50.
-
-### Slopes, Maxima, and Boundaries
-
-Divide a small change in log likelihood by the corresponding change in f. As the increment approaches zero the ratio approaches the derivative, the local slope. The slope of log u with respect to u is 1/u. If u itself changes with f, multiplication by the rate at which u changes converts that slope to units of f. This is the chain rule. The probability of channel I rises at rate 0.6 while that of III falls at rate 0.6. Their contributions to the slope have opposite signs.
-
-ℓ′(f) = 27.6/(0.1 + 0.6f) − 20.4/(0.7 − 0.6f).
-
-At f = 0.5 the slope is 69 − 51 = 18. A small increase improves the fit. At f = 0.6 both terms have magnitude 60. As f grows, the positive term decreases and the negative term grows in magnitude and moves farther below zero. The slope therefore passes from positive to negative exactly once. The **maximum likelihood estimate** is 0.6. To compare the shape of the likelihood across catalogs, divide each likelihood by its own maximum. The resulting curve reaches 1 at the best fit.
-
-A search for zero slope alone can fail. Suppose the observed counts are (80, 20, 0). Only the first logarithm varies in the expression, and it increases throughout the allowed interval. The best admissible value is f = 1. Even then the expected count in I is only 70. An estimate on a boundary prompts us to examine sampling variation and whether a relevant profile might be missing (**Figure 24-14**).
-
-![An interior maximum and a boundary maximum](../assets/figures/ch24_fig14_likelihood_v2.png)
-
-**Figure 24-14. An interior maximum and a boundary maximum.** Relative likelihood peaks at a fraction of 0.60 for the first catalog. For the catalog (80, 20, 0), it rises to the end of the allowed range. Each curve uses its own maximum as the reference.
-
-### When Two Fitting Criteria Disagree
-
-Return to the second tumor with counts (46, 24, 30). Conditional on a mutation falling outside II, the model probability of I is (0.1 + 0.6f)/0.8. The observed fraction is 46/76. Setting the two equal gives f ≈ 0.6404. Least squares gave 0.6333. The likelihood divides the expected 80 events outside II in the observed ratio 46 to 30. The model predicts 20 events in II, four fewer than the 24 observed, so it predicts four too many in I and III combined. Least squares splits that excess equally, two events in each (**Figure 24-15**).
-
-![Two ways to allocate a discrepancy](../assets/figures/ch24_fig15_criteria_v3.png)
-
-**Figure 24-15. Two ways to allocate a discrepancy.** The curves show the increase in loss above each criterion's minimum in the second tumor, using separate loss units: (a) squared error reaches its minimum at f = 0.633, predicting (48, 20, 32) by splitting the four extra predicted events equally between channels I and III; (b) negative log likelihood reaches its minimum at f = 0.640, predicting (48.4, 20, 31.6) to preserve the observed 46:30 ratio.
-
-In the first tumor the two criteria happened to agree. In the second, each gives a defensible answer to a different question about discrepancy. The choice matters most when some mutation categories are rare and others are common. A model for counts supplies a reason for weighting their errors differently.
-
----
-
-## Discovering Signatures Through Matrix Factorization
-
-The two profiles in **Table 24-2** came with their probabilities specified. In the first surveys of cancer genomes, investigators had to learn the profiles from the very tumors whose histories they wanted to explain.
-
-### How Matrix Multiplication Encodes a Biological Hypothesis
-
-A scalar is one number, such as a burden of 100. A vector is an ordered set of numbers. The vector (46, 20, 34) describes one tumor. Put the two profiles in the columns of a matrix W. Multiplying its first column by 60 and its second by 40 and adding the results produces a **linear combination** of the profiles.
-
-The first entry is the **dot product** of the first row (0.70, 0.10) and the exposure vector (60, 40). Multiply corresponding elements and add, giving 0.70 × 60 + 0.10 × 40 = 42 + 4 = 46 predicted mutations in channel I. Repeating that row-by-row weighted sum for channels II (12 + 8 = 20) and III (6 + 28 = 34) builds the entire expected catalog. Stacking the exposure vectors of all patients side by side gives H. Matrix multiplication performs this same biological mixture calculation for every channel and every tumor at once (**Figure 24-16**).
-
-![From profiles to a predicted catalog](../assets/figures/ch24_fig16_product_v3.png)
-
-**Figure 24-16. From profiles to a predicted catalog.** Bar length encodes each signature's channel probabilities in profile matrix W (each column summing to 1.0) and each signature's total mutation contribution in exposure vector H (60 for A, 40 for B). Multiplying W by H takes the dot product of each row with H (42 + 4, 12 + 8 and 6 + 28) to build the stacked predicted catalog WH (46, 20 and 34 mutations).
-
-For n tumors and k signatures the model is V ≈ WH. V has 96 rows and n columns, W has 96 rows and k columns, and H has k rows and n columns. **Nonnegative matrix factorization** (NMF) learns W and H together, with entries at least zero. A process can contribute zero mutations, but it cannot subtract events contributed by a second process. When each column of W sums to one, an entry of H is in units of mutations.
-
-### Measuring the Cost of a Poor Fit
-
-To choose among candidate signature mixtures, an algorithm needs a scoring rule (often called a loss function or divergence) that converts disagreements between predicted and observed mutation counts into a single penalty number: zero for an exact match, and larger whenever predictions drift further from the tumor catalog. For the first tumor, predictions of 42, 20 and 38 yield residuals of 4, 0 and −4. Squaring and adding gives 32. Its square root is the Euclidean distance between the observed and predicted vectors. Across an entire matrix the square root of the sum of squared residuals is the Frobenius norm. The same squared-error penalty of 32 would result from a four-mutation discrepancy in channels with thousands of events, because squared error treats every count difference identically regardless of baseline size.
-
-To let the expected count matter, start with the Poisson probability of observing v when the mean is μ. Taking its negative logarithm gives
-
-L(μ) = μ − v log μ + log(v!).
-
-At v greater than zero the slope is 1 − v/μ, negative below v and positive above v. A model free to set a separate mean for every observation would therefore choose μ = v. Subtract the loss of that perfect prediction from L(μ). The factorial terms cancel, leaving
-
-D(v, μ) = v log(v/μ) − v + μ.
-
-This is the contribution of one entry to the generalized **Kullback–Leibler divergence**. The subtracted value depends only on the data, so minimizing the sum still maximizes the Poisson likelihood. When v = 0, observing zero has probability exp(−μ), giving a loss of μ relative to a perfect prediction. A positive observation assigned zero probability instead has infinite loss.
-
-Compare an observation of 6 with a prediction of 2. Its contribution is 6 log 3 − 4 ≈ 2.59. For 104 observed against 100 predicted it is 104 log 1.04 − 4 ≈ 0.079. Both squared errors are 16. A discrepancy of four counts has much less weight against the larger expected count in the Poisson model (**Figure 24-17**).
-
-![The cost of four extra events](../assets/figures/ch24_fig17_divergence_v3.png)
-
-**Figure 24-17. The cost of four extra events.** Both panels hold the excess fixed at four mutations across increasing expected counts. (a) Squared error ignores baseline scale and assigns the same penalty of 16 whether 6 mutations are observed against 2 expected or 104 against 100. (b) Generalized Poisson Kullback–Leibler divergence judges the same excess of four against the expected count, dropping from 2.59 at 2 expected (6 observed) to 0.079 at 100 expected (104 observed).
-
-### How a Step Downhill Changes the Estimate
-
-When a model contains dozens of signatures across hundreds of tumors, we cannot solve for the best exposures in a single algebraic step. Instead, iterative algorithms search for the lowest loss much like walking downhill on a foggy slope: from a current guess, measure which way the error slopes downward and take a controlled step in that direction. For S(x) = 0.72(x − 60)², the slope is 1.44(x − 60). At x = 50 it is −14.4. The negative sign means increasing the proposed exposure moves downhill and decreases the loss locally. **Gradient descent** formalizes that downhill walk by subtracting a positive **step size** times the local slope. A step size of 0.5 moves 50 to 57.2. The loss falls from 72 to about 5.64. The slope is gentler near the bottom of the valley, so the next step is smaller too.
-
-A step size of 2 moves the same starting point to 78.8. The direction was initially favorable, yet the step carried the estimate past 60 and increased the loss. With many signatures there is also a boundary at zero for each weight. A rule that produces a negative exposure needs a way to return to the allowed region (**Figure 24-18**).
-
-![A downhill direction can lead past the minimum](../assets/figures/ch24_fig18_descent_v2.png)
-
-**Figure 24-18. A downhill direction can lead past the minimum.** Both steps start at 50. A step size of 0.5 puts the estimate at 57.2. A step size of 2 puts it at 78.8. The longer step crosses the minimum and ends above the starting loss.
-
-### Deriving a Multiplicative Rule
-
-To see how a nonnegative update can arise, keep the profiles fixed. Focus on one sample, let h be its exposure vector and let v be its observed count vector. The predicted count in channel i is the sum over components j of Wᵢⱼhⱼ. Increasing one exposure by a small amount changes that prediction in proportion to Wᵢⱼ. Differentiating half the sum of squared errors therefore weights each prediction error by Wᵢⱼ and adds the results.
-
-Write the weighted sum of predictions for component j as P and the weighted sum of observations as Q. In symbols, P = Σᵢ Wᵢⱼ(Wh)ᵢ and Q = Σᵢ Wᵢⱼvᵢ. The derivative with respect to hⱼ is P − Q. An ordinary downhill step of size η gives hⱼ − η(P − Q). When hⱼ and P are positive, choosing η = hⱼ/P changes this expression to hⱼQ/P. Every term is nonnegative. This particular choice explains the ratio and preserves the constraint. Nonnegativity alone would not prove that an arbitrary update decreases the loss.
-
-### Why the Algorithm Alternates
-
-The preceding calculation treats the profiles as known. When the profiles must also be learned, each exposure estimate changes the information available about the profiles. One way to manage this dependence is to update one matrix at a time.
-
-One **multiplicative update** for squared error multiplies each entry of H by the corresponding entry of WᵀV divided by that of WᵀWH. Transposing W swaps rows and columns. In compact form, H ← H ⊙ [(WᵀV)/(WᵀWH)], where ⊙ and division act entry by entry. The numerator measures agreement of the signature with the observations. The denominator measures agreement with the current prediction. If these are 12 and 10, an exposure of 50 rises to 60. Positive starting values and positive denominators keep the estimates nonnegative. A zero starting value would remain trapped at zero.
-
-With H fixed, the analogous ratio for W is VHᵀ divided element by element by WHHᵀ. Thus W ← W ⊙ [(VHᵀ)/(WHHᵀ)]. Alternating these updates can reduce the loss until improvement becomes negligible. A different loss requires its own update. Convergence says that the iteration has settled. It gives no guarantee that another initialization could not produce a better solution.
-
-For the first tumor, start with exposures x and 100 − x. The weighted observation for A is 0.70 × 46 + 0.20 × 20 + 0.10 × 34 = 39.6. The weighted prediction is 18 + 0.36x. One update therefore gives 39.6x/(18 + 0.36x) for A. This calculation uses the starting values for both signatures. The updated exposures need not add to 100 (**Figure 24-19**).
-
-![How the starting exposure constrains the update](../assets/figures/ch24_fig19_update_v2.png)
-
-**Figure 24-19. How the starting exposure constrains the update.** Each starting mixture divides 100 events between A and B. The curve gives the new exposure to A after one multiplicative update. A positive start moves toward 60. A zero start stays at zero.
-
-### A Local Solution and a Global Solution
-
-Picture walking downhill on a terrain whose height represents model mismatch error. If the terrain is shaped like a single smooth bowl (a convex landscape), every local minimum is a global minimum, so any well-behaved downhill walk that reaches a minimum arrives at the same lowest floor regardless of where it begins. If the terrain instead contains several valleys separated by hills, a downhill algorithm can settle at the bottom of a shallow nearby pocket because every immediate step away goes uphill, even though a deeper valley lies beyond the ridge (**Figure 24-20a**). Formally, a **local minimum** is a point with no lower-error point in a small neighborhood around it, whereas a **global minimum** is a point that achieves the lowest error across the entire allowed parameter region.
-
-In cancer mutational signature analysis, this landscape geometry explains a sharp difference between fitting exposures to known signatures and discovering signatures from scratch. When the profile matrix W is held fixed, the squared error is a single-valley convex function of the exposure matrix H: along a straight line between any two exposure matrices, the error never rises above the chord joining their endpoint errors, so every local minimum in that subproblem is global (though tied solutions can exist).
-
-When NMF estimates both W and H simultaneously, the landscape loses that single-valley guarantee. Consider a one-number toy catalog with observed count v = 1 and predicted product WH. The factor pairs (W, H) = (1, 4) and (4, 1) both predict 4 and incur squared error (4 − 1)² = 9. Their midpoint (2.5, 2.5) predicts 6.25 and incurs squared error (6.25 − 1)² = 27.5625, rising well above the endpoint error of 9 (**Figure 24-20b**). That hump violates convexity. The example proves why joint NMF does not guarantee a single valley, though it does not prove that every cancer dataset has multiple distinct local minima. Running signature discovery from many random starting values tests whether different starts converge to the same biological solution or get trapped in shallower local minima.
-
-![Local versus global minima and non-convexity in joint NMF](../assets/figures/ch24_fig20_joint_loss_v3.png)
-
-**Figure 24-20. Local versus global minima and non-convexity in joint NMF.** (a) Illustrative loss curves contrasting a single-valley convex objective (dashed, as when W is fixed) with a multi-valley non-convex objective (solid, as when W and H vary together). Descending from Start 1 traps an algorithm in a shallower local minimum, whereas Start 2 descends to the deeper global minimum. (b) Exact squared error along the line connecting (W, H) = (1, 4) and (4, 1) for a single count v = 1. Both endpoints have error 9, while their midpoint (2.5, 2.5) rises to 27.56 above the dashed endpoint chord, demonstrating loss of joint convexity.
-
-### When Two Answers Fit Equally Well
-
-Multiplying one profile by two and halving its exposures leaves every prediction unchanged. For example, 0.70 × 60 and 1.40 × 30 both predict 42 events from A in channel I. The rescaled weight of 1.40 is no longer a probability. Normalizing profiles removes this **scale ambiguity**. Exchanging their labels still changes nothing. A more serious ambiguity occurs if every patient carries the same mixture in the same proportions. The catalogs then vary only in magnitude. Their matrix has rank one, meaning that one independent direction spans all its columns. Many pairs of biological processes could explain that direction. The number of independent patterns in a sample can be smaller than the number of processes that generated it (**Figure 24-21**).
-
-![Many factor pairs give the same prediction](../assets/figures/ch24_fig21_scale_v3.png)
-
-**Figure 24-21. Many factor pairs give the same prediction.** (a) Doubling every weight in Signature A from (0.70, 0.20, 0.10) to (1.40, 0.40, 0.20) while halving its exposure from 60 to 30 changes the parameter scale. (b) Both parameterizations produce identical predicted counts (42, 12 and 6) across all three channels, so constraining each column of W to sum to 1 fixes the scale.
-
----
-
-## How Many Processes Can the Data Resolve?
-
-Adding a third process gives a model more freedom to follow the data. Distinguishing a recurrent process from a few chance deviations requires a comparison across tumors and across fits.
-
-The second tumor has four more events in II than either signature predicts. If that excess disappears in the next tumor, what has a third profile learned?
-
-### Reconstruction Error and Overfitting
-
-A flexible model can look deceptively accurate simply by memorizing random fluctuations in the particular tumors used to fit it, just as a calibration curve forced through every noisy replicate point fails when applied to a fresh sample. Allow a separate profile for every tumor and the model can reproduce every catalog exactly, yet that limiting case explains nothing about shared mutational processes across patients. In **overfitting**, a model learns accidents of sampling that fail to recur in new observations. Adding a component cannot increase the best achievable fit error in an unpenalized model, because the extra exposure can always be set to zero. In-sample reconstruction error alone therefore always favors more complexity.
-
-A more informative comparison separates profile discovery from prediction testing. Reusing the same tumor catalogs to learn profiles W, fit exposures H and score reconstruction error rewards overfitting (**Figure 24-22a**). A stricter held-out test learns fixed profiles W on training tumors, then splits a new tumor's mutations into one subset to fit exposures H and a second held-out subset used solely to score prediction error (**Figure 24-22b**). A rare process confined to one tumor type can vanish from a small training set, so which patients enter each group matters as much as their number.
-
-![Which events test the fitted model](../assets/figures/ch24_fig22_holdout_v3.png)
-
-**Figure 24-22. Which events test the fitted model.** (a) In-sample reuse feeds the same tumor catalogs into learning profiles W, fitting exposures H and scoring error, producing overly optimistic fit scores. (b) Held-out evaluation learns fixed profiles W on separate training tumors and splits a new tumor's mutations into Split 1 for fitting H and Split 2, withheld from fitting, solely for scoring predictions.
-
-How could one check a profile that recurs in many samples because all were sequenced in the same way? An early pan-cancer study sought tumors in which one candidate signature dominated or the contributing signatures favored different mutation types ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)). That choice made it easier to identify individual calls to check by resequencing or inspecting the original reads. Some candidates failed validation. For others, suitable material or reads were unavailable. Failure to reproduce an observation and lack of an opportunity to test it are different outcomes.
-
-### Resampling and Stability
-
-A **bootstrap** imitates repeated sampling by drawing with replacement from observed data. Drawing 100 events from the three-channel example using probabilities 0.46, 0.20 and 0.34 gives a new catalog. Repeating the fit on many such catalogs answers a first question. How much does the estimated mixture vary at fixed burden? For each resampled catalog, compute the least-squares estimate of the exposure to A. For example, if I gains one event at the expense of III, the estimate rises by 1/0.60, or about 1.67 events. Sampling whole patients addresses a second question. Does the cohort support a profile without relying on a few influential tumors? Neither procedure repairs a biased variant caller (**Figure 24-23**).
-
-![How much the fitted exposure can vary](../assets/figures/ch24_fig23_bootstrap_v2.png)
-
-**Figure 24-23. How much the fitted exposure can vary.** The histogram shows 10,000 least-squares fits to catalogs of 100 events drawn with replacement from the first tumor. It measures sampling variation with the two profiles held fixed.
-
-Random starts address a third question. With the data held fixed, does the optimizer repeatedly find the same profiles? Runs can return the same components in different orders. To compare them, first match profiles across runs and then examine how much each varies. Two profiles that combine into one on half the runs may have a stable sum and unstable individual contributions.
-
-### What the Angle Between Profiles Measures
-
-The length of a vector is the square root of its dot product with itself. Dividing by that length removes magnitude. The dot product of two such unit vectors is their **cosine similarity**. The profiles (3, 4) and (6, 8) have lengths 5 and 10. Their dot product is 50, so the cosine is 50/(5 × 10) = 1. Their Euclidean distance is 5. Both normalize to (0.6, 0.8). One comparison detects a shared shape and the other retains differences in scale (**Figure 24-24**).
-
-![Two catalogs on one ray](../assets/figures/ch24_fig24_geometry_v3.png)
-
-**Figure 24-24. Two catalogs on one ray.** (a) Original count vectors (3, 4) and (6, 8) lie along the same direction with lengths 5 and 10. (b) Dividing each vector by its length maps both onto the same unit vector (0.6, 0.8) on the unit circle, giving a cosine similarity of 1.0.
-
-Pearson correlation takes the cosine after subtracting each vector's mean. Subtracting a constant from every channel leaves a correlation unchanged, yet it changes the relative contribution of rare channels. A perfectly flat profile has zero variance and hence no defined correlation. Its cosine with a nonzero catalog remains defined. Even a very high cosine can obscure a small systematic residual at a biologically distinctive channel.
-
-### How a Prior Can Reduce the Number of Components
-
-A **prior distribution** describes plausible parameter values before the current observations are considered. Bayes' rule assigns each candidate value a posterior weight proportional to its likelihood times its prior weight. For instance, if two explanations start with odds of 1 to 4 and the data favor the first by a factor of 8, the posterior odds are (1/4) × 8 = 2, or 2 to 1.
-
-Bayesian NMF can assign a scale parameter to each component. A small scale gives higher prior density to contributions near zero. Estimating the scales from the data allows a component with little independent support to shrink toward zero. This strategy is called **automatic relevance determination**. The inferred number depends on the prior and the assumed noise model. The 2020 comparison of SigProfiler and SignatureAnalyzer illustrates why the agreement between distinct extraction approaches is informative.
-
----
-
-## Assigning Known Signatures to a Tumor
-
-Once independent studies have characterized a set of signatures, a new tumor poses a narrower question. Which combinations of those profiles could account for its catalog?
-
-### A Reference Changes the Unknowns
-
-In *de novo* extraction, both the profiles W and the exposures H are unknown. In **reference fitting**, W is supplied by a catalog such as COSMIC. One tumor can now inform its own exposure vector. The answer depends on which columns the investigator allowed. If the true process is missing, a combination of other columns can mimic it.
-
-Ordinary least squares chooses coefficients that minimize the sum of squared residuals. A negative coefficient may improve the fit by canceling part of another profile. **Nonnegative least squares** restricts the solution to coefficients at least zero. In **Table 24-2** a fraction f predicts a channel I proportion of 0.1 + 0.6f. An observed proportion of 0.04 would imply f = −0.1 from this channel alone. Under the constraint, the closest attainable value for this channel is 0.1. The remaining discrepancy deserves inspection. An estimated contribution of zero, at the boundary of the nonnegativity constraint, can arise from noise or an inadequate reference (**Figure 24-25**).
-
-![A channel outside the reference range](../assets/figures/ch24_fig25_feasible_v2.png)
-
-**Figure 24-25. A channel outside the reference range.** The dashed extension reaches the observed proportion of 0.04 only at a negative fraction. The solid segment joins the two reference profiles. Every mixture on it assigns at least 0.10 to channel I. Only channel I is specified for the observation.
-
-### How Good Is the Fit?
-
-The best available mixture can still predict a tumor poorly. **Goodness of fit** describes how closely the predictions reproduce the observations. To judge a discrepancy, compare it with the variation expected if the model were correct.
-
-Return to the second tumor, with counts (46, 24, 30). Every mixture gives channel II probability 0.20. In 100 independent draws this count has mean 20 and standard deviation √(100 × 0.20 × 0.80) = 4. The excess of four is one standard deviation. Changing the mixture cannot eliminate the residual, yet sampling alone could readily produce a discrepancy this large.
-
-Now imagine counts (4600, 2400, 3000). The observed proportions are identical. Channel II has an expected count of 2000 and a standard deviation of 40. Its excess of 400 is ten standard deviations. The cosine similarity between observed and fitted vectors is unchanged because both vectors grew by the same factor. The evidence against a shared probability of 0.20 has changed dramatically.
-
-Here the channel probability was fixed in advance. For a general check, simulate catalogs from the fitted model, refit each simulated catalog under the same constraints and compare the resulting losses with the original loss. Refitting gives the simulated catalogs the same opportunity to reduce their errors as the observed catalog. A large unexplained discrepancy can motivate a search for a missing process, a biased measurement or dependence among events.
-
-The standard deviation of the proportion is 4/100 = 0.04 in the smaller catalog and 40/10,000 = 0.004 in the larger one (**Figure 24-26**).
-
-![The same excess at two sampling scales](../assets/figures/ch24_fig26_precision_v2.png)
-
-**Figure 24-26. The same excess at two sampling scales.** Each horizontal interval spans one standard deviation on either side of the expected proportion. The observed 24% lies one standard deviation above 20% in the smaller catalog and ten above it in the larger one.
-
-### Attributing One Event
-
-For a mutation in channel I of **Table 24-2**, the expected contributions are 42 from A and 4 from B. Conditional on observing that channel, the probability of A under the model is 42/46, about 91%. For channel II the corresponding probability is 12/20, exactly the original 60%. In III the probability falls to 6/34, about 18%. Even a perfectly reconstructed catalog leaves the origin of an individual mutation uncertain (**Figure 24-27**).
-
-![How the channel changes the probability of origin](../assets/figures/ch24_fig27_attribution_v2.png)
-
-**Figure 24-27. How the channel changes the probability of origin.** The open marks give the share from A before the channel is known. A mutation in I raises that probability, II leaves it unchanged and III lowers it.
-
-### Where Software Choices Enter the Inference
-
-[SigProfilerExtractor](https://github.com/AlexandrovLab/SigProfilerExtractor) compares solutions across repeated decompositions. SignatureAnalyzer uses Bayesian factorization to learn how many components receive support. [sigminer](https://shixiangwang.r-universe.dev/sigminer/doc/manual.html) provides both extraction and fitting, including quadratic programming for fitting fixed profiles. Quadratic programming is applicable because expanding a squared residual gives a quadratic function of the exposures with linear nonnegativity constraints. MutationalPatterns includes strict refitting and bootstrap comparisons that help assess small contributions ([Manders et al. 2022, BMC Genomics](https://doi.org/10.1186/s12864-022-08357-3)).
-
-Two reports can use exactly the same software and make different claims. One discovers a profile shared by several tumors. Another attributes events to a fixed set of profiles. The method description should identify the unknowns, the reference version, the loss function and the evidence that the answer is stable.
-
----
-
-## What the Signatures Revealed About Cancer
-
-A signature gains a biological interpretation when its distribution across tumors agrees with independent evidence about exposure, enzyme activity or DNA repair. Each type of evidence rules out different explanations.
-
-### Age, Cell Lineage, and Normal Tissues
-
-The early pan-cancer study found a strong association between age at diagnosis and the burden of its signature 1A/B in many tissues. A plausible mechanism is the progressive accumulation of substitutions at methylated cytosines. A regression of counts on age estimates an average change per year in the sampled population. The intercept need not be a literal mutation burden at birth. Patients of different ages also differ in cell history and exposures.
-
-Whole genomes of normal lymphocytes provide an independent perspective. Naive B and T cells carried SBS1 and a prominent blood-associated background. Memory cells also carried contributions from additional processes ([Machado et al. 2022, Nature](https://doi.org/10.1038/s41586-022-05072-7)). A process observed in cancer can operate long before transformation. A tumor's catalog includes the history of the cell from which it arose (**Figure 24-28**).
-
-![Shared and additional processes in normal lymphocytes](../assets/figures/ch24_fig28_lymphocytes_v2.png)
-
-**Figure 24-28. Shared and additional processes in normal lymphocytes.** Naive B and T cells share SBS1 and a blood-associated background. Memory cells carry additional contributions. The overlapping sets describe processes shared by cell groups. They do not show a cell lineage.
-
-### APOBEC Activity and Local Clusters
-
-APOBEC cytidine deaminases act on single-stranded DNA. Deamination creates uracil. Copying across uracil can produce a C-to-T substitution, whereas removal of uracil and subsequent processing of the site can produce other outcomes. SBS2 and SBS13 capture related patterns enriched for changes at cytosines with a preceding T and a following A or T.
-
-The original pan-cancer analysis found localized clusters in several cancer types ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)). The distribution along a chromosome adds evidence that the 96 counts discard (**Figure 24-29**). **Kataegis** describes a local cluster of mutations. If successive mutations lie unusually close together, share the same strand orientation and occur in compatible contexts, a localized episode of damage becomes plausible. Shuffling mutations uniformly across a chromosome is a poor comparison when coverage and susceptible contexts vary. A useful null model preserves the parts of the genome in which such events could have been detected.
-
-![What a catalog loses about position](../assets/figures/ch24_fig29_clusters_v3.png)
-
-**Figure 24-29. What a catalog loses about position.** (a) Clustered (kataegis) and dispersed arrangements along DNA contain the exact same TCA and TCT mutations but differ in the distances between them. (b) Both arrangements collapse to the identical catalog bar counts (2 TCA and 2 TCT), discarding positional clustering.
-
-### Environmental Damage and DNA Repair
-
-**Table 24-3** gives examples of how a proposed mechanism draws support from several kinds of evidence. A signature name indexes a statistical pattern. The interpretation of that pattern can change when the reference is revised.
-
-**Table 24-3. Distinct observations support different mechanistic interpretations of cancer signatures.**
-
-| Pattern | Proposed process | Supporting observation |
-|---|---|---|
-| SBS1 | Deamination of methylated cytosine | C>T at CpG sites and accumulation with age |
-| SBS2 and SBS13 | APOBEC activity | Shared sequence preferences and distinct repair outcomes |
-| SBS4 | Tobacco-associated damage | C>A enrichment and transcriptional strand asymmetry |
-| SBS7a and SBS7b, DBS1 | Ultraviolet damage | Changes at adjacent pyrimidines, including CC>TT |
-| SBS3 | Defective homologous recombination | Co-occurrence with characteristic deletion and rearrangement patterns |
-| SBS6 and related profiles | Defective mismatch repair | Substitutions accompanied by instability in repeat tracts |
-| SBS10a and SBS10b | Defective polymerase epsilon proofreading | Characteristic substitution contexts in tumors with proofreading defects |
-
-In melanoma, the coincidence of CC>TT doublets and SBS7a or SBS7b provided a way to connect two independently tabulated classes of mutation. Analyses of tobacco-associated cancers likewise identified a doublet pattern, DBS2, associated with SBS4 ([Alexandrov et al. 2020, Nature](https://doi.org/10.1038/s41586-020-1943-3)). Among indels, ID1 and ID2 emphasize additions and losses, respectively, of a T in a long T run. **Replication slippage** explains why the run length matters. Mismatch repair usually corrects many such errors. A defect in the exonuclease activity of polymerase epsilon affects an earlier safeguard, the proofreading of newly incorporated bases during replication.
-
-Damage on the transcribed strand can stall RNA polymerase and recruit repair. An excess of mutations on the opposite strand after accounting for opportunities can therefore implicate a repair mechanism. The record also depends on which base was damaged. A C>A event written in pyrimidine orientation can reflect damage to the complementary G.
-
-The orientation convention explains a seemingly contradictory observation. In the 2013 analysis, signature 4 showed more C>A changes with the C on the transcribed strand. If damage occurred on the G opposite that C, the damaged G was on the untranscribed strand. Preferential repair of lesions on the transcribed strand would leave just such an excess. In the same study the authors split each of the 96 channels by transcriptional strand for mutations in transcribed regions, giving 192 categories ([Alexandrov et al. 2013, Nature](https://doi.org/10.1038/nature12477)) (**Figure 24-30**).
-
-![A lesion and its recorded substitution can lie on opposite strands](../assets/figures/ch24_fig30_strands_v2.png)
-
-**Figure 24-30. A lesion and its recorded substitution can lie on opposite strands.** Damage to G on the untranscribed strand can produce a G>T change. Reading the opposite strand records C>A on the transcribed strand. Preferential repair of the template strand can leave more lesions on the other strand.
-
-### Repair Deficiency and the Limits of a Genomic Record
-
-Homologous recombination can use an intact DNA copy to repair a double-strand break. Loss of this capacity can favor alternative repair routes. HRDetect combined several mutation features to estimate the probability of deficient BRCA1 or BRCA2 protein function in breast tumors ([Davies et al. 2017, Nature Medicine](https://doi.org/10.1038/nm.4292)). Combining evidence across mutation classes helped identify tumors whose history suggested deficient repair even when a germline variant alone would have missed the pattern.
-
-A genomic record accumulates over time. If a later alteration restores repair, mutations acquired during the deficient period remain. A historical signature by itself cannot establish current drug sensitivity (**Figure 24-31**).
-
-![A past repair defect can leave a lasting record](../assets/figures/ch24_fig31_history_v3.png)
-
-**Figure 24-31. A past repair defect can leave a lasting record.** (a) Three sequential eras of DNA repair status across a tumor lineage: repair intact, repair deficient and repair restored. (b) Illustrative cumulative mutation counts split into background substitutions and deficiency-era scars (1 + 0 = 1, 2 + 6 = 8 and 3 + 6 = 9). Restoring repair stops new mutations caused by the deficiency from accumulating in era 3 without erasing the 6-mutation scar acquired during era 2, so the accumulated catalog alone cannot establish present repair capacity.
-
----
-
-## What a Tumor Genome Can Resolve
-
-Two tumors can share a mutation spectrum and differ in the timing of the processes that produced it. A final interpretation must respect the information that survives in the specimen.
-
-Suppose a cell carries homologs A and B and later gains a second copy of A. A mutation already present on B will still occur on just one copy.
-
-<iframe src="../assets/animations/ch24-homolog-gain.html" title="Following a mutation through a gain of homolog A" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Following a mutation through a gain of homolog A](../assets/animations/ch24-homolog-gain.png)
+![Two rates of approach to the same occupancy](../assets/animations/ch24-turnover.png)
 
 </iframe>
 
-The two histories give the same mutant copy count. Identifying the homolog that carries the mutation supplies information that the count alone discards.
+An early sample could separate these mechanisms. Starting from the same occupancy, the system with faster addition approaches steady state twice as quickly as the system with slower removal. A single sample at steady state loses that information.
 
-### Power, Purity, and the Territory Sequenced
+A substrate set often depends on evidence from other cell types. Proteins absent from the specimen cannot supply observations, and shared substrates can link the same measured change to several enzymes. The time after treatment also matters. An early loss and a later rebound can give a small average even when both changes are reproducible.
 
-When p is small, the chance of observing zero events of a distinctive type in n independent draws is (1 − p) raised to n. At p = 0.01 that probability is about 37% for 100 draws and about 0.0043% for 1,000 (**Figure 24-32**). An exome with few events can miss a real process even after correcting for sequence opportunity. Low tumor purity can preferentially hide variants carried by only a fraction of tumor cells. Preparation artifacts can instead add a reproducible pattern unrelated to mutations in the tumor.
+---
 
-![The chance of missing a rare event](../assets/figures/ch24_fig32_power_v2.png)
+## A Substrate Set as a Readout of Activity
 
-**Figure 24-32. The chance of missing a rare event.** If each independent draw has a 1% chance of the event, 100 draws still miss it about 37% of the time. At 1,000 draws the chance falls below 0.01%. The other curves show how a lower event probability changes the sample size needed to reach the same risk.
+**Kinase-substrate enrichment analysis** (KSEA) asks whether measured substrates of a kinase shift together relative to the measured background. In acute myeloid leukemia cells, substrate patterns implicated activation of DNA-dependent protein kinase after inhibition of PI3K–mTOR signaling. A response in a second pathway could therefore coexist with suppression of the intended pathway ([Casado et al. 2013, Science Signaling](https://doi.org/10.1126/scisignal.2003573)).
 
-### Relative Time and Identifiability
+What would count as a correct answer? In a perturbation experiment we can ask whether the score identifies a kinase that investigators deliberately inhibited. In an untreated tumor, an independent activity measurement is often unavailable. [Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y) also compared tumors with high and low levels of a kinase protein or of a site associated with its activation. The distinction matters for a kinase whose amount stays constant while its activating site changes. A score can track that change and still perform poorly against a reference defined by protein amount.
 
-A mutation copied during a later chromosomal gain can be present on two copies, whereas a mutation acquired after the gain may be present on just one. Comparing the catalogs of earlier and later events revealed changes in the processes active during cancer evolution ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A single-copy mutation on a chromosome that escaped duplication can also be old. Timing therefore requires an explicit model of which copies were gained (**Figure 24-33**).
+### Where the Square Root Comes From
 
-![The same mutation multiplicity can arise at different times](../assets/figures/ch24_fig33_timing_v2.png)
+Let s be the mean log₂ change among m measured substrates, p the mean across all eligible sites and d their standard deviation. A commonly used score is z = (s − p)√m / d ([Wiredja et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx415)). Under a simple independent background model, the variance of a sum of m observations is m times the variance of one. Dividing the sum by m divides its variance by m². The standard deviation of a mean is therefore d/√m.
 
-**Figure 24-33. The same mutation multiplicity can arise at different times.** A gain duplicates homolog A. An earlier mutation on A appears twice. An earlier mutation on B and a later mutation on one copy can each appear once.
+Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the standard error is 0.6/√4 = 0.3 and z = (−0.8 + 0.2)/0.3 = −2 (**Figure 24-8**). If every phosphosite falls by the same additional amount on the log scale, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
 
-**Identifiability** asks whether the probability distribution of the observations determines the parameter values uniquely. Parameters are not identifiable when different values give the same distribution. If two profiles coincide over the territory sequenced, only their combined exposure is identifiable. More coverage of the same sites cannot separate them. A second class of mutation, a strand-specific pattern or an independently measured repair defect can distinguish histories that remain equally plausible in an SBS catalog.
+![Sampling uncertainty and kinase score as the set grows](../assets/figures/ch24_fig08_precision_v2.png)
+
+**Figure 24-8. A fixed shift gives stronger evidence when independent sites accumulate.** (a) With a background standard deviation of 0.6, four independent sites give a standard error of 0.3. (b) For a fixed difference of −0.6, the standardized score reaches −2 at four sites.
+
+Consider a smaller experiment with eight measured changes, −1.1, −0.9, −0.7, −0.5, −0.3, 0.1, 0.4 and 0.6. The first four sites belong to one kinase. Their mean is −0.8 and the background mean is −0.3. How often could an arbitrary set of four sites differ from the background by at least 0.5 in either direction?
+
+### An Exact Comparison With the Background
+
+An **exact enumeration** lists every way to choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selections. Each group appears 4 × 3 × 2 × 1 = 24 times, so there are 1,680/24 = 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
+
+<iframe src="../assets/animations/ch24-substrate-draw.html" title="Following each of the 70 possible substrate sets" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Following each of the 70 possible substrate sets](../assets/animations/ch24-substrate-draw.png)
+
+</iframe>
+
+When site 5 replaces site 4, the mean moves from −0.80 to −0.75. The measured values stay fixed throughout the comparison.
+
+### Deciding What Is Random
+
+The **null hypothesis** in the eight-site calculation says that, conditional on the measured values and the set size, the kinase label could equally well have marked any four sites. A **p-value** is the probability under a specified null model of an outcome at least as extreme as the observation according to a chosen statistic. The two-sided statistic here is the absolute difference between the substrate mean and the background mean. Two of the 70 allocations qualify, giving 2/70 ≈ 0.029. A prespecified question about decreases alone would keep one tail and give 1/70.
+
+The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m, compared with [(N − 1)/N]S²/m for independent draws with replacement from the same N sites. For four of eight sites, the factor 1 − 4/8 halves the variance relative to the infinite-population expression S²/4 (and equals 4/7 of the with-replacement variance). When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
+
+In **Figure 24-9** each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
+
+![Measured changes at eight sites and the exact distribution of four-site means](../assets/figures/ch24_fig09_substrate_null_v2.png)
+
+**Figure 24-9. Two of 70 substrate sets reach the extremes.** (a) The four selected sites have the smallest measured changes. The horizontal reference marks the mean of all eight sites. (b) Each point represents one four-site set. The highlighted sets have means of −0.8 and 0.2, both 0.5 from the background mean of −0.3.
+
+### Shared Proteins and Independent Replicates
+
+Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
+
+To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the **sharp null hypothesis** of no treatment effect on any experimental unit, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two tests answer different questions.
+
+The two curves in **Figure 24-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the **effective number of independent measurements** falls.
+
+![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch24_fig10_shared_precision_v2.png)
+
+**Figure 24-10. Correlated sites supply less information about the mean.** (a) With four sites, a correlation of 0.5 raises the variance of the mean from 0.25 to 0.625 times the variance of one site. (b) The precision then equals that of 1.6 independent measurements. With perfect positive correlation, all four sites together supply the precision of just one.
+
+### Testing Many Kinases
+
+Suppose a study reports results for 100 kinases and every null hypothesis is true. With individually calibrated continuous p-values, the expected number below 0.05 is 100 × 0.05 = 5. This expectation follows by adding probabilities and does not require independence. It is easy to find one apparently impressive score by inspecting a long list.
+
+The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions (**Figure 24-11**).
+
+![Five ordered p-values and the first three ranks at higher resolution](../assets/figures/ch24_fig11_rank_cutoff_v2.png)
+
+**Figure 24-11. The third kinase narrowly misses its cutoff.** (a) The last two p-values exceed even the largest cutoff. Gold circles mark rejected hypotheses and blue circles mark those retained. (b) White squares mark the rank cutoffs. Circles sit slightly to the right of their ranks so that the third p-value of 0.031 and its cutoff of 0.030 are both visible. The largest qualifying rank is two.
+
+---
+
+## How PHONEMeS Connects a Perturbation to a Site
+
+Two kinases can share every measured substrate. Their enrichment scores will then be identical. An inhibitor directed at an upstream protein adds information about which paths could transmit a change. [PHONEMeS](https://saezlab.github.io/PHONEMeS/) was introduced in 2015 to combine perturbation measurements with candidate kinase and phosphatase interactions. In a time-resolved analysis of endothelin signaling, candidate paths connected a receptor to phosphosites through intermediate kinases and G proteins ([Schäfer et al. 2019, Molecular Systems Biology](https://doi.org/10.15252/msb.20198828)).
+
+A **prior knowledge network** (PKN) lists interactions allowed by the model. A missing edge can prevent the correct route from being considered. An edge in the network may have been observed in a different cell type. The experiment helps select among these possibilities.
+
+Two questions arise when we use those interactions. How strongly does a measurement favor a change at one site? Which allowed paths explain the pattern across sites? The original study used a Gaussian mixture model to address the first question and a stochastic search with a genetic algorithm for the second. The later PHONEMeS-ILP implementation uses integer linear programming for the search. It can take scores derived from fold changes and statistical significance directly ([Gjerga et al. 2021, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.0c00958)). The two implementations differ in how they use the measurements as well as in how they search.
+
+### What a Gaussian Mixture Estimates
+
+Suppose measurements from two groups overlap and we have lost the group labels. A Gaussian mixture model (GMM) describes the observations with a weighted sum of normal densities. Each component has its own mean and standard deviation. Its weight is the fraction of observations we expect from that component before seeing a measurement. The weights sum to one.
+
+Let L(x) and R(x) be normal densities with means −1 and +1 and standard deviation 1. Suppose the left group contributes three quarters of the observations. The density at x is then 0.75 L(x) + 0.25 R(x). The area under the sum is one. Even two groups can produce a single peak (**Figure 24-12**).
+
+![Weighted normal components, their sum and the chance of membership in the right component](../assets/figures/ch24_fig12_mixture_v2.png)
+
+**Figure 24-12. Component membership changes across a single peak.** (a) The solid dark curve adds the two weighted densities. (b) Each horizontal position gives the probability that an observation there came from the right component. The vertical guides mark the same measurement in both panels.
+
+After observing x, divide the right component’s contribution by the total density. This gives the posterior probability of membership in that component, 0.25 R(x) / [0.75 L(x) + 0.25 R(x)]. At x = 0 the densities are equal, so the result is 0.25. At x = 1 the right density is about 7.39 times the left density and the probability rises to about 0.71.
+
+<iframe src="../assets/animations/ch24-model-mixture.html" title="Changing the weights of two Gaussian components" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Changing the weights of two Gaussian components](../assets/animations/ch24-model-mixture.png)
+
+</iframe>
+
+At zero the two unweighted curves have equal height. A measurement there leaves the membership probabilities at their starting weights. A measurement near either peak can change them.
+
+In real data the means, spreads and weights are usually unknown. One way to fit the model is to alternate two calculations. First assign each observation a fractional membership in each component using the current curves. Then update the means and variances with those fractions as weights and update the component proportions. Repeating these steps is the expectation–maximization algorithm. Different starting curves can lead to different fits. A fitted component still needs a biological interpretation.
+
+### How PHONEMeS Scores a Peptide
+
+An observed log ratio of −0.4 may be remarkable for one peptide and ordinary for another. [Terfve et al. 2015, Nature Communications](https://doi.org/10.1038/ncomms9033) estimated treatment effects for each phosphopeptide and tested changes against control. They fitted Gaussian mixtures across conditions for each peptide and focused on peptides whose measurements supported two components. The control samples helped identify the component corresponding to an unperturbed state. Depending on the peptide, the perturbed component could lie above or below it.
+
+A p-value from a comparison with control and a probability of component membership answer different questions. The first concerns how unusual a test statistic would be under the null hypothesis. The second asks which fitted component could have produced a measurement. If the two components overlap strongly, assigning a state can remain uncertain.
+
+Consider two fitted states with equal weights. At a measured log ratio, the height of each normal curve is the probability density under that state, in units of inverse log ratio. The area over an interval gives the probability of a measurement in that interval.
+
+A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a **log-likelihood ratio** of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log-likelihood ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 24-13**).
+
+![Control and perturbed density at the same observed value](../assets/figures/ch24_fig13_evidence_v2.png)
+
+**Figure 24-13. The slope from the origin gives the likelihood ratio.** (a) The two illustrative normal curves have unit standard deviation and give densities of 0.03 and 0.12 at −0.4. (b) Each point on the curve pairs the densities at one log ratio. The marked point lies on the fourfold ray. Swapping the densities reflects it across the diagonal.
+
+<iframe src="../assets/animations/ch24-model-peptide.html" title="Reading PHONEMeS evidence across conditions" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Reading PHONEMeS evidence across conditions](../assets/animations/ch24-model-peptide.png)
+
+</iframe>
+
+Each point corresponds to a different condition for the same peptide. The score crosses zero where the two densities agree. It need not cross there when the measured log ratio itself is zero.
+
+For independent observations the joint likelihood is a product. Taking logarithms turns that product into a sum. Two independent observations each favoring perturbation fourfold would give a ratio of 16. Two estimates derived from the same peptide can carry largely the same evidence. Adding them as independent terms would overstate the case.
+
+### Which Whole-Number Plans Fit?
+
+A machine has seven hours available. A job of type X takes two hours and earns three points. A job of type Y takes three hours and earns four points. How many jobs of each type should we finish to earn the most points?
+
+Let x and y count completed jobs. The time constraint is 2x + 3y ≤ 7. The objective is to maximize 3x + 4y. Both expressions are linear and the choices are nonnegative integers. These features define an integer linear program (ILP). **Figure 24-14** separates the time constraint from the requirement to finish whole jobs.
+
+![Feasible integer plans below a time boundary with a line through the best whole-number plan](../assets/figures/ch24_fig14_integer_v2.png)
+
+**Figure 24-14. The time budget admits fractional plans that cannot be completed.** The shaded triangle contains every plan within budget. Filled circles mark feasible integer plans. The dashed line joins plans worth ten points. The diamond at the right corner gives the best score if fractional jobs are allowed. Sliding the dashed line parallel to itself until it reaches the diamond raises the score from 10 to 10.5.
+
+Allowing fractions gives 3.5 jobs of type X and 10.5 points. This is the optimum because X earns more per hour. Every whole-job plan has an integer score, so ten is an upper bound. Two X jobs and one Y job earn exactly ten points in seven hours. This feasible plan attains the bound, which proves it is optimal. Simply rounding 3.5 down to three gives only nine points.
+
+<iframe src="../assets/animations/ch24-model-lattice.html" title="Searching a feasible region for a whole-number solution" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Searching a feasible region for a whole-number solution](../assets/animations/ch24-model-lattice.png)
+
+</iframe>
+
+The moving line joins plans with equal scores. Beyond a score of ten it can still cross the shaded region, but it misses every feasible integer point.
+
+A variable restricted to zero or one represents a yes-or-no decision. A network model can use one such variable for each candidate interaction. The objective can now minimize disagreement with the data, and constraints can require a connected path from the perturbation to a predicted response.
+
+### An Integer Decision About a Path
+
+PHONEMeS-ILP selects a subnetwork from the PKN. A measured site contributes evidence about whether the proposed subnetwork predicts its state correctly. A confident observation can carry more weight than an ambiguous one. To see how the search works, consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example (**Figure 24-15**).
+
+![Paths from the receptor to two phosphosites through A and B](../assets/figures/ch24_fig15_routes_v2.png)
+
+**Figure 24-15. Only one site distinguishes the routes.** Read each network from left to right. (a) Route A predicts responses at both sites. (b) Route B reaches only site 2. The faded branch in each panel belongs to the alternative route. Only B agrees with the observed lack of response at S1.
+
+If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. **Table 24-2** shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
+
+**Table 24-2. Missing evidence creates two equally good explanations for a phosphosite response.**
+
+| Selected route | Predicted sites | Cost if site 1 is unchanged | Cost if site 1 is missing |
+|---|---|---:|---:|
+| Neither | None | 1.00 | 1.00 |
+| A | 1 and 2 | 1.25 | 0.25 |
+| B | 2 | 0.25 | 0.25 |
+| Both | 1 and 2 | 1.50 | 0.50 |
+
+<iframe src="../assets/animations/ch24-model-network.html" title="Selecting a subnetwork in a reduced PHONEMeS model" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Selecting a subnetwork in a reduced PHONEMeS model](../assets/animations/ch24-model-network.png)
+
+</iframe>
+
+The receptor and the two measurements stay fixed. Only the selected edges change. Route B alone accounts for the response at S2 and the lack of response at S1.
+
+This example gives every mismatch the same cost and charges for entire routes. The [published implementation](https://github.com/saezlab/PHONEMeS-ILP) uses site scores and network constraints. The size of the penalty is a scientific choice. If it exceeds the cost of leaving a single response unexplained, even the route to the only observed site may disappear. A sparsely connected network can reflect the criterion used to select it.
+
+### Turning a Biological Rule Into an Optimization Problem
+
+Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound becomes u ≤ 2, but the lower bounds require u ≥ 1 and the binary restriction leaves only u = 1. A shared site can be predicted once even when several paths reach it.
+
+When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (**Figure 24-16**).
+
+![Costs of selecting neither, one or both routes as the penalty rises](../assets/figures/ch24_fig16_route_penalty_v2.png)
+
+**Figure 24-16. The preferred route depends on the evidence and the penalty.** (a) When site 1 is unchanged, B alone wins for penalties strictly between zero and one. (b) When site 1 is missing, either single route achieves the same minimum over that range. At zero, selecting both routes also fits in panel b. At one, choosing neither route also attains the minimum.
+
+With r binary route choices, the number of possible subsets before constraints are imposed is 2 raised to the power r. An integer optimization algorithm can exclude whole families of choices when their best attainable objective is already worse than that of a feasible solution. Finding the best permitted network establishes a property of the objective and constraints. An omitted route or a mistaken interaction can still change the biological conclusion.
+
+### Tracing the Effects of mTOR Inhibition
+
+In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change (**Figure 24-17**).
+
+![Established and hypothetical paths to sites responding to mTOR inhibition](../assets/figures/ch24_fig17_candidate_links_v2.png)
+
+**Figure 24-17. Concordant responses can have more than one explanation.** A solid link marks a known substrate. Dashed links show hypotheses for another responding site. An intermediate kinase or an additional inhibitor target could account for the response without direct phosphorylation by mTOR.
+
+An inhibitor may engage several targets. If a model requires a long chain of poorly supported interactions from the intended target but a short route from another plausible target, the data motivate a comparison of those explanations. The result depends on which interactions the prior permits and how richly each candidate has been studied.
+
+---
+
+## A Route That Survives Omitted Measurements
+
+One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a **selection frequency** of 80/100 = 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
+
+<iframe src="../assets/animations/ch24-hidden-site.html" title="Withholding the measurement that separates two routes" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+
+![Withholding the measurement that separates two routes](../assets/animations/ch24-hidden-site.png)
+
+</iframe>
+
+If site 1 is missing, A and B make the same prediction about the only observed site. Measuring a lack of response at site 1 rules out A in this error-free example. A blank entry cannot do that.
+
+For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the site that supplies the strongest evidence. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.

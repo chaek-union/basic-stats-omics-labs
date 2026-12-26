@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-hoc view slicing versus retrained modality ablation</title>
+</head>
+<body>
+<noscript><img src="ch28-view-ablation.png" alt="Post-hoc view slicing versus retrained modality ablation" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "RNA와 ATAC 데이터는 latent factor Z₁을 공유하는 반면 단백질체 데이터는 이와 직교하는 latent factor Z₂를 주로 형성합니다.",
+      "RNA and ATAC share latent factor Z1 while Proteomics drives orthogonal factor Z2."
+    ],
+    [
+      5,
+      "두 절차 모두 임상 분산의 64.2%를 설명하는 전체 3-뷰 적합에서 출발합니다.",
+      "Both workflows start from the full three-view fit at 64.2% clinical variance explained."
+    ],
+    [
+      10,
+      "학습 후 뷰 제거는 latent factor Z₂를 갱신하지 않은 채 단백질체 데이터만 숨깁니다.",
+      "Post-hoc view slicing hides Proteomics after fitting without updating latent factor Z2."
+    ],
+    [
+      15,
+      "캐시된 Z₂에 단백질체 신호가 그대로 남아 있어 학습 후 뷰 제거의 R²가 65.1%에 머뭅니다.",
+      "Because cached Z2 still holds proteomic signal, post-hoc R squared remains at 65.1%."
+    ],
+    [
+      20,
+      "타당한 모달리티 ablation은 학습 전에 단백질체 데이터를 제외하고 RNA와 ATAC 데이터만으로 인자를 다시 추정합니다.",
+      "Valid modality ablation drops Proteomics before training and re-estimates factors from RNA and ATAC."
+    ],
+    [
+      25,
+      "재학습을 거치면 Z₂가 제거되어 임상 R²가 35.2%로 29.0 퍼센트포인트 하락합니다.",
+      "Retraining removes factor Z2 and lowers clinical R squared to 35.2% (−29.0 points)."
+    ]
+  ],
+  "alt": [
+    "RNA, ATAC, 단백질체 데이터를 측정한 48명 공여자에서 두 가지 멀티오믹스 ablation 절차를 나란히 비교합니다. 왼쪽 패널의 학습 후 뷰 제거는 훈련 뒤 단백질체 데이터를 숨겨도 latent factor Z₂가 그대로 남아 임상 R²가 65.1%에 머뭅니다. 오른쪽 패널의 재학습 뷰 제거는 단백질체 데이터 없이 처음부터 다시 학습해 Z₂가 잡음으로 무너지고 out-of-fold 임상 R²가 64.2%에서 35.2%로 29.0 퍼센트포인트 하락합니다.",
+    "Two side-by-side multi-omics ablation workflows on 48 donors measured by RNA, ATAC, and Proteomics. In the left panel, slicing out Proteomics after training leaves latent factor Z2 frozen from the full fit, holding clinical R squared at 65.1%. In the right panel, retraining from scratch without Proteomics collapses Z2 to noise and lowers held-out clinical R squared from 64.2% to 35.2%, a drop of minus 29.0 percentage points."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Compare invalid post-hoc subset_views slicing against true retrained modality ablation.
+    const pSlice   = ease(9,14)
+    const pRetrain = ease(19,24)
+
+    function drawPipeline(isRetrain){
+      const prog = isRetrain ? pRetrain : pSlice
+      const views = [
+        {name:'RNA', y:74, col:blue, drop:false},
+        {name:'ATAC', y:118, col:jade, drop:false},
+        {name:'Proteomics', y:162, col:coral, drop:true}
+      ]
+      // View nodes on left (x: 16..96)
+      views.forEach(v=>{
+        const faded = v.drop ? (1 - 0.65*prog) : 1
+        opacity(faded, ()=>{
+          box(16, v.y-14, 82, 28, '#f4f8fa', 6)
+          line(16, v.y-14, 98, v.y-14, v.col, 1.5)
+          line(16, v.y+14, 98, v.y+14, v.col, 1.5)
+          text(57, v.y, v.name, 12, ink)
+        })
+        if(v.drop && prog>0.1){
+          opacity(prog, ()=>{
+            line(20, v.y-10, 94, v.y+10, coral, 2.2)
+            line(20, v.y+10, 94, v.y-10, coral, 2.2)
+          })
+        }
+      })
+
+      // Latent factors Z1, Z2 in middle (x: 142..204)
+      // Edges from views to Z1 / Z2
+      line(98, 74, 140, 94, blue, 1.8)
+      line(98, 118, 140, 98, jade, 1.8)
+      const protEdgeAlpha = isRetrain ? (1 - prog) : (1 - 0.35*prog)
+      opacity(protEdgeAlpha, ()=> line(98, 162, 140, 152, coral, 1.8, isRetrain?[]:[4,3]))
+
+      // Z1 box (active in both)
+      box(142, 74, 62, 36, '#e6eff7', 7)
+      text(173, 86, 'Factor Z₁', 12, blue)
+      text(173, 101, 'active', 11, quiet)
+
+      // Z2 box (frozen/leaked in post-hoc vs collapsed in retrained)
+      const z2Col = isRetrain ? (prog>0.5?rule:'#fbece8') : '#fbece8'
+      box(142, 134, 62, 36, z2Col, 7)
+      if(!isRetrain && prog>0.3){
+        opacity(prog, ()=> box(142, 134, 62, 36, '#ffcd4855', 7))
+      }
+      text(173, 146, 'Factor Z₂', 12, (isRetrain && prog>0.5)?quiet:coral)
+      text(173, 161, isRetrain ? (prog>0.5?'lost':'active') : (prog>0.3?'cached':'active'), 11, quiet)
+
+      // Clinical R2 bar on right (x: 234..304)
+      line(204, 92, 232, 114, ink, 1.3)
+      opacity(isRetrain ? (1-0.8*prog) : 1, ()=> line(204, 152, 232, 130, ink, 1.3))
+
+      const r2Val = isRetrain ? mix(64.2, 35.2, prog) : mix(64.2, 65.1, prog)
+      const bx=246, byTop=70, byBot=176, bh=byBot-byTop
+      text(274, 58, 'Clinical R²', 12, deep)
+      box(bx, byTop, 54, bh, soft, 6)
+      const fillH = bh * (r2Val / 80)
+      box(bx, byBot-fillH, 54, fillH, isRetrain && prog>0.4 ? coral : blue, 6)
+      text(273, byBot+14, r2Val.toFixed(1)+'%', 14, isRetrain && prog>0.4 ? coral : deep)
+
+      // Status pill in panel
+      const deltaStr = isRetrain
+        ? (prog<0.1 ? 'Full model  ·  64.2%' : 'Retrained drop  ·  \u2212' + (64.2 - r2Val).toFixed(1) + ' pp')
+        : (prog<0.1 ? 'Joint fit  ·  64.2%' : 'Post-hoc slice  ·  leaked Z₂')
+      footer(deltaStr, isRetrain && prog>0.4 ? coral : deep)
+    }
+
+    panel(0, 'Post-hoc view slicing (invalid)', ()=> drawPipeline(false))
+    panel(1, 'Retrained view-drop (valid)', ()=> drawPipeline(true))
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

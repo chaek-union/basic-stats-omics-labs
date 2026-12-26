@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Following a mutation through a gain of homolog A</title>
+</head>
+<body>
+<noscript><img src="ch25-homolog-gain.png" alt="Following a mutation through a gain of homolog A" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "각 세포는 상동염색체 A와 B를 가지고 시작합니다.",
+      "Each cell starts with homologs A and B."
+    ],
+    [
+      3,
+      "첫 번째 세포에서는 염색체 사본이 늘어나기 전에 B에 mutation이 생깁니다.",
+      "In the first cell, a mutation marks B before either cell gains a chromosome copy."
+    ],
+    [
+      8,
+      "두 세포 모두 A의 사본이 하나 늘어납니다. B의 mutation은 여전히 사본 하나에만 있습니다.",
+      "Both cells gain a copy of A. The mark on B stays on just one copy."
+    ],
+    [
+      17,
+      "두 번째 세포에서는 이제 A의 한 사본에 mutation이 생깁니다.",
+      "In the second cell, a mutation now marks one copy of A."
+    ],
+    [
+      24,
+      "두 세포 모두 mutation을 지닌 사본이 하나입니다. 한 mutation은 사본이 늘어나기 전에, 다른 mutation은 늘어난 뒤에 생겼습니다.",
+      "Each cell ends with a single marked copy. The events occurred on opposite sides of the gain."
+    ]
+  ],
+  "alt": [
+    "두 발생 이력에서 mutation을 지닌 사본의 수는 같습니다. 어느 상동염색체에 mutation이 있는지 알아내면 사본 수만으로는 알 수 없는 정보를 얻습니다.",
+    "The two histories give the same mutant copy count. Identifying the homolog that carries the mutation supplies information that the count alone discards."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Compare an old mutation on B with a later one on A.
+for(let i=0;i<2;i++)panel(i,i?'Mutation after the gain':'Mutation before the gain',()=>{
+  const gain=ease(8,16)
+  function copy(y,label,col,mut){
+    box(52,y-11,72,22,col,11);box(124,y-11,158,22,col,11)
+    text(32,y,label,16)
+    opacity(mut,()=>{
+      circle(198,y,13,mark,ink);circle(198,y,5,ink)
+    })
+  }
+  copy(108+gain*100,'B',coral,i?0:ease(2,5))
+  copy(68+gain*4,'A',blue,i?ease(18,22):0)
+  opacity(gain,()=>copy(68+gain*72,'A',blue,0))
+  opacity(ease(23,25),()=>footer('One marked copy out of three'))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

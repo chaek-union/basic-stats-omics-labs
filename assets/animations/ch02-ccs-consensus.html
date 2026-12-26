@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Averaging out random single-pass errors in HiFi circular consensus</title>
+</head>
+<body>
+<noscript><img src="ch02-ccs-consensus.png" alt="Averaging out random single-pass errors in HiFi circular consensus" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "1회 순회에서는 SMRTbell 주형을 한 번 읽으며 10%의 무작위 단일 순회 오류율(Q10) 때문에 indel 오류가 여기저기 남습니다.",
+      "Pass 1 reads the SMRTbell template once with a 10% random single-pass error rate (Q10), leaving scattered indel glitches."
+    ],
+    [
+      6,
+      "3회 순회에 이르면 무작위 오류가 같은 염기에서 겹치는 일이 드물어져 다수결 컨센서스 오류율이 2.8%(Q15.5)로 줄어듭니다.",
+      "By 3 passes, random glitches rarely coincide at the same base; majority consensus cuts the error rate to 2.8% (Q15.5)."
+    ],
+    [
+      12,
+      "5회 순회에서는 독립적인 서브리드가 결합해 컨센서스 오류율이 0.86%(Q20.7)로 내려가며 PacBio HiFi 기준인 Q20 임계값을 넘어섭니다.",
+      "By 5 passes, independent subreads reduce the consensus error to 0.86% (Q20.7), crossing the PacBio HiFi Q20 threshold."
+    ],
+    [
+      18,
+      "9회 순회에서는 컨센서스 오류율이 0.089%(Q30.5)까지 떨어져 염기당 정확도가 99.9%를 넘어섭니다.",
+      "By 9 passes, consensus error drops to 0.089% (Q30.5), exceeding 99.9% per-base accuracy."
+    ],
+    [
+      24,
+      "11회 순회에서는 동일 염기 반복이 아닌 서열의 컨센서스가 Q35.3(오류율 0.030%)에 도달하는 반면 긴 동일 염기 반복 서열은 더 이른 수준에서 정체합니다.",
+      "By 11 passes, non-homopolymer consensus reaches Q35.3 (0.030% error), while long homopolymer stretches level off earlier."
+    ]
+  ],
+  "alt": [
+    "왼쪽 패널은 원형 SMRTbell 주형에서 10%의 무작위 단일 순회 오류가 서로 다른 염기 위치에 흩어져 나타나는 연속 서브리드를 보여 줍니다. 오른쪽 패널은 이항 컨센서스 Phred 품질이 1회 순회 Q10에서 5회 순회 Q20.7, 9회 순회 Q30.5, 11회 순회 Q35.3으로 높아지는 추이를 보여 줍니다.",
+    "Left panel shows a circular SMRTbell template generating successive subreads with scattered 10% single-pass error glitches at different bases. Right panel plots the binomial consensus Phred quality climbing from Q10 at 1 pass to Q20.7 at 5 passes, Q30.5 at 9 passes, and Q35.3 at 11 passes."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Animate PacBio CCS multi-pass subread accumulation (1 -> 11 passes) suppressing 10% random single-pass errors.
+    const amber='#d99b26'
+    const passList=[1,3,5,7,9,11]
+    const errPct=[10.0,2.80,0.856,0.273,0.089,0.030]
+    const qVals=[10.0,15.5,20.7,25.6,30.5,35.3]
+    const qHP  =[11.7,16.8,20.9,23.7,25.1,25.7]
+    // Map time t (0..26) smoothly through pass indices 0..5, holding at 11 passes from 24..30
+    const idxFloat=clamp(t/24)*5
+    const idx=Math.round(idxFloat)
+    const curPasses=passList[idx]
+    const curQ=qVals[idx], curErr=errPct[idx]
+
+    // Deterministic random glitch positions (column 0..11) for up to 11 subreads
+    const glitches=[2,7,4,10,1,6,9,3,8,5,11]
+    const trueSeq='ACGTGCATGCAG'
+
+    panel(0,'SMRTbell subreads  ·  '+curPasses+(curPasses===1?' pass':' passes'),()=>{
+      // Draw up to curPasses subread rows cleanly above consensus label
+      const x0=24, bw=23, yTop=58, rh=curPasses>7?11.5:16
+      // Column reference headers
+      for(let c=0;c<12;c++)text(x0+c*bw+11,yTop-8,trueSeq[c],10,quiet)
+      for(let r=0;r<curPasses;r++){
+        const y=yTop+r*rh
+        for(let c=0;c<12;c++){
+          const isErr=(c===glitches[r])
+          box(x0+c*bw+1,y+1,bw-2,rh-2.5,isErr?'#f7d2ca':'#dcece9',2)
+          if(isErr)text(x0+c*bw+11,y+rh/2,'×',curPasses>7?9:10,coral,'center',700)
+        }
+      }
+      // Consensus row below subreads
+      const cy=218
+      line(x0,cy-7,x0+12*bw,cy-7,rule,1)
+      text(x0,cy-15,'Polished consensus',11,deep,'left')
+      for(let c=0;c<12;c++){
+        // Error survives at pass 1 on col 2, clears by pass 3+
+        const bad=(curPasses===1 && c===glitches[0])
+        box(x0+c*bw+1,cy,bw-2,20,bad?coral:deep,3)
+        text(x0+c*bw+11,cy+10,bad?'−':trueSeq[c],11,white,'center',700)
+      }
+      footer('Majority error: '+curErr.toFixed(curErr<0.1?3:curErr<1?2:1)+'%  ·  Q'+curQ.toFixed(1),curQ>=20?deep:coral)
+    })
+
+    panel(1,'Consensus quality vs passes',()=>{
+      const x0=44, x1=308, y0=58, y1=218
+      const X=k=>x0+(k-1)/10*(x1-x0)
+      const Y=q=>y1-(q-8)/(40-8)*(y1-y0)
+      for(const q of [10,20,30,40]){
+        line(x0,Y(q),x1,Y(q),q===20||q===30?quiet:soft,1,q===20||q===30?[4,3]:[])
+        text(x0-6,Y(q),'Q'+q,10.5,quiet,'right')
+      }
+      text(x1-2,Y(20)-9,'HiFi Q20',10,quiet,'right')
+      text(x0+4,Y(30)-9,'Q30 (99.9%)',10,deep,'left')
+      for(const k of passList)text(X(k),y1+14,k,10.5,quiet)
+
+      // Draw revealed curves up to idx
+      p.beginPath()
+      for(let i=0;i<=idx;i++){
+        if(i===0)p.moveTo(X(passList[i]),Y(qHP[i]))
+        else p.lineTo(X(passList[i]),Y(qHP[i]))
+      }
+      p.strokeStyle=amber;p.lineWidth=2;p.stroke()
+
+      p.beginPath()
+      for(let i=0;i<=idx;i++){
+        if(i===0)p.moveTo(X(passList[i]),Y(qVals[i]))
+        else p.lineTo(X(passList[i]),Y(qVals[i]))
+      }
+      p.strokeStyle=deep;p.lineWidth=2.6;p.stroke()
+
+      for(let i=0;i<=idx;i++){
+        circle(X(passList[i]),Y(qHP[i]),4,amber,white,1)
+        circle(X(passList[i]),Y(qVals[i]),5,deep,white,1.2)
+      }
+      dotLabel(50,52,deep,'Non-homopolymer')
+      dotLabel(190,52,amber,'8-bp homopolymer')
+      footer(curPasses>=9?'Exceeds Q30 (99.9% accuracy)':curPasses>=5?'Passes HiFi Q20 threshold':'Single-pass random indel regime',curPasses>=5?deep:amber)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

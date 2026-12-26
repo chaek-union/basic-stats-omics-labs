@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracing the two AC copies at a deletion junction</title>
+</head>
+<body>
+<noscript><img src="ch25-junction.png" alt="Tracing the two AC copies at a deletion junction" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "참조 서열 ACGTTAC의 양쪽 끝에는 두 염기로 이루어진 미세상동성 서열 AC가 똑같이 있습니다.",
+      "The two ends of the reference sequence ACGTTAC share the two-base microhomology AC."
+    ],
+    [
+      5,
+      "먼저 사이에 있는 GTT가 제거되어 양쪽 AC 말단이 결합(annealing)할 수 있게 됩니다. 두 말단이 이어지면 AC 사본 하나도 없어지므로 모두 다섯 염기(GTTAC)가 빠집니다.",
+      "The intervening GTT sequence is removed first, leaving both AC ends available for annealing; joining them eliminates one AC copy as well (GTTAC, five bases in total)."
+    ],
+    [
+      11,
+      "두 AC 서열이 똑같이 5′에서 3′ 방향을 유지한 채 같은 위치로 겹쳐집니다.",
+      "The two AC tracts move into register in the same 5′ to 3′ sequence orientation."
+    ],
+    [
+      19,
+      "결실 절단점을 사이에 두고 A는 A와, C는 C와 나란히 정렬됩니다.",
+      "Alignment pairs A with A and C with C across the deletion breakpoint."
+    ],
+    [
+      25,
+      "다섯 염기(GTTAC)가 결실되고 접합부에 AC 하나가 남습니다. 남은 AC가 어느 사본에서 왔는지는 알 수 없습니다.",
+      "Five bases (GTTAC) are deleted and one AC remains at the junction, leaving the origin of the retained AC ambiguous."
+    ]
+  ],
+  "alt": [
+    "참조 서열 ACGTTAC에서 AC의 두 사본이 GTT를 양쪽에서 감쌉니다. 다섯 염기(GTTAC)가 결실되고 접합부에 AC 하나만 남으므로 최종 서열만으로는 어느 AC 사본이 남았는지 구별할 수 없습니다.",
+    "The two AC microhomology copies flank GTT in the reference sequence ACGTTAC. Annealing one AC to the complement of the other copy deletes five bases (GTTAC) and leaves one AC at the junction, so the final sequence alone cannot distinguish which AC copy survived."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const seq='ACGTTAC', colors={A:jade,T:coral,G:'#d69614',C:blue}
+const unit=narrow?41:60, x=i=>W/2+(i-3)*unit
+const yRef=narrow?148:106, yProd=narrow?395:208
+const split=ease(4,10), slide=ease(10,19), seal=ease(20,25)
+box(10,10,W-20,H-20,white,12)
+text(W/2,36,'Matching ends at a deletion junction',narrow?15:18,deep)
+function tile(i,pos,Y){
+  const b=seq[i]
+  if(i<2||i>4)box(pos-19,Y-21,38,42,mark,6)
+  box(pos-16,Y-18,32,36,colors[b],4)
+  text(pos,Y,b,19,white)
+}
+// Persistent reference track so the final print frame always shows ACGTTAC -> AC (5 bp deleted)
+text(W/2,yRef-34,'Reference: AC-GTT-AC',narrow?12:13,quiet)
+line(x(0),yRef,x(6),yRef,rule,3)
+for(let j=0;j<7;j++){
+  tile(j,x(j),yRef)
+  if(j>=2 && j<=6 && seal>.05){
+    opacity(seal,()=>line(x(j)-14,yRef-14,x(j)+14,yRef+14,coral,2.2))
+  }
+}
+opacity(seal,()=>{
+  const bx0=x(2)-16,bx1=x(6)+16
+  line(bx0,yRef+25,bx1,yRef+25,coral,1.8)
+  text((bx0+bx1)/2,yRef+38,'5 bp deleted (GTTAC)',12,coral)
+})
+// Animated alignment and sealed junction product on lower track
+opacity(ease(4,7),()=>{
+  const ay0=yRef+(narrow?66:50),ay1=yProd-(narrow?52:34)
+  line(W/2,ay0,W/2,ay1,quiet,1.5,[3,3])
+})
+for(let j=2;j<=4;j++){
+  opacity(split*(1-ease(8,12)),()=>tile(j,x(j),mix(yRef,yProd-32,split)))
+}
+for(let j=0;j<2;j++){
+  const startL=x(j),startR=x(j+5),endPos=W/2+(j-.5)*unit
+  const lx=mix(startL,endPos,slide),rx=mix(startR,endPos,slide)
+  const yBase=mix(yRef,yProd,split),off=(narrow?28:20)*split*(1-seal)
+  opacity(split,()=>{
+    tile(j,lx,yBase-off)
+    opacity(1-seal,()=>tile(j+5,rx,yBase+off))
+    opacity(ease(18,19)*(1-seal),()=>line(lx,yBase-11,lx,yBase+11,deep,2,[2,3]))
+  })
+}
+opacity(seal,()=>{
+  text(W/2,yProd+34,'Product retains one AC (origin ambiguous)',narrow?12:13,ink)
+})
+box(22,H-54,W-44,32,'#edf6f4',6)
+text(W/2,H-38,t<5?'Two copies of AC flank GTT':t<19?'Matching AC ends move into register':t<24?'Both AC tracts align at the break':'ACGTTAC -> AC (5 bp lost; one AC remains)',narrow?12:14,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

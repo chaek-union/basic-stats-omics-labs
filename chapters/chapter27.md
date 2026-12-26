@@ -1,184 +1,366 @@
-# Chapter 27. Data Lineage and Ablation Studies in Omics Pipelines and Models
+# Chapter 27. Molecular Subtypes and Multi-Omics Integration
 
-A classifier trained on single-cell RNA sequencing profiles from twelve donors predicts treatment response with an **area under the curve** (AUC) of 0.925 and an accuracy of 82.5% under six-fold cross-validation. A second pipeline screens 500 transcripts across twenty-four donors and reports a cross-validated AUC of 0.938. Both pipelines pass standard software checks, produce smooth receiver operating characteristic curves, and appear ready for clinical validation. Yet in both constructed datasets, the true biological response effect is exactly zero. Every gene was generated independently of treatment outcome.
+Two breast tumors receive the same luminal A label from a panel of messenger RNAs. Their protein abundances tell a different story. One tumor shows a pattern associated with proliferation, while the other contains a strong contribution from stromal tissue. What would it mean for a molecular classification to change when proteins and phosphorylation sites enter the analysis?
 
-High predictive accuracy on a benchmark table cannot reveal what an omics pipeline or deep learning model actually learned. A score summarizes how closely outputs match labels on one held-out split, not whether the model captured transcriptional regulation, recognized individual donor baselines, absorbed test-set statistics during preprocessing, or memorized curated gene annotations from the literature. Answering what a pipeline learned requires two complementary disciplines: tracing **data lineage**, the complete record of how biological specimens, reference assemblies, annotation snapshots, preprocessing fits, and splits flow into every reported score, and conducting an **ablation study**, a controlled perturbation that removes, shuffles, or replaces one pipeline component at a time while holding the split, training protocol, and metric fixed.
-
-Before introducing any single algorithm, it helps to contrast the four recurring failure modes that produce misleadingly high omics benchmarks (**Table 27-1**). Each failure occurs at a different boundary of the analysis, yet all four vanish only when lineage isolation and controlled ablations are enforced together.
-
-**Table 27-1. Four mechanisms that inflate omics model metrics without capturing new biology.**
-
-| Failure mode | Broken boundary in the pipeline | Illustrative or published magnitude | Audit that exposes the artifact |
-|---|---|---|---|
-| Cell-level splitting across donors | Biological donor unit crosses train and test folds | AUC 0.925 on zero-signal cohort drops to 0.435 | Donor-blocked cross-validation |
-| Pooled preprocessing before splitting | Scaling, imputation, or gene screening uses held-out donors | Mean null AUC 0.971 across 40 repeats drops to 0.485 | Fold-isolated parameter fitting |
-| Database-snapshot and identifier leakage | Pretraining text and benchmark labels share literature provenance | 64% to 72% identifier-only floor under union enrichment | Provenance-split channels and non-learned baselines |
-| Post-hoc modality slicing without retraining | Latent factors retain information from a dropped view | Clinical R² stays at 65.1% instead of falling to 35.2% | Retrained view-drop ablation from scratch |
-
-The same numbers recur across the sections that follow so that every shift in AUC or explained variance can be traced back to an explicit mathematical step. We begin by mapping an omics workflow as a formal dependency graph before moving to controlled perturbations of modalities, genomic context windows, preprocessing blocks, and statistical uncertainty.
+A **molecular subtype** groups specimens by a recurring pattern of molecular measurements. The biological content of that label depends on the tumors sampled, the measurements included and the way similarities are defined. A classification can change because a newly measured process distinguishes the tumors. It can also change because one assay contributed many more variables than the others.
 
 ---
 
-## Tracing an Omics Pipeline as a Lineage Graph
+## From an Expression Pattern to a Latent Component
 
-An omics score never arises directly from a tube of cells. Between a patient biopsy and a published AUC stand reference genomes, transcript annotations, quality-control filters, normalization constants, missing-value imputers, feature selectors, model weights, and evaluation splits. In computational biology, we represent this chain of dependencies as a **directed acyclic graph** (DAG): a map of boxes (inputs, intermediate matrices, or fitted parameter sets) connected by one-way arrows showing which upstream artifacts determine each downstream result, with no arrow ever looping backward in time.
+Two genes that rise together across many tumors suggest a way to describe both measurements with a single number per tumor. A factorization extends this idea to overlapping patterns.
 
-Think of a lineage DAG the way a molecular biologist reads a cloning history or a laboratory notebook. If two plasmid preps share an unlabeled parent glycerol stock, an unexpected mutation in the stock silently enters every downstream assay. In an omics pipeline, every box in the DAG inherits every hidden assumption, version mismatch, or sample overlap present in its ancestors. Three upstream inputs sit at the root of almost every genomic workflow: the biological specimen table (linking cells, technical replicates, biopsies, and relatives to unique donor identifiers), the reference genome build (such as GRCh38 versus T2T-CHM13, which changes read mapping and variant coordinates), and the dated annotation snapshot (such as a specific GENCODE transcript release, Gene Ontology version, or protein interaction database freeze).
+A useful test of that description is to look for a tumor in which one gene rises without the other. That departure tells us what the shared pattern misses.
 
-For predictive modeling and statistical validation, one vertical barrier in the DAG governs whether held-out scores remain honest: the train/validation/test split boundary (**Figure 27-1**). Any transformation that computes summary statistics across observations—mean and variance scaling, **imputation**, **batch effect** correction, principal component analysis, differential feature screening, or hyperparameter selection—must sit strictly downstream of the split barrier on the training branch. Once those parameters are estimated on the training donors alone, the frozen transformation is applied to the held-out donors without re-estimating a single constant.
+### Why a Tumor Can Belong Partly to Several Groups
 
-![Auditable fold-isolated omics lineage DAG compared against a broken lineage DAG with three silent leakage paths](../assets/figures/ch27_fig01_lineage_dag.png)
+A bulk tumor contains malignant cells, immune cells, fibroblasts and other cells. Programs such as proliferation can operate in several populations at once. Each observed transcript may therefore reflect multiple processes. Early work on expression-based cancer classification used nonnegative matrix factorization (NMF) to describe samples as combinations of recurring expression patterns, each called a **metagene** ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)).
 
-**Figure 27-1. Auditable data lineage isolates training fits from held-out evaluation.** (a) In a clean lineage DAG, donor specimens, a locked reference genome build, and a dated annotation snapshot pass through quality control into a donor-blocked split boundary; scaling, imputation, feature screening, and model fitting run strictly on the training branch, and frozen parameters transfer downward to held-out donors under a recorded manifest. (b) In a broken lineage DAG, pooled preprocessing before splitting (Leak 1), random cell splitting across donors (Leak 2), and shared literature provenance between pretrained features and benchmark labels (Leak 3) create hidden bypass paths that inflate test AUC.
+A **latent component** is a pattern inferred from measured variables. An expression component rich in immune genes might reflect infiltration, expression changes within resident immune cells, or both. A component learned without cell counts has no automatic calibration in units of cells.
 
-When any arrow crosses the split barrier in the wrong direction—from held-out test observations back into preprocessing, feature selection, or pretrained representations—the graph ceases to represent an independent test. Even if the final code cell computes AUC on a separate array named test, the upstream lineage has already blended training and evaluation information.
+Suppose only immune cells express a marker and each cell contributes equally to the sample. Its average expression is the fraction of immune cells times their mean expression. A fraction of 0.25 with four units per immune cell gives the same bulk average as a fraction of 0.5 with two units. Which measurement could distinguish the two tissues? An independent cell count would fix one factor in the product (**Figure 27-1**).
 
-### How Broken Lineage Produces Silent Data Leakage
+![Different mixtures can give the same bulk signal](../assets/figures/ch27_fig01_mixture_v2.png)
 
-**Data leakage** occurs whenever information from held-out evaluation samples—their biological identity, their feature distribution, or their outcome labels—enters model training or feature transformation before testing. Leakage is dangerous precisely because software raises no error when it happens. Standard cross-validation loops finish cleanly and report narrow confidence intervals around a meaningless number.
+**Figure 27-1. Different mixtures can give the same bulk signal.** Each curve traces combinations of immune cell fraction and expression per immune cell that give a fixed tissue average. The two marked mixtures give the same average despite a twofold difference in cell fraction.
 
-The first common route is splitting technical or cellular replicates rather than independent biological donors. In single-cell omics, hundreds or thousands of cells come from the same individual, and each person carries a stable transcriptional baseline shaped by germline genetics, age, sex, and tissue composition. Consider the constructed twelve-donor cohort of six labeled responders (D01 through D06) and six labeled non-responders (D07 through D12), each contributing 10 cells (120 cells total) measured across six genes. By construction, the true response difference between responders and non-responders is zero; only random donor baseline offsets (standard deviation 1.45) and within-donor cell noise (standard deviation 0.95) generate variation.
+### A Factorization Small Enough to Inspect
 
-When a six-fold cross-validation splits the 120 cells at random into six folds of 20 cells, almost every donor contributes cells to both the training and held-out folds. A simple five-nearest-neighbor classifier trained on standardized expression matches each test cell to nearby training cells from the exact same donor and inherits that donor's label. Across all 120 cells, this leaky cell-level split yields an AUC of 0.925 and an accuracy of 82.5% (**Figure 27-2a**). Replacing random cell splitting with a **donor-blocked split**—holding out one entire responder donor and one entire non-responder donor per fold so no donor's cells ever appear on both sides—collapses the exact same classifier to AUC 0.435 and accuracy 45.8%, consistent with random guessing around 0.50. The identical principle applies to genetically related individuals in family cohorts, serial biopsies from one tumor, and spatial spots drawn from the same tissue section: the split unit must match the independent biological unit to which the study aims to generalize.
+Let V contain features in rows and tumors in columns. In V ≈ WH, each column of W gives a pattern across features. Each column of H gives the weights of the patterns in a particular tumor. An entry of W is a feature weight and an entry of H is a component loading. The number of columns in W is the chosen **factorization rank** k, which equals the number of latent components. **Table 27-1** uses two patterns and three features in arbitrary nonnegative units.
 
-![ROC curves for cell-level versus donor-blocked splitting and cross-validated AUC distributions for pooled versus fold-isolated gene screening on pure-null cohorts](../assets/figures/ch27_fig02_leakage_inflation.png)
+**Table 27-1. Two component profiles can reconstruct different tumor measurements.**
 
-**Figure 27-2. Broken lineage generates high cross-validated AUC on zero-signal data.** (a) On a twelve-donor, 120-cell null cohort with distinct donor baselines and zero treatment effect, random cell-level splitting reaches AUC 0.925 (blue) by memorizing donors, whereas donor-blocked splitting falls to AUC 0.435 (amber) near the 0.50 chance diagonal. (b) Across 40 null replicates of 24 donors and 500 independent noise genes, selecting the top five genes on the pooled dataset before six-fold cross-validation inflates mean AUC to 0.971 (blue), whereas repeating gene selection inside each training fold restores mean AUC to 0.485 (amber).
+| Feature | Component P | Component I | Tumor A | Tumor B |
+|---|---:|---:|---:|---:|
+| Cell cycle marker | 4 | 0 | 12 | 4 |
+| Immune marker | 0 | 4 | 4 | 12 |
+| Shared marker | 2 | 2 | 8 | 8 |
 
-<iframe src="../assets/animations/ch27-split-leakage.html" title="Cell-level versus donor-blocked splitting on null data" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Tumor A has component weights 3 and 1. Its first feature is 4 × 3 + 0 × 1 = 12. Tumor B has weights 1 and 3. The shared marker stays at 8 because it depends on the sum of the two weights. A feature can be abundant and still carry little information about which program dominates (**Figure 27-2**).
 
-![Twelve donors each contribute multiple cells under a zero-signal response model; random cell splitting yields AUC 0.93 while donor-blocked splitting drops to AUC 0.44](../assets/animations/ch27-split-leakage.png)
+![Only two markers distinguish the mixtures](../assets/figures/ch27_fig02_reconstruction_v2.png)
+
+**Figure 27-2. Only two markers distinguish the mixtures.** (a) Circle area represents the weight of each marker in the two profiles. Open symbols mark zero weights. (b) As the loading on P rises and the loading on I falls by the same amount, the cycle and immune predictions cross. The shared marker stays at eight.
+
+### Scale and Membership
+
+Multiplying the first column of W by four and dividing the first row of H by four leaves every fitted value unchanged. The weights of A would now read 0.75 and 1. A rule that assigns A to the largest weight would flip its label. To compare contributions, the factorization needs a consistent scale convention. One convention normalizes each profile to sum to one and transfers its previous sum to the corresponding row of H.
+
+With equally scaled profiles, A's fractional weights are 0.75 and 0.25. A second tumor with weights 0.51 and 0.49 receives the same label despite much weaker separation. A **membership score** describes relative loading under the chosen representation. It is neither a probability of correct classification nor an estimate of tumor purity (**Figure 27-3**).
+
+![A change of scale can reverse a label](../assets/figures/ch27_fig03_scale_v3.png)
+
+**Figure 27-3. A change of scale can reverse a label.** (a) Before rescaling, P has the larger loading. After a fourfold rescaling, I does. (b) With both profiles on the original scale, the distance from the midpoint distinguishes a narrow lead from a wide one.
+
+<iframe src="../assets/animations/ch27-scaling.html" title="Changing the scale of a profile while holding its contribution fixed" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Changing the scale of a profile while holding its contribution fixed](../assets/animations/ch27-scaling.png)
 
 </iframe>
 
-Each of the twelve donors carries a distinct baseline profile but zero true treatment response. Splitting individual cells places cells from the same donor on both sides of the evaluation boundary, inflating cross-validated AUC to 0.93. Holding out whole donors removes that donor shortcut, and AUC returns to chance at 0.44.
-
-A second route is fitting preprocessing transformations on the pooled dataset before splitting. Even an unsupervised step such as z-score standardization leaks distributional information. Suppose four training donors have gene expression values 2, 4, 6, and 8 (mean 5.00, sample standard deviation 2.58), while two held-out test donors from a shifted clinical site have values 14 and 16. Under clean train-only scaling, the training donors standardize to −1.16, −0.39, +0.39, and +1.16, while the held-out test donors register at +3.49 and +4.26, flagging their departure from the training distribution. If the analyst instead standardizes all six donors together (pooled mean 8.33, pooled standard deviation 5.57), all four training values shift below zero (−1.14, −0.78, −0.42, and −0.06) and the two test donors compress to +1.02 and +1.38. Fitting k-nearest-neighbor imputation, batch correction, or principal component axes across the pooled matrix commits the same error at larger scale by allowing held-out observations to move the coordinates of training samples.
-
-Supervised pooling before splitting is far more destructive. Consider 24 donors (12 cases and 12 controls) measured across 500 completely independent random noise genes. If an analyst first ranks all 500 genes by the absolute two-sample t statistic across all 24 donors, selects the top five genes, and then evaluates a linear centroid classifier by six-fold donor-blocked cross-validation on those five genes, the primary replicate achieves AUC 0.938 despite zero true signal. Across 40 independent null replicates, pooled gene screening produces a mean AUC of 0.971 (standard deviation 0.025) because the screening step already inspected the held-out donors' labels to pick genes whose random fluctuations aligned across the entire cohort (**Figure 27-2b**). Moving the exact same top-five gene screen inside each training fold—so held-out donors never participate in selecting features—drops the primary replicate to AUC 0.493 and the 40-replicate mean to 0.485 (standard deviation 0.174).
-
-### Database Snapshots, Identifier Memorization, and Auditable Manifests
-
-Not all leakage lives inside a local training script. In modern computational genomics, models routinely combine measured omics matrices with pretrained language embeddings, curated pathway databases, or protein interaction networks. **Database-snapshot leakage** arises when the corpus used to pretrain a model or construct its feature graph shares the same curated literature provenance as the benchmark labels used to evaluate it.
-
-A striking demonstration comes from evaluating large language model gene embeddings on functional enrichment and disease-gene benchmarks ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)). When benchmark labels derive from curated databases built out of published biomedical text, a model pretrained on the same scientific literature can recover label membership from the gene symbol itself—its naming prefix, paralog family, or textual co-mentions—without learning biological signal from new experimental measurements. In systematic controls, an **identifier-only floor** relying solely on non-learned gene-identifier properties already reached 64% to 72% performance under union enrichment ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)). Reporting a headline score of 75% without measuring that identifier-only floor obscures how little new inference occurred beyond memorized nomenclature.
-
-Protein interaction networks expose the same provenance boundary. The STRING resource explicitly partitions interaction confidence into separate evidence channels, distinguishing physical and experimental assays from curated databases, coexpression, genomic context, and automated text mining ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). If a graph neural network ingests pooled STRING edges dominated by text-mining scores and is scored on recovering disease-associated genes drawn from curated literature reviews, the edges and labels were authored from overlapping abstracts. Auditing genuine generalization requires a **provenance split**: restricting training inputs to experimental-only channels, holding out entire gene families or paralog clusters rather than random gene nodes, or freezing training resources at a strict historical date prior to the experimental discoveries in the evaluation set.
-
-Preventing all three classes of leakage turns data lineage from an informal habit into an auditable artifact. A reproducible omics pipeline records an explicit manifest alongside every trained model and benchmark table: the exact donor-to-sample mapping table (including pedigree or cryptic relatedness flags), the reference genome assembly and transcript annotation release date, the exact database channel filter and download date, the immutable train/validation/test split table, the random seed schedule, and cryptographic SHA-256 content hashes tying each output metric back to its exact input files and fitted preprocessor objects. With lineage locked and audited, we can ask the second decisive question: which parts of a clean pipeline actually drive its performance?
+The rectangle represents the cycle marker in tumor A. Its width measures the weight of that marker in P and its height measures the loading. The area stays at 12 even as the larger loading changes from P to I.
 
 ---
 
-## What an Ablation Study Tests
+## Why Negative Values Appear in Abundance Data
 
-In experimental molecular biology, observing that a gene is expressed in developing neurons does not prove it is required for axon guidance. To test necessity, a geneticist performs a knockout or loss-of-function perturbation: deleting one coding sequence or scrambling one cis-regulatory enhancer while holding the genetic background, culture medium, developmental stage, and microscopy readout strictly identical. Any reproducible change in phenotype between wild-type and knockout isolates the causal contribution of that removed element under those experimental conditions.
+A mass spectrometer can detect a protein in every tumor and still yield negative entries in the data matrix. The sign depends on what the analyst chooses as the reference.
 
-An **ablation study** applies that same controlled knockout logic to omics pipelines and models. Starting from an audited lineage DAG with a locked donor-blocked split, an ablation removes, shuffles, or replaces one part along the graph—an assay view, a flanking DNA window or motif, a normalization step, a prior graph, or the learned features themselves—while keeping every other input, training rule, random seed, and score metric fixed.
+### The Reference Defines Zero
 
-The change between the intact pipeline and the ablated pipeline, such as ΔAUC = AUC(ablated) − AUC(full) or ΔR² = R²(ablated) − R²(full), measures how much the fitted model depends on that single part.
+For a positive abundance x and reference of 8, the contrast is log₂(x/8). At x = 4 the contrast is log₂(1/2) = −1. At x = 8 it is zero. Clipping the two contrasts at zero makes a twofold depletion indistinguishable from equality with the reference (**Figure 27-4**).
 
-Changing two things at once ruins an ablation just as changing both genotype and culture medium ruins a knockout. If an analyst drops an assay modality and simultaneously switches from logistic regression to a deeper neural network, changes the regularization grid, or draws a new cross-validation split, the resulting score difference confounds the missing modality with the altered modeling recipe. Likewise, swapping a component only at inference time without retraining when downstream representations were fit jointly can mask true reliance.
+![Clipping erases differences below the reference](../assets/figures/ch27_fig04_clipping_v2.png)
 
-Four ablation designs answer four distinct scientific questions across omics studies (**Table 27-2**), replacing a single leaderboard number with an explicit breakdown of where predictive signal originates.
+**Figure 27-4. Clipping erases differences below the reference.** The solid curve gives the log₂ ratio to a reference of eight. The dashed trace shows the clipped values. Every positive abundance below eight now coincides with the reference on the transformed scale.
 
-**Table 27-2. Four core ablation designs along an omics lineage DAG.**
+The Clinical Proteomic Tumor Analysis Consortium (CPTAC) study of breast cancer brought together somatic copy number, RNA, protein, phosphorylation and acetylation measurements ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Its protein-based measurements used a common reference within each multiplexed experiment. RNA measurements used a computational reference. Matching patient identifiers and establishing comparable contrasts preceded the factorization.
 
-| Ablation design | Perturbed component | Held strictly fixed | Primary scientific question answered |
-|---|---|---|---|
-| Modality or view ablation | One assay matrix (RNA, ATAC, or proteomics) removed before retraining | Donor split, latent dimension, optimizer, and evaluation metric | Does each assay contribute unique predictive signal beyond remaining assays? |
-| Sequence-context and motif ablation | Flanking DNA window width or dinucleotide-shuffled cis-element | Genomic split, model weights or replicate schedule, and output tracks | Which genomic distances and sequence motifs drive predicted expression or splicing? |
-| Preprocessing and feature-block ablation | One upstream step (batch correction, scaling, imputation, or prior graph) | Raw inputs, donor split, classifier architecture, and metric | Do benchmark gains stem from the learned model or one upstream transformation? |
-| Identifier-only and non-learned floor | Entire learned feature representation replaced by gene symbols, batch, or length | Label set, provenance split, and evaluation metric | How much marginal lift does the model add above trivial non-learned cues? |
+### Standardization Changes the Biological Question
 
-Each of these four designs targets a specific failure mode seen in published multi-omics, sequence-modeling, and functional-genomics benchmarks.
+The arithmetic mean describes the center of a feature across tumors. The sample variance sums squared deviations from the mean and divides by the number of observations minus one, since the deviations must sum to zero. The square root of variance restores the original units. A **z score** subtracts the mean and divides by that standard deviation.
 
-### Modality Ablation in Multi-Omics Models
+For three measurements 2, 4 and 6, the mean is 4. The sample variance is (4 + 0 + 4)/2 = 4, so the standard deviation is 2. Their z scores are −1, 0 and 1. A feature measured at 200, 400 and 600 gives the same standardized values. Each now describes relative position among the tumors. A small, noisy difference in a nearly constant feature can also expand under this transformation. In the CPTAC study the lowest 5% of features by standard deviation were removed before row standardization (**Figure 27-5**).
 
-Multi-omics studies routinely combine bulk or single-cell RNA sequencing, chromatin accessibility (ATAC-seq), DNA methylation, and mass-spectrometry proteomics on the same cohort. Collecting each extra assay is expensive, so investigators ask a practical question: how much predictive accuracy comes from each assay, and which assays carry unique biological signal?
+![Standardization removes a hundredfold difference in scale](../assets/figures/ch27_fig05_standardization_v3.png)
 
-**Modality ablation** (also called view-drop ablation) answers this question by training the multi-omics model once with all assays present and again with one assay—or a group of assays—omitted prior to training on the exact same donor-blocked folds. Multi-omics integration benchmarks and deep generative models rely on view-drop ablations to evaluate whether joint representations outperform single assays and to measure resilience to missing views ([Argelaguet et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-02015-1); [Sigurdsson et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkad373); [Hsu et al. 2025, Clinical and Experimental Medicine](https://doi.org/10.1007/s10238-025-01965-9); [Yang et al. 2025, Cell Genomics](https://doi.org/10.1016/j.xgen.2025.100950)).
+**Figure 27-5. Standardization removes a hundredfold difference in scale.** (a) Each point pairs readings from the two features in one tumor. (b) The open circles and filled centers coincide at all three standardized positions.
 
-To see the algebra and the most common implementation mistake, consider a constructed cohort of 48 independent donors profiled across three views—RNA (24 genes), ATAC (24 peaks), and Proteomics (24 proteins)—alongside a continuous clinical response score. In this cohort, RNA and ATAC are strongly driven by the same latent transcriptional-chromatin program (Factor 1; correlation between RNA PC1 and ATAC PC1 equals 0.854), whereas Proteomics is driven by an orthogonal post-transcriptional program (Factor 2; correlation with RNA PC1 equals 0.054). Both latent programs contribute to the clinical outcome.
+### Preserving Both Directions
 
-In Multi-Omics Factor Analysis v2 (MOFA2; [Argelaguet et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-02015-1)), a joint **latent component** model approximates each centered Gaussian data matrix Y(m, g) for view m and sample group g as the product of shared sample factor scores Z(g) and view-specific feature weights W(m). MOFA2 quantifies how much variance the full factor set or a single factor k explains in view m via the squared Frobenius norm ratio R²(m, g) = 100 × max(0, 1 − SSE(m, g) / SST(m, g)), where SSE(m, g) = ‖Y(m, g) − Z(g) W′(m)‖² is the residual sum of squared errors and SST(m, g) = ‖Y(m, g)‖² is the total centered sum of squares. Applying this exact formula to our 48-donor cohort shows that the two joint factors explain 34.9% of RNA variance (32.7% from Factor 1 and 2.2% from Factor 2), 29.5% of ATAC variance (27.4% from Factor 1 and 2.3% from Factor 2), and 36.9% of Proteomics variance (1.4% from Factor 1 and 35.3% from Factor 2), where slight sample correlation between the two estimated factors causes the per-factor values to differ from the joint total by about 0.2 percentage points (**Figure 27-3a**).
+The investigators split each standardized feature into two rows. For a score z the two entries are max(z, 0) and max(−z, 0). Thus (−1, 0, 1) becomes (0, 0, 1) and (1, 0, 0). Subtracting the second row from the first recovers the original values. One component can now load on relative depletion and another on relative abundance.
 
-![MOFA2 Gaussian variance explained per view and out-of-fold clinical R squared comparing retrained view-drop ablation against invalid post-hoc view slicing](../assets/figures/ch27_fig03_modality_ablation.png)
+The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
 
-**Figure 27-3. Valid modality ablation requires retraining without the dropped view.** (a) Exact MOFA2 Gaussian variance explained across RNA, ATAC, and Proteomics decomposes total signal into Factor 1 (blue, shared by RNA and ATAC) and Factor 2 (amber, unique to Proteomics). (b) On six-fold donor-blocked clinical prediction, invalid post-hoc slicing retains the joint latent space and stays flat at 65.1% R² across every row (open diamonds), whereas retraining from scratch exposes the −29.0 percentage-point drop when Proteomics is omitted (35.2%) and the −39.1 percentage-point drop when both RNA and ATAC are omitted (25.2%).
+<iframe src="../assets/animations/ch27-fold.html" title="Folding a signed axis into two nonnegative coordinates" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-Why is post-hoc slicing—calling a utility such as MOFA2's subset_views() on an already fitted model—invalid as an ablation? Because the latent sample scores Z were estimated jointly using all three assays. Deleting the Proteomics matrix slot after training does not remove Proteomics from Z; Factor 2 remains cached inside Z, quietly carrying proteomic information into downstream clinical prediction. On the 48-donor cohort, evaluating the clinical score from the cached joint Z keeps held-out R² frozen at 65.1% even after Proteomics is sliced out (**Figure 27-3b**). In fact, the MOFA2 source implementation itself warns against interpreting post-hoc view removal as a retrained fit.
-
-<iframe src="../assets/animations/ch27-view-ablation.html" title="Post-hoc view slicing versus retrained modality ablation" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Removing Proteomics after joint training leaves latent factor Z2 unchanged at 65.1% clinical R squared, whereas retraining without Proteomics drops out-of-fold R squared to 35.2%](../assets/animations/ch27-view-ablation.png)
+![Folding a signed axis into two nonnegative coordinates](../assets/animations/ch27-fold.png)
 
 </iframe>
 
-When Proteomics is hidden only after fitting the joint latent model, the cached latent scores still carry the proteomic signal learned during training, keeping clinical variance explained near 65.1%. Retraining the factor model from scratch without Proteomics removes that pathway completely, exposing a 29.0 percentage-point drop to 35.2%.
+Rotating the negative half of the signed z-score axis ninety degrees creates a perpendicular nonnegative coordinate while keeping each tumor's distance from zero unchanged. The dashed segment tracks the resulting Euclidean separation between the two tumors, which shrinks from 2.000 to √2 (about 1.414) in the split representation.
 
-When each view-drop model is properly retrained from scratch inside six-fold donor-blocked cross-validation—fitting view centering, scaling, latent factors, and clinical regression weights exclusively on the active views of each training fold—a sharply different picture emerges. The full three-view model achieves 64.2% held-out clinical R². Retraining without Proteomics removes Factor 2 completely and drops clinical R² to 35.2% (ΔR² = −29.0 percentage points). Retraining without RNA alone (63.5%, ΔR² = −0.7) or ATAC alone (59.9%, ΔR² = −4.3) barely moves performance, while retraining without both RNA and ATAC crashes clinical R² to 25.2% (ΔR² = −39.1 from unrounded values). That dramatic non-additivity reveals why single-view drops alone cannot be read at face value.
+### When Preprocessing Determines Which Tumors Look Alike
 
-### Sequence Context and Regulatory Motif Ablation
+The integrated breast cancer study restricted the matrix to features quantified in all tumors before removing low-variance rows. This avoids making predictions for missing values. It also removes features that can be measured only in a particular subtype. A marker absent from most tumors because it is strongly expressed in one small group may be particularly informative and particularly vulnerable to this rule.
 
-In sequence-to-function deep learning, the input is not a gene-by-donor expression table but a long stretch of raw genomic DNA. When a convolutional or transformer neural network accurately predicts RNA-seq coverage, chromatin accessibility, or RNA splicing from DNA sequence alone, an analyst still faces a lineage and attribution question: does the network rely only on local promoter and splice-junction motifs within a few hundred bases, or has it learned long-range distal enhancer grammar spanning tens to hundreds of kilobases?
+An acute myeloid leukemia study used a different solution for 159 patients with all three assay types. Its investigators imputed missing global protein and phosphorylation measurements with the nearest-neighbor option of DreamAI before standardization and joint factorization ([Pino et al. 2024, Cell Reports Medicine](https://doi.org/10.1016/j.xcrm.2023.101359)). Similarities that guided imputation can reappear in the learned components. Agreement of an imputed feature with the final labels is weaker evidence for that feature than agreement in separately measured tumors (**Figure 27-6**).
 
-Sequence-context and motif ablation tests this directly by altering the input DNA while keeping the genomic test split and model architecture fixed. Two complementary perturbations operate at different spatial scales. First, context-window ablation systematically truncates or masks the flanking sequence around a target gene or splice site and re-evaluates held-out prediction accuracy. In splicing prediction, SpliceAI evaluates variants across a 10,000-nucleotide flanking window (5 kb upstream and 5 kb downstream) using an ensemble of five model replicates trained across genomic splits, and its original context-window ablations comparing 80 nt, 400 nt, 2,000 nt, and 10,000 nt flanks demonstrated how deep intronic branchpoints and distal splicing regulatory elements boost splice-site precision ([Jaganathan et al. 2019, Cell](https://doi.org/10.1016/j.cell.2018.12.015)). For cell-type-specific RNA-seq coverage, Borzoi ingests a 524,288-base-pair (524 kb) input sequence to predict 7,611 human functional tracks—spanning ChIP-seq, RNA-seq, CAGE, DNase, and ATAC-seq—at 32 bp bin resolution ([Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)).
+![A coverage rule can remove a group-specific marker](../assets/figures/ch27_fig06_coverage_v3.png)
 
-Second, motif or cis-element ablation replaces a specific distal enhancer, transcription factor binding motif, or splice element with a dinucleotide-shuffled control sequence (preserving local GC content and dinucleotide frequencies while destroying the ordered motif syntax) and measures the predicted change in RNA coverage at the target gene's exons—directly analogous to an in-silico CRISPR perturbation ([Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)). In our constructed locus example modeled on this design, a three-exon gene near a transcription start site (TSS) receives distal activation from an enhancer located 85 kb downstream (**Figure 27-4a**). Under the intact 524 kb sequence, predicted exon coverage reaches peaks of 3.4 to 4.4 units. Dinucleotide-shuffling the 8 kb block around the +85 kb enhancer reduces predicted exon coverage by nearly half, closely matching the collapse seen when the model's context window is truncated to 8 kb around the TSS so the enhancer falls outside the receptive field.
-
-![Predicted RNA coverage track under distal enhancer motif shuffling and context-window truncation alongside four-replicate context scaling](../assets/figures/ch27_fig04_sequence_ablation.png)
-
-**Figure 27-4. Sequence-context and motif ablation isolate distal regulatory reliance.** (a) Across a constructed locus spanning −40 kb to +100 kb around a transcription start site, dinucleotide-shuffling an enhancer at +85 kb (amber) reduces predicted exon RNA coverage to nearly the same baseline as truncating the input window to 8 kb around the promoter (dashed line), relative to the intact 524 kb sequence (blue). (b) Across increasing sequence context windows from 2 kb to 524 kb, held-out expression correlation rises from 0.44 to 0.81 for the four-replicate ensemble (filled blue circles), far exceeding run-to-run variation among individual replicates f0 through f3 trained on the identical genomic split (open circles; SD ≈ 0.008).
-
-Notice a subtle lineage safeguard built into modern sequence models: separating training-seed randomness from data-split variation. Borzoi releases four model replicates (f0 through f3) trained on the exact same genomic holdout split (for example, holding out test fold 3 and validation fold 4 across non-overlapping genomic regions; [Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)), and SpliceAI averages five independently initialized replicates across its inference pipeline ([Jaganathan et al. 2019, Cell](https://doi.org/10.1016/j.cell.2018.12.015)). Plotting all four replicates alongside the ensemble mean across context windows from 2 kb to 524 kb makes clear whether an architectural gain is real: here the replicate standard deviation at each window width is only 0.008 to 0.010, whereas expanding flanking context from 2 kb to 524 kb lifts ensemble correlation by +0.37 from 0.44 to 0.81 (**Figure 27-4b**). Recent sequence benchmarks apply the same disciplined ablation logic to compare supervised chromatin-trained models against unsupervised genomic language models across causal variant prioritization and multi-scale sequence tasks, revealing where pretraining helps and where supervised regulatory labels still carry unique signal ([Benegas et al. 2025, bioRxiv](https://doi.org/10.1101/2025.02.11.637758); [Robson et al. 2026, Bioinformatics](https://doi.org/10.1093/bioinformatics/btag427); [Brixi et al. 2026, Nature](https://doi.org/10.1038/s41586-026-10176-5)).
-
-### Preprocessing Blocks and Identifier-Only Floors
-
-Complex bioinformatics pipelines rarely consist of a single predictive layer. Between raw counts and test predictions sit log or variance-stabilizing transformations, batch correction algorithms, missing-value imputers, and biological graph priors such as a **prior knowledge network**. Without ablating those upstream blocks one at a time, an investigator cannot tell whether a ten-point jump in AUC came from a new deep learning architecture, from a single normalization step, or from an unintended shortcut in the prior graph.
-
-Preprocessing and feature-block ablation removes or replaces one upstream node along the lineage DAG while holding the donor split and downstream classifier fixed. Removing batch correction tests whether biological variation persists without aggressive harmonization—and checks whether batch correction inadvertently removed genuine biological differences or introduced pooled leakage across folds. Replacing a curated biological interaction graph with a degree-matched randomized graph (preserving every gene's connection count while scrambling which genes connect) tests whether a graph neural network actually uses true pathway topology or merely exploits the fact that well-studied hub genes have higher degree and higher annotation density. If replacing true biological edges with degree-matched random edges leaves AUC unchanged, the model relied on degree bias rather than pathway biology.
-
-Even more revealing is the fourth ablation class: replacing the entire learned omics representation with non-learned baseline floors. Before celebrating an AUC of 0.80 or a classification accuracy of 75%, an audit evaluates simple baselines on the exact same held-out donors or provenance-split genes:
-
-- A batch-or-center-only baseline predicting clinical outcome purely from processing batch, hospital site, or library depth (catching residual confounding).
-- A sequence-composition or gene-property baseline using only gene length, GC content, exon count, or mean expression (catching technical detectability bias).
-- An identifier-only floor using only gene symbols, HGNC prefixes, or paralog family membership with zero molecular measurements, which already reached 64% to 72% under union enrichment on literature-derived gene benchmarks ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)).
-- A feature-permutation floor shuffling rows of the assay matrix relative to labels inside the training split, verifying that the entire training and evaluation code collapses cleanly to chance (AUC ≈ 0.50 or R² ≈ 0%).
-
-Measuring these floors reframes every benchmark comparison. A model that reaches 76% accuracy above a 70% identifier-only floor adds +6 percentage points of genuine predictive lift, not 76 percentage points. Conversely, a model that rises from a 50% shuffled baseline to 72% on an experimental-only STRING provenance split ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)) demonstrates +22 percentage points of real generalization despite carrying a lower headline number.
+**Figure 27-6. A coverage rule can remove a group-specific marker.** Coverage is the fraction of tumors in which a feature was measured. The same hypothetical measurements across four features and six tumors enter both procedures. (a) Observed measurements with missing entries in Features 2 and 3. (b) Complete-case filtering excludes an entire row (×) whenever any value is missing. (c) Nearest-neighbor imputation retains every row but introduces predicted entries (+) at the missing positions.
 
 ---
 
-## Uncertainty, Collinear Redundancy, and Synergy in Ablations
+## At What Stage Should the Assays Meet?
 
-Reporting a single point drop such as ΔR² = −4.3 percentage points without an uncertainty interval invites two opposite mistakes: celebrating a noisy fluctuation as a real contribution, or discarding a biological modality whose effect was masked by correlation. Rigorous ablation analysis requires both paired donor-level uncertainty intervals and multi-component perturbation designs.
+Suppose the same tumors have measurements of RNA, protein abundance and phosphorylation. We could combine the measurements before clustering or ask each assay to group the tumors separately.
 
-Why must confidence intervals for ΔAUC or ΔR² be paired at the donor level? In any finite omics cohort, some held-out donors are intrinsically harder to predict than others regardless of which model is used. If an analyst computes one standalone **bootstrap** confidence interval for the full model's R² and a separate, independent bootstrap interval for the ablated model's R², random resampling draws different mixes of easy and hard donors for the two models, inflating the variance of their difference. A paired donor-blocked bootstrap instead resamples the exact same set of donor indices (with replacement across the 48 donors in our multi-omics cohort, repeated 2,000 times) for both models in each bootstrap draw and takes the difference ΔR²(b) = R²(ablated, b) − R²(full, b) within draw b.
+First check which specimen occupies each column. If the protein file lists C, A, B and the RNA file lists A, B, C, stacking them in that order would give A the proteins of C. Matching by patient and specimen identifiers prevents that error.
 
-In our 48-donor cohort, omitting Proteomics lowers held-out clinical R² by ΔR² = −29.0 percentage points (from 64.2% to 35.2%). Under the paired donor-blocked bootstrap, the standard error is 7.8 percentage points and the 95% confidence interval spans −46.3 to −15.4 percentage points, cleanly excluding zero (**Figure 27-5a**). Ignoring donor pairing nearly doubles the standard error to 14.8 percentage points and stretches the 95% confidence interval to −60.7 through −2.9 percentage points—almost wide enough to obscure a nearly 30-point collapse. Plotting each donor's squared prediction error under the full model against its squared error without Proteomics explains why pairing is so efficient: 33 of the 48 donors sit above the y = x identity line, and donors that are difficult under one model tend to remain difficult under the other, so taking the within-donor difference cancels shared donor difficulty (**Figure 27-5b**).
+<iframe src="../assets/animations/ch27-alignment.html" title="Matching tumor identities before combining assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-![Paired versus unpaired donor-blocked bootstrap confidence intervals for ablation drops and per-donor paired squared error scatter](../assets/figures/ch27_fig05_ablation_uncertainty.png)
-
-**Figure 27-5. Paired donor-blocked intervals sharpen ablation inference and expose collinear redundancy.** (a) Paired donor-blocked bootstrap 95% confidence intervals (2,000 resamples across 48 donors) show negligible single-view drops for RNA (−0.7 pp) and ATAC (−4.3 pp), a decisive drop for Proteomics (−29.0 pp; paired SE 7.8 pp versus unpaired dashed CI SE 14.8 pp), and a −39.1 pp collapse when RNA and ATAC are dropped together—far beyond the −5.0 pp additive sum of their single drops (blue tick). (b) Per-donor squared prediction errors show 33 of 48 donors incurring higher error when Proteomics is removed, demonstrating why paired differencing cancels shared donor difficulty.
-
-Even with tight paired confidence intervals, single-component ablations suffer from a classic **multicollinearity** trap called **collinear redundancy**. When two modalities or feature blocks measure overlapping biology—as RNA and ATAC do here, sharing Factor 1 with correlation r = 0.854—dropping RNA alone changes clinical R² by only −0.7 percentage points (95% CI −7.8 to +5.0), and dropping ATAC alone changes clinical R² by only −4.3 percentage points (95% CI −9.0 to +0.1). Both single-drop intervals span zero. An investigator who ran only leave-one-view-out ablations might mistakenly conclude that neither transcriptomics nor chromatin accessibility predicts clinical response.
-
-<iframe src="../assets/animations/ch27-redundant-views.html" title="Collinear redundancy across correlated omics modalities" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Dropping RNA alone or ATAC alone changes clinical R squared by minus 0.7 and minus 4.3 percentage points because the paired correlated view compensates, whereas dropping both lowers R squared by minus 39.1 percentage points](../assets/animations/ch27-redundant-views.png)
+![Matching tumor identities before combining assays](../assets/animations/ch27-alignment.png)
 
 </iframe>
 
-RNA and ATAC share the same underlying biological axis across the forty-eight donors, with correlation r = 0.85. Dropping RNA alone or ATAC alone produces only a small change in out-of-fold clinical R squared because the remaining view compensates. Dropping both views together removes the shared axis and causes a −39.1 percentage-point collapse, nearly eight times the additive sum of the single-view drops.
+Colors identify the three tumors (A, B, and C) across RNA, protein, and phosphosite assays. Each intact column moves as a unit to match RNA's specimen order (Protein C,A,B and Sites B,C,A reordered to A,B,C), so every vertical block in the aligned matrix pairs measurements from the same specimen.
 
-Testing group ablations—dropping correlated modalities together—immediately resolves the paradox. Omitting both RNA and ATAC simultaneously collapses held-out clinical R² by −39.1 percentage points (95% CI −64.2 to −18.0), which is 7.8 times larger in magnitude than the additive sum of the two individual drops (−0.7 + (−4.3) = −5.0 percentage points). When two views carry redundant predictive signal, single-view drops can underestimate their shared value, and the joint drop can exceed the sum of single drops (|Δ(A + B)| > |Δ(A)| + |Δ(B)|).
+Once the columns refer to the same specimens across assays, multi-omics methods differ in the stage at which information crosses assay boundaries: stacking matrices into one joint factorization (early integration), coupling separate assay-specific factorizations through a shared latent representation (intermediate integration), or clustering each assay separately and combining their partitions afterward (late integration) (**Figure 27-7**).
 
-A distinct non-additive pattern arises under biological interaction or synergy, where an outcome depends on the product of two orthogonal pathways (for instance, a clinical score combining main effects of Factor 1 and Factor 2 with a multiplicative interaction Z₁ × Z₂). In our 48-donor synergistic outcome example, RNA alone achieves 16.8% held-out R² and Proteomics alone achieves 8.8% (25.5% combined before rounding), yet combining both assays with an interaction term reaches 33.0%—adding +7.5 percentage points of super-additive synergistic gain beyond the sum of the two single-view models. Under drop-from-full ablation on that synergistic outcome, dropping RNA alone destroys both RNA's main effect and the shared interaction (−24.2 pp) while dropping Proteomics alone also destroys the interaction (−16.2 pp), so the sum of single drops (−40.4 pp) double-counts the broken interaction relative to the −33.0 pp joint drop. Comparing both single-view additions and joint-view removals distinguishes unique signal (Proteomics), collinear redundancy (RNA with ATAC), and multiplicative synergy (RNA × Proteomics).
+![Early, intermediate, and late multi-omics integration](../assets/figures/ch27_fig07_integration_strategies.png)
 
-### Iterative Test-Set Overfitting and the Limits of Computational Ablation
+**Figure 27-7. Early, intermediate, and late multi-omics integration.** All three routes begin with the same specimen-aligned RNA, protein, and phosphosite matrices (rows represent features and columns represent matched tumors). (a) Early integration stacks the assays into one joint matrix V and fits a single factorization V ≈ W × H with shared sample loadings H. (b) Intermediate integration fits assay-specific factors (W1–W3 and H1–H3) linked by a coupling penalty toward a shared latent representation H*. (c) Late integration clusters each assay separately into pairwise connectivity matrices M1, M2, and M3 and combines their pairwise votes into a consensus matrix S.
 
-A carefully engineered ablation table can still lose its integrity if the analyst uses it to tune the pipeline against the final test split. Suppose a research group evaluates 30 ablation variants—dropping different normalization steps, swapping prior graphs, adjusting sequence window lengths, and testing alternative feature blocks—on the same held-out test donors, keeps every variant that raises test AUC by 0.01, and publishes the final combination alongside its ablation table. Each decision transfers information from the test labels back into the model design. Over dozens of iterations, **overfitting** to the test cohort quietly turns the held-out evaluation split into a secondary training set, breaking the very lineage barrier the study set out to defend.
+### Early Integration
 
-The principled defense is **nested cross-validation** paired with a single-use locked external test set. In nested cross-validation, an outer donor-blocked loop holds out final evaluation donors that remain completely untouched during model design, while an inner donor-blocked loop runs feature selection, preprocessing comparisons, and design ablations exclusively on training and validation folds. Once the architecture, preprocessing graph, and hyperparameter rules are frozen and hashed into the pipeline manifest, the final intact model and its pre-registered confirmatory ablations are evaluated once on the locked outer test folds or an independent external cohort.
+In **early integration**, measurements from different assays are combined before fitting the joint model. If the columns refer to the same tumors in the same order, stacking RNA rows above protein rows creates one rectangular matrix. In a shared factorization, each assay has its own rows in W and all assays use the same sample weights H. This is the approach used in the integrated breast cancer analysis.
 
-Even when data lineage is airtight, paired donor intervals exclude zero, and test sets remain uncontaminated, computational ablation obeys a fundamental epistemic boundary. Deleting a modality, shuffling a +85 kb enhancer motif, or removing a prior-graph edge demonstrates what the fitted model relied upon to make predictions on that cohort under that training objective. It does not prove physical biological causality. A model can depend heavily on an enhancer motif because that motif tracks an unmeasured nearby structural variant, or it can ignore a genuinely causal low-abundance transcription factor because measurement noise made a correlated downstream target easier to read. Computational lineage audits and ablation studies eliminate statistical artifacts and narrow biological hypotheses with precision; confirming physical mechanism in cells or organisms still requires experimental perturbation.
+Each feature contributes a term to the loss. Under squared error, 10,000 standardized RNA features with mean squared residual 0.2 contribute 2,000 units. A block of 500 standardized proteins with the same mean squared residual contributes 100. Equalizing the scale of individual features leaves the larger assay with twenty times the total cost. Dividing each block's squared loss by its feature count would give each assay equal weight per block average. Other losses require their own weighting rationale.
+
+To examine the effect of weighting, divide each total by its feature count raised to a power p. The RNA-to-protein loss ratio in this example is 20 raised to the power 1 − p. At p = 0 the ratio is 20. At p = 1 it is one. Intermediate choices let us test how strongly the result depends on block size (**Figure 27-8**).
+
+![Block size can determine which assay dominates](../assets/figures/ch27_fig08_block_weight_v3.png)
+
+**Figure 27-8. Block size can determine which assay dominates.** (a) At a fixed mean squared residual, the total grows with the number of features. (b) The ratio of RNA to protein loss falls from twenty to one as the divisor changes from one to the full feature count.
+
+### Late Integration
+
+In **late integration**, each assay first yields a result such as a partition of the samples. The results are then combined. A label of group 1 in RNA has no inherent correspondence to group 1 in protein. Pairwise membership avoids this alignment problem. Define a value of one for a pair in the same group and zero for a separated pair.
+
+**Table 27-2** illustrates a possible late integration in which a clustering model is fitted independently to each of three assays. It is a teaching comparison with the CPTAC study's early integration.
+
+**Table 27-2. Agreement across assays can be expressed without matching cluster names.**
+
+| Tumor pair | RNA | Protein | Phosphosites | Mean agreement |
+|---|---:|---:|---:|---:|
+| A and B | 1 | 1 | 0 | 2/3 |
+| A and C | 0 | 0 | 0 | 0 |
+| B and C | 0 | 0 | 1 | 1/3 |
+
+A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes (**Figure 27-9**).
+
+![A tumor can have different partners across assays](../assets/figures/ch27_fig09_assay_edges_v3.png)
+
+**Figure 27-9. A tumor can have different partners across assays.** (a) Within each assay, a line joins tumors placed in the same cluster; tumor B (amber) switches partner in the phosphosite partition. (b) Averaging the pairwise votes across all three assays gives an agreement of 2/3 for AB and 1/3 for BC, while no assay groups A with C.
+
+### Intermediate Integration
+
+In **intermediate integration**, a method learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
+
+Consider a simplified model with one RNA target at 0 and one phosphosite target at 1. Give their fitted weights u and v equal importance. Minimize u² + (v − 1)² + λ[(u − 0.5)² + (v − 0.5)²] for a nonnegative penalty λ. The midpoint is 0.5 by symmetry. Setting both derivatives to zero gives u = 0.5λ/(1 + λ) and v = 1 − u. At λ = 1, the gap has halved. Both weights now miss their own targets by 0.25 (**Figure 27-10**).
+
+![Stronger coupling has a cost within each assay](../assets/figures/ch27_fig10_coupling_v3.png)
+
+**Figure 27-10. Stronger coupling has a cost within each assay.** (a) Fitted weights approach a shared midpoint as the penalty increases. (b) Both assays incur the same squared discrepancy from their separate targets. These curves describe a two-target model.
+
+---
+
+## Why Repeated Factorizations Produce Different Clusters
+
+Even with the assays and the number of components fixed, two fits can disagree about which tumors belong together. The intermediate calculations help explain where this disagreement begins.
+
+Suppose one fit puts A with B and another puts A with C. Did the algorithm merely exchange the names of its components? Following the pairs through a run gives a way to tell.
+
+### The Criterion for a Good Reconstruction
+
+In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. For positive v the contribution is v ln(v/μ) − v + μ. It reaches zero at μ = v. When v is zero, the contribution reduces to μ. For positive v the derivative with respect to μ is 1 − v/μ. For the three observations 12, 4 and 8 in tumor A, a common prediction of 8 gives slopes of −0.5, 0.5 and 0. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost (**Figure 27-11**).
+
+![A common prediction can call for opposite corrections](../assets/figures/ch27_fig11_loss_v3.png)
+
+**Figure 27-11. A common prediction can call for opposite corrections.** (a) Each loss curve reaches zero at its observed value. (b) At the initial prediction of eight, the cycle marker favors an increase and the immune marker favors a decrease. The shared marker is already at its minimum.
+
+The algorithm alternates updates of W and H. With W fixed, a component's weight rises when the features it emphasizes are systematically underpredicted. Holding H fixed then lets the profiles adjust. The two matrices together form a problem with multiple possible local solutions. Random initializations explore some of these alternatives. For standardized, sign-split proteomic data, this loss measures reconstruction of transformed features. The values are not literal counts of independent molecular events.
+
+### How the Brunet Algorithm Updates a Sample
+
+The **Brunet algorithm** used for expression clustering alternates two nonnegative updates based on generalized Kullback–Leibler loss. Its distinguishing calculation is the ratio between an observed entry and its current reconstruction. Consider one tumor while keeping the profiles fixed. For feature i, write vᵢ for the measurement, μᵢ for the reconstruction and wᵢ for the weight of that feature in the profile currently under consideration. Increasing that profile's loading h by a small amount increases μᵢ at rate wᵢ.
+
+From the derivative above, the slope of total loss with respect to h is the sum of wᵢ(1 − vᵢ/μᵢ) across features. The first part of that sum is the total profile weight A = Σᵢ wᵢ. The second is the ratio-weighted total B = Σᵢ wᵢ(vᵢ/μᵢ). A stationary positive loading has A = B. A scaled downhill step, subtracting (h/A)(A − B) from h, gives the rule
+
+h(new) = h × [Σᵢ wᵢ(vᵢ/μᵢ)] / [Σᵢ wᵢ].
+
+This is a weighted average of observed-to-predicted ratios multiplying the current loading. A large ratio influences a component most strongly when that component assigns the corresponding feature substantial weight. An exact reconstruction gives ratios of one for positive entries and leaves the loading unchanged. Compare this with the squared-error update rule used for mutational signatures. The average of ratios here generally differs from the ratio of weighted sums used there.
+
+### One Iteration With Three Protein Measurements
+
+Return to tumor A in **Table 27-1**. Its measurement vector is (12, 4, 8). Start with both loadings equal to 2. Profile P is (4, 0, 2) and profile I is (0, 4, 2). Their weighted sum predicts (8, 8, 8). The three ratios are 1.5, 0.5 and 1.
+
+For P the multiplier is (4 × 1.5 + 0 × 0.5 + 2 × 1)/6 = 4/3. For I the multiplier is (0 × 1.5 + 4 × 0.5 + 2 × 1)/6 = 2/3. Both use the same old predictions. The updated loadings are therefore 8/3 and 4/3. The new reconstruction is (32/3, 16/3, 8). The observed difference between the two specific markers has begun to emerge. The shared marker still matches exactly.
+
+The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed (**Figure 27-12**).
+
+![The shared marker fits throughout the updates](../assets/figures/ch27_fig12_convergence_v3.png)
+
+**Figure 27-12. The shared marker fits throughout the updates.** (a) The loadings approach three and one from a common start. Each absolute error falls from one to a third and then to a ninth. (b) The predicted cycle and immune measurements move apart. The shared measurement stays at eight. Dashed lines indicate the targets.
+
+### Learning the Profiles as Well as the Loadings
+
+The previous arithmetic adjusts one column of H. Applying it to all tumors completes the loading update. Next, hold those new loadings fixed and recompute the predicted matrix. For feature i and component j, let rᵢₛ be the ratio of observed to newly predicted abundance in sample s. The profile update is
+
+Wᵢⱼ(new) = Wᵢⱼ × [Σₛ Hⱼₛ rᵢₛ] / [Σₛ Hⱼₛ].
+
+The indices reveal the biological difference between the two operations. A loading is learned by comparing features within a tumor. A profile entry is learned by comparing tumors for one feature. Tumors that barely express a component exert little influence over its feature weights. One full iteration uses both updates.
+
+Start both tumors with loadings (2, 2). After the loading update the cycle marker predictions for A and B are 32/3 and 16/3. The ratios for the profile update are now 12/(32/3) = 9/8 and 4/(16/3) = 3/4. Using the old ratios of 1.5 and 0.5 would ignore the part of the discrepancy already corrected (**Figure 27-13**).
+
+![The second update uses fresh predictions](../assets/figures/ch27_fig13_alternating_v3.png)
+
+**Figure 27-13. The second update uses fresh predictions.** Circle area encodes the observed-to-predicted ratio v/μ. (a) Before updating H, the highlighted Tumor A column supplies ratios for A's loadings. (b) After both tumors receive new loadings, the highlighted Cycle row supplies updated ratios for the cycle marker in W.
+
+Zeros require care. A positive observation with a zero prediction makes the ratio undefined. An entry initialized at zero cannot increase under pure multiplication. Positive random starts avoid that initial trap, and software may impose small numerical floors. The exact zeros in **Table 27-1** specify profiles for an arithmetic example. They would restrict the solutions if fixed as structural zeros when learning W.
+
+<iframe src="../assets/animations/ch27-brunet.html" title="Alternating Brunet updates for both W and H from a positive start" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Alternating Brunet updates for both W and H from a positive start](../assets/animations/ch27-brunet.png)
+
+</iframe>
+
+Starting from strictly positive factors W and H on **Table 27-1** allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations.
+
+### When to Stop One Run and Start Another
+
+For a fixed rank, assign each sample to the component with its largest loading under the chosen scaling convention. Record a one for each pair assigned together and a zero for each pair assigned apart. This symmetric array is a **connectivity matrix**. Its diagonal is one for every assigned sample. Reversing component labels leaves it unchanged (**Figure 27-14**).
+
+![Renaming clusters preserves every pair](../assets/figures/ch27_fig14_connectivity_v3.png)
+
+**Figure 27-14. Renaming clusters preserves every pair.** Dark squares mark joint assignments (1) and white squares mark separations (0). (a) Partition 1,1,2,2 places AB and CD together. (b) Relabeling the groups as 2,2,1,1 produces the identical connectivity matrix. (c) Repartitioning into 1,2,1,2 moves B and C to different partners and changes the off-diagonal blocks.
+
+The original clustering approach monitored whether pair assignments stopped changing ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)). A stopping rule based on unchanged connectivity can terminate while small numerical changes in the factors continue. A stopping rule based on the relative decrease in loss can instead declare two successive reconstructions similar even when a tumor near a boundary switches its label. A run means an entire sequence of alternating updates from one starting pair of matrices. Repeating the run from another start addresses sensitivity to that starting point.
+
+### Consensus Across Runs
+
+A **consensus matrix** records how often two samples cluster together across repeated fits ([Monti et al. 2003, Machine Learning](https://doi.org/10.1023/A:1023949509487)). If both tumors appear in 40 resamples and share a cluster in 32, the consensus is 32/40 = 0.8. With only random initializations and no subsampling, every pair is present on every run. Those repeats measure optimization stability. Resampling people addresses variation in the cohort.
+
+The **consensus dispersion** (shortened to dispersion below) averages 4(c − 0.5)² over consensus values c. It measures how close those values are to zero or one and therefore how consistent the pairwise assignments are. It assigns 1 to pairs that always agree or always separate and 0 to pairs split evenly between the two outcomes. A stable partition can still be determined by an instrument batch. Stability is evidence about repeatability under a specified perturbation.
+
+<iframe src="../assets/animations/ch27-votes.html" title="Recording six pairwise votes from each partition" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Recording six pairwise votes from each partition](../assets/animations/ch27-votes.png)
+
+</iframe>
+
+Each of the ten complete clustering runs adds one column that records whether each pair of tumors was assigned to the same cluster. A filled circle marks a pair assigned together and a dash marks a separation, producing shares independent of cluster labels (AB 0.70, CD 0.60, AC 0.30, BC 0.20, BD 0.20, AD 0.10).
+
+### Building a Consensus From Ten Runs
+
+Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement S. Define dissimilarity d = 1 − S. A large value now means that two samples rarely join the same group (**Figure 27-15**).
+
+![Ten partitions give six histories of co-membership](../assets/figures/ch27_fig15_runs_v3.png)
+
+**Figure 27-15. Ten partitions give six histories of co-membership.** A filled tile records one joint assignment. The last run puts A, B and C together and leaves D alone. It contributes to three pairs, compared with two in each earlier run.
+
+**Table 27-3** follows the six distinct pairs. Diagonal entries are omitted because a tumor must agree with itself. Each off-diagonal pair is counted once even though a full matrix contains its mirror image.
+
+**Table 27-3. A hierarchy replaces six dissimilarities with three joining heights.**
+
+| Pair | Runs together | Agreement | Dissimilarity | Joining height |
+|---|---:|---:|---:|---:|
+| AB | 7 | 0.7 | 0.3 | 0.3 |
+| AC | 3 | 0.3 | 0.7 | 0.8 |
+| AD | 1 | 0.1 | 0.9 | 0.8 |
+| BC | 2 | 0.2 | 0.8 | 0.8 |
+| BD | 2 | 0.2 | 0.8 | 0.8 |
+| CD | 6 | 0.6 | 0.4 | 0.4 |
+
+### From a Matrix to a Dendrogram
+
+A **dendrogram** is a tree that records the order and heights at which groups join. Begin with each tumor alone. The smallest dissimilarity is 0.3, so A and B merge first. How far is the new group from C? Under **average linkage** we average the distances of its members to C. The result is (0.7 + 0.8)/2 = 0.75. Its distance to D is (0.9 + 0.8)/2 = 0.85. C and D are only 0.4 apart, so they merge next.
+
+Now two groups remain. The four cross-group distances are 0.7, 0.9, 0.8 and 0.8. Their mean is 0.8, the final joining height. A horizontal cut between 0.4 and 0.8 gives two clusters. Moving the cut changes the number of groups in this tree. It does not refit the original factorization at another rank.
+
+The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression (**Figure 27-16**).
+
+![A tree replaces four distances with one height](../assets/figures/ch27_fig16_tree_v3.png)
+
+**Figure 27-16. A tree replaces four distances with one height.** (a) Circle size and shading encode dissimilarity. (b) The first two joins occur at 0.3 and 0.4. Average linkage places the last join at 0.8.
+
+<iframe src="../assets/animations/ch27-cut.html" title="Changing a tree cut without fitting another model" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Changing a tree cut without fitting another model](../assets/animations/ch27-cut.png)
+
+</iframe>
+
+The dashed line sets the cut height. Colored squares identify tumor pairs below a common branch at that height. Moving the line changes the classification without another fit.
+
+### Calculating the Cophenetic Correlation Coefficient
+
+The **cophenetic correlation coefficient** compares two lists in the same pair order. The first holds the original dissimilarities and the second holds distances read from the tree. The [NMF package](https://search.r-project.org/CRAN/refmans/NMF/html/cophcor.html) uses this comparison to assess a hierarchy built from consensus dissimilarities. Using agreement instead of dissimilarity would reverse the sign.
+
+For the two columns in **Table 27-3** the means both equal 0.65. Subtract 0.65 from every entry. For AB the product of centered values is (−0.35)(−0.35) = 0.1225. For AC it is 0.05 × 0.15 = 0.0075. Across all six pairs the sum of these products is 0.275. The sums of squared deviations are 0.295 for the input and 0.275 for the tree.
+
+Pearson correlation divides the sum of cross-products by the geometric mean of those two sums of squares. Here it is 0.275/√(0.295 × 0.275) ≈ 0.966. Subtracting the means removes an offset. Dividing by the lengths of the centered vectors removes the scale. A high value means the pairs that were far apart generally join high in the tree. It does not mean that 96.6% of the assignments agreed. The six pairs also share tumors, so a test treating them as six independent patients would be misleading (**Figure 27-17**).
+
+![Only two pairs move away from the identity line](../assets/figures/ch27_fig17_fidelity_v3.png)
+
+**Figure 27-17. Only two pairs move away from the identity line.** The tree raises AC from 0.7 to 0.8 and lowers AD from 0.9 to 0.8. BC and BD occupy the same point. Each of the other symbols represents one pair.
+
+### Why a Faithful Tree Can Describe Unstable Groups
+
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but they average over different sets of matrix entries (changing both the numerator and the denominator). A published dispersion value needs its precise convention (**Figure 27-18**).
+
+![Self-pairs increase the reported dispersion](../assets/figures/ch27_fig18_dispersion_v3.png)
+
+**Figure 27-18. Self-pairs increase the reported dispersion.** (a) Pairs near a 0.50 tie contribute little to dispersion. (b) Circle area and blue shading encode each entry of the full 4 × 4 dispersion matrix, with exact values printed on the diagonal (1.00) and upper triangle (0.04 to 0.64), showing why counting both halves plus the four diagonal entries raises the mean from 0.287 to 0.465.
+
+Cophenetic correlation asks how well a tree represents the dissimilarities. Dispersion asks how decisive the pairwise assignments are. A useful tree can represent indecisive data very well. If every dissimilarity were identical, the input list would have zero variance and its correlation would be undefined. A rank selection rule must address this possibility before comparing products of scores.
+
+### How the Breast Cancer Study Chose Four Groups
+
+For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts across 122 breast tumors and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8, excluding rank 2 so the search would not stop at a single broad split ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated multi-omics data yielded four groups (Basal-I, HER2-I, LumA-I, and LumB-I). The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.50 formed the **cluster core** of each group.
+
+The product was a study-specific selection rule, and inspecting how patients move across ranks clarifies what each increase in k resolves. To illustrate this joint workflow without substituting for raw CPTAC measurements, consider an illustrative 120-tumor breast cancer cohort modeled on the same four biological subtypes. Within ranks 3 through 8, the product peaks at k = 4 (0.787). Tracking patients across k = 2 to 5 with an alluvial flow shows Basal separating first at k = 2, HER2 separating at k = 3, LumA-I and LumB-I resolving cleanly at k = 4, and k = 5 over-splitting the luminal tumors into a mixed intermediate group (Lum-mix) alongside smaller LumA-5 and LumB-5 clusters.
+
+At the chosen rank k = 4, membership scores separate decisive assignments from borderline cases within each subtype. For example, fractional loadings of (0.45, 0.35, 0.15, 0.05) assign a tumor to LumA-I, yet the other three components together account for 0.55, so the tumor falls outside the core. A second tumor with (0.65, 0.20, 0.10, 0.05) receives the same label and enters the core. Comparing only the cores (102 of 120 tumors in the illustrative cohort) can make the groups look more distinct because the comparison has excluded ambiguous borderline tumors (**Figure 27-19**).
+
+![Rank selection, subtype flow, and core membership across breast cancer subtypes](../assets/figures/ch27_fig19_rank_alluvial_membership_v3.png)
+
+**Figure 27-19. Rank selection, subtype flow, and core membership across breast cancer subtypes.** Panels illustrate the CPTAC multi-omics NMF rank-selection and membership workflow on an illustrative 120-tumor breast cancer cohort modeled on the four integrated subtypes ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)) rather than raw cohort measurements. (a) Cophenetic correlation (Coph), dispersion (Disp), and their product (Prod) across candidate ranks k = 2 to 8; k = 2 sits in the shaded exclusion region, and the product peaks at k = 4 (0.787) over k = 3 to 8. (b) Alluvial flow of the 120 tumors across k = 2, 3, 4, and 5: Basal separates at k = 2, HER2 separates at k = 3, LumA-I (n = 40) and LumB-I (n = 28) resolve at k = 4 (dashed box), and k = 5 splits the luminal tumors into LumA-5, LumB-5, and a mixed Lum-mix cluster (16 from LumA-I and 8 from LumB-I). (c) Ranked maximum fractional membership scores at k = 4 across all 120 tumors, separating 102 core tumors (> 0.50; Basal-I 28/30, HER2-I 19/22, LumA-I 33/40, LumB-I 22/28) from 18 borderline tumors (≤ 0.50), with diamond markers highlighting the worked LumA-I core (0.65) and borderline (0.45) examples.
+
+---
+
+## What Changed When Protein Measurements Entered the Classification?
+
+When a protein measurement separates tumors grouped together by RNA, the difference could reflect new biology or the way an assay entered the model. A study of matched specimens lets us examine both explanations.
+
+Return to the two luminal A tumors. If one has a stronger stromal signal, an independent estimate of the tissue composition can help explain why its protein profile differs.
+
+### A Discordance Worth Explaining
+
+The RNA-based PAM50 panel assigns intrinsic breast cancer subtypes. The integrated basal-inclusive group contained nearly every PAM50 basal tumor, while the luminal B-inclusive group also contained a subset of PAM50 luminal A tumors. The integrated luminal groups differed in stromal infiltration and mutation patterns. These differences suggested testable explanations for the discordance. A tumor's expression label and its position in a joint molecular classification summarize different evidence.
+
+A bulk stromal signal may vary with tissue composition. A high phosphosite abundance can also result from more parent protein. Independent histology and comparisons with protein-adjusted site changes help distinguish those explanations. Read together with the feature weights, the component loadings show which measurements led to a subgroup and which independent observations might clarify it.
+
+### Discovery and Validation Use Different Evidence
+
+If a protein helped define the clusters, testing its abundance across those clusters on the same patients reuses information. A small p-value under a test that assumes fixed, independently supplied labels can overstate evidence for a new biomarker. Even a correction for many tested proteins does not remove that selection effect.
+
+An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.
+
+A third design, the **pooled analysis**, brings both cohorts into the same fit. In their combined protein analysis, Krug and colleagues standardized protein measurements within each of two studies, aligned the rows by gene symbol and clustered 167 tumors together ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). They specified six clusters to match the earlier study. The four groups from the integrated analysis and the six groups in this comparison answer different questions. The combined protein analysis asked how tumors from two sources grouped at a chosen resolution. It could not show that a search over ranks independently favored six groups (**Figure 27-20**).
+
+![Three ways to use a second cohort](../assets/figures/ch27_fig20_validation_v3.png)
+
+**Figure 27-20. Three ways to use a second cohort.** Rounded rectangles denote cohorts and amber diamonds denote fitted profiles W. (a) Fixed-profile transfer applies the profiles WA learned in Cohort A to assign labels in Cohort B. (b) Independent rediscovery fits WA and WB separately in each cohort and compares the resulting profiles. (c) A pooled analysis merges both cohorts (167 tumors in the combined CPTAC protein comparison) and fits a single model at a specified rank (k = 6).
+
+For the two luminal A tumors, the strongest test would keep the original classifier fixed and ask whether it predicts a difference in independently measured tissue composition in new patients.

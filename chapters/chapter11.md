@@ -1,209 +1,578 @@
-# Chapter 11. De Novo Variant Burden Tests, Covariate Adjustment, and Residuals
+# Chapter 11. Bayesian Inference and Enrichment Tests
 
-Whole-genome sequencing of twelve parent–offspring trios—six children diagnosed with a neurodevelopmental condition and six unaffected siblings—produces an eye-catching raw comparison. The six affected probands carry an average of 80.0 **de novo variant** (DNV) calls across the autosomes, whereas the six unaffected siblings carry an average of 63.0 calls. A two-sample comparison reports a surplus of +17.0 mutations per proband (p = 0.0221), seemingly pointing to a genome-wide elevation in germline **variant burden**.
+Two families each have a child with a new variant in the same gene. A laboratory studying autism finds a second new variant in the first child, this time in a different gene. Which observation matters more, two events in one child or two families with changes in one gene?
 
-Before concluding that affected children experience higher mutation rates across the entire genome, examine the family records accompanying those sequencing libraries in **Table 11-1**. The fathers of the six affected probands averaged 35.0 years of age at conception (ranging from 28 to 40 years), whereas the fathers of the six unaffected siblings averaged 29.0 years (ranging from 23 to 35 years). Moreover, the proband libraries contain more **callable sequence**, the part of the genome with enough high-quality reads to call variants reliably, averaging 2.75 autosomal gigabases compared with 2.55 gigabases in the sibling libraries. Because human germline mutation counts rise steadily with father’s age at conception and scale directly with how much of the genome is callable, a raw difference between cases and siblings blends true disease risk with parental age and sequencing exposure.
+An enrichment test asks whether a class of variants occurs more often than expected. A laboratory can run the test even after removing every gene name from its records. The result depends on what the laboratory counts as an opportunity for a variant to occur. The background might consist of all detected mutations or of all children examined.
 
-**Table 11-1. Twelve parent–offspring trios with parental ages, callable autosomal sequence, observed WGS de novo variants, joint OLS fitted values, and raw residuals.**
+Now put the names back. Two events may be surprising in a gene that rarely mutates and quite ordinary in a gene with a large mutation target. Bayesian inference compares how well competing models predict those observations. Combining that evidence with a prior probability gives a probability of association for the gene.
 
-| Trio | Group | Paternal age (yr) | Maternal age (yr) | Callable sequence (Gb) | Observed DNVs | Joint fitted DNVs | Raw OLS residual |
-|---|---|---:|---:|---:|---:|---:|---:|
-| S1 | Sibling | 23 | 24 | 2.50 | 55 | 51 | +4 |
-| S2 | Sibling | 26 | 23 | 2.50 | 51 | 57 | −6 |
-| S3 | Sibling | 28 | 30 | 2.55 | 55 | 61 | −6 |
-| S4 | Sibling | 30 | 26 | 2.55 | 71 | 65 | +6 |
-| S5 | Sibling | 32 | 33 | 2.60 | 75 | 69 | +6 |
-| S6 | Sibling | 35 | 30 | 2.60 | 71 | 75 | −4 |
-| C1 | Case | 28 | 26 | 2.70 | 70 | 66 | +4 |
-| C2 | Case | 32 | 34 | 2.70 | 64 | 74 | −10 |
-| C3 | Case | 35 | 31 | 2.75 | 78 | 80 | −2 |
-| C4 | Case | 36 | 33 | 2.75 | 92 | 82 | +10 |
-| C5 | Case | 39 | 39 | 2.80 | 90 | 88 | +2 |
-| C6 | Case | 40 | 34 | 2.80 | 86 | 90 | −4 |
+<iframe src="../assets/animations/ch11-regroup.html" title="Following the same three variants from families to genes" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Every regression, count model, residual calculation, and partial-regression comparison below reuses the exact twelve trios of **Table 11-1**. Watching the apparent +17.0 DNV gap shrink to +5.0 after paternal-age adjustment, flatten further once callable gigabases enter as a log exposure offset, and distort downward to +3.2 under naive two-step residualization turns abstract regression algebra into concrete genetic intuition.
-
----
-
-## Germline Biology and the Paternal Age Effect
-
-De novo single-nucleotide variants arise anew in the parental germ cells (or very early in embryonic development) and are therefore absent from parental blood DNA while present constitutively in the child. Unlike inherited variants shared across generations, the total number of germline DNVs carried by a child depends strongly on each parent’s age at conception and differs between the paternal and maternal germlines. The steady rise with father’s age is known as the **paternal age effect**.
-
-The biological root of this asymmetry lies in gametogenesis (**Figure 11-1a**). In females, oogonia complete roughly 24 to 30 pre-meiotic DNA replications during fetal development and enter prolonged meiotic arrest before birth; regardless of whether a woman conceives at age 20 or age 40, her oocytes have undergone essentially the same fixed number of mitotic divisions. In males, by contrast, spermatogonial stem cells begin dividing continuously at puberty roughly every 16 days—about 23 mitotic replications per year—reaching roughly 375 cumulative divisions by age 30 and over 600 divisions by age 40. Every round of DNA synthesis and ongoing repair carries a small probability of copying error, so older fathers transmit steadily more point mutations to their offspring.
-
-Whole-genome sequencing of 78 Icelandic parent–offspring trios quantified this germline clock with remarkable precision ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)). Across 4,933 confirmed DNVs, each trio averaged 63.2 de novo mutations—corresponding to a germline mutation rate of 1.20 × 10⁻⁸ per base pair per generation—and phased variants showed a 3.9:1 paternal-to-maternal ratio (55.4 paternal versus 14.2 maternal DNVs). Each additional year of father’s age added +2.01 DNVs per genome (SE = 0.17, P = 3.6 × 10⁻¹⁹), doubling paternal mutation load roughly every 16.5 years.
-
-Just as instructive statistically was the fate of mother’s age in the same Icelandic cohort. Because couples tend to be close in age, maternal age and paternal age correlated strongly at r = 0.83. When tested alone in a simple regression, maternal age appeared overwhelmingly significant at P = 1.9 × 10⁻¹²—easily fooling a naive analysis into attributing a large linear age slope to mothers. Once both parental ages entered a joint **multivariable regression**, maternal age collapsed to null (P = 0.49) while paternal age remained decisive (P = 3.3 × 10⁻⁸) ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)).
-
-Our twelve-trio teaching dataset in **Table 11-1** reproduces this exact collinearity dynamic (**Figure 11-1b**). Paternal and maternal ages correlate at r = 0.843 across the twelve couples. Tested alone, maternal age appears strongly associated with DNV count (+2.11 DNVs per year, p = 0.0066); entered jointly alongside paternal age, the maternal slope collapses to −0.08 DNVs per year (p = 0.93) while the paternal slope remains strong at +2.36 DNVs per year (p = 0.0135).
-
-![Two-panel figure comparing continuous paternal versus fixed maternal germline cell divisions across age and contrasting marginal versus joint paternal and maternal age regression slopes](../assets/figures/ch11_fig01_germline_paternal_age.png)
-
-**Figure 11-1. Continuous spermatogonial replication drives the paternal age effect and creates spurious marginal maternal-age slopes.** (a) Paternal spermatogonial stem cells accumulate roughly 23 mitotic divisions per year after puberty (driving a 3.9:1 paternal-to-maternal DNV ratio), whereas maternal oocytes remain fixed near 30 fetal divisions. (b) In the twelve-trio cohort of Table 11-1 (parental age correlation r = 0.843), maternal age alone displays a strong spurious slope (+2.11 DNVs/yr, p = 0.0066) that collapses to −0.08 DNVs/yr (p = 0.93) in joint regression with paternal age (+2.36 DNVs/yr, p = 0.0135).
-
-Modern mega-cohorts have refined this biology to tens of thousands of families. Of 41,421 SSC and SPARK trios, 31,268 whole-exome and 9,848 whole-genome trios remained after excluding samples with outlying DNV counts and one member of each identical-twin pair. Their analysis confirmed the strong paternal dominance (~3:1 male-to-female phased ratio) while highlighting subtle maternal contributions and sex-aware burden modeling ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8)), extending large-scale neurodevelopmental and congenital-disease DNV studies by Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)), Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)), Richter et al. ([Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)), and Stankovic et al. ([Stankovic et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07931-x)).
-
-### Why Unadjusted Case–Sibling Burden Tests Fail
-
-In neurodevelopmental genetics, comparing de novo mutation counts between affected probands and their unaffected siblings—or between independent case trios and control trios—is a standard test of whether a variant class (such as protein-truncating variants, damaging missense substitutions, or conserved noncoding mutations) contributes to disease risk. Yet a raw comparison of mean DNV counts between cases and siblings routinely produces false-positive burden signals whenever any nuisance **covariate** affecting DNV counts differs between the two groups.
-
-Two confounders dominate real sequencing cohorts. The first is parental age imbalance. Even within simplex families, birth order differs systematically between probands and siblings (for example, when families stop having additional children after a diagnosis, or when older-born siblings serve as controls), and across cohorts ascertained from different clinics, mean paternal age often shifts by one to five years. Because each year of paternal age adds roughly two whole-genome DNVs ([Kong et al. 2012, Nature](https://doi.org/10.1038/nature11396)), a seemingly minor 2-year difference in average father’s age injects +4.0 extra neutral DNVs per case purely from spermatogonial replication; in **Table 11-1**, the 6.0-year gap (35.0 versus 29.0 years) injects +12.0 extra DNVs per case before any disease mechanism operates.
-
-The second confounder is technical sequence exposure: differences in sequencing depth, target-capture kit in whole-exome studies, PCR-free versus PCR-amplified library chemistry, mappable callable base pairs, or parent-of-origin calling sensitivity ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8); [Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)). In **Table 11-1**, case libraries average 2.75 callable gigabases versus 2.55 gigabases for sibling libraries—a 7.8% expansion in searchable sequence that naturally produces roughly 7.8% more called mutations even at identical per-base mutation rates. Simply discarding trios outside a narrow matched age window throws away valuable statistical power and rarely removes coverage differences simultaneously. Modeling case status, parental age, and callable exposure jointly solves both problems while using every sequenced trio.
-
----
-
-## Regression Covariate Adjustment on Identical Age
-
-What does it actually mean to "adjust for father’s age" in a regression model? Rather than modifying anyone’s DNA or guessing what a child’s mutations would have been in another family, regression **adjustment** poses one direct comparison: if an affected proband and an unaffected sibling had fathers of the exact same age, how many extra de novo variants would the proband carry? Geometrically, instead of collapsing all six cases into one flat horizontal mean (80.0) and all six siblings into another flat horizontal mean (63.0), the model fits two parallel slanted lines sharing the same paternal-age slope and measures the constant vertical distance between them at any fixed age.
-
-Formally, for trio i = 1, …, n, let yᵢ denote the observed DNV count, Cᵢ equal 1 for an affected case and 0 for an unaffected sibling, and Aᵢ denote father’s age in years. The additive linear regression model writes:
-
-yᵢ = β₀ + β₁ Cᵢ + β₂ Aᵢ + εᵢ.
-
-Here β₀ is the baseline intercept, β₂ represents the expected number of additional DNVs per year of paternal age among children of the same diagnostic group, β₁ represents the vertical separation between the case line (β₀ + β₁ + β₂ A) and the sibling line (β₀ + β₂ A) at identical paternal age A, and εᵢ captures each child’s unexplained individual random variation around the fitted line.
-
-Fitting this joint model by ordinary least squares to the twelve trios of **Table 11-1** yields exact, transparent estimates (**Figure 11-2a**): intercept β̂₀ = 5.00 DNVs, adjusted case difference β̂₁ = +5.00 DNVs (SE = 4.91, 95% CI −6.10 to +16.10, p = 0.335), and paternal age slope β̂₂ = +2.00 DNVs per year (SE = 0.49, 95% CI +0.89 to +3.11, p = 0.0028). Holding father’s age constant eliminates the statistically significant raw burst: the apparent surplus falls by more than two thirds from +17.0 (p = 0.0221) down to +5.0 (p = 0.335), whose 95% confidence interval comfortably spans zero.
-
-An exact algebraic identity explains why the raw estimate differed by precisely +12.0 DNVs. In ordinary least squares, the unadjusted two-group difference β̂₁,raw obeys the **omitted-variable bias** equation:
-
-β̂₁,raw = β̂₁ + β̂₂ × (Ācase − Āsibling).
-
-Here Ācase and Āsibling denote the mean paternal ages of cases and siblings, so substituting our exact twelve-trio numbers gives +5.00 + 2.00 × (35.0 − 29.0) = +5.00 + 12.00 = +17.00 DNVs (**Figure 11-2b**). Omitted-variable bias equals zero only when either the omitted variable has no effect on the outcome (β̂₂ = 0) or its mean is balanced across groups (Ācase = Āsibling). Because paternal age strongly predicts DNV counts in every human cohort, even small mean age shifts bias unadjusted burden tests immediately.
-
-![Two-panel figure showing twelve-trio scatter with raw means versus parallel paternal-age regression lines and bar decomposition splitting the raw +17 difference into +12 age bias and +5 adjusted excess](../assets/figures/ch11_fig02_covariate_adjustment.png)
-
-**Figure 11-2. Joint linear regression compares cases and siblings at identical paternal age.** (a) Across the twelve trios of Table 11-1, unadjusted horizontal means differ by +17.0 DNVs (dashed amber bracket, 80 versus 63), whereas parallel joint fits with slope +2.00 DNVs/year reduce the fixed-age vertical gap to +5.0 DNVs. (b) Exact omitted-variable decomposition separates the raw +17.0 gap (95% CI 3.0 to 31.0) into +12.0 DNVs from the six-year paternal-age shift (2.0 × 6.0) and an adjusted case contrast of +5.0 DNVs (95% CI −6.1 to 16.1).
-
-<iframe src="../assets/animations/ch11-covariate-adjustment.html" title="Separating case mutation excess from father’s age" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Twelve parent-offspring trios transitioning from pooled raw de novo variant means to parallel paternal-age regression lines](../assets/animations/ch11-covariate-adjustment.png)
+![Following the same three variants from families to genes](../assets/animations/ch11-regroup.png)
 
 </iframe>
 
-Pooled across all twelve trios, cases average 80 de novo variants and siblings average 63, a raw difference of +17. Spreading trios across paternal age reveals a six-year shift between case and sibling fathers; fitting parallel age slopes of +2.0 mutations per year reduces the fixed-age gap to +5.0.
+Holding the three events fixed and sorting them by gene separates the two events in the first child while bringing the two families together at gene A.
 
 ---
 
-## Count Models, Sequence Mutability, and Exposure Offsets
+## What Enters the Count?
 
-Ordinary linear regression approximates total whole-genome DNV counts (~50 to 100 mutations per child) reasonably well because counts are far from zero and nearly symmetric. When analysis zooms into coding exons, protein-truncating variants (PTVs), or a single candidate gene, however, most children carry 0, 1, or 2 mutations. Linear regression can predict impossible negative counts and ignores two defining biological properties of rare mutation counts: variance scales with the expected count, and a long gene with many highly mutable sequence contexts, such as CpG dinucleotides, acquires chance mutations far more often than a short gene with few of them.
+A **de novo variant** (DNV) is a sequence change that arose anew in a lineage. In a study of parents and children, investigators usually start with a candidate allele observed in the child and undetected in both parents. The observations come from the tissues sampled. A parent can carry the allele in a small fraction of cells or in germ cells alone. A change that arose after fertilization may occur in only some of the child's cells.
 
-A **generalized linear model** (GLM) with a logarithmic link connects covariates smoothly to strictly positive expected counts μᵢ while keeping raw integer mutation counts yᵢ as the modeled outcome:
+### Reading Three Genotypes Together
 
-log(μᵢ) = β₀ + β₁ Cᵢ + β₂ Aᵢ + log(Eᵢ).
+At an autosomal site, suppose the child has 15 reads carrying the reference allele and 14 carrying the alternate allele. The mother has 32 reference reads and the father has 31. Now replace the father's 31 reads with a single reference read. The child's evidence for two alleles stays the same. How much evidence remains against transmission from the father?
 
-Exponentiating both sides shows that μᵢ / Eᵢ = exp(β₀ + β₁ Cᵢ + β₂ Aᵢ). The quantity Eᵢ represents each observation’s known mutation opportunity or exposure—such as callable autosomal gigabases in a trio WGS burden test, or expected baseline mutability in a gene-set test. Because log(Eᵢ) enters the linear predictor with its slope fixed at exactly 1 (never estimated from the data), it is an **offset** (matching `stats::glm(..., offset = log(E))` and `MASS::glm.nb`). Dividing both sides by Eᵢ reveals that exp(β₁) is the multiplicative **rate ratio** comparing cases against siblings at identical paternal age and identical callable exposure. Keeping integer counts yᵢ with a log offset preserves the exact discrete count likelihood and variance structure, whereas dividing yᵢ / Eᵢ into a continuous rate and fitting linear regression discards the count variance law.
+Suppose the father is heterozygous and each read independently samples either copy with equal probability. The chance that all n reads show the reference allele is (1/2)ⁿ. It is about 4.7 × 10⁻¹⁰ for the father in **Figure 11-1a** and 1/2 for the same father in **Figure 11-1b**. These probabilities describe the reads under an assumed genotype. They do not give the probability that the father is heterozygous.
 
-In gene-level and gene-set burden tests—as implemented in `denovolyzeR` and calibrated across large cohorts such as SSC/SPARK ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8))—exposure reflects trinucleotide **sequence mutability** in addition to gene length: methylated CpG dinucleotides undergo spontaneous deamination of 5-methylcytosine and mutate roughly tenfold faster than non-CpG sites, and stop-gain codons require specific triplet contexts. Given per-gene, per-consequence sequence-context mutation probabilities p(g, c) per haploid transmission (tabulated from trinucleotide models or site-specific mutation maps such as Roulette in `denovonear`), the expected diploid count across n sequenced probands is:
+![Parental coverage changes the evidence for a de novo call](../assets/figures/ch11_fig01_trio_reads_v2.png)
 
-λ = 2 × n × Σ p(g, c).
+**Figure 11-1. Parental coverage changes the evidence for a de novo call.** (a) Each line represents one read. The colored block marks the allele at the same site in each person. (b) With one paternal read, ordinary transmission remains plausible. (c) A father with germline mosaicism can transmit the allele even when his blood cells lack it. The two sperm illustrate possible genotypes. Their relative frequencies are unknown.
 
-The `denovolyzeR` burden test compares observed count O against this sequence-mutability expectation via the enrichment ratio O / λ and the exact upper-tail Poisson p-value P(X ≥ O | X ~ Poisson(λ)), computed in R as `ppois(O − 1, lambda, lower.tail = FALSE)`. **Figure 11-3a** shows why ignoring sequence mutability misleads gene discovery across n = 1,000 probands: observing O = 3 de novo PTVs in a compact gene (p = 2.0 × 10⁻⁶, λ = 0.004) represents a 750-fold enrichment at p = 1.06 × 10⁻⁸; the same 3 PTVs in a large chromatin gene (p = 2.0 × 10⁻⁵, λ = 0.04) yield 75-fold enrichment at p = 1.04 × 10⁻⁵; in a very large gene (λ = 0.40) they drop to p = 7.93 × 10⁻³; and in a giant multi-megabase target (λ = 2.00) 3 PTVs are completely unremarkable (1.5-fold, p = 0.323).
+**Figure 11-1c** illustrates a limit of sequencing blood more deeply. An early mutation in a precursor of sperm cells can leave the alternate allele in some sperm and absent from blood. This is one form of **germline mosaicism**. The child could inherit the allele from that parent and still meet the study's criteria for a candidate DNV. The trio reads alone cannot establish when the mutation arose or which parent contributed the altered copy.
 
-Under a Poisson GLM, the variance equals the mean, V(μ) = μ. Real sequencing cohorts frequently exhibit **overdispersion**—extra-Poisson count variance arising from unmeasured paternal exposures, batch differences across sequencing centers, or mosaic events—where observed spread exceeds μ. Replacing the Poisson family with a negative binomial GLM (`MASS::glm.nb`) introduces a **dispersion** parameter θ such that V(μ) = μ + μ² / θ (**Figure 11-3b**); as θ grows large, μ² / θ shrinks to zero and the model smoothly recovers Poisson variance, whereas moderate θ (such as θ = 20) widens standard errors realistically at higher expected counts, reducing false-positive burden calls driven by extra biological variance.
+Sample identity, relationships and coverage enter the analysis before any counting begins. A site must offer a reasonable chance of detecting the allele in the child and excluding ordinary transmission from either parent. A missing parental call cannot establish absence.
 
-Applying the Poisson log-link model to our twelve trios in **Table 11-1** isolates every layer of confounding cleanly (**Figure 11-3c**). Without any covariates, cases exhibit a rate ratio of 80 / 63 = 1.270 (27.0% higher count, p = 0.0007). Adding paternal age drops the estimated rate ratio sharply to 1.071 (p = 0.427, paternal age slope +0.0283 log units per year, or +2.87% per year). Finally, adding `offset(log(callable_gb))` to account for the 7.8% wider callable sequence in case libraries (2.75 versus 2.55 Gb) lowers the per-gigabase rate ratio to 1.015 (p = 0.860)—virtually indistinguishable from 1.00.
+### A Child Can Contribute More Than One Event
 
-![Three-panel count-model figure showing denovolyzeR Poisson probabilities across sequence mutabilities, Poisson versus Negative Binomial variance scaling, and twelve-trio case rate ratios across unadjusted, age-adjusted, and offset-adjusted Poisson models](../assets/figures/ch11_fig03_poisson_offset_glm.png)
+Imagine four families, each with one affected child, the proband, and one unaffected sibling. In a selected variant class the probands carry 2, 0, 1 and 2 events. Their siblings carry 0, 1, 0 and 0. The probands contribute five events spread over three carriers. The siblings contribute one event in one carrier.
 
-**Figure 11-3. Exposure offsets and count variance laws govern de novo burden inference.** (a) Across n = 1,000 probands, three observed PTVs yield p = 1.0 × 10⁻⁵ under λ = 0.04 (marine) but p = 0.008 under λ = 0.40 (dashed sky) and p = 0.32 under λ = 2.00 (amber). (b) Negative binomial variance V(μ) = μ + μ²/θ (dashed amber, θ = 20) grows quadratically above Poisson variance V(μ) = μ (marine) when extra-Poisson heterogeneity is present. (c) In the twelve-trio cohort, the Poisson case rate ratio falls from 1.270 unadjusted to 1.071 with paternal age and to 1.015 once callable gigabases enter as a log offset.
+Dividing five by four gives 1.25 events per proband. Dividing three by four gives a carrier proportion of 0.75. A rate can exceed one. A proportion cannot. The **variant burden** depends on the rule used to count variants and on the population or exposure used as the denominator.
+
+Counting each carrier once changes the proband-to-sibling ratio from 5/1 to 3/1. The two extra events occur in families 1 and 4.
+
+### Which Children Serve as Controls?
+
+Siblings share parents and much of their genetic background. A comparison within families can account for some differences in ancestry and recruitment. Birth order, parental age at each birth and DNA quality can still differ. Several changes in one child can share a technical cause.
+
+To compare carrier status, start with the children in Family 1 of **Figure 11-2**. The proband carries two qualifying variants and the sibling carries none. Family 3 has just one event, yet both families give the same answer to the paired question. Only the proband is a carrier.
+
+![Each discordant pair contributes one observation](../assets/figures/ch11_fig02_discordant_pairs_v2.png)
+
+**Figure 11-2. Each discordant pair contributes one observation.** A filled diamond marks the affected proband and an open diamond the unaffected sibling. Each amber tick denotes a qualifying event. Five proband events occur in three carriers. The single sibling event occurs in the remaining family. The diamonds show phenotype independently of carrier status.
+
+A pair is **discordant** when exactly one child is a carrier. Pairs with two carriers or no carriers give no direction to the comparison. Here all four pairs are discordant. Under the null hypothesis that the labels are exchangeable within each pair, either child is equally likely to be the carrier. For independent families, the number X of proband carriers among the four discordant pairs follows a binomial distribution with four trials and probability 1/2 per trial.
+
+There are four ways for exactly three probands to be carriers and one way for all four to be carriers. The 16 possible assignments are equally likely, so the one-sided tail probability is
+
+P(X ≥ 3) = (4 + 1)/16 = 0.3125.
+
+This is the exact form of McNemar's test for a directional alternative. A pooled table of carriers would discard the pairing.
+
+Sequencing unrelated cases and controls without their parents provides a different comparison. It reveals rare alleles in each group. A rare allele in one adult could have been inherited through many generations. Establishing de novo status requires additional family evidence.
 
 ---
 
-## Residuals From Scratch and Their Biological Meaning
+## Testing for Enrichment in a Fixed Mutation Pool
 
-Once a regression or count model predicts an expected mutation count ŷᵢ (or μ̂ᵢ) for every trio based on father’s age, group, and callable sequence, the next question is simple: how far did each individual child fall above or below that expectation? That signed gap is the **residual**. A positive residual means a child carries *more* de novo variants than expected for their father’s age and callable genome—potentially flagging paternal chemotherapy exposure, a DNA repair deficiency, germline hypermutation, or elevated false-positive calling in that library. A negative residual means *fewer* mutations than expected, reflecting ordinary Poisson sampling luck or reduced variant-calling sensitivity.
+Turner et al. ([2017, Cell](https://doi.org/10.1016/j.cell.2017.08.047)) studied 516 families with one child with autism and an unaffected sibling. They found 28 severe de novo missense events in probands and 13 in siblings. They used a Combined Annotation Dependent Depletion (CADD) score of at least 30 to select the severe class. This score prioritizes variants by predicted impact. It does not establish that a particular change altered a protein in the child.
 
-In ordinary linear regression, one residual definition suffices, because every observation is modeled with the same error variance. In Poisson and negative binomial GLMs, however, count variance changes with the expected mean μ̂ᵢ, so software such as R’s `residuals.glm` provides three distinct residual scales, each answering a different diagnostic question:
+The authors explicitly counted events in this comparison. A child born to older parents may have a larger number of new mutations. If one group has more mutations of every kind, we might see more severe mutations in that group even when the fraction classified as severe is unchanged.
 
-- **Response residual** (raw residual): r(raw) = yᵢ − μ̂ᵢ. Measured directly in mutation counts, it is immediately intuitive biologically—for **Table 11-1**’s joint OLS fit, proband C4 sits at 92 − 82 = +10 DNVs above expectation while proband C2 sits at 64 − 74 = −10 DNVs below expectation (**Figure 11-4a**). Its limitation is unequal scale: under Poisson variation, a surplus of +8 DNVs around expected count μ̂ = 50 (Poisson SD √50 = 7.07) is substantially more unusual than +8 DNVs around μ̂ = 90 (Poisson SD √90 = 9.49).
-- **Pearson residual**: r(P) = (yᵢ − μ̂ᵢ) / √V(μ̂ᵢ), which equals (yᵢ − μ̂ᵢ) / √μ̂ᵢ for Poisson and (yᵢ − μ̂ᵢ) / √(μ̂ᵢ + μ̂ᵢ²/θ) for negative binomial models. Dividing by the modeled standard deviation converts raw counts into approximate standard-deviation (z) units so children of young and old fathers share one variance scale, and the sum of squared Pearson residuals defines the Pearson χ² goodness-of-fit statistic.
-- **Deviance residual**: r(D) = sign(yᵢ − μ̂ᵢ) × √dᵢ, where each trio’s Poisson deviance contribution is dᵢ = 2 [yᵢ log(yᵢ / μ̂ᵢ) − (yᵢ − μ̂ᵢ)] (with 0 log 0 = 0, and analogous log-likelihood terms for negative binomial). Each squared deviance residual equals that observation’s exact contribution to the model’s residual deviance (Σ r(D)² = residual deviance).
+### The Four Cells of a Fisher Exact Test
 
-At large genome-wide counts (~50 to 90 DNVs), Pearson and deviance residuals agree closely: for proband C4 in the Poisson model (y = 92, μ̂ = 81.76), r(raw) = +10.24, r(P) = +1.133, and r(D) = +1.110 (**Table 11-2**). At small coding counts (such as μ̂ = 1.5 coding DNVs per child), however, Pearson residuals become strongly right-skewed while deviance residuals stay much closer to symmetric normal behavior (**Figure 11-4b**). Observing y = 0 against μ̂ = 1.5 gives r(P) = −1.225 versus r(D) = −1.732, whereas observing y = 4 gives r(P) = +2.041 versus r(D) = +1.687. Because deviance residuals curb this low-count skewness, R’s `residuals.glm` uses `type = "deviance"` by default.
+**Table 11-1** reconstructs an event comparison using the autosomal single-nucleotide variant and small insertion or deletion totals from Turner et al. (2017), Table 1, as the reference pool. The severe missense counts come from their Results. The remaining cells follow by subtraction. This reconstruction makes the choice of background explicit.
 
-**Table 11-2. Comparison of response, Pearson, and deviance residuals under Poisson count models.**
+**Table 11-1. Severe missense events within an autosomal mutation pool.**
 
-| Residual type | Poisson formula | Scale and units | Low-count y = 0, μ̂ = 1.5 | Low-count y = 4, μ̂ = 1.5 | Trio C4 (y = 92, μ̂ = 81.76) | Primary diagnostic use |
-|---|---|---|---|---|---|---|
-| Response (raw) | yᵢ − μ̂ᵢ | Mutation counts | −1.500 | +2.500 | +10.24 | Direct biological surplus or deficit per child |
-| Pearson | (yᵢ − μ̂ᵢ) / √μ̂ᵢ | Approximate SD units | −1.225 | +2.041 | +1.133 | Variance standardization and Pearson χ² overdispersion check |
-| Deviance | sign(yᵢ − μ̂ᵢ) × √dᵢ | Signed square root of the deviance contribution | −1.732 | +1.687 | +1.110 | Default GLM outlier detection and low-count symmetry |
+| Child | Severe missense | Other events | All events |
+|---|---:|---:|---:|
+| Proband | 28 | 64,032 | 64,060 |
+| Unaffected sibling | 13 | 63,470 | 63,483 |
+| Total | 41 | 127,502 | 127,543 |
 
-![Two-panel residual figure showing signed vertical excess and deficit sticks around the fitted diagonal for all twelve trios and comparing response, Pearson, and deviance residuals at expected count 1.5](../assets/figures/ch11_fig04_residuals_diagnostics.png)
+The odds of a severe classification in the proband pool are 28/64,032. In the sibling pool they are 13/63,470. Dividing gives an **odds ratio** of about 2.13. Its unit is easy to lose. The odds describe the classification of a mutation. They say nothing directly about the probability that a child with a severe mutation has autism.
 
-**Figure 11-4. Signed residuals measure mutation excess above expectation and behave differently across count regimes.** (a) Plotting observed WGS DNVs against joint fitted values places all twelve trios along one diagonal baseline y = ŷ; marine sticks mark mutation excess (led by C4 at +10) and amber sticks mark deficits (led by C2 at −10). (b) At small coding counts (μ̂ = 1.5), Pearson residuals (dashed amber) skew sharply rightward (+2.04 at y = 4 versus −1.22 at y = 0), whereas deviance residuals (solid marine) remain far more symmetric (+1.69 versus −1.73).
+Per 100,000 mutations, the severe counts are 100,000 × 28/64,060 ≈ 43.7 in probands and 100,000 × 13/63,483 ≈ 20.5 in siblings. These fractions use all mutations in each group. The odds use only the other mutations in the denominator.
 
-<iframe src="../assets/animations/ch11-residuals-scale.html" title="Detaching signed residuals and scaling by expected spread" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+### Why Sampling Without Replacement Matters
 
-![De novo variant residuals detaching from the fitted paternal-age line onto a zero baseline and rescaling into Pearson standard-deviation units](../assets/animations/ch11-residuals-scale.png)
+The **Fisher exact test** (FET) conditions on the row and column totals. Under the null hypothesis of equal severe fractions and exchangeable events, any 41 positions in the pool are equally likely to carry the severe labels. Of the 127,543 positions, 64,060 belong to probands. Once a position has received a label it cannot receive a second one.
+
+Write C(n, k) for the number of ways to choose k distinct objects from n without regard to order. There are C(127,543, 41) possible sets of severe positions. To put exactly x in probands, choose x of their positions and the remaining 41 − x from the sibling pool. The **hypergeometric distribution** gives the fraction of possible sets with that allocation.
+
+P(X = x) = C(64,060, x) × C(63,483, 41 − x) / C(127,543, 41).
+
+A smaller pool makes the dependence easier to see: unlike coin flips, each draw without replacement removes one slot from the pool and shifts the proportion left for the next draw. Start with ten positions in each group. **Figure 11-3** tracks the chance of a case position on the next draw after zero to five successive draws from one group.
+
+![Conditional case-draw trajectories and remaining pool composition after five consecutive draws](../assets/figures/ch11_fig03_successive_draws_v3.png)
+
+**Figure 11-3. The next draw depends on the positions left in the pool.** (a) Both paths begin at 0.50 with ten positions in each group; each draw without replacement tilts the next-draw probability downward along case draws or upward along sibling draws. (b) After five consecutive draws from one group, the remaining 15 positions contain either 5 case slots (5/15 = 33.3%) or 10 case slots (10/15 = 66.7%).
+
+<iframe src="../assets/animations/ch11-urn-path.html" title="Drawing five positions without replacement" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Drawing five positions without replacement](../assets/animations/ch11-urn-path.png)
 
 </iframe>
 
-Subtracting each trio’s fitted value moves every observation onto a horizontal zero baseline where positive sticks show excess de novo mutations and negative sticks show deficits. Dividing by the square root of the expected count converts raw counts into Poisson Pearson residuals on a shared standard-deviation scale.
+Starting from a balanced pool, this sequence tracks one path of draws without replacement. After two case draws, a sibling draw brings the chance of a case back toward one half.
 
-### Using Residuals to Detect Outliers and Overdispersion
+### The Odds Ratio Behind the Null
 
-Inspecting residuals turns a fitted burden model into an active quality-control instrument before any p-value is trusted. Three concrete residual checks catch the vast majority of technical artifacts and biological anomalies in family-sequencing cohorts.
+Let u and v be the probabilities that a mutation is severe in probands and siblings. Before conditioning on the severe total, model the two counts as independent binomial variables with group totals a and b. For a particular split x and s − x of s severe events, multiply the two binomial probabilities. Their dependence on x reduces to three factors.
 
-First, test whether the count model suffers from overdispersion by comparing the residual deviance or Pearson χ² statistic against residual degrees of freedom (df = n − p, where p is the number of estimated coefficients). Under a well-specified Poisson model, both ratios hover near 1.0. For our twelve-trio Poisson fit without offset (p = 3 coefficients, df = 9), the residual deviance is 6.02 (ratio 0.67) and all twelve Pearson residuals stay within −1.05 to +1.13 SD (**Figure 11-4a**), giving no evidence of extra-Poisson variance, although twelve trios are too few to rule it out. In real multi-center cohorts of thousands of trios, however, combining lymphoblastoid cell-line DNA with whole-blood DNA or pooling sequencing centers commonly pushes deviance/df above 1.5 or 2.0—signaling that Poisson standard errors are anti-conservative and requiring negative binomial regression (`MASS::glm.nb`) plus explicit batch covariates.
+Weight(x) = C(a, x) × C(b, s − x) × θˣ, where θ = [u/(1 − u)] / [v/(1 − v)].
 
-Second, scan deviance residuals for extreme individual trio outliers (commonly |r(D)| > 3). A single trio carrying 220 WGS DNVs when father’s age predicts 70 yields a massive positive deviance residual (+14.3) that can distort regression slopes and burden p-values across an entire study. Such extreme positive outliers have revealed genuine biological hypermutation—for instance, fathers with inherited DNA-repair defects or prior mutagenic chemotherapy—as well as technical sample swaps, cell-line passage mutations, or contamination. Extreme negative residuals similarly flag low-depth libraries or overly stringent variant filters where genuine DNVs were missed.
+To see why, moving one severe event from the sibling group to the proband group replaces one factor of (1 − u)v with u(1 − v). Everything else involving u or v is constant across allocations. Divide each weight by the sum of all permitted weights to obtain a probability. The smallest possible x is the larger of 0 and s − b. The largest is the smaller of a and s.
 
-Third, plot deviance residuals against candidate variables excluded from the model—such as maternal age, sequencing batch, mean insert size, GC bias, or sequencing center. If the fitted model has captured the systematic structure of the cohort, residuals form a featureless horizontal cloud centered at zero across every omitted variable. A lingering slope against an omitted technical metric immediately identifies missing covariates before downstream gene-level discovery begins.
+Under H₀, θ = 1. The sum of the combinatorial factors is C(a + b, s) because every set of s events has exactly one split. This recovers the hypergeometric law. A value of θ above one puts progressively greater weight on tables with many severe events in probands. Inverting the two one-sided tests over candidate values of θ gives an exact conditional confidence interval. The sample cross-product ratio and a conditional maximum likelihood estimate can differ in small samples.
+
+For a visible example of this reweighting, take ten positions in each group and six qualifying labels. **Figure 11-4** compares equal odds with twofold odds.
+
+![Doubling the odds moves the most likely split](../assets/figures/ch11_fig04_odds_tilt_v2.png)
+
+**Figure 11-4. Doubling the odds moves the most likely split.** Each pair of points compares the probability of one allocation under two odds ratios. The mode shifts from three to four case events as the odds ratio increases from one to two.
+
+### From One Table to a Tail
+
+For an enrichment alternative specified in advance, add the probabilities for x from 28 through 41. The resulting one-sided **p-value** is about 0.0148. Turner et al. (2017) reported a nominal p-value of 0.01 and an odds ratio of 2.1. These rounded results agree with the reconstruction. A two-sided question would also admit departures in the opposite direction.
+
+The calculation is exact under its sampling model. Several events may come from one child or from a cluster of nearby mutations. If those events share a tendency to be classified as severe, exchanging labels one event at a time gives an unreliable reference distribution. A family-level analysis can instead exchange the two children's complete records within each family when the design justifies that exchange. Conditioning on total mutations alone does not remove every effect of age or sequencing quality.
+
+**Figure 11-5** separates the observed table from the more extreme tables. The first table alone supplies over half of the one-sided probability.
+
+![The enrichment tail starts at 28](../assets/figures/ch11_fig05_hyper_tail_v2.png)
+
+**Figure 11-5. The enrichment tail starts at 28.** (a) Under the null, about 21 of the 41 severe events fall in probands on average. Amber marks counts of 28 or more. (b) The enlarged tail separates the probability at 28 from those at 29 and above.
 
 ---
 
-## Frisch–Waugh–Lovell Geometry of Partial Regression
+## Testing for Enrichment per Child
 
-Students learning multiple regression frequently ask an intuitive question: if adjusting for father’s age removes the paternal-age trend from de novo mutation counts, can we achieve the exact same result in two separate steps—first regressing mutation counts on father’s age, taking the residuals, and then comparing those residuals between cases and siblings? The **Frisch–Waugh–Lovell theorem** supplies an exact geometric answer: in general, yes—provided you remove the linear effect of father’s age from *both* the mutation count y and the case indicator C (otherwise the slopes match only when C and father’s age are already uncorrelated).
+Suppose a second laboratory reports only qualifying events and the number of children examined. No total for other mutations is available. It can still ask whether the two groups have the same expected number of qualifying events per child.
 
-The intuition follows directly from linear projection. Think of **residualization** as stripping away everything that father’s age can linearly predict from a variable, leaving only the perpendicular component that carries zero correlation with father’s age. If we fit a simple regression of y on paternal age alone across the twelve trios of **Table 11-1**, the resulting age-adjusted count residuals eY = y − ŷ(age) measure how many extra or fewer DNVs each child carries relative to the pooled cohort age line (ranging from −7.5 for C2 to +11.3 for C4). Crucially, however, because case fathers are 6 years older on average (cor(C, age) = 0.60), part of the true case effect was absorbed into that pooled age line—and the raw case indicator C still carries its correlation with father’s age.
+### An Unequal Number of Children
 
-To compare only the age-independent variation in both variables, we perform a second auxiliary regression: regress case status C on paternal age alone and take its residuals eC = C − Ĉ(age). Biologically, eC measures how surprising each trio’s case status is given father’s age: a case with a young 28-year-old father (C1) has a large positive eC = +0.74, whereas an unaffected sibling with an older 35-year-old father (S6) has a large negative eC = −0.68.
+Satterstrom et al. ([2020, Cell](https://doi.org/10.1016/j.cell.2019.12.036)) examined de novo protein-truncating variants (PTVs) in 1,447 genes with a **probability of loss-of-function intolerance** (pLI) of at least 0.995. A **protein-truncating variant** is predicted to shorten the encoded protein or disrupt its production. These genes show a marked depletion of predicted loss-of-function variants in reference populations. The study found 366 events in 6,430 affected children and 35 in 2,179 unaffected siblings.
 
-Finally, regress the count residuals eY on the case residuals eC through the origin. The Frisch–Waugh–Lovell theorem guarantees two exact identities:
+The count ratio is 366/35, or about 10.46. The two groups differ in size by nearly a factor of three. The rates are 366/6,430 = 0.0569 and 35/2,179 = 0.0161 variants per child. The **rate ratio** is about 3.54. The same observations yield a different number once each child contributes an opportunity for mutation.
 
-1. The simple regression slope Σ(eC × eY) / Σ(eC²) equals the joint multivariable slope β̂₁ = +5.00 DNVs to machine precision (difference below 10⁻¹⁴ on **Table 11-1**).
-2. Every single trio’s final residual eY − 5.00 × eC equals its exact joint regression residual from **Table 11-1** (+4, −6, −6, …, −4).
+The group sizes account for the difference between the two ratios. The count ratio equals the rate ratio multiplied by 6,430/2,179.
 
-One subtle accounting detail remains for inference: running a standalone simple regression `lm(eY ~ eC)` ignores the degree of freedom already spent estimating the age slope in the auxiliary step (using df = n − 2 = 10 instead of df = n − 3 = 9), understating the standard error slightly (4.655 instead of 4.655 × √(10/9) = 4.907). Fitting the joint model `lm(dnv ~ case + age_pat)` directly always gets both the slope and the degrees of freedom right automatically.
+### Conditioning Two Poisson Counts
 
-### Why Naive Two-Step Residualization Attenuates Effects
+Let X count qualifying events in cases and Y count them in controls. Under equal rates, suppose each group contributes independent events at rate r per child. For group sizes A and B, X and Y are independent and each follows a **Poisson distribution**, with respective means Ar and Br. Their sum has mean (A + B)r and also follows a Poisson distribution.
 
-Understanding the Frisch–Waugh–Lovell theorem exposes one of the most common silent bugs in bioinformatics pipelines. Across genomics, analysts frequently "regress out covariates" in a preprocessing script—fitting y on age, sex, or ancestry principal components, saving the residuals eY into a cleaned matrix, and then testing eY against raw case status C or genotype in a second script *without* residualizing C or keeping the covariates in the second model. Whenever the predictor of interest correlates with the regressed-out covariates, this naive **one-sided residualization** systematically shrinks the true biological effect toward zero—a distortion called **attenuation bias**.
+Condition on the observed total m. The probability of x events in cases is the probability of X = x and Y = m − x divided by the probability of X + Y = m. In the numerator the two Poisson factors contain exp(−Ar) × exp(−Br). Their product cancels exp(−(A + B)r) in the denominator. Both numerator and denominator also contain m factors of r. The factorials leave m! / [x!(m − x)!], which is C(m, x).
 
-The algebra makes the shrinkage exact and unmistakable. Because the count residual eY is already perpendicular to father’s age, the covariance numerator between raw case status C and eY equals the exact Frisch–Waugh–Lovell numerator: Σ(C − C̄) × eY = Σ(eC × eY). What breaks is the denominator. Exact FWL divides by the residual sum of squares of case status after removing age, Σ(eC²) = (1 − r²) × Σ(C − C̄)², where r = cor(C, age). Naive one-sided residualization instead divides by the larger, unadjusted sum of squares Σ(C − C̄)²! Taking the ratio yields the exact attenuation law:
+The result is a **binomial distribution** with m trials and success probability p₀ = A/(A + B). Here a success means that a qualifying event belongs to the case group. If an event can occur at any of the equally observed children, a larger group receives more events under the null.
 
-β̂₁,naive = (1 − r²) × β̂₁,joint.
+Take equal groups with a mean of three events each. **Figure 11-6** keeps only outcomes with six events in total. Dividing each joint probability by the probability of a total of six rescales all seven probabilities by the same factor.
 
-Our twelve-trio dataset in **Table 11-1** displays this shrinkage with exact arithmetic (**Figure 11-5a**). Across the twelve trios, cor(case, age) = 0.60, so r² = 0.36 and 1 − r² = 0.64. The raw case sum of squares is Σ(C − 0.5)² = 3.00, whereas the age-residualized case sum of squares contracts to Σ(eC²) = 1.92 = 0.64 × 3.00. Regressing eY directly on raw case status C therefore produces an attenuated slope of 0.64 × (+5.00) = +3.20 DNVs (p = 0.419), erasing 36% of the true fixed-age effect even though the data contain zero measurement error! When predictor and covariate correlate as strongly as parental ages in the Icelandic cohort (r = 0.83, r² = 0.69), naive one-sided residualization retains only 1 − 0.83² = 31% of a true slope, discarding 69% of the signal (**Figure 11-5b**).
+![Conditioning selects one diagonal of the joint distribution](../assets/figures/ch11_fig06_poisson_slice_v2.png)
 
-![Two-panel partial-regression figure comparing naive one-sided slope +3.20 against exact Frisch-Waugh-Lovell slope +5.00 on twelve trios and plotting the continuous 1 minus r squared attenuation curve](../assets/figures/ch11_fig05_fwl_vs_naive.png)
+**Figure 11-6. Conditioning selects one diagonal of the joint distribution.** (a) Darker cells represent larger joint probabilities for two independent Poisson counts with means of three. Outlines mark pairs that sum to six. (b) The labels count equally likely assignments out of 64. A three–three split accounts for 20 of them.
 
-**Figure 11-5. Leaving the primary predictor unresidualized shrinks its slope to exactly 1 − r² times the joint slope.** (a) Plotting age-adjusted count residuals eY over raw case status (open symbols at 0 and 1) yields an attenuated naive slope of +3.20 (dashed amber); sliding each trio horizontally to its age-residualized case coordinate eC (filled symbols) contracts the horizontal sum of squares to 1 − 0.60² = 0.64 of its original value and tilts the regression line back to the exact joint slope +5.00 (solid marine). (b) Retained slope fraction (1 − r²) drops sharply with predictor–covariate correlation |r|, leaving 64% in the twelve-trio cohort (r = 0.60) and only 31% at r = 0.83.
+<iframe src="../assets/animations/ch11-diagonal-lift.html" title="Extracting the outcomes that total six" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-<iframe src="../assets/animations/ch11-fwl-residualization.html" title="Why residualizing only the outcome shrinks the slope" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Partial regression of age-adjusted de novo variant residuals against raw case status versus age-adjusted case residuals](../assets/animations/ch11-fwl-residualization.png)
+![Extracting the outcomes that total six](../assets/animations/ch11-diagonal-lift.png)
 
 </iframe>
 
-Regressing age-adjusted count residuals directly on unadjusted case status preserves the numerator but leaves a wide denominator of 3.00, shrinking the estimated slope to +3.20. Removing paternal age from case status contracts the horizontal spread to 1.92 (1 − r² = 0.64) and tilts the line back to the exact joint slope +5.00.
+The diagonal singles out pairs that total six, and moving those pairs onto a common baseline exposes their conditional distribution. Even when both group means increase from 3 to 5—lowering P(total = 6) to 0.0631—rescaling preserves the exact same conditional probabilities.
 
-For Poisson and negative binomial GLMs, two-step residualization fails even more severely: taking response or deviance residuals from an age-only model destroys the discrete nonnegative count distribution, breaks the mean–variance relationship V(μ), and invalidates log-link rate ratios and log exposure offsets. Always include the primary predictor (`case`), adjustment covariates (`age_pat`, `sex`, `center`), and exposure offset (`offset(log(E))`) together inside one joint model.
+### A Rate Ratio and Its Confidence Interval
+
+Allow the case rate to be ρ times the control rate r. The two Poisson means become Aρr and Br. Repeating the cancellation gives a conditional probability p = Aρ/(Aρ + B). The unknown common scale r disappears even when ρ differs from one. Solving for ρ gives (B/A) × p/(1 − p).
+
+For the PTV data the estimated case share is 366/401. The odds of a case event are 366/35, so multiplying by 2,179/6,430 recovers the rate ratio of 3.54. An equal-tailed 95% exact binomial confidence interval for p runs from 0.8807 to 0.9385. Transforming each endpoint by the same increasing function gives a rate ratio interval of about 2.50 to 5.17.
+
+The interval comes from asking which candidate shares avoid rejection in both one-sided tests at 0.025. Its **coverage probability** is the fraction of intervals that contain the true value when sampling is repeated under the model. Sequencing coverage is a separate concept. The equal-tailed interval and a two-sided p-value ordered by individual outcome probabilities use slightly different tail conventions. For discrete data they need not give identical decisions at every boundary.
+
+**Figure 11-7** shows why equal distances on a probability scale would give unequal distances on a rate ratio scale. The transformation becomes steeper as the case share approaches one.
+
+![A symmetric change in case share can produce an asymmetric change in the rate ratio](../assets/figures/ch11_fig07_rate_interval_v2.png)
+
+**Figure 11-7. A symmetric change in case share can produce an asymmetric change in the rate ratio.** (a) The three points map the lower limit, estimate and upper limit through the same transformation. (b) The exact 95% interval for the rate ratio extends farther above the estimate than below it. The dashed line marks equal rates.
+
+### One Test Written Two Ways
+
+For the 401 observed events, p₀ = 6,430/8,609 ≈ 0.7469. The null expectation is 401 × 0.7469 ≈ 299.5 case events. Using one half would give 200.5 and would make a large imbalance appear even more surprising.
+
+Satterstrom et al. (2020) describe this comparison as a two-sided Poisson exact test. An **exact binomial test** on the conditional allocation gives the same result. Sum the probabilities of all counts whose null probability is no greater than that of 366. With this two-sided convention, the result is about 3.66 × 10⁻¹⁷, which rounds to the published 4 × 10⁻¹⁷. Doubling one tail need not reproduce this answer in an asymmetric distribution.
+
+The lower tail ends at 221 case events. The upper tail starts at 366. Adding P(X ≤ 221) and P(X ≥ 366) gives the two-sided result even though the tails have different probabilities.
+
+### A Different Trial in the Same Study
+
+For a parent heterozygous at a rare autosomal variant, ordinary Mendelian segregation gives each child a one-half chance of receiving that allele. The study also counted 695 transmitted and 557 untransmitted rare PTVs in the same high-pLI group. Each informative parental allele now supplies a transmission opportunity. In the de novo analysis each observed new event supplied a group assignment.
+
+The study combined some sex-specific and population-specific binomial results using Fisher's method. That procedure adds the negative logarithms of p-values and multiplies the sum by two. For independent continuous uniform null p-values, the reference distribution is chi-squared with two degrees of freedom per test. Discrete p-values can change the calibration. Fisher's method combines results across strata. Fisher's exact test starts with counts in a contingency table.
+
+Of 1,252 informative alleles, 626 transmissions are expected under Mendelian segregation. Using the case fraction of 6,430/8,609 here would answer a question about new events in two cohorts.
+
+### Six Events Under Two Null Models
+
+Consider equal numbers of cases and sibling controls. Each group has ten recorded mutations of all kinds. Five of the six qualifying events are in cases. If six labels occupy distinct positions among those twenty mutations, the probability of five or more case labels is [C(10, 5) × C(10, 1) + C(10, 6)] / C(20, 6) = 2,730/38,760.
+
+If the opportunity instead comes from equally sized cohorts under the independent Poisson model, each of the six events has probability one half of arising in cases. Six allocations put exactly five events in cases and one puts all six there. The one-sided probability is 7/64. **Figure 11-8** shows how the finite pool narrows the distribution. After a case position is taken from that pool, fewer case positions remain available.
+
+![A finite pool makes extreme splits less likely](../assets/figures/ch11_fig08_conditional_tails_v2.png)
+
+**Figure 11-8. A finite pool makes extreme splits less likely.** (a) Five or six case events have combined probability 0.0704 under sampling without replacement and 0.1094 under independent assignment. (b) As the balanced pool grows, the variance of the count approaches 1.5.
+
+### How Much Does Fixing the Pool Change?
+
+Both six-event models have mean three. Their variances differ. For independent assignments with case probability p, each indicator has variance p(1 − p). Adding m independent indicators gives variance mp(1 − p). For six fair assignments the result is 1.5.
+
+For draws without replacement from M positions, the chance of another case after a case draw is (Mp − 1)/(M − 1). The covariance of two indicators is therefore p × (Mp − 1)/(M − 1) − p² = −p(1 − p)/(M − 1). The variance of their sum includes m(m − 1) ordered covariance terms. The result is mp(1 − p) × (M − m)/(M − 1).
+
+With M = 20 and m = 6 this gives 1.5 × 14/19 ≈ 1.105. With 41 labels in 127,543 positions the correction factor is about 0.9997. The numerical difference between the two distributions then becomes small if the probabilities also match. The choice of background can still matter greatly. In one design p comes from all mutation counts and in the other from exposure.
+
+When all six positions in a balanced pool receive a label, the count in cases must be three. The variance is zero. With 100 positions it has already risen to 1.5 × 94/99 ≈ 1.424.
+
+### When a Sample Size Is a Poor Measure of Exposure
+
+Suppose cases and controls each number 1,000, but only half of the targeted sequence can be evaluated in control trios. With the same mutation rate throughout the target, the effective opportunities are in the ratio 2 to 1. The expected case share is then 2/3. With context-dependent mutation rates, each callable base contributes its own expected mutation probability. Summing those probabilities gives a more appropriate exposure than the number of bases alone.
+
+At 75% coverage in controls the same reasoning gives 1,000/(1,000 + 750) = 4/7. A difference in detection alone can mimic enrichment.
+
+The two frequentist tests quantify how unusual a discrepancy would be under a specified null model. A small p-value for a class can arise from modest effects spread across many genes or from large effects in a few. To distinguish those explanations we need the gene names again.
+
+### A Regression Model for Unequal Opportunities
+
+Let Yᵢ count qualifying events in child i and Eᵢ be that child's positive callable exposure. A Poisson regression can keep the individual records. Write Dᵢ = 1 for a case and 0 for a control. Let zᵢ be paternal age centered at a reference age. One model for the mean mᵢ is
+
+log(mᵢ) = log(Eᵢ) + α + βDᵢ + δzᵢ.
+
+The **offset** log(Eᵢ) has coefficient fixed at one. Doubling exposure doubles the expected count. The intercept α gives the log rate in controls at the reference age, and exp(β) is the case-to-control rate ratio at the same age. The slope δ is the change in the log rate for each additional year of paternal age. The null hypothesis is β = 0. Without the age term, fitting one rate to each group gives total events divided by total exposure in that group.
+
+If siblings share an unobserved family rate, write a separate intercept for each family. Conditioning on the family's total events removes this intercept. For a pair with exposures E₁ and E₀ and no age difference in the model, the probability that a family event falls in the proband becomes E₁ exp(β)/[E₁ exp(β) + E₀]. A family with zero events contributes no allocation information. This conditioning uses the pairing that the pooled analysis lost.
+
+An excess of variation between children can make Poisson standard errors too small. A negative binomial model allows the variance to exceed the mean, for example mᵢ + κmᵢ² with κ positive. Correlation between siblings is a separate issue. A family effect or uncertainty estimates clustered by family address dependence. These are extensions for study design, separate from the published exact comparisons.
+
+Take pairs with proband-to-sibling exposure ratios of 1/2, 1 and 2. **Figure 11-9** compares equal rates with a twofold rate ratio at those same exposures.
+
+![An exposure imbalance can offset a rate difference](../assets/figures/ch11_fig09_family_exposure_v2.png)
+
+**Figure 11-9. An exposure imbalance can offset a rate difference.** The dashed line marks equal allocation. At twice the event rate, a proband with half the exposure has the same expected share as a sibling. The lower curve also describes the effect of incomplete coverage at equal rates.
 
 ---
 
-## Limits of Adjustment in De Novo Burden Studies
+## Two Events in One Gene
 
-Joint covariate adjustment, sequence-mutability offsets, and residual diagnostics turn raw trio counts into disciplined biological inference, yet four structural limits bound what any burden regression can prove.
+Suppose two unrelated probands each carry a de novo PTV in the same gene. What would we expect to see if variants in that gene had no effect on the chance of entering the case group?
 
-First, regression removes confounding only for covariates that are accurately measured and entered with an appropriate functional form. When parental age at conception is missing for a subset of families, dropping incomplete trios can introduce selection bias if older or clinic-ascertained families report ages differently. Even with complete records, subtle nonlinear curvature at advanced paternal ages or localized C>G mutation clusters enriched in older mothers requires checking nonlinear spline terms or stratified parental-origin analyses rather than assuming one rigid linear slope across every mutational class ([Turner et al. 2026, Human Genomics](https://doi.org/10.1186/s40246-026-00961-8); [Stankovic et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07931-x)).
+### The Mutation Rate of a Gene
 
-Second, standard Poisson and negative binomial trio models assume each de novo mutation arises independently in the parental germline. Both post-zygotic somatic mosaicism in the child (where an early embryonic mutation appears at intermediate allele balance rather than 50%) and parental **germline mosaicism** (where a single mutation in a parental germ-cell clone recurs across multiple siblings) violate strict independence and create excess dispersion or clustered recurrence within families.
+A long coding sequence offers many places for a mutation. Only some changes create stop codons, disrupt an essential splice site or shift the reading frame. Even among these changes the local DNA sequence affects the chance of mutation. Adding the probabilities of eligible changes gives a rate specific to the gene and variant class.
 
-Third, choosing covariates carelessly can create bias instead of removing it. A variable that occurs *downstream* of both genetic burden and diagnosis—such as cognitive test scores, seizure severity, or hospital admission count—acts as a collider; adjusting for a downstream consequence induces **collider bias**, manufacturing spurious associations between unrelated predictors or masking genuine genetic risk. Include only biological confounders fixed before phenotype onset (parental age, ancestry, sex) and technical measurement variables (callable base pairs, sequencing batch). Technical variables may be set after diagnosis, but they must describe how the sample was measured rather than a consequence of its genetic burden or diagnosis.
+Take a short stretch of a coding strand, 5′-ATG GCT CAG GGT TAA-3′, and count only single-base changes that introduce a premature stop. Under the [standard genetic code](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi#SG1), CAG encodes glutamine. Replacing its first C with T gives TAG, a stop codon. Replacing its final G with A gives CAA, which still encodes glutamine. **Figure 11-10** shows why two substitutions in the same codon contribute differently to the rate.
 
-Fourth, pooling every genome-wide variant into a single total count buries sparse pathogenic signals beneath roughly sixty neutral noncoding mutations per child. Even when an autism proband carries a high-impact de novo protein-truncating variant in a dosage-sensitive brain gene, that single causal event raises their total genome-wide DNV count by only 1 out of 75 mutations—invisible against ±8 Poisson noise. Separating variants by functional consequence, evolutionary constraint, and gene-level sequence mutability (as in `denovolyzeR` and hierarchical Bayesian TADA models) restores signal-to-noise ratio, while testing all 20,000 genes simultaneously demands the rigorous multiple-testing and false-discovery-rate controls.
+![Only one substitution in CAG creates a stop](../assets/figures/ch11_fig10_codon_targets_v2.png)
+
+**Figure 11-10. Only one substitution in CAG creates a stop.** The aligned rows show a hypothetical coding strand read from left to right. The colored base marks each substitution. The circles show the amino acids encoded before the first stop. The synonymous change leaves the amino acid sequence intact.
+
+There are nine possible single-base substitutions in CAG, three alternatives at each of three positions. Of those nine, only the C to T change at the first position contributes to the stop-gain rate. Its contribution is the probability of that particular change in its sequence context. Counting one opportunity out of nine gives no reason to assign it a probability of 1/9.
+
+Let μ be the per-generation probability of a qualifying mutation in one transmitted copy of an autosomal gene. A cohort of N fully observed trios contributes two parental copies per child. Under the null the expected count is λ = 2Nμ. A rate supplied per child already includes both copies. Multiplying such a rate by two again would double the expected count.
+
+For 10,000 trios, let gene A have μ = 0.000005 and gene B have μ = 0.00005. Their expected counts are 0.1 and 1. These two genes and all parameter values in the calculations that follow are hypothetical.
+
+### How Surprising Are Two Events?
+
+For a Poisson variable with mean λ, the probabilities of zero and one event are exp(−λ) and λ exp(−λ). Subtract both from one to find the probability of two or more events. It is about 0.00468 for gene A and 0.264 for gene B. Thus a frequentist gene test can account for gene-specific mutation rates too.
+
+A different question asks how well two models predict exactly the count we saw. Suppose the risk model multiplies the expected count by γ. For the moment set γ to six. Gene A now has mean 0.6 and gene B has mean 6. Observing two events is quite plausible under the first alternative. In the second gene the same observation falls well below the alternative mean.
+
+For any gene the upper tail at two is P(X ≥ 2) = 1 − (1 + λ) exp(−λ). A likelihood for exactly two events uses just P(X = 2).
+
+<iframe src="../assets/animations/ch11-recurrence-window.html" title="Separating an exact count from a recurrence tail" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Separating an exact count from a recurrence tail](../assets/animations/ch11-recurrence-window.png)
+
+</iframe>
+
+As the expected count rises, some probability moves past two events. The chance of exactly two events eventually falls while the chance of at least two keeps rising.
+
+### Power to Detect Recurrence
+
+Consider a rule that flags a gene whenever it has at least two events. For gene A under a sixfold effect the mean rises from 0.1 to 0.6. The probability of crossing the threshold is 1 − exp(−0.6) × 1.6 ≈ 0.122. This is the power of that particular rule at that effect size. Most such genes would still have fewer than two events.
+
+Double the cohort. The alternative mean becomes 1.2 and power rises to about 0.337. The null mean also doubles, from 0.1 to 0.2. The false positive probability for that gene rises from 0.00468 to about 0.0175. A fixed recurrence threshold becomes easier to reach under both hypotheses. A gene-specific significance test can adjust its critical count as exposure grows.
+
+**Figure 11-11** keeps the decision rule fixed as the number of trios doubles. The null curve gives the cost of the gain in power.
+
+![A fixed recurrence threshold responds to mutation opportunity](../assets/figures/ch11_fig11_recurrence_power_v2.png)
+
+**Figure 11-11. A fixed recurrence threshold responds to mutation opportunity.** (a) Both panels use a logarithmic probability scale. The points locate genes A and B in 10,000 trios under the null. (b) For gene A the chance of at least two events increases with cohort size under both models. The null curve gives the false positive probability and the sixfold curve gives power.
+
+### A Likelihood Ratio for a Specified Effect
+
+The Poisson probability of exactly two events is exp(−λ) × λ² / 2. Replace λ by γλ in the numerator of a **likelihood ratio** and divide by the original probability in the denominator. The factors λ² and 2 cancel.
+
+LR(γ) = exp[−λ(γ − 1)] × γ².
+
+For gene A, LR(6) = exp(−0.5) × 36 ≈ 21.84. For gene B, LR(6) = exp(−5) × 36 ≈ 0.243. In gene B a sixfold effect predicts the observation less well than the null does. Even though two exceeds the null mean of one, a large proposed effect can overshoot the observation.
+
+For x events, the corresponding log likelihood ratio is x log(γ) − λ(γ − 1), using natural logarithms. Each additional event adds log(γ). Every extra unit of expected background subtracts γ − 1. This second term is why a well-observed gene with zero events can supply evidence against a large effect.
+
+The likelihood ratio reaches its maximum when the predicted count equals two. **Figure 11-12** shows why a sixfold effect can still be too small for the best fit in gene A and too large in gene B.
+
+![A larger effect can predict the data less well](../assets/figures/ch11_fig12_effect_curve_v2.png)
+
+**Figure 11-12. A larger effect can predict the data less well.** (a) With λ = 0.1 the maximum occurs at γ = 20. (b) With λ = 1 the maximum occurs at γ = 2. The horizontal dashed line marks one. The panels use different vertical scales.
+
+---
+
+## Bayesian Inference With TADA
+
+A small enrichment p-value tells us how rarely a specified null model produces a result at least as extreme as the one observed. To ask how probable an association is after observing the data, we also need a model for associated genes and a prior probability of association.
+
+He et al. ([2013, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1003671)) developed **TADA** (Transmission And De novo Association) to evaluate evidence for a gene across families and unrelated samples. Under H₀ the gene has no effect in the model. Under H₁ the effect size of risk-gene variants can vary across genes and variant classes. Data on many genes help specify plausible effect sizes for a class of variants. A single gene with two observations need not supply a precise estimate of its own effect.
+
+### Averaging Over Possible Effects
+
+Suppose the **prior distribution** under H₁ assigns equal probability to γ = 2 and γ = 6. The probability of the observed data under H₁ is the average of the two probabilities. This weighted average is a **marginal likelihood**. Dividing it by the probability under H₀ gives the **Bayes factor** (BF) in favor of H₁.
+
+BF = [P(data | γ = 2) + P(data | γ = 6)] / [2 × P(data | γ = 1)].
+
+The denominator is common to the two possible effects, so we can average the two likelihood ratios. For gene A, BF = (3.619 + 21.835)/2 ≈ 12.73. For gene B, BF = (1.472 + 0.243)/2 ≈ 0.857. Choosing the best-fitting effect for each gene would discard the probability that the risk model had assigned to other outcomes.
+
+The two possible effects make the averaging visible. The original TADA model uses continuous distributions, including gamma distributions for relative risks, and integrates over uncertain allele frequencies for inherited variation. Its parameters describe groups of genes. The worked example isolates the de novo term and uses no fitted autism risk estimates.
+
+Let w be the probability of the sixfold effect under H₁. **Figure 11-13** varies w from zero to one while keeping the two observed events fixed. The slope changes sign between genes.
+
+![The prior weight on large effects changes the evidence in opposite directions](../assets/figures/ch11_fig13_prior_weight_v2.png)
+
+**Figure 11-13. The prior weight on large effects changes the evidence in opposite directions.** The points mark equal weights on the twofold and sixfold effects. As the weight on the sixfold effect grows, the Bayes factor rises for gene A (a) and falls below one for gene B (b). The dashed lines mark equal evidence.
+
+### Replacing Two Effects With a Continuous Distribution
+
+Let γ follow a gamma distribution with shape a and rate b under H₁. The rate convention matters. Its mean is a/b and its variance is a/b². Its density at a positive value γ is proportional to γ raised to the power a − 1, multiplied by exp(−bγ). The normalizing constant is b raised to the power a divided by Γ(a), where Γ(a) = (a − 1)! for positive integer a.
+
+For x de novo events the Poisson likelihood contributes x more factors of γ and a factor exp(−λγ). Multiplying by the prior therefore produces another gamma density after normalization. Its shape is a + x and its rate is b + λ. Conditional on H₁ the posterior mean effect is (a + x)/(b + λ).
+
+Take a = 2 and b = 0.5. The prior mean is four. Two events give a mean of 4/0.6 ≈ 6.67 for gene A and 4/1.5 ≈ 2.67 for gene B. Both started with the same distribution. The mutation opportunities determine how far the data move it.
+
+The two observations add the same amount to the shape in both genes. The larger expected count in gene B increases the rate parameter more.
+
+### Integrating the De Novo Likelihood
+
+A continuous effect prior gives a de novo Bayes factor by averaging LR(γ) over that density. For x = 2, the integrand contains γ raised to the power a + 1 and exp[−(b + λ)γ]. Its integral over positive γ contributes Γ(a + 2) divided by (b + λ) raised to the power a + 2. The ratio Γ(a + 2)/Γ(a) reduces to a(a + 1).
+
+For a = 2 the expression simplifies to BF = exp(λ) × 6b² / (b + λ)⁴. With b = 0.5 the values are 12.79 for gene A and 0.805 for gene B. Both the earlier two-point prior and this continuous prior have mean four. They assign different weights to effects near one and to very large effects, so their integrated likelihoods differ. The posterior odds calculation below returns to the two-point prior.
+
+A gamma distribution has positive support, including values below one. Excluding those values or shifting the distribution would change the integral. This closed form describes an unshifted gamma prior and the de novo component alone.
+
+In **Figure 11-14** the area under each curve gives the contribution of the displayed range to the Bayes factor. The curves extend beyond the right edge. For gene B the product peaks at a much smaller relative risk.
+
+![The integral weighs each effect by its prior density](../assets/figures/ch11_fig14_integrand_v2.png)
+
+**Figure 11-14. The integral weighs each effect by its prior density.** (a) The integrand for gene A peaks at γ = 5. (b) For gene B the peak moves to γ = 2. The vertical scales differ.
+
+### From Evidence to Probability
+
+How common are risk genes among the genes being tested? Let π denote that prior probability. Expressing a probability as odds, π/(1 − π), simply states how many associated genes are expected for every non-associated gene, so multiplying the prior odds by the Bayes factor updates the evidence directly into posterior odds. Converting odds back to probability gives
+
+P(H₁ | data) = π × BF / [(1 − π) + π × BF].
+
+Take π = 0.05, giving prior odds of 1 to 19. Gene A's posterior odds are 12.73 to 19, so its **posterior probability** is about 40.1%. Gene B's is about 4.3%. **Figure 11-15** shows how the posterior changes if the genes come from a set with a different prior probability of association.
+
+![The same prior leads to different posterior probabilities](../assets/figures/ch11_fig15_gene_evidence_v2.png)
+
+**Figure 11-15. The same prior leads to different posterior probabilities.** Each curve holds the two-point effect distribution fixed and varies the prior probability of association. The dashed line marks no update. At a prior of 5%, two events raise the probability for gene A to 40.1% and lower it for gene B to 4.3%.
+
+Keeping gene A's BF fixed and reducing π to 0.01 gives 12.73/(99 + 12.73), or about 11.4%. The two prior choices answer separate questions. One assigns weights to effects among risk genes. The other describes how often a tested gene belongs to that group.
+
+<iframe src="../assets/animations/ch11-odds-route.html" title="Updating the odds for gene A with a second sample" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Updating the odds for gene A with a second sample](../assets/animations/ch11-odds-route.png)
+
+</iframe>
+
+With the prior fixed at 5%, the first sample gives gene A a Bayes factor of 12.73. A second sample, independent under both models, contributes a further factor of three starting from the odds after the first sample.
+
+### How an Inherited Allele Contributes
+
+An allele observed in several affected children may simply be common in their population. For a rare inherited allele, let q denote the population frequency of the heterozygous genotype. In a simple rare-variant approximation, N unaffected controls supply an expected Nq observations. The same number of cases supplies about Nqγ. An excess in both groups can point to a larger q. A disproportionate increase in cases can support a larger γ.
+
+Family data also provide a comparison. A heterozygous parent carries a copy that could be transmitted or withheld. Among families recruited through an affected child, transmission of a risk allele can exceed the Mendelian expectation. The original model uses both transmitted and untransmitted counts to learn about frequency and risk. In contrast, the de novo term draws its baseline from the mutation process.
+
+Suppose each group contains 1,000 people. **Figure 11-16** compares three (q, γ) pairs, (0.001, 1), (0.002, 1) and (0.001, 2). The last two predict the same case count but different control counts.
+
+![Two combinations of frequency and relative risk predict the same case count](../assets/figures/ch11_fig16_carrier_frequency_v2.png)
+
+**Figure 11-16. Two combinations of frequency and relative risk predict the same case count.** The curves join combinations with the same expected number of carriers among 1,000 cases. Two points on the upper curve predict two case carriers. Their horizontal positions imply different numbers of carriers among 1,000 controls.
+
+### Five Counts in the Original Model
+
+Write D for the number of affected trios, A for the number of unrelated cases and B for the number of unrelated controls. For one gene and variant class, let Xd count de novo events, Xt transmitted copies, Xu untransmitted copies, Xc carriers among unrelated cases and Xr carriers among unrelated controls.
+
+A child with genotype 0/1 carries one reference allele (0) and one alternate allele (1). Which count increases by one? In **Figure 11-17**, compare the first two children. Both carry the alternate allele, but only the second has a parent who carries it. In the third family the affected child has genotype 0/0. The father's alternate allele still contributes to the analysis through Xu.
+
+![Family genotypes distinguish three sources of evidence](../assets/figures/ch11_fig17_variant_counts_v2.png)
+
+**Figure 11-17. Family genotypes distinguish three sources of evidence.** (a) Read each trio from parents to affected child. The first pattern supports a de novo call after genotype checks. The next two show transmission and nontransmission. (b) The two unrelated carriers contribute to Xc and Xr according to case status. Blue diamonds mark affected individuals. Amber marks the alternate allele.
+
+**Table 11-2** gives the rare-variant approximation of He et al. (2013). Here q is the population frequency of qualifying heterozygotes. For a very rare allele at frequency f under random mating, q = 2f(1 − f) ≈ 2f.
+
+**Table 11-2. Expected counts under the original rare-variant model.**
+
+| Observation | Null mean | Mean at relative risk γ |
+|---|---:|---:|
+| Xd, de novo | 2Dμ | 2Dμγ |
+| Xt, transmitted | Dq | Dqγ |
+| Xu, untransmitted | Dq | Dq |
+| Xc, unrelated cases | Aq | Aqγ |
+| Xr, unrelated controls | Bq | Bq |
+
+Why does Dq appear in both transmission rows under the null? Two parents per family give approximately 2Dq heterozygous parents. Each has probability one half of transmitting the allele. Recruitment through an affected child changes the balance when the allele changes risk. Under the approximation, conditioning on Xt + Xu gives transmission probability γ/(1 + γ). A twofold effect predicts two transmissions for every nontransmission.
+
+The approximation treats qualifying heterozygotes as rare, neglects double carriers and uses the population frequency as the control baseline. For example, the carrier probability among cases from a population with carrier fraction q and relative risk γ is qγ/(1 − q + qγ) by Bayes' rule. Replacing the denominator by one requires q(γ − 1), the product of q and the excess relative risk, to be small. For common variants or very large effects this simplification can fail.
+
+### The Joint Likelihood and the Frequency Integral
+
+Combine X₁ = Xt + Xc and X₀ = Xu + Xr. Define N₁ = D + A and N₀ = D + B. With comparable frequencies and effects across samples and conditionally independent Poisson counts, the joint likelihood is
+
+L(q, γ) = Pois(Xd | 2Dμγ) × Pois(X₁ | N₁qγ) × Pois(X₀ | N₀q).
+
+Here Pois(x | m) is the Poisson probability of x events with mean m. Counts add because independent Poisson variables have a Poisson sum. The simplification would lose information if, for example, the unrelated controls came from a population with a different baseline q. Separate frequency parameters can retain that distinction.
+
+Under H₀ set γ = 1 and integrate L(q, 1) against the null density for q. Under H₁ first average L(q, γ) over the alternative frequency density and then average the result over the effect density. The original model allows frequency distributions to differ between risk and other genes. Purifying selection can make damaging variants scarce in risk genes.
+
+For a gamma frequency prior of shape c and rate d, collect the factors involving q. With s = X₁ + X₀ the power of q is c + s − 1 and its exponential rate is d + N₁γ + N₀. Integration gives the factor Γ(c + s) divided by (d + N₁γ + N₀) raised to the power c + s, times the prior normalizer. The count term also retains γ raised to X₁. The gamma approximation places negligible mass above one only when it concentrates on very rare frequencies.
+
+### Three Carriers Among Cases and One Among Controls
+
+Take N₁ = N₀ = 1,000, X₁ = 3 and X₀ = 1. Compare a fixed γ = 2 with γ = 1. Conditional on four total observations (combining transmitted copies and case carriers in X₁ with untransmitted copies and control carriers in X₀), the probability of allocation to X₁ changes from 1/2 to 2/3. The ratio of the two binomial probabilities for X₁ = 3 is (2/3)³ × (1/3) divided by (1/2)⁴, or about 1.58. The common combinatorial term cancels.
+
+Now retain the information in the total count. Give q the same gamma prior under both models with c = 1 and d = 1,000. Its mean is 0.001. The integrated likelihood ratio for this inherited component is 2³ × (3,000/4,000)⁵ ≈ 1.90. The numerator inside the parentheses is d + N₁ + N₀. The denominator is d + 2N₁ + N₀. The exponent is the prior shape plus four observations.
+
+Conditioning removed the information that four observations occurred in total. Integrating used that information through an assumed frequency distribution. If the same γ also governs de novo events, the next step is to multiply the two likelihoods for each γ before averaging over γ.
+
+For a prior rate d the ratio is 8 × [(d + 2,000)/(d + 3,000)]⁵. At d = 500, 1,000 and 2,000 it is about 1.49, 1.90 and 2.62, respectively. The conditional ratio stays at 1.58 because it does not use the total.
+
+### Learning About Rare Effects Across Genes
+
+A separate fitted frequency for a gene with no control carriers can land at zero. An estimated rate ratio can then diverge. The **hierarchical model** uses the collection of genes to estimate parameters of distributions, called **hyperparameters**. Genes retain their own mutation rates and counts.
+
+For gene g, let m₀g and m₁g be the two marginal likelihoods. Before the gene's status is known, its probability of producing the data is (1 − π)m₀g + πm₁g. Under independence across genes, add the logarithms of these mixture probabilities to form the genome-wide log likelihood. In the original analysis, He et al. (2013) used an estimate of the proportion of risk genes and fitted prior parameters by maximizing the marginal likelihood.
+
+This **empirical Bayes** step borrows information from many sparse observations. Treating fitted parameters as known can understate uncertainty. A useful sensitivity analysis changes the assumed risk-gene proportion and the spread of effects, then examines which genes move across the reporting threshold.
+
+Consider ten independent genes with fixed Bayes factors, 12.73 for gene A and 0.2 for each of nine others. At a given π, dividing the mixture likelihood by its value at π = 0 gives 1 + π(BF − 1) for each gene. In **Figure 11-18**, the gain from gene A competes with nine small losses.
+
+![An isolated signal and a group of weak negatives favor different risk-gene fractions](../assets/figures/ch11_fig18_shared_fraction_v2.png)
+
+**Figure 11-18. An isolated signal and a group of weak negatives favor different risk-gene fractions.** (a) The log likelihood for gene A increases with π. (b) Adding the nine other contributions shifts the maximum of the sum to about 4.83%. Both curves show the change from π = 0. The vertical scales differ.
+
+### When Bayes Factors Can Be Multiplied
+
+Suppose independent evidence from a second sample gives gene A a BF of 3. Multiplying the two Bayes factors requires the datasets to be independent under each hypothesis once all unknown parameters have been averaged out. Under that assumption the joint BF is 12.727 × 3 ≈ 38.18. With prior odds of 1 to 19, the updated probability is about 66.8%. A second BF below one would pull the odds in the other direction.
+
+There are two ways the product can go wrong. The same child can enter a family study and a case series. Counting the same variant twice would credit a single observation twice. Independence at each fixed effect size is insufficient. Even with distinct samples, a shared unknown relative risk can couple the two likelihoods. In that case multiply the likelihoods at each shared effect size and then integrate once. Multiplying separately averaged likelihoods would effectively draw a new effect for each sample.
+
+Suppose instead that both independent cohorts observe two events in gene A, each with λ = 0.1. **Figure 11-19** compares drawing an effect once for the gene with drawing it twice. Averaging the two diagonal products gives 244.94. Averaging all four products gives 161.98. The difference is the variance of the single-sample likelihood ratio under the two-point prior.
+
+![Two-by-two likelihood-ratio product heatmap and combined Bayes factor bars under independent versus shared effects](../assets/figures/ch11_fig19_shared_effect_v3.png)
+
+**Figure 11-19. A shared effect restricts which pairs can contribute.** (a) Each tile gives the product of the two cohort likelihood ratios (13.10, 79.03 and 476.77), shaded on a logarithmic scale; heavy outlines mark the two shared-effect diagonal tiles (weight 1/2 each) rather than all four cells (weight 1/4 each). (b) Averaging only the diagonal gives a combined Bayes factor of 244.94 compared with 161.98 across all four cells.
+
+<iframe src="../assets/animations/ch11-coupled-effects.html" title="Restricting two cohorts to one shared effect" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Restricting two cohorts to one shared effect](../assets/animations/ch11-coupled-effects.png)
+
+</iframe>
+
+Each allowed combination pairs the two cohort effects. Sharing one effect removes both mixed pairs and doubles the weight of each remaining pair while both cohorts still contribute distinct observations.
+
+### Allowing for Uninformative Missense Changes
+
+The original application also allowed a predicted severe missense class to include changes with little effect. He et al. (2013) used a class weight w = 0.55. In their combination rule the missense contribution is w × BFmissense + (1 − w) × 1. The neutral component contributes one because it predicts the same data as the null.
+
+If the unadjusted missense factor is 3, the weighted contribution is 0.55 × 3 + 0.45 = 2.10. Multiplying by a loss-of-function factor of 12.727 gives about 26.73. The earlier calculation gave the second sample full weight. Using that product for this mixture would give the missense evidence too much weight.
+
+With weight zero the gene retains its original factor of 12.73. With weight one it receives the full product, 38.18.
+
+---
+
+## What Changed Across Autism Studies?
+
+A deletion can remove one copy of several genes at once. A missense variant may change a single amino acid. Neither the number of genes touched by a deletion nor a prediction score tells us how much weight that observation deserves. Different versions of TADA made different choices about this problem.
+
+### Sanders and Small De Novo Deletions
+
+Sanders et al. ([2015, Neuron](https://doi.org/10.1016/j.neuron.2015.09.016)) asked whether genes affected by small de novo deletions also showed an excess of disruptive sequence variants. They used a boundary of seven genes to distinguish small from large copy number changes. A small deletion localizes a candidate effect to relatively few genes. A large deletion may alter dosage at many genes together.
+
+Consider three unrelated children in **Figure 11-20**. The first child's deletion removes one copy of each of eight genes. The second child's deletion spans just E and F. Both genes lose a copy together in each child, so even the shorter deletion leaves them tied. A protein-truncating variant (PTV) in F in a third child gives us a way to distinguish them. To assess the strength of that evidence we need the expected rate of PTVs in F.
+
+![Independent sequence evidence can distinguish genes in a deletion](../assets/figures/ch11_fig20_deletion_overlap_v2.png)
+
+**Figure 11-20. Independent sequence evidence can distinguish genes in a deletion.** Letters A through J represent hypothetical genes in genomic order. Each amber bar marks the interval lost from one chromosome in a different child. The blue marker locates a PTV in F. The overlap makes F a candidate and leaves open a contribution from E or other genes.
+
+The authors combined exome evidence with small de novo deletions and identified 65 genes at a false discovery rate threshold of 0.10. Of 27 genes that had not met that threshold in the independent datasets, 21 crossed it through combined analysis and six through adding small deletions. The authors also identified eight copy number loci. Two overlapped the gene list at *NRXN1* and *SHANK3*, giving 65 + 8 − 2 = 71 distinct loci. A region can contain several genes, and its association need not identify which one accounts for the signal.
+
+### Satterstrom and the Predicted Impact of a Variant
+
+The 366 and 35 events came from a burden comparison across 1,447 genes. For gene discovery, Satterstrom et al. (2020) used pLI as a continuous predictor of effects for PTVs. They divided de novo missense variants into two severity classes using MPC, a score that combines missense badness, PolyPhen-2 and regional constraint. One class had scores from 1 up to but excluding 2. The other had scores of at least 2.
+
+Consider two different premature stops in the same gene. The predicted polypeptides can end at different positions, yet the gene supplies the same pLI for both PTVs. Now consider two substitutions that each change one amino acid. Their MPC scores can differ even when they occur in the same gene. **Figure 11-21** locates each predictor on the biological object it describes.
+
+![Gene constraint and substitution scores apply at different scales](../assets/figures/ch11_fig21_constraint_units_v3.png)
+
+**Figure 11-21. Gene constraint and substitution scores apply at different scales.** (a) The bracket spans the gene, and the two PTV residue tracks predict different lengths of translated sequence if the transcripts escape degradation. (b) Each amber residue block replaces a different amino acid in the same protein, placing the two hypothetical substitutions in different MPC classes. Each row represents a separate allele.
+
+The pLI cutoff of 0.995 selected genes for the earlier burden comparison. Treating pLI as continuous in the gene model lets the predicted PTV effect vary across genes. Neither score establishes that an individual variant causes autism.
+
+The gene model used de novo PTVs and both missense classes, together with PTVs in unrelated cases and controls. The transmitted variants examined in the burden analysis were excluded from this gene model. The analysis identified 102 genes at a false discovery rate threshold of 0.10. The frequentist comparison and the Bayesian analysis appeared in the same study because they addressed different biological questions.
+
+### Fu and the Evidence From Unaffected Children
+
+Fu et al. ([2022, Nature Genetics](https://doi.org/10.1038/s41588-022-01104-0)) expanded the analysis to include deletions and duplications, inherited variation and data from unaffected offspring. They used the **loss-of-function observed/expected upper bound** (LOEUF) to describe constraint. A low upper bound indicates that even the upper estimate of the fraction of expected loss-of-function variants observed in a reference population is small.
+
+The source of each observation matters in **Figure 11-22**. The autism spectrum disorder (ASD) family data included 15,036 probands, 5,492 unaffected siblings and 28,522 parents. The case-control data included 5,591 cases and 8,597 controls. The five role counts sum to 63,238 for 63,237 distinct people. One mother in a trio was also a proband in a different trio.
+
+When parental sequences became available for 17 cases, the investigators removed those cases from the case-control counts and included them in the family data. Counting the same child in both comparisons would give a single observation extra weight.
+
+![Family relationships determine which observations can be combined](../assets/figures/ch11_fig22_fu_cohorts_v2.png)
+
+**Figure 11-22. Family relationships determine which observations can be combined.** (a) Siblings share parents. The parent count pools mothers and fathers. (b) The separate case and control symbols indicate individuals without a pedigree connection. (c) An independent cohort contributed 31,058 trios ascertained for developmental disorders (DD). The numbers describe cohorts in Fu et al. (2022). Each symbol represents a sampling role.
+
+To compare the cohorts, Fu et al. calculated a separate Bayes factor for each gene using de novo single-nucleotide variants and short insertions or deletions in the DD trios. They combined this evidence with the ASD evidence for the same gene. A gene can contribute to both phenotypes even when the two cohorts share no participants.
+
+An unaffected carrier is informative even if the allele increases risk. A model that predicts a very large risk may assign little probability to many unaffected carriers. A smaller effect can accommodate them more readily. The precise change in evidence depends on the variant class, the sampling scheme and the model for carrier frequency.
+
+The autism analysis identified 72 genes at a false discovery rate threshold of 0.001 and 185 at 0.05. The joint analysis identified 373 genes at 0.001. A gene on this broader list could have strong evidence in the DD cohort and little in the ASD cohort.
+
+### Calibrating a Genome-Wide Screen
+
+He et al. (2013) sampled counts under the null to ask how frequently the resulting Bayes factor would reach the observed value. The test statistic can be Bayesian while the tail probability refers to repeated null samples. To make a fair comparison, null replicates need to preserve the relevant gene mutation rate, sample sizes and variant classes. A high-mutation gene and a low-mutation gene can have different null distributions for the same scoring rule.
+
+For example, if 19 of 9,999 independently simulated null scores equal or exceed an observed score, a Monte Carlo p-value with the observed score included is (19 + 1)/(9,999 + 1) = 0.002. Even with zero exceedances the smallest value from this calculation is 0.0001. Such a simulation alone cannot resolve an exome-wide tail near one in a million.
+
+A q-value assigned to a gene describes the smallest estimated FDR at which the selection procedure includes it. Its interpretation depends on that procedure. A posterior null probability concerns a particular gene under a model. A null tail probability concerns the behavior of a statistic. Keeping these quantities separate prevents a gene with a q-value of 0.05 from automatically receiving a 95% probability of association.
+
+With B null replicates the smallest attainable value is 1/(B + 1). Resolving a value of one in a million therefore requires at least 999,999 replicates.
+
+### The Error Rate Belongs to a List
+
+A **false discovery rate** (FDR) describes the expected fraction of false discoveries among the selected findings, with the fraction set to zero when the list is empty. A gene's Bayes factor measures evidence. A procedure that selects genes must also account for how many genes were considered and how well the model describes their counts.
+
+For a Bayesian illustration, suppose three selected genes have posterior probabilities of association of 0.99, 0.96 and 0.81. Their posterior probabilities of being null sum to 0.01 + 0.04 + 0.19 = 0.24. The expected false fraction for this list conditional on the data is 0.24/3 = 0.08. The third gene still has a posterior null probability of 0.19. An 8% average cannot be assigned to every member of the list.
+
+**Figure 11-23** adds genes in order of decreasing posterior probability. The third gene has a much larger chance of being null than the average of the three.
+
+![Individual ranked gene posterior null probabilities paired with cumulative list-average Bayesian FDR](../assets/figures/ch11_fig23_list_error_v3.png)
+
+**Figure 11-23. The last gene can be less certain than the list as a whole.** (a) Individual posterior null probabilities rise from 1% for Gene 1 and 4% for Gene 2 to 19% for Gene 3. (b) Averaging across all genes selected so far yields cumulative list error rates of 1.0%, 2.5% and 8.0%, masking the much higher uncertainty of the marginal third gene.
+
+This example uses posterior probabilities directly. Published TADA analyses can also calibrate gene scores against simulated null counts and derive q-values. Reproducing a specific list requires its calibration procedure. **Table 11-3** pairs each published count with its selection rule. A comparison of 72 with 102 alone would conceal the difference in thresholds.
+
+**Table 11-3. Autism gene counts depend on the evidence and the selection threshold.**
+
+| Study | Distinctive contribution to the gene analysis | FDR threshold | Genes |
+|---|---|---:|---:|
+| Sanders et al. (2015) | Small de novo deletions alongside exome variation | ≤ 0.10 | 65 |
+| Satterstrom et al. (2020) | Continuous PTV constraint and two missense classes | ≤ 0.10 | 102 |
+| Fu et al. (2022) | Expanded autism model with copy number and unaffected offspring | ≤ 0.001 | 72 |
+| Fu et al. (2022) | Same autism model with a less stringent threshold | ≤ 0.05 | 185 |
+
+### Returning to the Two Families
+
+Imagine moving one of the two changes in the first child to a different gene while preserving its functional class. The number of carriers is unchanged. The mutation pool, the number of qualifying events and the number of children are unchanged. Both burden tests give exactly the same result. Yet if the moved change had been the one shared at the gene level with the second family, the evidence for recurrence has disappeared.
+
+The distinction also works in reverse. Increasing the prior probability of association changes the posterior probability for a gene even if the counts, the enrichment p-value and the Bayes factor all stay fixed.
+
+A gene association concerns the distribution of variants across people. To explain an individual child's phenotype, we still need to know what that particular allele does to the relevant transcript or protein, whether the effect fits the biology of the gene and how often carriers show the phenotype. Even compelling evidence for a gene leaves those questions open.

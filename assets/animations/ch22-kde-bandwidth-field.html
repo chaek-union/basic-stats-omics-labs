@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smoothing a tissue transcript map across three Gaussian bandwidths</title>
+</head>
+<body>
+<noscript><img src="ch22-kde-bandwidth-field.png" alt="Smoothing a tissue transcript map across three Gaussian bandwidths" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "60 × 30 µm 층상 조직의 물리 좌표 위에 내강 유출, 상피(E1), 고립 대식세포(M), 기질 섬유아세포(F) 전사체들이 놓인다.",
+      "Discrete transcripts occupy the 60 × 30 µm layered tissue across lumen drift, epithelium (E1), a solitary macrophage (M), and stromal fibroblasts (F)."
+    ],
+    [
+      4,
+      "내강(x = 4 µm)과 상피 중심(x = 20 µm)은 G1과 G2 상대 비율이 거의 같지만 L1 분자 밀도는 2.00 대 36.01로 18배 차이 난다.",
+      "Lumen drift at x = 4 µm and the epithelial core at x = 20 µm share nearly identical G1 and G2 fractions despite an 18-fold gap in L1 density (2.00 vs 36.01)."
+    ],
+    [
+      10,
+      "커널 중심을 고립 대식세포(x = 36 µm)에 두고 h = 1.5 µm로 측정하면 L1 밀도는 24.02, 마커 G5 비율은 83.3%로 유지된다.",
+      "Centered on the solitary macrophage at x = 36 µm with h = 1.5 µm, L1 density equals 24.02 and marker G5 stays dominant at 83.3%."
+    ],
+    [
+      15,
+      "대역폭을 h = 2.5 µm로 넓히면 L1 밀도는 26.92가 되며 G5가 74.3%로 보존되고 이웃 G4 혼입은 3.8%에 그친다.",
+      "Widening bandwidth to h = 2.5 µm raises L1 density to 26.92 while preserving G5 at 74.3% with only 3.8% stromal G4 bleed."
+    ],
+    [
+      21,
+      "대역폭이 h = 8.0 µm에 이르면 커널이 상피와 기질을 함께 덮어 L1 밀도가 73.75로 늘고 G5가 27.1%로 급락한다.",
+      "At h = 8.0 µm, the kernel spans both epithelial and stromal borders, inflating L1 density to 73.75 and collapsing G5 to 27.1%."
+    ],
+    [
+      26,
+      "세 대역폭(1.5, 2.5, 8.0 µm) 비교는 좁거나 중간 대역폭이 희귀 대식세포를 보존하는 반면 과도한 평활화가 정체성을 지움을 드러낸다.",
+      "Comparing h = 1.5, 2.5, and 8.0 µm side by side shows how moderate bandwidth retains macrophage identity whereas wide smoothing erases it."
+    ]
+  ],
+  "alt": [
+    "60 × 30 µm 층상 조직 위에서 가우시안 커널이 내강 유출(x = 4 µm, L1 밀도 2.00)과 상피 중심(x = 20 µm, L1 밀도 36.01)의 18배 밀도 차이를 구분하고, 고립 대식세포(x = 36 µm)에서 대역폭이 1.5, 2.5, 8.0 µm로 커질 때 G5 비율이 83.3%에서 74.3%, 27.1%로 낮아지는 과정을 보여 준다.",
+    "Across the 60 × 30 µm layered tissue, a Gaussian kernel separates ambient lumen drift at x = 4 µm (L1 density 2.00) from the epithelial core at x = 20 µm (L1 density 36.01, an 18-fold gap), and centered on the solitary macrophage at x = 36 µm shows G5 falling from 83.3% at h = 1.5 µm to 74.3% at h = 2.5 µm and 27.1% at h = 8.0 µm."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Gaussian kernel density bandwidth scan & L1 density-composition decoupling on 60 x 30 um tissue.
+const sources = [
+  { x: 4,  c: [1, 1, 0, 0, 0, 0] },
+  { x: 20, c: [15, 15, 0, 0, 0, 6] },
+  { x: 30, c: [12, 12, 0, 0, 0, 4] },
+  { x: 36, c: [0, 0, 0, 0, 20, 4] },
+  { x: 42, c: [0, 0, 0, 18, 0, 6] },
+  { x: 50, c: [0, 0, 0, 20, 0, 6] }
+]
+function evalVF(x, h) {
+  const v = [0, 0, 0, 0, 0, 0]
+  for (const s of sources) {
+    const w = Math.exp(-((x - s.x) * (x - s.x)) / (2 * h * h))
+    for (let g = 0; g < 6; g++) v[g] += w * s.c[g]
+  }
+  const l1 = v.reduce((a, b) => a + b, 0)
+  const frac = l1 > 0 ? v.map(z => z / l1) : [0, 0, 0, 0, 0, 0]
+  return { l1, frac }
+}
+
+// Determine active probe center (xProbe) and bandwidth (hCur) synchronized with step captions
+let xProbe = 4, hCur = 2.5, showCompare = false
+if (t < 4) {
+  xProbe = 4; hCur = 2.5
+} else if (t < 8.8) {
+  xProbe = mix(4, 20, ease(4.0, 5.4)); hCur = 2.5
+} else if (t < 13.6) {
+  xProbe = mix(20, 36, ease(8.8, 10.0)); hCur = mix(2.5, 1.5, ease(8.8, 10.0))
+} else if (t < 19.6) {
+  xProbe = 36; hCur = mix(1.5, 2.5, ease(13.6, 15.0))
+} else if (t < 26) {
+  xProbe = 36; hCur = mix(2.5, 8.0, ease(19.6, 21.0))
+} else {
+  xProbe = 36; hCur = 8.0; showCompare = true
+}
+
+const cur = evalVF(xProbe, hCur)
+const dots = [
+  [3.6, 14.5, blue], [4.4, 15.5, blue],
+  [16, 11, blue], [18, 17, blue], [20, 15, blue], [22, 19, blue], [24, 13, blue],
+  [28, 12, blue], [30, 15, blue], [30.5, 18, blue], [29.2, 16.5, blue],
+  [35.2, 14.2, coral], [36.0, 15.0, coral], [36.8, 15.8, coral], [35.6, 16.2, coral], [36.5, 13.8, coral],
+  [41.5, 13.0, jade], [42.5, 16.5, jade], [44.0, 15.0, jade], [48.5, 12.0, jade], [50.5, 15.5, jade], [52.0, 17.5, jade]
+]
+
+panel(0, 'Tissue strip (60 × 30 µm)', () => {
+  const x0 = 24, x1 = 304, y0 = 64, y1 = 198
+  const mx = u => x0 + (u / 60) * (x1 - x0)
+  const my = v => y1 - (v / 30) * (y1 - y0)
+
+  // Tissue zones
+  box(mx(0), y0, mx(8) - mx(0), y1 - y0, '#f4f6f6', 0)
+  box(mx(8), y0, mx(32) - mx(8), y1 - y0, '#e8f0f7', 0)
+  box(mx(32), y0, mx(60) - mx(32), y1 - y0, '#eef5f1', 0)
+  line(mx(8), y0, mx(8), y1, rule, 1.2)
+  line(mx(32), y0, mx(32), y1, ink, 1.4, [4, 3])
+  line(x0, y0, x1, y0, rule, 1)
+  line(x0, y1, x1, y1, rule, 1)
+  line(x0, y0, x0, y1, rule, 1)
+  line(x1, y0, x1, y1, rule, 1)
+
+  text(mx(4), y0 - 8, 'Lumen', 11, quiet)
+  text(mx(20), y0 - 8, 'Epithelium (E1)', 11, blue)
+  text(mx(46), y0 - 8, 'Stroma (F) + M', 11, jade)
+
+  // Transcript cloud
+  for (const [dx, dy, col] of dots) {
+    circle(mx(dx), my(dy), 3.1, col, white, 0.8)
+  }
+
+  // Concentric reference rings at final comparison frame
+  const pxPerUm = (x1 - x0) / 60
+  if (showCompare) {
+    for (const [hr, col, dash] of [[1.5, deep, []], [2.5, blue, [3, 2]], [8.0, coral, [5, 3]]]) {
+      p.beginPath()
+      p.arc(mx(36), my(15), hr * pxPerUm, 0, Math.PI * 2)
+      p.strokeStyle = col; p.lineWidth = 1.8; p.setLineDash(dash); p.stroke(); p.setLineDash([])
+    }
+    circle(mx(36), my(15), 4.2, mark, ink, 1.2)
+    box(mx(36) - 48, y0 + 5, 114, 18, '#fffffff0', 4)
+    text(mx(36) + 9, y0 + 14, 'h = 1.5, 2.5, 8.0 µm', 11, coral)
+  } else {
+    opacity(0.28, () => circle(mx(xProbe), my(15), hCur * pxPerUm, mark))
+    p.beginPath()
+    p.arc(mx(xProbe), my(15), hCur * pxPerUm, 0, Math.PI * 2)
+    p.strokeStyle = deep; p.lineWidth = 2; p.stroke()
+    circle(mx(xProbe), my(15), 3.6, ink)
+    const lx = Math.min(x1 - 36, Math.max(x0 + 36, mx(xProbe)))
+    box(lx - 32, y0 + 5, 64, 18, '#fffffff0', 4)
+    text(lx, y0 + 14, 'h = ' + round(hCur, 1) + ' µm', 11, deep)
+  }
+
+  // Axis ticks
+  for (const xv of [0, 20, 32, 36, 60]) {
+    line(mx(xv), y1, mx(xv), y1 + 4, quiet, 1)
+    text(mx(xv), y1 + 14, xv, 11, xv === 36 ? coral : quiet)
+  }
+  text(164, y1 + 29, 'Physical position x (µm)', 11, quiet)
+
+  const footText = showCompare
+    ? 'x = 36 µm: h = 8.0 crosses borders'
+    : 'Probe x = ' + round(xProbe, 0) + ' µm · h = ' + round(hCur, 1) + ' µm'
+  footer(footText, showCompare ? coral : deep)
+})
+
+panel(1, showCompare ? 'Macrophage G5 across h' : 'Density vs composition', () => {
+  if (showCompare) {
+    // Final self-contained 3-bandwidth comparison bar chart at x = 36 um
+    const rows = [
+      { lbl: 'h = 1.5 µm', l1: 24.02, g5: 83.3, g4: 0.0, e: 0.0, col: deep },
+      { lbl: 'h = 2.5 µm', l1: 26.92, g5: 74.3, g4: 3.8, e: 5.0, col: blue },
+      { lbl: 'h = 8.0 µm', l1: 73.75, g5: 27.1, g4: 24.3, e: 30.0, col: coral }
+    ]
+    const bx = 94, bw = 160
+    text(bx + bw / 2, 58, 'Normalized composition (%) at M', 12, quiet)
+    rows.forEach((r, i) => {
+      const yy = 78 + i * 52
+      text(bx - 8, yy + 10, r.lbl, 11, r.col, 'right')
+      const wG5 = (r.g5 / 100) * bw
+      const wG4 = (r.g4 / 100) * bw
+      const wE  = (r.e  / 100) * bw
+      const wHK = Math.max(0, bw - wG5 - wG4 - wE)
+      box(bx, yy, wG5, 22, coral, 2)
+      if (wG4 > 0.5) box(bx + wG5, yy, wG4, 22, jade, 0)
+      if (wE > 0.5) box(bx + wG5 + wG4, yy, wE, 22, blue, 0)
+      box(bx + wG5 + wG4 + wE, yy, wHK, 22, rule, 0)
+      text(bx + bw + 8, yy + 11, round(r.g5, 1) + '%', 11, r.col, 'left')
+      text(bx + bw / 2, yy + 32, 'L1 = ' + round(r.l1, 2) + ' · G4 ' + round(r.g4, 1) + '% · E1 ' + round(r.e, 1) + '%', 11, quiet)
+    })
+    dotLabel(26, 232, coral, 'G5 (M)')
+    dotLabel(104, 232, jade, 'G4 (F)')
+    dotLabel(180, 232, blue, 'G1+G2')
+    footer('G5: 83.3% → 74.3% → 27.1%', coral)
+  } else {
+    // Top: scalar L1 density bar (vf_norm)
+    text(24, 62, 'Scalar L1 molecular density (vf_norm)', 12, deep, 'left')
+    const bx = 24, bw = 224
+    box(bx, 76, bw, 24, soft, 4)
+    const l1W = clamp(cur.l1 / 80, 0.02, 1) * bw
+    box(bx, 76, l1W, 24, cur.l1 < 5 ? quiet : (hCur > 5 ? coral : deep), 4)
+    text(bx + bw + 8, 88, round(cur.l1, 2), 13, cur.l1 < 5 ? quiet : ink, 'left')
+    text(24, 114, t < 9.5 ? 'Lumen 2.00 vs E1 core 36.01 (18×)' : 'Macrophage L1 rises under bleed', 11, quiet, 'left')
+
+    // Bottom: normalized relative composition stacked bar
+    text(24, 146, 'Normalized relative composition (%)', 12, deep, 'left')
+    const pE  = (cur.frac[0] + cur.frac[1]) * 100
+    const pG5 = cur.frac[4] * 100
+    const pG4 = cur.frac[3] * 100
+    const pHK = cur.frac[5] * 100
+    const segs = [
+      [pE, blue, 'G1+G2'],
+      [pG5, coral, 'G5 (M)'],
+      [pG4, jade, 'G4 (F)'],
+      [pHK, rule, 'G6']
+    ]
+    let cx = bx
+    for (const [pct, col] of segs) {
+      const sw = (pct / 100) * 280
+      if (sw > 0.5) box(cx, 160, sw, 26, col, 0)
+      cx += sw
+    }
+    // Live readout chips
+    text(24, 204, 'G1+G2: ' + round(pE, 1) + '%', 11, blue, 'left')
+    text(132, 204, 'G5: ' + round(pG5, 1) + '%', 11, coral, 'left')
+    text(224, 204, 'G4: ' + round(pG4, 1) + '%', 11, jade, 'left')
+    text(24, 224, 'G6 (housekeeping): ' + round(pHK, 1) + '%', 11, quiet, 'left')
+
+    const fl = t < 9.5
+      ? (xProbe < 12 ? 'Lumen drift: L1 = 2.00' : 'E1 core: L1 = 36.01 (18×)')
+      : 'G5 = ' + round(pG5, 1) + '% · L1 = ' + round(cur.l1, 2)
+    footer(fl, hCur > 5 ? coral : deep)
+  }
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

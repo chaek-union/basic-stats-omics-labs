@@ -1,187 +1,309 @@
-# 13장. 유전자 집합 over-representation analysis(ORA), 배경 유전자 집합 설정과 enrichment 히트맵
+# 13장. 범주 단위 연관 분석(CWAS), 유효 다중검정 임계값과 비코딩 위험 추론
 
-인간 대뇌피질 신경세포(cortical neuron)로 수행한 벌크 RNA 시퀀싱(bulk RNA sequencing) 실험에서 약물 처리 뒤 differential expression을 보인 단백질 코딩 유전자(protein-coding gene) 200개가 검출됐습니다. 이 200개 가운데 24개는 신경세포 돌기(neuronal projection)와 관련된 유전자 1,200개로 구성된 포괄적인 유전자 집합(gene set)에 속합니다. 분석가가 인간 genome의 단백질 코딩 유전자 20,000개를 배경으로 표준 enrichment 도구를 실행하면 이 신경세포 유전자 집합은 매우 유의한 p-value 9.44 × 10⁻⁴와 두 배의 enrichment를 보입니다. 그러나 똑같은 differentially expressed gene(DEG) 200개를 대뇌피질 신경세포에서 실제로 발현되는 유전자 10,000개를 배경으로 검정하면 fold enrichment는 정확히 1.00으로 떨어지고 p-value는 0.533으로 올라갑니다. 실험도 DEG 목록도 경로(pathway)도 전혀 바뀌지 않았습니다. 바뀐 것은 목록에 오를 수 있다고 본 유전자의 범위뿐입니다.
+부모와 자녀로 구성된 가계에서 전장 유전체 시퀀싱(whole-genome sequencing)을 수행하면 자녀 한 명당 대략 60개에서 70개의 de novo mutation이 검출되며 이 variant의 거의 98%는 단백질 코딩 엑손 바깥에 놓입니다. 연구자가 단백질을 암호화하는 genome의 2% 구간을 탐색할 때는 분자생물학이 분명한 통계적 경계를 제공합니다. 삼염기 유전암호(triplet genetic code)가 염기 변화를 동의 치환(synonymous)이나 과오 치환(missense), **단백질 절단 변이(protein-truncating variant)** 부류로 나누어 주며 유전자 본체가 mutation을 약 20,000개의 자연스러운 검정 단위로 묶어 주기 때문입니다. 그러나 엑손 바깥에는 이 두 가지 경계가 모두 없습니다. 중립적인 유전자 간(intergenic) 염기 변화와 기능을 깨뜨리는 인핸서(enhancer) 또는 프로모터(promoter) mutation을 가르는 보편적인 비코딩 삼염기 암호가 존재하지 않으며 조절 요소 하나가 자신이 조절하는 유전자에서 수십에서 수백 킬로베이스 떨어져 있을 수도 있습니다.
 
-DESeq2 같은 differential expression 파이프라인은 측정된 유전자마다 연속적인 fold change와 보정 p-value(adjusted p-value)를 부여합니다. 처리에 반응한 유전자들이 어떤 생물학적 과정에 특히 많이 속하는지 알아보기 위해 분석가는 흔히 명확한 유의성 임계값(hard cutoff)을 적용합니다. 예를 들어 위양성 발견율(false discovery rate, FDR) 0.05 미만, 로그 배수 변화량(log₂ fold change) 절댓값 1 초과라는 기준을 적용해 유전자를 선택 여부에 따라 이분하면 genome 전체의 연속적인 결과표가 유전자 K개의 후보 목록으로 바뀝니다. 유전자 N개로 이뤄진 배경 유전자 집합(background universe, 이하 배경 집합)을 기준으로, 미리 정한 유전자 M개짜리 경로에 후보 유전자(k개)가 우연히 기대되는 것보다 많이 들어 있는지 검정하는 방법을 **over-representation analysis**(ORA)라고 합니다.
+분석가가 수천 가구 코호트에서 30억 염기쌍의 개별 비코딩 뉴클레오타이드를 일일이 검정하면 거의 모든 염기쌍에 희귀 mutation이 0개 또는 1개만 놓여 statistical power가 0에 가까워집니다. 반대로 모든 비코딩 variant를 genome 전체의 단일 합계 하나로 묶어 버리면 수만 개의 중립 배경 mutation 아래에 진짜 조절 위험 신호가 묻혀 버립니다. 이 두 극단을 잇기 위해 Werling과 동료들은 **범주 단위 연관 분석(category-wide association study)**(CWAS) 틀을 제안했습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 이 접근법은 variant 부류와 진화적 보존성, 유전자 집합, genome 영역, 후성유전 표지의 조합으로 정의된 수만 개의 생물학적 주석 카테고리에 희귀 비코딩 variant를 묶어 평가합니다.
 
-임계값을 적용하면 유전자 상태(선택됨 또는 선택되지 않음)와 경로 소속 여부(pathway membership, 경로 안 또는 경로 밖)가 모두 이진 레이블(binary label)로 바뀌므로 모든 ORA 검정은 2×2 분할표(contingency table) 하나로 나타낼 수 있습니다. 이러한 단순함 덕분에 ORA는 빠르고 이해하기 쉽습니다. 그러나 분석 결과가 실제 생물학적 변화를 반영하는지, 아니면 조직 특이적 유전자 발현에서 비롯된 가짜 신호를 반영하는지는 세 가지 분석 결정에 달려 있습니다. 배경 집합을 어떻게 정의하는지, 전문가가 선별하고 검증한 큐레이션(curation) 카탈로그와 사용자 정의 카탈로그 중 어떤 유전자 집합 카탈로그를 쓰는지, 그리고 결과를 이끄는 소수의 핵심 유전자(leading gene)를 중복해서 세지 않으면서 서로 겹치는 enrichment 항목(enriched terms)을 어떻게 시각적으로 요약하는지입니다.
+그러나 점점 더 큰 전장 유전체 시퀀싱 코호트에 CWAS를 적용하자 뚜렷한 통계적 역설이 나타났습니다. Simons Simplex Collection의 519개 4인 가구(51,801개 비중복 카테고리)에서는 단 하나의 비코딩 카테고리도 범주 단위 유의수준 임계값의 10배 범위 안에 들지 못했습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 코호트를 거의 네 배로 늘린 1,902개 4인 가구(55,143개 비중복 카테고리에 걸친 255,106개 de novo mutation)에서는 연구 전체 유의수준을 통과한 단백질 코딩 카테고리가 579개(단백질 절단 변이 포함 575개와 자폐 연관 유전자의 과오 치환 4개)였지만 개별적으로 유의한 비코딩 카테고리는 여전히 0개였습니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)). 심지어 4,270개 자폐 가구(QC를 통과한 자녀 시료 7,280명: 환자 4,354명과 비이환 형제자매 2,926명, 474,788개 de novo variant)를 대상으로 발생기 뇌의 세포 유형 특이적 주석을 결합해 CWAS-Plus에서 142,498개 카테고리를 분석했을 때도 단일 비코딩 카테고리 가운데 연구 전체 임계값을 넘은 항목은 없었습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 그럼에도 바로 그 비코딩 카테고리들에 도메인 수준 burden 이동 검정과 별도 검증 가구에서 평가한 희소 정규화 위험도 점수, 상관 네트워크 은닉 마르코프 확률장(hidden Markov random field) 같은 통합 검정을 적용하자 보존된 프로모터와 세포 유형 특이적 원위 조절 요소에서 크기는 작지만 통계적으로 유의한 비코딩 신호가 반복적으로 검출되었습니다.
 
----
+이 역설을 풀려면 서로 겹치는 다섯 개 주석 축이 일곱 개의 순차적 분석 단계를 거치며 어떻게 상호작용하는지 따라가야 합니다(**그림 13-1a**). 1단계에서는 각 variant를 다섯 개 조합 주석 도메인에 사상해 희소 variant-카테고리 소속 행렬과 시료-카테고리 카운트 행렬을 만듭니다. 2단계에서는 시료별 교란 보정 가중치를 곱하고 최소 variant 수 기준에 못 미쳐 검정력이 부족한 카테고리를 제거합니다. 3단계에서는 de novo mutation의 경우 variant 수준에서, 희귀 유전 변이나 환자-대조군 variant의 경우 보인자 수준에서 정확 이항 검정(exact binomial test)과 레이블 교환 permutation test로 카테고리별 **상대위험도(relative risk)**를 평가합니다. 4단계에서는 카테고리 중첩을 공유 variant 상관행렬로 바꾸고 스펙트럼 분해로 **유효 검정 수(effective number of tests)**(`m_eff`)를 추출해 카테고리 사이의 방대한 중복을 반영한 연구 전체 임계값을 정합니다. 카테고리별 효과 크기가 작아 모든 단일 비코딩 카테고리가 `0.05 / m_eff` 아래에 머물면 5단계부터 7단계에서 도메인 수준 burden 이동 검정과 L1 벌점 희소 위험도 점수, DAWN 네트워크 군집화로 상관된 카테고리들에 흩어진 약한 신호를 통합합니다.
 
-## Hypergeometric distribution과 단측 Fisher exact test
+![7단계 CWAS 및 CWAS-Plus 분석 흐름도와 24개 variant 및 8개 카테고리 교육용 부분집합의 UpSet 교차 행렬](../assets/figures/ch13_fig01_cwas_framework_and_domains.png)
 
-작은 genome에서 측정한 모든 유전자를 대표하는 구슬 N = 20개가 든 항아리를 떠올려 봅시다. 그중 다섯 개(M = 5)는 시냅스전 신호전달 경로(presynaptic signaling pathway)에 속해 파란색으로 칠해져 있고 나머지 열다섯 개(N − M = 15)는 흰색입니다. 이제 눈을 가리고 항아리에 손을 넣어 구슬 K = 4개를 되돌려 넣지 않고 뽑아 봅시다. 이는 경로 소속 여부가 처리 반응과 무관하다는 **귀무가설**(null hypothesis) 아래 순전히 무작위로 뽑힌 네 개 유전자의 DEG 목록(differential expression list)을 모형화한 것입니다. 각 유전자는 목록에 최대 한 번만 나올 수 있으므로 뽑힌 파란 구슬의 개수 X는 유한 모집단(finite population)에서 비복원 추출(sampling without replacement)할 때의 정확한 확률 법칙인 **hypergeometric distribution**을 따릅니다.
+**그림 13-1. 범주 단위 연관 분석은 다섯 개 주석 도메인과 다층 비코딩 추론을 결합합니다.** (a) 다섯 개 주석 도메인이 데카르트 분류(1단계)와 시료별 교란 보정 및 최소 카운트 필터링(2단계), 정확 binomial test와 permutation burden 검정(3단계), 정규화 음의 라플라시안 유효 검정 임계값 산출(4단계)로 이어지며 여기에서 세 가지 통합 비코딩 추론 엔진인 burden 이동 검정(5단계)과 희소 Lasso 위험도 점수(6단계), DAWN 슈퍼노드 HMRF 모형화(7단계)로 갈라집니다. (b) 구축된 24개 variant와 8개 카테고리 교육용 부분집합의 UpSet 교차 도표로 다섯 개 도메인 필터를 조합할 때 세부 카테고리(4개 또는 6개 variant까지)가 더 넓은 상위 카테고리(최대 20개 variant) 안에 어떻게 중첩되는지 보여 줍니다.
 
-동일한 확률을 갖는 네 개 유전자 조합을 모두 세면 선택된 K개 유전자 가운데 정확히 x개의 경로 유전자를 관찰할 확률을 얻습니다.
+각 CWAS 카테고리는 겉보기에는 직교하지만 구조적으로는 중첩된 다섯 개 주석 도메인에서 용어를 하나씩 골라 정의합니다(**표 13-1**). 출판 연구들은 이 데카르트 곱을 초기 벌크 후성유전체 분석의 약 52,000개 비중복 카테고리에서 태아와 성인 뇌의 개별 세포 유형별 단일핵 염색질 접근성 지도를 기능 주석 도메인에 추가한 142,000개 이상의 카테고리로 확장했습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y); [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576); [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
 
-P(X = x) = C(M, x) × C(N − M, K − x) / C(N, K),
+**표 13-1. 출판된 전장 유전체 연구와 구축된 교육용 코호트의 다섯 개 CWAS 주석 도메인 비교.**
 
-여기서 C(a, b) = a! / (b! (a − b)!)는 a개 항목 가운데 순서 없이 b개를 고르는 경우의 수로, 분자의 C(M, x)는 경로 유전자 M개 중 x개를 뽑는 경우의 수이고 C(N − M, K − x)는 비경로 유전자 N − M개 중 나머지 K − x개를 뽑는 경우의 수이며 분모의 C(N, K)는 전체 N개에서 K개를 뽑는 모든 경우의 수입니다. 유전자 20개짜리 항아리에서는 C(20, 4) = 4,845가지의 네 개 유전자 목록이 가능합니다. 관찰된 후보 목록에 경로 유전자가 k = 3개 들어 있다고 합시다. 그러면 선택된 유전자 1개는 경로 밖에 놓이고 경로 유전자 2개는 선택되지 않으며 14개 유전자는 어느 쪽에도 속하지 않아 **그림13-1a**의 2×2 분할표 네 칸이 모두 채워집니다. 정확히 C(5, 3) × C(15, 1) = 10 × 15 = 150가지 추출이 x = 3을 만들며(확률 150 / 4,845 = 0.03096), C(5, 4) × C(15, 0) = 5 × 1 = 5가지 추출이 x = 4를 만듭니다(확률 5 / 4,845 = 0.00103).
-
-Enrichment **p-value**는 귀무가설 아래 배경 집합에서 K개 유전자를 무작위로 뽑았을 때 경로 유전자를 k개 이상 관찰할 확률입니다. 관찰된 개수 k부터 가능한 최댓값 min(M, K), 곧 경로 크기 M과 후보 수 K 중 작은 값까지의 확률을 모두 더해 구합니다. 여기서는 P(X ≥ 3) = P(X = 3) + P(X = 4) = (150 + 5) / 4,845 = 155 / 4,845 = 0.03199입니다(**그림13-1b**). 고정된 행 합계(선택된 유전자 K개, 선택되지 않은 유전자 N − K개)와 고정된 열 합계(경로 유전자 M개, 비경로 유전자 N − M개)를 조건으로 두면 이 hypergeometric distribution의 우측 꼬리(upper tail) 확률 합은 2×2 분할표에서 양의 연관성(positive association)을 검정하는 단측 **Fisher exact test**와 대수적으로 완전히 같습니다.
-
-R과 `enrichit` C++ 백엔드(`clusterProfiler` 4.0이 사용, [Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z))에서는 이 정확한 우측 꼬리 확률 합을 `phyper(k − 1, M, N − M, K, lower.tail = FALSE)`로 계산합니다. `k − 1`을 `k` 대신 전달하는 것이 필수입니다. `phyper(q, ..., lower.tail = FALSE)`가 엄격한 부등호 확률 P(X > q)를 계산하기 때문입니다. 따라서 q = k − 1로 두어야 P(X > k − 1) = P(X ≥ k)를 구할 수 있습니다. 실수로 `k`를 넣으면 관찰된 개수 P(X = k) 자체가 빠져 유전자 스무 개 예시의 p-value가 0.03199에서 0.00103으로 잘못 줄어듭니다.
-
-![유전자 스무 개를 네 칸으로 나눈 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리](../assets/figures/ch13_fig01_hypergeometric_ora.png)
-
-**그림 13-1. Over-representation analysis는 임계값을 적용한 유전자 목록을 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리에 대응시킵니다.** (a) 측정된 유전자 N = 20개를 경로 소속 여부(M = 5)와 선택 여부(K = 4)에 따라 교차 분류했습니다. 두 집단에 함께 속하는 중첩 유전자는 k = 3개이며 네 칸의 개수는 (3, 1, 2, 14)입니다. (b) 중첩 유전자 수 X = 0부터 4까지의 전체 hypergeometric 확률질량함수(probability mass function, PMF)입니다. 음영으로 표시한 우측 꼬리 X ≥ 3에서 P(X = 3) = 0.03096과 P(X = 4) = 0.00103을 더하면 단측 Fisher exact test의 p = 0.03199가 나옵니다.
-
-<iframe src="../assets/animations/ch13-ora-urn-tail.html" title="비복원 추출로 유전자 네 개를 뽑고 hypergeometric distribution의 우측 꼬리를 칠하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![경로 유전자 다섯 개가 포함된 스무 개 배경 유전자에서 네 개를 차례로 비복원 추출하며 2×2 분할표 개수를 갱신하고 hypergeometric 막대그래프에서 X가 3 이상인 구간을 음영으로 표시한 그림](../assets/animations/ch13-ora-urn-tail.png)
-
-</iframe>
-
-경로 유전자 다섯 개를 포함한 배경 유전자 스무 개에서 유전자 네 개가 하나씩 비복원 추출되어 후보 목록에 들어옵니다. 경로 유전자가 세 개 뽑히면 2×2 분할표(3, 1, 2, 14)가 채워지고 음영으로 표시한 우측 꼬리 X ≥ 3이 구분되며 그 확률의 합은 0.0320입니다.
-
-### GeneRatio, BgRatio, Fold Enrichment와 Odds Ratio
-
-작은 p-value 하나만으로는 무작위 추출에서 이런 중첩이 드물다는 사실만 알 수 있을 뿐 생물학적 enrichment가 얼마나 큰지는 알 수 없습니다. 따라서 `clusterProfiler`와 `enrichit`([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141))가 반환하는 표를 비롯한 현대의 ORA 결과표는 모든 p-value 옆에 네 개의 개수(k, K, M, N)로 직접 계산한 네 가지 상보적 효과 크기(effect size) 비율을 함께 제시합니다.
-
-**Gene ratio**(`GeneRatio`로 표시됨)는 k / K로, 분석할 후보 유전자 목록 가운데 검정한 유전자 집합에 속하는 비율입니다. **배경 비율**(background ratio, `BgRatio`)은 M / N으로, 전체 배경 집합 가운데 같은 유전자 집합에 속하는 비율입니다. 후보 목록에서 관찰된 비율을 배경 비율로 나누면 **fold enrichment**가 됩니다.
-
-FoldEnrichment = (k / K) / (M / N) = k / (K × M / N).
-
-분모 K × (M / N)은 무작위 표집(random sampling)에서 기대되는 중첩 유전자 수이므로 fold enrichment는 관찰값 / 기댓값(expected value)과 같습니다. Fold enrichment가 1.00이면 후보 목록에 든 경로 유전자의 비율이 배경 비율과 정확히 같다는 뜻입니다. Fold enrichment가 10.0이면 경로 유전자가 배경 집합보다 후보 목록에서 열 배 더 높은 비율로 나타난다는 뜻입니다.
-
-Fold enrichment와 함께 두 가지 요약 지표가 자주 제시됩니다. Rich factor(`RichFactor = k / M`)는 경로 전체 유전자 가운데 DEG 목록과 겹치는 비율입니다. 이 지표는 20개 유전자 경로에서 16개가 변한 경우(rich factor 0.80)와 500개 유전자 경로에서 16개가 변한 경우(rich factor 0.032)를 구분하는 데 유용합니다. **Odds ratio**는 후보 유전자가 해당 경로에 속할 오즈(odds)를 후보로 선택되지 않은 유전자가 해당 경로에 속할 오즈로 나눈 비율입니다.
-
-OddsRatio = (k × (N − M − K + k)) / ((K − k) × (M − k)).
-
-여기서 k는 경로 안이면서 후보인 유전자 수, N − M − K + k는 경로와 후보 목록 어느 쪽에도 속하지 않는 유전자 수, K − k는 경로 밖의 후보 유전자 수, M − k는 후보에서 빠진 경로 유전자 수입니다. 경로 비율 M / N과 후보 비율 K / N이 모두 작을 때 odds ratio는 fold enrichment와 거의 같습니다. 둘 중 하나라도 커지면 odds ratio는 나머지 유전자 집단이 그만큼 줄어드는 효과까지 반영하므로 fold enrichment보다 더 가파르게 커집니다. 대뇌피질 신경세포 예시에서 DEG K = 200개, 중첩 유전자 k = 24개, 시냅스전 소포(presynaptic vesicle) 유전자 M = 120개, 뇌 발현 유전자 N = 10,000개일 때 GeneRatio는 24 / 200 = 0.120이고 BgRatio는 120 / 10,000 = 0.012이며 기대 중첩은 2.4개, FoldEnrichment는 10.0, RichFactor는 24 / 120 = 0.200, OddsRatio는 (24 × 9,704) / (176 × 96) = 13.78입니다.
-
-ORA는 수백 개에서 수천 개의 유전자 집합을 동시에 검정하므로 보정 전 hypergeometric p-value에 다중가설검정 보정(multiple testing correction)을 적용해야 합니다. 대개 Benjamini–Hochberg **위양성 발견율**(FDR)이나 Storey q-value를 사용합니다. `enrichit` 소스 코드(`R/ora_gson.R`, `clusterProfiler`의 기반)에서 확인된 중요한 구현 세부 사항이 하나 있습니다. 이 패키지는 `p.adjust(method = "BH")`를 실행하기 전에 `Count > 0`인 유전자 집합(후보 유전자와 1개 이상 겹치는 집합)만 남기므로 겹치는 유전자가 하나도 없는 집합은 보정 대상 가설의 수에 들어가지 않습니다. 이 관행 때문에 짧은 유전자 목록으로 큰 온톨로지(ontology)를 검정하면 보정 p-value가 전체 카탈로그를 기준으로 보정할 때보다 약간 작아집니다. 그러므로 ORA 결과를 보고하는 분석가는 정확한 카탈로그 크기와 최소 및 최대 집합 크기 필터(기본값 `minGSSize = 10`, `maxGSSize = 500`)를 모두 기록해야 합니다.
-
----
-
-## 배경 집합이 enrichment 결과를 좌우하는 이유
-
-**배경 집합**(background universe)은 실험 결과가 달라졌더라면 후보 목록에 들어올 현실적인 기회가 있었던 유전자들의 정확한 명단이라고 생각할 수 있습니다. 대뇌피질 신경세포의 벌크 RNA-seq 실험에서는 단백질 코딩 유전자 약 10,000개가 최소 발현 필터를 통과해 DESeq2 검정에 들어갑니다. 나머지 단백질 코딩 유전자 10,000개(후각 수용체, 간 사이토크롬 효소, 고환 특이 구조 단백질, 발현이 억제된 발달 관련 인자 등)는 read count가 거의 0이어서 differential expression으로 판정될 가능성이 아예 없었습니다. 뇌에서 발현되지 않는 유전자 10,000개를 hypergeometric 분모 N에 포함하면 뇌에서 발현되는 모든 경로의 BgRatio = M / N이 인위적으로 절반으로 줄어들어 신경세포 발현 유전자 200개를 완전히 무작위로 뽑아도 enrichment가 강한 것처럼 보입니다.
-
-**표13-1**은 후보 목록과의 중첩이 똑같은(대뇌피질 신경세포 DEG K = 200개 중 k = 24개, GeneRatio = 0.120) 두 경로를 나란히 놓고 조직 발현이 만드는 이 함정을 수치로 보여 줍니다. 집합 A는 모두 대뇌피질 신경세포에서 발현되는 M = 1,200개 유전자로 이뤄진 광범위한 신경세포 발현 기준 유전자 집합입니다. 인간 단백질 코딩 유전자 전체(N = 20,000)를 배경으로 삼으면 집합 A의 배경 비율은 1,200 / 20,000 = 0.060(기대 중첩 12.0개)에 불과해 fold enrichment가 2.00으로, odds ratio가 2.16으로 부풀고 hypergeometric p = 9.44 × 10⁻⁴가 나옵니다. 배경 집합을 발현된 대뇌피질 신경세포 유전자 N = 10,000개로 제한하면 BgRatio가 1,200 / 10,000 = 0.120으로 두 배가 되어 GeneRatio와 정확히 일치합니다. 그 결과 기대 중첩은 24.0개로 올라가고 fold enrichment는 1.00으로, odds ratio도 1.00으로 떨어지며 p는 0.533으로 올라갑니다. 집합 A에서는 약물 처리에 특이적인 enrichment가 나타나지 않았으며 전체 genome 배경에서의 신호는 단지 뇌세포가 뇌 유전자를 발현한다는 사실을 반영했을 뿐입니다.
-
-반면 신경세포에서 발현되는 M = 120개 유전자로 구성된 특이적인 시냅스전 소포 순환 경로(presynaptic vesicle-cycle pathway)인 집합 B는 전혀 다른 결과를 보입니다. 전체 genome(N = 20,000)에서 뇌 발현 배경 집합(N = 10,000)으로 바꾸면 fold enrichment가 절반으로 줄고(20.0에서 10.0으로) p가 1.16 × 10⁻²⁴에서 8.60 × 10⁻¹⁸로 올라가지만 관찰된 중첩 유전자 24개는 여전히 뇌 발현 유전자를 배경으로 계산한 기댓값 2.4개의 10배입니다(**그림13-2**). 배경을 올바르게 설정해도 진정한 생물학적 발견은 지워지지 않습니다. 오히려 perturbation에 특이적인 실제 enrichment를 그 조직 고유의 유전자 발현 특성에서 비롯된 배경 신호와 구분할 수 있습니다.
-
-**표 13-1. 배경 집합을 바꾸면 조직 편향 위양성(false positive)은 사라지고 실제 경로 enrichment는 유지됩니다.**
-
-| 경로와 배경 집합 | 중첩 (k / K) | 배경 (M / N) | GeneRatio | BgRatio | 기댓값 | FoldEnrichment | OddsRatio | 단측 p-value |
-|---|---|---|---|---|---|---|---|---|
-| 광범위 신경세포 집합 (전체 genome) | 24 / 200 | 1,200 / 20,000 | 0.120 | 0.060 | 12.0 | 2.00 | 2.16 | 9.44 × 10⁻⁴ |
-| 광범위 신경세포 집합 (뇌 발현) | 24 / 200 | 1,200 / 10,000 | 0.120 | 0.120 | 24.0 | 1.00 | 1.00 | 0.533 |
-| 시냅스전 소포 (전체 genome) | 24 / 200 | 120 / 20,000 | 0.120 | 0.006 | 1.2 | 20.00 | 27.99 | 1.16 × 10⁻²⁴ |
-| 시냅스전 소포 (뇌 발현, 지정 배경 강제 적용) | 24 / 200 | 120 / 10,000 | 0.120 | 0.012 | 2.4 | 10.00 | 13.78 | 8.60 × 10⁻¹⁸ |
-| 시냅스전 소포 (SynGO 주석 한정) | 24 / 35 | 120 / 1,050 | 0.686 | 0.114 | 4.0 | 6.00 | 20.89 | 4.02 × 10⁻¹⁶ |
-
-소프트웨어 기본값은 덜 알려졌지만 중요한 두 번째 배경 집합 함정을 낳습니다. `clusterProfiler`(`enricher`, `enrichGO`)와 `enrichit` 백엔드(`ora_gson.R`)에서 `universe = NULL`로 두면 배경은 전체 genome이 아니라 검정에 쓴 주석 데이터베이스(annotation database)에 들어 있는, 중복을 제외한 유전자(`unique(TERM2GENE[, 2])`)로 설정됩니다. 분석가가 뇌 발현 유전자 10,000개를 `universe` 벡터로 직접 지정해도 `enrichit`은 기본적으로 그 벡터와 주석 데이터베이스 유전자의 교집합을 배경으로 씁니다(`extID <- intersect(extID, universe)`). 단 `options(enrichment_force_universe = TRUE)`를 설정하면 지정한 벡터를 그대로 씁니다. **표13-1**의 마지막 행은 SynGO 같은 전문 데이터베이스를 쓸 때 이 동작이 어떤 결과를 내는지 보여 줍니다. 뇌 발현 유전자 10,000개 가운데 1,050개만 SynGO 주석을 갖고 DEG 200개 중 35개만 SynGO에 속할 때 배경을 주석이 있는 유전자로 좁히면 생물학적 질문이 달라집니다. "모든 뇌 발현 DEG 가운데 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 0.120, FoldEnrichment = 10.0)라는 질문이 "이미 시냅스와 관련된 DEG 가운데 다른 시냅스 구획에 비해 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 24 / 35 = 0.686, FoldEnrichment = 6.0)로 바뀌는 것입니다. 두 질문 모두 타당하지만 둘을 혼동하면 분모와 생물학적 주장을 모두 잘못 진술하게 됩니다.
-
-![배경 집합 크기 N에 따른 ORA 유의성과 배경 비율의 민감도](../assets/figures/ch13_fig02_universe_shift.png)
-
-**그림 13-2. 배경 집합 크기는 조직 발현 유전자 집합의 fold enrichment와 p-value를 모두 결정합니다.** (a) 대뇌피질 신경세포 DEG K = 200개 중 중첩 유전자 k = 24개일 때 배경 크기 N을 4,000개에서 20,000개까지 변화시키며 hypergeometric 검정으로 계산한 −log₁₀(p) 곡선입니다. 뇌 발현 유전자 N = 10,000개를 배경으로 삼으면 광범위 신경세포 집합(M = 1,200)은 점선으로 표시한 p = 0.05 기준보다 훨씬 아래에 있지만(FoldEnrichment = 1.00, p = 0.533) 특이적인 시냅스전 소포 집합(M = 120)은 여전히 −log₁₀(p) = 17.1에 이릅니다. (b) 광범위 집합은 전체 genome과 뇌 발현 배경에서, 소포 집합은 뇌 발현과 SynGO 주석 한정 배경에서 GeneRatio와 BgRatio를 직접 비교한 결과입니다. GeneRatio는 앞의 세 비교에서 0.120이고 SynGO 주석 한정 배경에서는 0.686입니다.
-
-<iframe src="../assets/animations/ch13-universe-shrink.html" title="배경 집합을 전체 genome에서 뇌 발현 유전자로 축소하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![뇌에서 발현되지 않는 유전자 만 개를 제거해 N을 20,000에서 10,000으로 줄이면 광범위 신경세포 유전자의 BgRatio가 두 배로 커져 FoldEnrichment가 2.0에서 1.0으로 떨어지는 반면 시냅스전 소포 enrichment는 유지되는 과정](../assets/animations/ch13-universe-shrink.png)
-
-</iframe>
-
-뇌에서 발현되지 않는 유전자 10,000개를 제외하면 DEG 200개는 그대로 둔 채 배경 집합 N이 20,000에서 10,000으로 줄어듭니다. 광범위 신경세포 배경 비율이 0.060에서 0.120으로 두 배 커지면서 그 enrichment는 사라지지만(FoldEnrichment 1.00, p = 0.533) 시냅스전 소포 유전자는 여전히 열 배의 enrichment를 유지합니다.
-
----
-
-## 전문가가 큐레이션한 분야 특화 온톨로지와 SynGO
-
-ORA의 통계적 정확도는 hypergeometric 공식만큼이나 유전자 집합 카탈로그의 품질에 달려 있습니다. 범용 Gene Ontology(GO) 데이터베이스는 수십 종의 생물에서 얻은 주석과 자동 계산 파이프라인이 만든 주석을 한데 모읍니다. 직접적인 실험 확인 없이 서열 상동성(sequence homology)만으로 추론한 전산 추론 기반 주석(electronic annotation)이 그 예입니다. 포유류 뇌 같은 특수 조직에서는 범용 GO 카탈로그가 상반된 두 가지 결함을 자주 보입니다. "신경계 발달"이나 "시냅스" 같은 상위 항목에는 기능적으로 세분되지 않은 유전자 수천 개가 포괄적으로 주석되어 있어 세부 기능을 구분하기 어려운 한편 미세한 시냅스 세부 구획은 주석이 드물거나 일관성이 떨어집니다.
-
-신경과학에서 이러한 한계를 극복하기 위해 국제 시냅스 연구실 열다섯 곳이 Gene Ontology Consortium과 협력해 분야 특화 온톨로지(domain ontology)인 **SynGO**(Synaptic Gene Ontologies, 버전 1.0)를 구축했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)). 시냅스 분야 전문가들은 전문가 검토 없이 자동으로 전이된 주석(automated annotation transfer)을 단순 수집하는 대신 중복을 제외한 인간 시냅스 관련 유전자 1,112개에 대해 주석 2,922건을 수작업으로 큐레이션했습니다. 이를 세포 구성 요소(Cellular Component, CC) 용어 142개와 생물학적 과정(Biological Process, BP) 용어 256개로 이뤄진 전용 계층 구조에 배치했습니다. CC 용어는 시냅스전 활성대(presynaptic active zone), 시냅스 소포막(synaptic vesicle membrane), 시냅스후 치밀질(postsynaptic density, PSD), 시냅스 틈(synaptic cleft) 같은 구획을 구분하고 BP 용어는 시냅스 소포의 세포외배출(synaptic vesicle exocytosis), 신경전달물질 재흡수(neurotransmitter reuptake), 시냅스에서 일어나는 단백질 번역(synaptic translation) 같은 과정을 다룹니다(**그림13-3a**).
-
-모든 SynGO 주석에는 Evidence and Conclusion Ontology(ECO)에 따라 세 가지 차원으로 정리한 근거의 출처 정보(provenance)가 붙어 있어 각 주장을 원천 PubMed 논문, 실험 분석법(예: 면역전자현미경법(immunoelectron microscopy) 또는 직접적 기능 perturbation), 출판된 그림과 패널까지 추적할 수 있습니다. 통계적 관점에서도 마찬가지로 중요한 점은 SynGO 포털이 전체 genome 대신 조직에 맞춘 뇌 발현 배경 집합을 명시적으로 기본 설정하고 권장한다는 것입니다. 신경정신질환의 genome-wide association study(GWAS) locus와 자폐 신생 변이(de novo variant) 코호트에서 평가했을 때 SynGO는 기존의 범용 GO 시냅스 용어보다 훨씬 높은 생물학적 특이성(biological specificity)과 statistical power를 달성했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)).
-
-최근 세포 신경생물학 연구들은 SynGO와 발현 유전자 배경의 결합이 실제 분석에서 어떻게 작동하는지 잘 보여 줍니다. 케타민을 처리한 인간 유도만능줄기세포(induced pluripotent stem cell, iPSC) 유래 신경세포의 전사체 분석(transcriptomic analysis)에서는 배경을 뇌 발현 유전자로 명시했을 때 단백질 코딩 DEG 225개 중 15개가 큐레이션된 SynGO 항목에 대응됐고 그중 14개는 발현이 감소한 유전자(down-regulated)였습니다. 신경세포의 일반적 특성을 나타내는 포괄적 용어의 enrichment를 부풀리지 않으면서도 일관된 시냅스전 및 시냅스후 재구성(presynaptic and postsynaptic remodeling)을 짚어 낸 것입니다([Pagano et al. 2026](https://doi.org/10.1038/s41398-026-04525-1)). **그림13-3b**는 이 책의 대뇌피질 신경세포 자료에서 SynGO 용어 다섯 개와 광범위 GO 용어 하나로 바로 이 대조를 보여 줍니다. 전체 genome 배경을 뇌 발현 배경으로 바꾸면 광범위 신경세포 돌기 용어의 허위 신호(artifact)는 사라지지만(FDR = 0.533) 큐레이션된 시냅스전 및 시냅스후 SynGO enrichment 다섯 개는 모두 유지됩니다(FDR 4.3 × 10⁻⁴부터 5.2 × 10⁻¹⁷까지).
-
-![SynGO 큐레이션 구획 계층 구조와 뇌 발현 배경 대비 전체 genome 배경 enrichment 비교](../assets/figures/ch13_fig03_syngo_hierarchy.png)
-
-**그림 13-3. 큐레이션된 분야 특화 온톨로지는 세밀한 구획 분류를 원천 실험 근거 및 조직 맞춤형 배경과 결합합니다.** (a) 큐레이션된 시냅스 유전자 1,112개와 근거가 추적되는 주석 2,922건을 세포 구성 요소(CC) 142개와 생물학적 과정(BP) 256개 용어에 걸쳐 배치하고 원천 PubMed ID, 그림, 패널로 이어지는 3D ECO 연결을 갖춘 SynGO 1.0 계층 구조입니다. (b) 전체 genome(N = 20,000) 배경과 뇌 발현(N = 10,000) 배경에서 큐레이션된 SynGO 용어 다섯 개와 광범위 GO 용어 하나의 Benjamini–Hochberg 보정 −log₁₀(FDR) 비교입니다. 시냅스 구획 다섯 개는 모두 유의하게 남는 반면 광범위 신경세포 용어는 점선 FDR = 0.05 아래로 떨어집니다.
-
-### 사용자 정의 유전자 목록, TERM2GENE과 GMT 형식
-
-표준 온톨로지로는 연구실이 검증하려는 모든 생물학적 가설을 다룰 수 없습니다. 신경유전학 연구팀은 대뇌피질 오가노이드(cortical organoid)의 DEG가 Simons Foundation Autism Research Initiative(SFARI)의 신뢰도가 높은 자폐 위험 유전자, 이온 채널 하위 계열(ion-channel subfamily), 영장류에서 진화가 가속된 조절 요소의 표적(primate-accelerated regulatory target), 약물 표적이 될 수 있는 G 단백질 결합 수용체(G protein-coupled receptor, GPCR) 패널과 겹치는지 묻고 싶을 수 있습니다. 사용자 정의 유전자 집합에 ORA를 수행할 때도 집합 정의의 형식을 깔끔하게 맞추고 배경 집합을 올바르게 설정한다면 완전히 동일한 hypergeometric 계산을 사용합니다.
-
-`clusterProfiler`와 `enrichit` 생태계에서 사용자 정의 유전자 집합은 `enricher()`에 입력되며 이때 관례적으로 `TERM2GENE`이라 부르는 두 열짜리 표를 사용합니다([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). `clusterProfiler/R/enricher.R`에서 직접 확인되듯 이 함수는 열을 엄격히 위치에 따라 배정합니다. 즉 1열은 유전자 집합 식별자(gene-set identifier, `gsid`)로, 2열은 구성 유전자 식별자(gene identifier, `gene`)로 강제 변환하며 집합과 유전자의 소속 쌍마다 한 행을 둡니다. 선택적인 두 번째 두 열짜리 표(`TERM2NAME`, 열 이름 `gsid`와 `name`)는 사람이 읽을 수 있는 경로 설명을 제공합니다. 이 표를 생략하면 각 집합은 식별자를 그대로 이름으로 유지합니다.
-
-여러 소프트웨어 플랫폼(GSEA, MSigDB, `clusterProfiler::read.gmt()`, 파이썬 enrichment 파이프라인 등) 사이에서 사용자 정의 유전자 집합은 **GMT 형식**(GMT format, Gene Matrix Transposed)으로 교환됩니다. GMT 파일은 각 행이 하나의 유전자 집합을 정의하는 단순한 탭 구분 텍스트 파일입니다. 1열에는 고유한 유전자 집합 이름을, 2열에는 짧은 설명이나 출처 URL을, 3열부터는 탭으로 구분된 모든 구성 유전자 식별자를 나열합니다. 경로마다 포함된 유전자 수가 다르므로 GMT의 각 행 길이는 자연히 들쭉날쭉하며 `read.gmt()`는 이를 집합과 유전자의 쌍마다 한 행을 둔 long format의 두 열짜리 `TERM2GENE` 데이터 프레임(data frame)으로 곧바로 풀어냅니다.
-
-사용자 정의 ORA 분석은 수학적 오류보다 식별자와 데이터 형식을 관리하면서 생기는 다음 세 가지 평범한 실수 때문에 더 자주 잘못됩니다. 첫째, 유전자 식별자 체계(gene identifier namespace)를 섞어 쓰는 실수입니다. 예를 들어 후보 목록에는 Ensembl ID(`ENSG00000106089`)를 넣고 GMT 파일에는 HGNC 유전자 기호(gene symbol, `STX1A`)나 Entrez ID(`6804`)를 쓰거나 GENCODE 버전 사이의 구식 별칭 기호를 섞으면 중첩 유전자 수 k가 경고 없이 0에 가깝게 줄어듭니다. 둘째, 유전자 3–5개짜리 아주 작은 목록이나 2,000개짜리 거대한 목록을 검정하면 기본 크기 필터(`minGSSize = 10`, `maxGSSize = 500`, `enricher()` 기준)에 걸려 의도적으로 한계를 조정하지 않는 한 경고 없이 결과표에서 사라집니다. 셋째, `universe`를 생략한 채 `enricher()`를 작은 사용자 정의 `TERM2GENE`(예: 중복을 제외하면 유전자가 모두 400개뿐인 연구실 패널 다섯 개)에 호출하면 hypergeometric 분모 N이 그 400개 유전자로만 국한되고 그 400개 밖의 후보 DEG는 모두 탈락합니다. RNA-seq이나 exome 전체를 대상으로 한 탐색(exome-wide scan) 결과로 사용자 정의 패널을 검정할 때는 발현되거나 시퀀싱된 전체 배경 벡터를 제공하고 주석되지 않은 배경 유전자를 N에 남기기 위해 `options(enrichment_force_universe = TRUE)`가 필요한지 명시적으로 결정해야 합니다.
-
----
-
-## MSigDB 컬렉션과 Hallmark 정제 과정
-
-연구가 단일 장기나 SynGO 같은 전문 데이터베이스를 넘어 확장될 때 가장 널리 쓰이는 범용 기준 카탈로그는 Molecular Signatures Database(MSigDB)입니다. 초기 버전의 MSigDB는 발표된 수천 개의 발현 시그니처(expression signature)와 경로 목록을 축적했습니다. 풍부한 자원이었지만 심각한 중복과 불균일한 집합 크기가 큰 걸림돌이었습니다. 수십 개의 겹치는 시그니처가 세포 주기 진행(cell-cycle progression)이나 인터페론 신호전달(interferon signaling) 같은 동일한 생물학적 과정을 중복 표현해 거의 같은 검정들에 statistical power가 분산되고 결과표가 어지러워졌습니다.
-
-이 중복 문제를 체계적으로 해결하기 위해 Liberzon과 동료들은 MSigDB v4.0 컬렉션 C1–C6에서 정제의 출발점으로 삼은 기반 유전자 집합(founder set) 8,380개를 정제해 50개의 **Hallmark 유전자 집합**(Hallmark gene set) 시그니처(컬렉션 `H`)를 구축했습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 정제 파이프라인은 기반 유전자 집합 8,380개 전체의 쌍별 자카드 거리(Jaccard distance)를 계산하고 consensus clustering(k = 600)으로 군집을 나눈 뒤 명확하게 정의된 생물학적 상태를 나타내는 군집만 선별했습니다. 이어 여러 독립적인 Gene Expression Omnibus(GEO) 데이터셋을 메타분석(meta-analysis)해 구성 유전자들의 발현 패턴 일관성을 평가하고(FDR < 0.01 요건) 잡음이 많거나 일관되지 않은 구성 유전자를 제거했으며 최종 Hallmark 집합의 크기를 모두 15–200개 유전자로 균형 있게 제한했습니다(**그림13-4a**). 50개 Hallmark는 쌍별 겹침을 최소화하면서 균일한 집합 크기를 유지하므로 ORA와 순위 기반 enrichment(rank-based enrichment) 모두에서 이상적인 1차 선별 도구가 됩니다.
-
-MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬렉션을 제공합니다. `C1`(염색체 위치 밴드), `C2`(Reactome, KEGG, WikiPathways, BioCarta의 큐레이션된 정준 경로(canonical pathway)와 화학적 및 genetic perturbation), `C3`(전사인자 및 microRNA의 표적 유전자 집합), `C4`(전산 분석으로 도출한 암 관련 모듈), `C5`(Gene Ontology BP, CC, 분자 기능(Molecular Function, MF)과 Human Phenotype Ontology), `C6`(발암 관련 시그니처), `C7`(면역학 시그니처), `C8`(단일세포 연구에서 얻은 세포 유형 시그니처)이 이에 해당합니다. R에서는 `msigdbr` 패키지(버전 10 이상)가 이러한 컬렉션을 `TERM2GENE` 입력에 바로 쓸 수 있도록 정리된 tidy 형식의 표로 제공합니다. 이때 `collection`과 `subcollection` 인수를 사용하며(기존 스크립트에서 쓰던, 이제 사용이 권장되지 않는(deprecated) 인수 `category`와 `subcategory`를 대체) 인간 유전자를 생쥐의 직계상동유전자(ortholog)에 매핑하는 방식에만 의존하지 않고 생쥐 고유 MSigDB 컬렉션(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`)도 직접 제공합니다.
-
-**표13-2**는 분석가가 모든 데이터베이스를 무분별하게 한꺼번에 검정하지 않고 생물학적 질문에 맞춰 카탈로그의 세분성(granularity), 중복도(redundancy), 배경 정책을 고를 수 있도록 주요 유전자 집합 카탈로그 다섯 가지를 나란히 비교합니다(**그림13-4b**).
-
-**표 13-2. Over-representation analysis에 쓰이는 주요 유전자 집합 카탈로그 비교.**
-
-| 자원 또는 컬렉션 | 대략적인 집합 수 | 전형적인 집합 크기 | 큐레이션과 근거 기준 | 중복 수준 | 권장 배경 집합 |
+| 주석 도메인 | 카테고리 정의에서의 역할 | Werling et al. 2018 (519가구) | An et al. 2018 (1,902가구) | Kim et al. 2024 CWAS-Plus (7,280명 ASD) | 구축된 교육용 코호트 (200가구) |
 |---|---|---|---|---|---|
-| MSigDB Hallmark (`H`) | 50개 집합 | 15–200개 유전자 | 기반 유전자 집합 8,380개의 consensus clustering과 GEO 검증 | 매우 낮음 | 발현되거나 측정된 모든 유전자 |
-| SynGO 1.0 (CC + BP) | 398개 용어 (CC 142, BP 256) | 5–300개 유전자 (총 1,112개) | 15개 시냅스 연구실의 수작업 큐레이션과 3D ECO PMID 및 그림 연결 | 낮음에서 중간 | 뇌 또는 신경세포 발현 유전자 |
-| MSigDB Curated (`C2:CP`) | 약 3,000개 이상 경로 | 10–500개 유전자 | Reactome, KEGG, WikiPathways, BioCarta 큐레이션 경로 | 중간에서 높음 | 발현되거나 측정된 모든 유전자 |
-| MSigDB Ontology (`C5:GO`) | 약 10,000개 이상 용어 | 10–2,000개 이상 유전자 | 광범위한 GO Consortium 주석 (실험 + 전산 추론) | 매우 높음 (방향성 비순환 그래프(directed acyclic graph, DAG) 계층) | 조직 발현 유전자 (중복 제거 병행) |
-| 사용자 정의 `TERM2GENE` / GMT | 연구실 정의 (예: 5–50개) | 패널에 따라 다름 | 연구 특이적 큐레이션 패널 (SFARI, 약물 표적, 마커) | 분석가 통제 | 전체 측정 배경 (`enrichment_force_universe = TRUE`) |
+| Variant 유형 | 염기 치환과 작은 삽입 및 결실을 구분 | 3개 용어 (`All`, `SNV`, `Indel`) | 3개 용어 (`All`, `SNV`, `Indel`) | 3개 용어 (`All`, `SNV`, `Indel`) | 3개 용어 (`All`, `SNV`, `Indel`) |
+| 유전자 집합 | 진화적 제약이나 생물학적 기능에 따라 variant를 표적 유전자 부류에 연결 | 14개 목록 (ASD, DDD, FMRP, CHD8, pLI ≥ 0.9, 뇌) | 다수 질환, 제약 유전자 및 CHD8 표적 목록 | 질환, 제약 유전자 및 단일세포 DEG 목록 | 3개 목록 (`Any`, `Constrained`, `NeuroDev`) |
+| 기능 점수 | 진화적 보존성이나 유해성 점수로 필터링 | 3개 용어 (`All`, PhastCons ≥ 500, PhyloP ≥ 2) | 보존성 점수 (46종 PhastCons, PhyloP) | 사용자 제공 보존성 및 점수 트랙 | 2개 용어 (`All`, `Conserved`) |
+| Genome 영역 (GENCODE) | 각 variant에 가장 심각한 전사산물 문맥을 배정 | 17개 영역 (TSS 상류 1 kb 프로모터) | GENCODE v27 위계 (상류 2 kb 프로모터) | 단백질 코딩 (PTV/LOFTEE, MPC ≥ 2)과 비코딩 (프로모터 2 kb, UTR, 스플라이스, 인트론, 유전자 간, lncRNA) | 비코딩 4개 (`Noncoding`, `Promoter`, `Intergenic`, `Intron`) 및 `Coding_PTV` 대조군 |
+| 기능 주석 | variant를 조절 DNA나 세포 유형별 후성유전체와 교차 | 벌크 뇌, ENCODE, VISTA 및 중기 태아 ATAC/H3K27ac 31개 집합 | Roadmap 염색질 상태, TFBS, DNase, ATAC, ChIP | 발생기 뇌 snATAC-seq cCRE 111개, Roadmap, VISTA 및 TF 트랙 | 4개 트랙 (`Any`, `Neuron_cCRE`, `Microglia_cCRE`, `Liver_cCRE`) |
+| 생성된 카테고리 공간 | 비중복 및 검정 대상 카테고리 | 비중복 51,801개 (DNV ≥ 7개 13,704개) | 비중복 55,143개 (DNV ≥ 1개 28,844개 검정) | ASD 카테고리 142,498개 및 AD 카테고리 56,728개 | 정의 294개 (비코딩 288개 + PTV 6개), 검정 261개 (DNV ≥ 8개) |
 
-![MSigDB Hallmark 정제 파이프라인과 컬렉션 규모 및 중복도 비교](../assets/figures/ch13_fig04_msigdb_hallmark_distill.png)
-
-**그림 13-4. MSigDB는 수천 개의 서로 겹치는 기반 시그니처를 50개의 간결한 Hallmark 집합으로 정제합니다.** (a) MSigDB C1–C6의 기반 유전자 집합 8,380개에서 쌍별 자카드 군집화(k = 600), 메타분석 GEO 검증(FDR < 0.01), 크기 제한(15–200개 유전자)을 거쳐 비중복 Hallmark 집합 50개로 이어지는 구축 파이프라인입니다. (b) MSigDB Hallmark(H), SynGO 1.0, MSigDB 정준 경로(C2:CP), Gene Ontology(C5:GO) 사이의 규모(log₁₀ 집합 수)와 주석 중복도 비교입니다.
+예시 산술과 실증 연구 발견을 혼동하지 않으면서 모든 수식과 실패 양상을 추적할 수 있도록 풀이 예제는 단일하게 구축된 200개 4인 가구 전장 유전체 시퀀싱 교육용 코호트(자녀 400명: 이환 proband 200명과 비이환 형제자매 200명)를 따라갑니다. 이 교육용 코호트에서 proband는 비이환 형제자매보다 평균 3.21년 늦게 태어나며(평균 paternal age 33.05세 대 29.85세, 반올림 전 차이 3.21년) 통제된 생식세포 연령 교란이 들어 있는 총 27,030개의 de novo variant가 294개의 다섯 도메인 카테고리(비코딩 288개와 코딩 PTV 대조군 6개: 광범위 3개와 제약 3개)로 분류됩니다. 전체 코호트와 함께 손으로 추적할 수 있는 24개 variant와 8개 중첩 카테고리 부분집합(**그림 13-1b**)으로 공유 variant 상관관계와 스펙트럼 유효 검정 수의 정확한 선형대수를 확인하고 90개 카테고리 희귀 비코딩 행렬로 희소 Lasso 위험도 점수와 선별 누출을 추적합니다. 출판 코호트와 실증 벤치마크는 전 과정에서 별도로 구분해 인용합니다.
 
 ---
 
-## Enrichment 히트맵 설계와 해석
+## 조합적 주석 카테고리와 구조적 variant 공유
 
-막대그래프나 점 그래프(dot plot)는 약물 처리 대 대조 신경세포처럼 단일 대비(contrast)의 ORA 결과를 잘 요약합니다. 그러나 실제 오믹스 연구가 단일 대비에서 멈추는 경우는 드뭅니다. 연구자는 여러 약물, 유전자 녹아웃(genetic knockout), 기능 회복 조건(rescue condition), 발달 시점, 뇌 세포 유형을 나란히 비교합니다. 점 그래프 여섯 개를 따로 그리면 독자가 패널 사이를 오가며 눈으로 대조해야 하고 공통 반응 모듈과 조건 특이적 반응 모듈의 구분이 가려집니다.
+단일 비코딩 **신생 변이(de novo variant)**는 결코 단 하나의 주석 카테고리에만 속하지 않습니다. 어떤 SNV가 신경발달 전사인자의 상류 900 염기쌍에 위치하면서 척추동물 전반에서 보존된 염기이고 동시에 태아 대뇌피질 뉴런의 열린 염색질 피크 안에 놓였다고 해 보겠습니다. 다섯 도메인 조합 규칙 아래에서 이 variant 하나는 variant 유형의 `All`과 `SNV`, 유전자 집합의 `Any`와 `Constrained` 및 `NeuroDev`, 기능 점수의 `All`과 `Conserved`, genome 영역의 `Noncoding`과 `Promoter`, 기능 주석의 `Any`와 `Neuron_cCRE`에 모두 해당합니다. 다섯 도메인에서 활성화된 모든 용어의 데카르트 곱을 취하면 이 단일 뉴클레오타이드 치환은 동시에 `2 × 3 × 2 × 2 × 2 = 48`개의 서로 다른 카테고리에 배정됩니다.
 
-Enrichment 히트맵(heatmap)은 경로를 행으로, 실험 조건을 열로, 정량적 enrichment 강도를 칸 색상으로 배치해 여러 조건을 한눈에 비교하게 합니다([Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). 임의의 알파벳순 나열 대신 일관된 반응 블록을 드러내기 위해 분석가는 **계층적 군집화**(hierarchical clustering)로 행과 열의 순서를 재배열합니다. 이는 유클리드 거리(Euclidean distance)나 상관 거리(correlation distance) 같은 쌍별 거리에 따라 가장 가까운 두 행(또는 열)을 반복적으로 병합하고 각 병합 높이를 **덴드로그램**(dendrogram)에 기록하는 병합형 군집화(agglomerative clustering) 절차입니다(멀티오믹스 군집화에서도 같은 병합 나무 표현을 사용합니다).
+수학적으로 분류 과정은 주석이 달린 variant 목록을 두 개의 구조화된 행렬로 바꿉니다. `V`를 크기 `N_var × M_raw`의 이진 variant-카테고리 소속 행렬이라 두면 원소 `V_{v,c} = 1`은 variant `v`가 카테고리 `c`의 다섯 도메인 조건을 모두 만족함을 뜻하고 그 밖에는 `0`입니다. `S`를 크기 `N_samp × N_var`의 이진 시료-variant 지시 행렬이라 두면 `S_{i,v} = 1`은 개인 `i`가 variant `v`를 지님을 뜻합니다. 두 행렬을 곱하면 시료-카테고리 카운트 행렬을 얻습니다.
 
-좋은 enrichment 히트맵은 오독을 막는 네 가지 엄격한 시각 규칙을 따릅니다. 첫째, 나타낼 지표가 양수와 음수를 모두 가질 수 있는지에 맞춰 색상 척도를 고릅니다. −log₁₀(FDR)처럼 방향 정보가 없고 0 이상의 값만 갖는 유의성 지표에는 밝은 색에서 어두운 색으로 이어지는 순차형 색상 척도(sequential color scale, 예: 흰색에서 진한 군청색)를 써야 합니다. 반면 over-representation과 under-representation을 양수와 음수로 구분하는 log₂ odds ratio나 발현 증가와 감소 방향을 나타내는 z-점수(z-score)처럼 부호를 갖는 지표에는 정확히 0을 중심으로 한 발산형 색상 팔레트(diverging palette)를 써야 합니다. 둘째, 극단값에 명시적으로 상한을 둡니다(예: −log₁₀(FDR)을 8 또는 10에서 포화시키고 색상 막대(colorbar)에 상한을 표기). 이렇게 하지 않으면 p = 10⁻²⁵인 경로 하나 때문에 p = 10⁻⁴인 모든 경로가 구분할 수 없는 옅은 색 칸으로 눌려 버립니다. 셋째, 연속적인 효과 또는 유의성 칸 위에 유의성 표시(예: FDR < 0.05를 뜻하는 검은 점)를 명시적으로 겹쳐 그려 독자가 큰 효과 크기와 통계적 유의성을 한눈에 구분하게 합니다. 넷째, 변환하지 않은 p-value는 절대로 군집화하지 않습니다. 선형 [0, 1] 척도에서 p = 0.05와 p = 10⁻¹⁰은 겨우 0.05 차이로 붙어 있어 함께 묶이는 반면 p = 0.50은 멀리 떨어지기 때문입니다.
+X = S V
 
-**그림13-5a**는 대뇌피질 신경세포의 네 가지 perturbation(`Drug A`, `Drug B`, `Knockout`, `Rescue`)과 enrichment를 보인 여섯 개 경로에서 이 설계 원칙을 보여 줍니다. 계층적 군집화는 두 약물 perturbation(`Drug A`, `Drug B`)과 genetic perturbation(`Knockout`, `Rescue`)이라는 두 열 무리를 깔끔하게 가르고 두 행 블록도 뚜렷이 분리합니다. 위쪽 시냅스 관련 경로 네 개는 `Drug A`, `Drug B`, `Knockout`에서 강한 enrichment를 보였으나 기능 회복 조건인 `Rescue`에서는 더 이상 유의하지 않았습니다(−log₁₀(FDR) = 0.2–0.5, 점 없음). 아래쪽 미토콘드리아 경로 두 개는 오직 `Knockout`과 `Rescue`에서만 enrichment를 보였습니다(−log₁₀(FDR) = 4.9–6.2). 하지만 **그림13-5a**만 읽으면 중요한 숨은 함정이 남습니다. 위쪽 시냅스 행 세 개는 서로 독립적인 세 가지 생물학적 기전일까요, 아니면 완전히 같은 유전자들에 붙은 세 가지 이름일까요? 이 질문에 답하려면 경로 대 조건 히트맵을 **그림13-5b**에서 각 유전자의 경로 소속을 0과 1로 표시한 유전자–경로 **소속 관계 행렬**(incidence matrix)과 짝지어 보아야 합니다.
+원소 `X_{i,c}`는 시료 `i`가 카테고리 `c`에서 지닌 원시 variant 개수와 같습니다. 대부분 variant는 수만에서 수십만 개의 다섯 도메인 조합 가운데 극히 일부만 만족하므로 `V`와 `X`는 모두 **희소 행렬(sparse matrix)**로 작동합니다. 초기 Python 기반 CWAS 파이프라인에서는 수십만 개 variant마다 데카르트 튜플을 명시적으로 순회하는 데 수 시간의 실행 시간과 막대한 메모리가 들었습니다. CWAS-Plus는 도메인별 활성 주석을 조밀한 비트마스크로 표현하고 카테고리 집계와 희소 행렬 교차곱 `Vᵀ V`를 컴파일된 Rust 커널에 맡겨 3,804명 시료와 27,462개 카테고리에서 약 50배 빠른 속도를 달성했습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
 
-![군집화된 경로 대 조건 enrichment 히트맵과 유전자–경로 소속 관계 행렬의 결합](../assets/figures/ch13_fig05_enrichment_heatmaps.png)
+집계를 시작하기 전에 두 가지 구조적 규칙이 주석 모호성을 막아 줍니다. 첫째로 genome 영역 축은 결정론적 영향 심각도 위계를 적용합니다. CWAS-Plus에서는 Variant Effect Predictor 결과 용어를 LOFTEE 고신뢰 판정이 필요한 단백질 절단 변이와 MPC ≥ 2인 유해 과오 치환을 최상위에 두고 이어서 동의 코딩, 스플라이스 부위, 전사 시작 부위 상류 2,000 bp 이내 프로모터, 5′ UTR, 3′ UTR, 인트론, lncRNA, 유전자 간 주석 순으로 배열해 서로 겹치는 두 전사산물에 걸친 variant가 모순된 코딩과 비코딩 배정을 만들지 않도록 합니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 둘째로 비코딩 카테고리는 넓은 포괄 용어(`All`, `Any`, `Noncoding`)와 좁은 교집합을 함께 포함하므로 다음 행렬곱이 핵심 역할을 합니다.
 
-**그림 13-5. 군집화된 경로 대 조건 히트맵과 유전자–경로 소속 관계 행렬을 나란히 배치하면 조건 구조와 항목 중복이 모두 드러납니다.** (a) 경로 여섯 개와 perturbation 네 가지(`Drug A`, `Drug B`, `Knockout`, `Rescue`)에 걸쳐 −log₁₀(FDR)을 흰색에서 군청색으로 이어지는 순차형 색상 척도로 표시한 계층적 군집화 히트맵입니다. FDR < 0.05인 칸은 검은 테두리가 있는 흰 점으로 표시했습니다. (b) enrichment를 보인 각 경로 행을 이끄는 핵심 유전자를 보여 주는 정렬된 6 × 13 이진 유전자–경로 소속 관계 행렬입니다. 위쪽 시냅스 관련 항목 세 개는 정확히 같은 핵심 시냅스전 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`, 쌍별 자카드 지수(Jaccard index) 0.71–0.86)를 공유하는 반면 아래쪽 미토콘드리아 관련 항목 두 개는 산화적 인산화(oxidative phosphorylation) 유전자 세 개(`COX4I1`, `ATP5F1A`, `UQCRC1`, 자카드 지수 0.75)를 공유하며 시냅스 군집과는 겹침이 전혀 없습니다.
+I = Vᵀ V
 
-### 기능 항목 중복과 겹치는 핵심 유전자
+이 행렬은 모든 카테고리 쌍 `j`와 `k`가 공유하는 정확한 variant 개수를 셉니다. 대각 원소 `I_{j,j}`는 카테고리 `j`의 전체 원시 variant 수와 같고 비대각 원소 `I_{j,k}`는 카테고리 `j`와 `k` 양쪽에 모두 들어가는 동일한 variant의 개수를 기록합니다.
 
-**그림13-5b**의 위쪽 세 행을 자세히 살펴봅시다. `Synaptic vesicle exocytosis`(시냅스 소포의 세포외배출, 중첩 유전자 7개), `Neurotransmitter secretion`(신경전달물질 분비, 중첩 유전자 6개), `Presynaptic membrane fusion`(시냅스전 막 융합, 중첩 유전자 5개)이 나란히 놓여 있습니다. 세 행 모두 `Drug A`, `Drug B`, `Knockout`에서 10⁻⁴ 미만의 아주 작은 FDR 값을 보입니다. 그런데 이진 유전자–경로 소속 관계 행렬을 확인하면 핵심 SNARE(soluble NSF attachment protein receptor) 및 소포 방출 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`)가 세 행 모두에 등장한다는 사실이 즉시 드러납니다. 이 세 행을 "처리에 의해 변한 세 가지 서로 다른 생물학적 과정"이라고 부르면 완전히 같은 다섯 유전자 신호를 두 번 세 번 중복 계산하는 셈입니다.
+손으로 추적할 수 있는 24개 variant와 8개 카테고리 교육용 부분집합은 `I = Vᵀ V`의 정확한 기하 구조를 드러냅니다(**그림 13-1b**). 20개 variant(`v1`부터 `v20`까지)가 프로모터에 놓이며(`All_Prom = 20`) 이 가운데 16개가 SNV이고(`SNV_Prom = 16`) 12개가 진화적으로 보존되어 있으며(`Cons_Prom = 12`) 10개가 뉴런 **후보 시스 조절 요소(candidate cis-regulatory element)**에 속합니다(`NeuCRE_Prom = 10`). 또한 8개는 보존성과 뉴런 염색질 접근성을 모두 충족하고(`Cons_NeuCRE_Prom = 8`) 6개는 신경발달 유전자에 대응합니다(`NeuroDev_Cons_NeuCRE = 6`). 반면 보존되지 않은 프로모터 variant 4개는 무관한 간 조절 피크에 놓여(`LivCRE_Prom = 4`) `All_Prom`과 4개 및 `SNV_Prom`과 2개를 공유하지만 모든 보존 프로모터나 뉴런 프로모터 카테고리와는 0개를 공유합니다. 나머지 4개 variant(`v21`부터 `v24`까지)는 원위 유전자 간 뉴런 조절 요소에 위치해(`Interg_NeuCRE = 4`) 모든 프로모터 카테고리와 정확히 `0`개의 variant를 공유합니다. 이 간단한 8개 카테고리 표만으로도 CWAS 의존성의 두 극단인 깊은 중첩 위계(`NeuroDev_Cons_NeuCRE ⊂ Cons_NeuCRE_Prom ⊂ Cons_Prom ⊂ All_Prom`)와 완전히 서로소인 genome 구획(`Interg_NeuCRE ∩ All_Prom = ∅`)이 한눈에 드러납니다.
 
-경로 이름만 보고 눈짐작하는 대신 유전자 집합의 겹침을 직접 수치화하려면 enrichment를 보인 두 항목 사이의 **자카드 지수**(Jaccard index)를 계산합니다. 여기서 A와 B는 각 항목의 전체 구성 유전자가 아니라 그 항목과 후보 목록에 함께 속하는 중첩 유전자의 집합입니다.
+<iframe src="../assets/animations/ch13-category-overlap.html" title="단일 variant가 다섯 개 주석 도메인을 거쳐 중첩 카테고리로 배정되는 과정" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
 
-J(A, B) = |A ∩ B| / |A ∪ B|,
-
-여기서 |A ∩ B|는 두 집합의 교집합에 속하는 공유 중첩 유전자 수이고 |A ∪ B|는 두 집합의 합집합에 속하는 중첩 유전자를 중복 없이 센 수입니다. 자카드 지수는 두 행 중 적어도 한 행에서 색이 칠해진 유전자 열의 수를 분모로 하고 두 행 모두에서 색이 칠해진 유전자 열의 수를 분자로 하는 비율로 이해할 수 있습니다. J = 0은 완전히 분리된 유전자 목록을, J = 1은 완전히 동일한 목록을 뜻합니다. **그림13-5b**에서 `Synaptic vesicle exocytosis`(7개 유전자)와 `Neurotransmitter secretion`(6개 유전자)은 중복 없이 센 유전자 총 7개 중 6개를 공유해 J = 6 / 7 = 0.857입니다. `Neurotransmitter secretion`과 `Presynaptic membrane fusion`은 6개 중 5개를 공유하며(J = 5 / 6 = 0.833), `Synaptic vesicle exocytosis`와 `Presynaptic membrane fusion`은 7개 중 5개를 공유합니다(J = 5 / 7 = 0.714). 미토콘드리아 항목 두 개인 `Oxidative phosphorylation`(산화적 인산화, 4개 유전자)과 `ATP synthesis coupled transport`(ATP 합성과 연계된 수송, 3개 유전자) 역시 4개 중 3개(`COX4I1`, `ATP5F1A`, `UQCRC1`)를 공유해 J = 0.750인 반면 시냅스전 군집과는 겹치는 유전자가 하나도 없습니다(J = 0.000).
-
-<iframe src="../assets/animations/ch13-redundancy-collapse.html" title="유전자–경로 소속 관계 행렬로 중복된 여섯 개 경로를 축약하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![상위 여섯 개 enrichment 경로가 6 × 13 유전자–경로 소속 관계 행렬로 펼쳐져 공유된 다섯 개 SNARE 유전자 블록과 세 개 미토콘드리아 유전자 블록을 드러낸 뒤 유전자 중복을 기준으로 구분되는 세 가지 생물학적 신호로 군집화되는 과정](../assets/animations/ch13-redundancy-collapse.png)
+![개별 de novo variant가 다섯 개 주석 도메인을 통과하며 여러 중첩 카테고리를 동시에 밝히고 공유 variant 교차 행렬 V 전치 V를 채우는 2패널 애니메이션](../assets/animations/ch13-category-overlap.png)
 
 </iframe>
 
-Enrichment를 보인 경로 행 여섯 개가 그 바탕의 6 × 13 이진 유전자–경로 소속 관계 행렬로 펼쳐집니다. 공유된 다섯 유전자 시냅스전 군집(자카드 지수 0.71–0.86)과 세 유전자 미토콘드리아 군집(자카드 지수 0.75)을 강조하면 겹치는 여섯 행이 시냅스전 방출, 시냅스후 지지 구조 형성(postsynaptic scaffolding), 산화적 인산화라는 세 가지 서로 다른 생물학적 신호로 축약됩니다.
+Variant를 하나씩 다섯 개 주석 도메인으로 통과시켜 보면 보존된 뉴런 프로모터 SNV 하나가 여섯 개의 중첩 카테고리를 동시에 켜며 `I = Vᵀ V`의 좌상단 상관 블록을 채우는 반면 간 피크 프로모터 variant는 `All_Prom`과 `SNV_Prom` 및 `LivCRE_Prom`에만 들어가고 유전자 간 뉴런 인핸서 variant는 서로소 블록 `Interg_NeuCRE`의 대각 성분만 늘린다는 점을 확인할 수 있습니다.
 
-실제 ORA 결과에서 이처럼 심한 겹침이 일상적으로 일어나는 이유는 무엇일까요? Gene Ontology 같은 방향성 비순환 그래프(DAG)는 구체적인 하위 항목의 주석을 더 넓은 상위 항목으로 전파하며 Reactome, KEGG, WikiPathways 같은 큐레이션 데이터베이스도 같은 핵심 효소 복합체에 조금씩 다른 경로 이름을 붙여 주석합니다. 편향을 줄이려는 해석 프레임워크인 GOREA는 enrichment 결과를 생물학적으로 잘못 해석하지 않도록 막는 두 가지 핵심 안전장치로 적절한 배경 선택과 중복 제거(redundancy pruning)를 강조합니다([Lee et al. 2025](https://doi.org/10.1016/j.mocell.2025.100283)). 실제 분석에서는 세 가지 간단한 방법으로 중복 계산을 막습니다. 탐색적 선별은 MSigDB Hallmark(`H`) 같은 비중복 카탈로그로 시작합니다. Enrichment를 보인 GO 및 경로 항목은 쌍별 자카드 유사도(Jaccard similarity)로 군집화해 약 J ≈ 0.5 수준의 유사도 기준을 넘는 중복 군집을 대표 항목 하나로 요약합니다. 생물학적 결론을 쓰기 전에는 반드시 유전자–경로 소속 관계 히트맵(또는 [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)의 `enrichplot::heatplot`과 `cnetplot`)을 확인합니다.
+수천 개 카테고리를 검정하기 전에 CWAS는 수학적으로 명목 유의수준(`P < 0.05`)조차 도달할 수 없는 초희소 카테고리를 코호트 환자 비율 `p₀ = n_case / (n_case + n_ctrl)` 기준으로 걸러 냅니다. `Y ~ Binomial(m, p₀)`를 한 카테고리에서 관측된 총 `m`개 variant 중 환자 variant 수의 귀무 확률변수라고 두겠습니다. CWAS-Plus에서 자동 최소 카운트 임계값 `m_cutoff`는 총 개수 `m` 가운데 환자 variant `m − 1`개와 대조군 variant `1`개가 관측될 때 단측 binomial test가 `P(Y ≥ m − 1 | m, p₀) < 0.05`를 만족하는 최솟값으로 정의합니다.
+
+P(Y ≥ m − 1 | m, p₀) = m p₀ᵐ⁻¹ (1 − p₀) + p₀ᵐ < 0.05
+
+1 대 1 균형 4인 가구 코호트(`p₀ = 0.50`)에서 `m = 7`은 `(7 + 1) / 2⁷ = 8 / 128 = 0.0625`로 여전히 `0.05`보다 크지만 `m = 8`은 `(8 + 1) / 2⁸ = 9 / 256 = 0.0352 < 0.05`이므로 `m_cutoff = 8`이 됩니다. 불균형 환자-대조군 코호트(`p₀ = 0.60`)에서는 같은 규칙이 `m_cutoff`를 `10`으로 올립니다(`P(Y ≥ 9 | 10, 0.60) = 0.0464 < 0.05`). 전부 환자인 극단(`m`개 중 `m`개, `0.5⁷ = 0.0078`)을 기준으로 삼았던 초기 CWAS 분석은 `≥ 7`개 mutation 고정 임계값을 적용해 51,801개 비중복 정의 중 13,704개 검정 가능 카테고리를 남겼습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 구축된 200개 4인 가구 교육용 코호트(`p₀ = 0.50`)에서 `m_cutoff = 8`을 적용하면 정의된 294개 카테고리가 `M = 261`개의 검정 가능 카테고리(비코딩 257개와 코딩 PTV 대조군 4개: 광범위 2개와 제약 2개)로 걸러지고 기본 통계 해상도가 부족한 희소 조합 33개가 제외됩니다.
 
 ---
 
-## 임계값 기반 over-representation analysis의 한계
+## 교란 보정을 적용한 variant 수준과 시료 수준 burden 검정
 
-정확한 발현 유전자 배경, 큐레이션된 분야 특화 온톨로지, 자카드 중복 점검을 모두 갖추더라도 임계값 기반 over-representation analysis에는 2×2 분할표 자체에 내재된 세 가지 구조적 한계가 남습니다.
+모든 시료의 variant가 카운트 행렬 `X`에 정리되면 다음 단계는 각 검정 가능 카테고리 `c`에서 환자군과 대조군의 **variant burden**을 비교하는 것입니다. 그러나 원시 de novo variant 개수를 집단 간에 바로 비교하면 거의 언제나 **교란(confounding)**에 시달립니다. 인간의 생식세포 mutation 발생률은 수정 시점의 paternal age가 1년 늘 때마다 약 1.2에서 1.6개의 de novo SNV만큼 선형으로 증가하며 시퀀싱 화학이나 리드 깊이, 변이 검출 배치의 차이도 시료 간 총 검출 mutation 수를 바꿉니다. Proband와 형제자매가 같은 아버지를 공유하는 단순 4인 가구 안에서도 출생 순서 불균형 때문에 한쪽 집단의 수정 시점 부계 연령이 다른 쪽보다 약간 높기 쉽습니다.
 
-첫째, 모든 ORA 검정은 임의의 유의성 임계값에 의존합니다. 대사 경로 하나에 속한 유전자 40개의 발현량이 모두 일관되게 25%씩 증가했다고 합시다(log₂ fold change +0.32, 개별 p = 0.07–0.12). 이분 임계값인 FDR < 0.05를 만족하는 유전자가 하나도 없으므로 ORA는 k = 0을 기록해 경로 전체에서 나타나는 일관된 발현 변화를 완전히 놓칩니다. 반대로 기준을 FDR < 0.05에서 FDR < 0.10으로 살짝만 늦춰도 K가 두 배로 늘고 표 최상단에 오르는 경로가 뒤바뀔 수 있습니다. 또한 선택된 목록 안에서 ORA는 발현량이 20배 변하고 p = 10⁻³⁰인 유전자와 경계선상의 p = 0.049 유전자를 똑같이 취급하므로 발현이 증가한 유전자와 감소한 유전자를 따로 검정하지 않는 한 정량적 효과 크기와 방향 정보를 버립니다.
+출판된 전장 유전체 시퀀싱 연구들은 보정하지 않은 카운트가 얼마나 쉽게 genome 전반의 비코딩 enrichment를 꾸며 내는지 보여 줍니다. 519개 SSC 4인 가구에서 보정 전 de novo mutation은 전체 variant(`RR = 1.024, P = 0.0006`)와 비코딩 variant 단독(`RR = 1.024, P = 0.001`) 모두에서 매우 유의한 전반적 환자 초과를 보였으나 paternal age를 보정하자 전체(`RR = 1.006, P = 0.20`)와 비코딩(`RR = 1.005, P = 0.24`) 모두에서 그 차이가 완전히 사라졌습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 선천성 심장질환 이환 3인 가구 763쌍과 무관한 대조 3인 가구 1,611쌍을 비교한 연구에서도 원시 de novo 카운트는 극심한 차이를 보였으나(`P = 2 × 10⁻⁹`) 모계와 부계 연령 **보정(adjustment)**을 적용하자 전반적 차이가 `P = 0.1`로 줄어들었습니다([Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)).
 
-둘째, hypergeometric null model은 고르게 섞인 항아리에서 구슬을 뽑듯 배경 집합에서 유전자 K개를 고른 모든 목록이 똑같은 확률로 나온다고 가정합니다. 그러나 실제 유전자들은 전사인자, 염색질 도메인(chromatin domain), 단백질 복합체를 공유하므로 함께 조절되는(co-regulated) 유전자들은 생물학적 반복 시료(biological replicate)에 걸쳐 같이 오르내리고 후보 목록에도 한꺼번에 들어오기 쉽습니다. 우연한 batch 변동이나 생물학적 공변량(biological covariate) 때문에 공동 조절 모듈 하나가 통째로 움직이면 그 구성 유전자들이 동시에 DEG 임계값을 통과합니다. 그 결과 여러 공여자(donor)의 독립적인 반복 시료가 실제로 뒷받침하는 수준보다 훨씬 작은 hypergeometric p-value가 나올 수 있습니다.
+수만 개 카테고리마다 별도 회귀 모형을 다시 적합하지 않고도 전반적 발생률 교란을 없애기 위해 CWAS-Plus는 각 개인의 전체 카테고리 카운트 행에 시료별 양수 **보정 인자(adjustment factor)** `w_i`(`AdjustFactor`)를 곱합니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 개념적으로 `w_i`는 모든 개인의 mutation 카운트를 공통 기준 paternal age와 시퀀싱 코호트 수준으로 재조정합니다. 기댓값 중립 카운트 `μ̂_i`가 코호트 평균 `μ̄`보다 10% 높은 고연령 아버지의 자녀는 가중치 `w_i = μ̄ / μ̂_i ≈ 0.909`를 받고 평균보다 10% 낮은 저연령 아버지의 자녀는 `w_i ≈ 1.111`을 받습니다. 환자의 진짜 질병 초과가 공변량 기울기에 흡수되지 않도록 비이환 대조군에서만 기저 중립 발생률 모형 `μ̂_i = α̂ + β̂ × age_i`를 적합하면 카테고리 `c`의 보정된 환자 합계와 대조군 합계 및 보정 relative risk를 얻습니다.
 
-셋째, ORA는 기존 유전자 집합 데이터베이스에 이미 주석된 내용만 발견할 수 있습니다. 연구가 많이 된 암, 면역, 대표적 시냅스 유전자는 수십 개 경로에 등재되어 enrichment 표를 차지하는 반면 특성이 규명되지 않은 개방 판독틀(open reading frame, ORF)과 비코딩 RNA(noncoding RNA)는 큐레이션된 유전자 집합에 거의 속하지 않아 실험에서 아무리 강하게 반응해도 ORA로는 찾을 수 없습니다. 앞의 두 한계를 보완하려면 이분적인 DEG 임계값을 없애 genome 전체 순위를 그대로 보존하고 반복 시료 수가 허용하는 경우 유전자 간 상관관계(gene–gene correlation) 구조를 유지하는 시료 수준 permutation(sample-level permutation)으로 유의성을 검정할 수 있습니다. 이러한 접근법은 순위 기반 Gene Set Enrichment Analysis(GSEA)로 이어집니다.
+K_{1,c} = Σ_{i ∈ case} w_i X_{i,c},   K_{2,c} = Σ_{i ∈ ctrl} w_i X_{i,c},   RR_c = (K_{1,c} / n_case) / (K_{2,c} / n_ctrl)
+
+구축된 200개 4인 가구 교육용 코호트에서 이환 proband는 비이환 형제자매보다 평균 3.21년 늦게 태어나고(평균 paternal age 33.05세 대 29.85세, 반올림 전 차이 3.21년) 대조군 기준 기울기는 부계 연령 1년당 `1.450`개의 de novo variant입니다(자녀당 평균 원시 burden 69.84개 대 65.31개 DNV). 보정 전에는 광범위한 전체 비코딩 카테고리(총 `26,974`개 DNV: 환자 13,923개 대 대조군 13,051개)가 크게 부풀려진 원시 relative risk `RR_raw = 1.067`(`P_raw = 1.13 × 10⁻⁷`, **그림 13-2a**)을 만듭니다. 모든 시료 행에 paternal age `AdjustFactor`를 곱하면 이 허위 신호가 깔끔하게 제거되어 전체 비코딩 burden이 `RR_adj = 0.995`(`P_adj = 0.715`)로 내려오고 무관한 간 조절 대조군(`All_Any_Conserved_Promoter_Liver_cCRE`, 73개 DNV)도 `RR_raw = 1.028`에서 `RR_adj = 0.969`(`P_adj = 1.000`)로 이동합니다. 동시에 실제 생물학적 enrichment는 보정 뒤에도 선명하게 살아남아 제약 코딩 PTV(원시 DNV 환자 `36`개 대 대조군 `3`개)는 `RR_adj = 10.78`(`P_adj = 6.68 × 10⁻⁸`)을 유지하고 `All_NeuroDev_Conserved_Intergenic_Neuron_cCRE`(원시 DNV `24`개 대 `8`개)는 `RR_adj = 2.80`(`P_adj = 0.0107`)을 유지합니다.
+
+![보정 전과 AdjustFactor 보정 후 relative risk를 비교하는 포레스트 도표와 다중 variant 보인자 overdispersion 분포](../assets/figures/ch13_fig02_adjustment_and_carrier_mode.png)
+
+**그림 13-2. 시료별 교란 보정은 paternal age에 의한 팽창을 제거하고 보인자 수준 검정은 overdispersion을 제어합니다.** (a) 200개 4인 가구 교육용 코호트의 비코딩 카테고리 6개와 제약 코딩 PTV 양성 대조군에서 보정 전(황색)과 paternal age `AdjustFactor` 보정 후(남색) relative risk와 95% 신뢰구간을 비교한 결과입니다. 보정은 전체 비코딩 교란(`RR = 1.067`, `P = 1.13 × 10⁻⁷`)을 `RR = 0.995`(`P = 0.715`)로 해소하면서 코딩 PTV와 뉴런 cCRE의 enrichment를 보존합니다. (b) 환자 보인자 20명과 대조군 보인자 20명이 동일하게 공유하는 희귀 variant 카테고리(`carrier RR = 1.00, P = 1.00`)에서 환자 보인자 6명이 연관된 variant를 각 4개씩 지니면 variant 수준 합계가 38개 대 20개로 부풀어 오르며(`variant RR = 1.90, P = 0.0247`) 시료 수준 보인자 모드가 overdispersion 허위 신호를 어떻게 막는지 보여 줍니다.
+
+보정 카운트 `n₁ = round(K_{1,c})`와 `n₂ = round(K_{2,c})`가 주어지면 CWAS-Plus는 서로 보완적인 두 가지 유의성 검정을 계산합니다. 모수적 **정확 이항 검정(exact binomial test)**은 보정된 `n₁ + n₂`개 variant를 귀무 환자 확률 `p₀ = n_case / (n_case + n_ctrl)`을 따르는 **이항분포(binomial distribution)**의 독립 시행으로 취급합니다. 양측 최소 우도 p-value로 양방향 이탈을 검정하고 단측 검정에서는 `+1` 의사카운트를 `n₁`과 `n₂` 양쪽에 더해 무한대 정규 분위수(`P = 0` 또는 `1`)를 피한 뒤 후속 네트워크 모형화에 쓰이는 부호 있는 z 점수 `z_c = Φ⁻¹(1 − P_{1side,c})`로 변환합니다.
+
+소수 보정 카운트를 반올림하거나 엄격한 variant 독립성을 가정하면 모수적 꼬리 확률이 미세하게 왜곡될 수 있으므로 CWAS는 binomial test에 방향성 **순열 검정(permutation test)**을 함께 적용합니다. 표현형 레이블이 카테고리 카운트와 무관하다는 null hypothesis 아래에서 CWAS는 환자-대조군 레이블을 반복 교환하고(기본적으로 모든 카테고리에서 `B = 10,000`회 실행한 뒤 `10 × B = 100,000`회 적응형 2단계 순열을 경험적 `P < 0.01`인 카테고리에 적용) `RR_{c,b}`를 각 반복 `b`마다 다시 계산합니다. 경험적 방향성 p-value는 다음과 같습니다.
+
+P_{perm,c} = (1 + #{b : RR_{c,b} ≥ RR_c}) / (B + 1)   (RR_c ≥ 1일 때)
+
+부등호 방향은 `RR_{c,b} ≤ RR_c`로 뒤집힙니다(`RR_c < 1`일 때). 분자와 분모에 모두 `1`을 더하면 경험적 p-value가 거짓으로 0을 보고하지 않고 항상 `1 / (B + 1)` 이상인 양수로 정확히 유계됩니다. 이 방향성 permutation test는 단측 꼬리를 평가하고 `P_adj`는 양측 검정이므로 잘 보정된 카테고리에서는 `P_perm`이 `P_adj`의 약 절반에 놓입니다. 교육용 코호트(`B = 2,000`회 형제 내 레이블 교환)에서 `All_Any_All_Noncoding_Any`는 `P_perm = 0.358`(양측 `P_adj = 0.715`)을, `All_NeuroDev_Conserved_Intergenic_Neuron_cCRE`는 `P_perm = 0.0060`(양측 `P_adj = 0.0107`)을 주며 `All_Constrained_All_Coding_PTV_Any`는 `1 / 2,001` 해상도 하한인 `P_perm = 5.0 × 10⁻⁴`에 도달합니다.
+
+마지막 모형 선택은 de novo mutation 연구와 희귀 유전 변이 또는 성인 환자-대조군 코호트를 가르는 계수 단위 결정입니다. 즉 개별 variant를 셀 것인지(variant 수준 모드) 아니면 개인 보인자를 셀 것인지(시료 수준 모드, `X_{i,c}`를 이진 지시자 `1[X_{i,c} > 0]`로 치환)를 정해야 합니다. De novo mutation에서는 거의 모든 좁은 카테고리에 자녀당 최대 1개의 mutation만 들어가므로 variant 수준 검정과 보인자 수준 검정이 거의 같은 추정치를 냅니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 반면 CWAS-Plus에서 분석한 1,087명 ROSMAP 알츠하이머병 참가자의 품질 관리 통과 variant 25,052,701개 같은 환자-대조군 희귀 유전 variant 연구에서는 공유된 희귀 haplotype이나 국소 linkage disequilibrium 안에 놓인 여러 variant가 같은 사람 안에 함께 전달됩니다. 서로 상관된 이 variant들을 각각 독립된 이항 시행으로 세면 심각한 **과분산(overdispersion)**이 발생합니다.
+
+400명의 교육용 시료에서 linkage disequilibrium으로 뭉친 단일 카테고리를 구성해 보면 정확한 실패 기전이 드러납니다(**그림 13-2b**). 환자 20명과 대조군 20명이 정확히 같은 수로 해당 카테고리의 희귀 variant를 하나 이상 보유한다고 해 보겠습니다(실제 질병 연관성 0: 보인자 `RR = 1.00`, `P = 1.000`). 환자 보인자 20명 가운데 6명이 연관된 haplotype 위에 variant 4개씩을 지니고 나머지 환자 보인자 14명과 대조군 보인자 20명 전원이 variant 1개씩만 지니면 전체 variant 합계는 환자 38개 대 대조군 20개로 뛰어오릅니다. Variant 수준 binomial test는 보인자 한 명 안의 연관된 variant 4개를 독립 시행으로 취급해 허위 명목 연관성(`RR = 1.90`, `P = 0.0247`)을 보고합니다. 시료 수준 보인자 모드로 바꾸어 각 개인의 변이 다발을 단일 이진 보인자 상태(`20` 대 `20`)로 접으면 즉시 정확한 보정(`RR = 1.00`, `P = 1.000`)이 회복됩니다.
+
+---
+
+## 상관 구조와 유효 검정 수
+
+수백 개에서 수십만 개의 주석 카테고리를 동시에 검정하면 첨예한 다중검정 문제가 생깁니다. 단순 **Bonferroni correction**은 가족별 오류율 `α = 0.05`를 전체 검정 카테고리 수 `M`으로 나눕니다. `M = 142,498`이면 `0.05 / M = 3.5 × 10⁻⁷`이 되는데 이는 142,498개 검정이 모두 통계적으로 독립이라고 가정한 임계값입니다. 그러나 다섯 개의 중첩 도메인으로 만든 조합 카테고리는 결코 독립이 아닙니다. `All_NeuroDev_Conserved_Promoter_Neuron_cCRE`는 자신의 모든 variant를 `All_Any_Conserved_Promoter_Neuron_cCRE`와 `All_Any_All_Promoter_Any` 및 `All_Any_All_Noncoding_Any`와 공유합니다. 거의 중복되는 카테고리를 독립 검정으로 취급하면 진짜 신호에 지나치게 가혹한 벌점을 부과하게 됩니다.
+
+인간유전학에서 linkage disequilibrium으로 상관된 SNP들을 다루는 GWAS의 유사한 문제는 상관된 검정 행렬 안에 존재하는 통계적으로 독립인 변동 축의 개수인 **유효 검정 수(effective number of tests)**(`m_eff`)를 추정하고 연구 전체 유의수준을 `α_eff = 0.05 / m_eff`로 정함으로써 해결합니다. CWAS와 CWAS-Plus는 시뮬레이션과 해석적 공분산 사이의 고전적 절충을 보여 주는 두 가지 서로 다른 `m_eff` 도출 방식을 구현합니다.
+
+초기 CWAS 틀에서는 삼염기 GC 편향과 관측된 SNV-인델 비율을 보존하는 귀무 전장 유전체 mutation 자료를 10,000회에서 20,000회 시뮬레이션하고 매 시뮬레이션 자료에 약 52,000~55,000개 카테고리 주석을 단 뒤 단측 binomial test를 돌려 시뮬레이션된 p-value(또는 z 점수)의 쌍별 상관행렬을 구하고 고윳값 분해로 전체 분산의 99%를 설명하는 주성분 개수를 셌습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y); [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)). 519개 SSC 가구에서는 `m_eff = 4,123`개 유효 검정(`P < 1.2 × 10⁻⁵`)이 나왔고 1,902가구로 확장하자 더 세밀한 카테고리가 채워지며 `m_eff`가 `6,711`(`P < 7.5 × 10⁻⁶`)로 올라갔으며 4,000가구 시뮬레이션에서는 `m_eff`가 약 `7,600`에 도달해 `10,000` 부근(`P ≈ 5 × 10⁻⁶`)으로 점근했습니다. 하지만 연구자가 수십 개의 단일세포 후성유전 트랙을 새로 넣을 때마다 전장 유전체 주석 시뮬레이션을 10,000회 다시 돌리는 일은 지나치게 느립니다.
+
+CWAS-Plus는 10,000회의 시뮬레이션을 공유 variant 행렬 `I = Vᵀ V`에서 바로 유도되는 정확한 해석적 공분산 공식으로 대체했습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 각 variant `v`에 대해 독립 베르누이 동전 던지기 `U_v ∈ {0, 1}`을 정의해 variant `v`가 환자에서 발생했는지(`P(U_v = 1) = p₀`) 대조군에서 발생했는지(확률 `1 − p₀`) 나타내면 분산은 `Var(U_v) = p₀(1 − p₀)`입니다. 카테고리 `j`의 환자 variant 수는 합 `K_j = Σ_{v ∈ j} U_v`이고 카테고리 `k`의 환자 수는 `K_k = Σ_{v ∈ k} U_v`입니다. 귀무가설 아래에서 서로 다른 variant는 독립이므로(`Cov(U_u, U_v) = 0`, `u ≠ v`) 겹치지 않는 모든 항이 공분산에서 사라지고 두 카테고리가 공유하는 `I_{j,k}`개의 variant만 남습니다.
+
+Cov(K_j, K_k) = Σ_{v ∈ j ∩ k} Var(U_v) = p₀(1 − p₀) I_{j,k}
+
+양쪽 표준편차의 곱 `√(p₀(1 − p₀) I_{j,j}) × √(p₀(1 − p₀) I_{k,k})`로 나누면 `p₀(1 − p₀)`가 완전히 약분되어 정확한 해석적 카테고리 상관행렬을 얻습니다.
+
+R_{j,k} = I_{j,k} / √(I_{j,j} I_{k,k})
+
+쉽게 말해 두 CWAS burden 검정 사이의 귀무 상관계수는 두 카테고리 variant 소속 열의 코사인 유사도와 같습니다. 두 카테고리가 완전히 같은 variant를 담고 있으면 `1`이고 공유하는 variant가 없으면 `0`이며 정확히 `√(I_{j,k} / I_{j,j})`가 되는 경우는 좁은 카테고리 `k`가 넓은 카테고리 `j` 안에 완전히 포함될 때(`I_{j,k} = I_{k,k}`)입니다. 8개 카테고리 손계산 부분집합에서 `Cons_NeuCRE_Prom`(`8`개 variant)은 `All_Prom`(`20`개 variant) 안에 완전히 들어가므로 정확한 상관계수가 `8 / √(20 × 8) = √0.40 = 0.632`인 반면 `Interg_NeuCRE`는 모든 프로모터 카테고리와 공유 variant가 0개여서 일곱 카테고리 모두와 상관계수가 `0.000`입니다(**그림 13-3a** 위쪽).
+
+스펙트럼 공식을 쓰기 전에 거의 모든 비코딩 카테고리와 variant를 공유하는 `All_Any_All_Noncoding_Any` 같은 광범위 허브 카테고리를 떠올려 보겠습니다. 만약 절댓값 상관행렬 `|R|`에 바로 고윳값 분해를 적용하면 촘촘하게 연결된 허브 카테고리가 선도 고윳값을 지배하고 고립된 주변 카테고리는 거의 반영되지 않습니다. 각 원소 `|R_{j,k}|`를 행과 열 차수 합의 기하평균 `√(D_{j,j} D_{k,k})`로 나누면 허브와 주변 카테고리가 대등한 스펙트럼 위치에 놓이며 실수 고윳값 `λ₁, ..., λ_M`을 보장하며 그 대각합은 `Σ_j (1 / D_{j,j})`와 같습니다. CWAS-Plus는 자기 루프를 포함한 이 대칭 차수 정규화 유사도 행렬을 **정규화 음의 라플라시안(normalized negative Laplacian)**이라 부릅니다.
+
+D_{j,j} = Σ_k |R_{j,k}|,   L_norm = D⁻¹/² |R| D⁻¹/²
+
+고윳값의 크기 `|λ_(1)| ≥ |λ_(2)| ≥ ... ≥ |λ_(M)|`(`|λ| ≥ 10⁻¹²` 유지)를 내림차순으로 정렬해 누적 합이 전체 스펙트럼 가중치의 99%에 도달하는 가장 작은 인덱스 `m_eff`가 유효 검정 수를 정의합니다.
+
+m_eff = min { k : (Σ_{i=1..k} |λ_(i)|) / (Σ_{i=1..M} |λ_(i)|) ≥ 0.99 }
+
+8개 카테고리 미니 행렬에서는 여덟 개의 정규화 음의 라플라시안 고윳값이 처음 여섯 성분까지 `35.3%`, `70.6%`, `92.2%`, `96.4%`, `98.4%`, `99.3%`를 누적해 유효 검정 수 `m_eff = 6`(전체 `8`개 중)을 줍니다. 200개 4인 가구 교육용 코호트의 검정 가능 카테고리 `M = 261`개 전체에서는 누적 고윳값 곡선이 `m_eff = 114`에서 99%를 넘으며(**그림 13-3a** 아래쪽) `2.29`배 압축된 연구 전체 임계값을 단순 Bonferroni(`1.92 × 10⁻⁴`) 대신 `0.05 / 114 = 4.39 × 10⁻⁴`으로 설정합니다.
+
+![8개 카테고리 공유 variant 상관 히트맵과 261개 카테고리 정규화 음의 라플라시안 누적 고윳값 곡선 및 전체 교육용 코호트 볼케이노 도표](../assets/figures/ch13_fig03_correlation_meff_volcano.png)
+
+**그림 13-3. 공유 variant 상관관계가 유효 검정 수를 압축하지만 단일 비코딩 카테고리는 여전히 임계값 아래에 머뭅니다.** (a) 24개 variant 부분집합의 정확한 8 × 8 공유 variant 상관행렬 `R_mini`(위쪽: 중첩된 경우 `R = 0.632`인 `All_Prom`과 `Cons_NeuCRE_Prom`, 서로소여서 `R = 0.000`인 `Interg_NeuCRE`)와 261개 카테고리 정규화 음의 라플라시안 누적 `|λ|` 곡선(아래쪽: `m_eff = 114`에서 99%를 통과해 `2.29×` 압축, `M = 261` 대비)입니다. (b) 200개 4인 가구 교육용 코호트의 검정 가능 카테고리 261개 전체를 `log₂(RR)` 대 `−log₁₀(P_adj)`로 그린 CWAS 볼케이노 도표입니다. 검정 가능한 코딩 PTV 대조군 4개(광범위 2개와 제약 2개, 진한 앵커)는 Bonferroni(`1.92 × 10⁻⁴`)와 CWAS(`4.39 × 10⁻⁴`) 임계값을 모두 통과하지만 257개 비코딩 카테고리(최소 `P_adj = 2.10 × 10⁻³`)는 단 하나도 연구 전체 기준을 넘지 못합니다.
+
+<iframe src="../assets/animations/ch13-effective-tests.html" title="공유 variant가 상관 블록을 합치고 유효 검정 수를 낮추는 과정" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+
+![여덟 개 주석 카테고리가 서로소에서 강한 중첩으로 바뀌며 비대각 상관 블록이 합쳐지고 정규화 음의 라플라시안 고윳값 스펙트럼이 압축되며 유효 검정 수 유의 임계값이 이동하는 2패널 애니메이션](../assets/animations/ch13-effective-tests.png)
+
+</iframe>
+
+완전히 서로소인 여덟 카테고리(단위 상관행렬 `R = I_M`, 평탄한 고윳값, `m_eff = 8`)에서 출발해 공유 variant를 점차 늘려 가면 `R`에 조밀한 비대각 상관 블록이 형성되고 정규화 음의 라플라시안의 스펙트럼 가중치가 적은 수의 선도 고윳값에 집중되며 `m_eff`가 `8`에서 `6`으로 줄어들어 오류 제어를 희생하지 않고도 연구 전체 임계값이 완화됩니다.
+
+이처럼 임계값을 2.29배 완화한 뒤에도 200개 4인 가구 교육용 코호트의 볼케이노 도표는 출판된 자폐 및 알츠하이머병 전장 유전체 연구에서 관찰된 핵심 역설을 그대로 재현합니다(**그림 13-3b**). 검정 가능한 코딩 PTV 카테고리 4개(광범위 2개와 제약 2개)는 모두 두 임계값을 크게 넘겨(`min P_adj = 6.68 × 10⁻⁸`, `RR_adj = 10.78`) burden 검정과 임계값 보정이 의도대로 작동함을 확인해 줍니다. 그러나 257개 검정 가능 비코딩 카테고리 가운데 `P = 4.39 × 10⁻⁴`을 넘은 항목은 정확히 0개입니다(가장 작은 비코딩 p-value는 `P_adj = 2.10 × 10⁻³`이며 명목 `P ≤ 0.05` 구간 `RR = 1` 위에는 비코딩 카테고리 22개가 놓입니다). 이는 [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)(코딩 579개 통과, `7.5 × 10⁻⁶`에서 비코딩 0개 통과)와 [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)(자폐 `1.4 × 10⁻⁵`와 알츠하이머병 `4.9 × 10⁻⁵`에서 단일 비코딩 0개 통과)를 그대로 반영합니다. 왜 개별 비코딩 카테고리가 임계값 아래에서 멈추는지, 그리고 음성이 나온 단일 카테고리 탐색 아래에 언제 실제 다유전자 비코딩 신호가 숨어 있는지는 통계적 검정력으로 설명됩니다.
+
+### 비코딩 탐색의 통계적 검정력 장벽과 승자의 저주
+
+범주 단위 유의수준을 통과한 비코딩 카테고리가 0개일 때는 두 가지 상반된 해석이 남습니다. 희귀 비코딩 변이가 실제로 질병 위험에 의미 있는 기여를 하지 않거나 아니면 참 비코딩 효과 크기가 너무 작아 현재 코호트 크기에서는 어떤 단일 카테고리도 `α_eff = 0.05 / m_eff`를 넘기지 못하는 것입니다. **통계적 검정력(statistical power)**을 직접 계산하면 근거의 부재와 부재의 근거를 가릴 수 있습니다.
+
+`N`개 가구(`N`명 환자와 `N`명 비이환 형제자매, `p₀ = 0.50`)로 이루어진 균형 4인 가구 CWAS에서 자녀당 대조군 기저 mutation 비율이 `r_ctrl`이고 참 환자 relative risk가 `RR`인 카테고리는 평균 총 `n_tot ≈ N × r_ctrl × (1 + RR)`개의 variant를 만들며 그중 환자 비율의 기댓값은 `p_alt = RR / (1 + RR)`입니다. 귀무 표준편차는 `√n_tot`에 비례해 커지는 반면 신호 `n_tot × (p_alt − 0.50)`은 `n_tot`에 선형으로 커지므로 비중심 z 점수는 대략 다음과 같이 척도화됩니다.
+
+z_power ≈ √(N × r_ctrl) × (RR − 1) / √(RR + 1)
+
+이 간결한 척도 법칙은 중요한 생물학적 비대칭을 드러냅니다. 제약 코딩 PTV에 전형적인 `RR = 2.10`에서 보존된 뉴런 조절 요소에 전형적인 `RR = 1.22`로 내려오면 `(RR − 1) / √(RR + 1)`이 `4.23`배 줄어듭니다. 따라서 동일한 mutation 비율 기준에서 필요한 대조군 기저 variant 수 `N × r_ctrl`이 약 `4.23² ≈ 18`배 늘어나며 보존 뉴런 프로모터의 대조군 mutation 비율이 4.6배 더 높다는 점을 감안하더라도 필요한 코호트 가구 수 `N`은 여전히 약 네 배(약 2,100가구에서 약 8,500가구)로 늘어납니다. 동시에 코호트가 커질수록 검정 가능 카테고리가 더 많이 채워지면서 `m_eff(N)`도 함께 상승합니다. 519가구에서 `4,123`이던 유효 검정 수가 4,000가구에서 약 `~7,600`으로 오르고 `~10,000` 부근으로 점근하며([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)) 1,902가구에서는 `6,711`로 측정되었습니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)).
+
+4인 가구 수 `N = 250`부터 `50,000`까지 이 실증 기준점에 맞춘 완만한 포화 곡선 `m_eff(N)` 아래에서 대표적인 구축 variant 프로파일 네 종의 정확한 이항 검정력을 그리면 표본 크기 장벽이 분명하게 드러납니다(**그림 13-4a**). 제약 코딩 PTV(`r_ctrl = 0.035/child`, `RR = 2.10`)는 `78.9%` 검정력에 도달하고(`N = 2,000`가구) `100%`가 됩니다(`8,000`가구). 유해 과오 치환(`r_ctrl = 0.14`, `RR = 1.38`)은 `33.8%`(`2,000`가구)이며 `80%`를 `4,000`가구 무렵에 넘습니다(`90.3%`, `4,000`가구). 반대로 보존된 뉴런 프로모터 카테고리(`r_ctrl = 0.16`, `RR = 1.22`)는 검정력이 `2.8%`(`2,000`가구)에 불과하며 약 `8,500`가구(`76.7%`, `8,000`가구)가 있어야 `80%` 검정력을 얻습니다. 중립 부위가 섞여 희석된 광범위 프로모터 카테고리(`r_ctrl = 0.85`, `RR = 1.07`)는 `29.8%`(`8,000`가구)에 그치며 `15,000`에서 `20,000`가구 가까이(`96.3%`, `20,000`가구)가 필요합니다.
+
+일차 자폐 코호트의 실증 검정력 분석도 같은 자릿수의 결론에 도달합니다. Werling과 동료들은 과오 치환에 필적하는 범주 단위 비코딩 신호를 입증하려면 `8,000`개 이상의 4인 가구가 필요하다고 추정했습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 1,917개 SSC 4인 가구에서 우선순위 비코딩 카테고리에 두 비율 검정을 적용한 독립 검정력 평가에서도 `1,917`가구 검정력이 고영향 코딩 variant에서는 `97%`, 과오 치환에서는 `27%`였지만 뇌 특이적 조절 점수(TURF)에서는 `32%`, 태아 뇌 프로모터에서는 `13%`, 범용 조절 점수에서는 `12%`로 떨어졌습니다. 같은 연구에서 `80%` 검정력을 달성하려면 뇌 특이적 TURF는 약 `10,000`가구, 태아 뇌 프로모터는 약 `37,000`가구, 범용 TURF는 `50,000`가구 이상이 필요했습니다([Castro et al. 2023, Human Genetics and Genomics Advances](https://doi.org/10.1016/j.xhgg.2023.100210)).
+
+![코호트 크기별 정확 이항 검정력 곡선과 발견 대 재현 승자의 저주 히스토그램](../assets/figures/ch13_fig04_power_and_winners_curse.png)
+
+**그림 13-4. 작은 비코딩 효과 크기는 가파른 코호트 크기 요구와 조건부 승자의 저주 팽창을 일으킵니다.** (a) 증가하는 `m_eff(N)` 임계값 아래에서 대표 구축 프로파일 4종의 250가구부터 50,000가구까지의 정확 이항 검정력입니다. 제약 코딩 PTV는 2,000가구에서 80% 검정력에 근접하지만(`78.9%`) 보존된 뉴런 프로모터(`RR = 1.22`)는 2,000가구에서 `2.8%`에 머물러 8,000가구 이상이 필요하며(8,000가구에서 `76.7%`) 희석된 광범위 프로모터(`RR = 1.07`)는 15,000~20,000가구 가까이 필요합니다(8,000가구 `29.8%`, 20,000가구 `96.3%`). (b) 5,000회 시뮬레이션 발견 검정(`N = 500`, 참 `RR = 1.24`)에서 `P < 0.005`를 통과한 819개 반복의 평균 발견 추정치는 `RR = 1.501`(황색)로 부풀어 올랐다가 독립 재현에서 곧장 `RR = 1.239`(남색, `N = 1,500`)로 회귀합니다.
+
+단일 카테고리 검정력이 낮으면 **승자의 저주(winner's curse)**라는 까다로운 2차 왜곡이 생깁니다. 잡음이 크고 검정력이 부족한 수천 개 카테고리를 선별해 극단적인 유의수준을 우연히 통과한 상위 카테고리만 뽑으면 선별 과정이 무작위 표집 잡음이 참 효과와 같은 위쪽 방향으로 튄 카테고리만 편향적으로 골라냅니다. 따라서 유의성 통과를 조건으로 걸면 발견 코호트의 효과 크기 추정치가 위로 편향되며 독립 재현에서는 추정된 relative risk가 체계적으로 참값 쪽으로(발견이 순수 잡음이었다면 `1.0` 쪽으로) 줄어듭니다.
+
+완만한 참 relative risk `RR = 1.24`(`r_ctrl = 0.25`)를 지닌 독립 카테고리 5,000개를 검정력이 부족한 `N = 500`가구 발견 코호트에서 시뮬레이션하면 이 편향이 또렷하게 정량화됩니다(**그림 13-4b**). 단 `819`개(전체 `5,000`개 반복 중 `16.4%`)만 명목 상위 기준 `P < 0.005`를 통과하며 이 선별된 승자들의 평균 발견 추정치는 `RR = 1.501`(참값보다 `+21%` 위로 부풀려진 값)로 치솟습니다. 바로 그 선별된 819개 카테고리를 `N = 1,500`가구의 독립 재현 코호트에서 평가하면 선별 편향이 사라지면서 평균 추정치가 `RR = 1.239`(참값 `1.24`와 거의 일치)로 돌아옵니다. 출판된 CWAS 결과도 실제 자료에서 똑같은 축소를 보여 줍니다. 519개 SSC 가구에서 최상위였던 시냅스 후 밀도 유전자의 보존 코딩 과오 치환 군집(Cluster 91)은 `RR = 2.63`(`P = 0.0002`)이었으나 1,288개 독립 가구의 엑솜 시퀀싱에서는 `RR = 1.2`(`P = 0.27`)로 떨어졌고([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)) 39가구에서 516가구 규모의 소규모 자폐 연구에서 보고된 기존 비코딩 후보 카테고리들은 1,902가구 검정에서 명목 유의수준조차 도달하지 못했습니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)). 검정력 한계와 승자의 저주를 함께 인식하면 CWAS와 CWAS-Plus가 왜 단일 카테고리 볼케이노 도표에서 멈추지 않고 세 가지 원칙적 통합 추론 엔진으로 넘어가는지 분명해집니다.
+
+---
+
+## 상관된 도메인 전반의 burden 이동 검정
+
+분석가가 257개 검정 가능 비코딩 카테고리의 볼케이노 도표(**그림 13-3b**)를 살펴보니 연구 전체 임계값 `4.39 × 10⁻⁴`을 넘은 카테고리는 0개인데 명목 임계값 `P ≤ 0.05`를 환자 enrichment 방향(`RR > 1`)으로 넘은 비코딩 카테고리가 22개인 반면 대조군 방향은 `0`개(`P ≤ 0.05`, `RR < 1`)였다고 해 보겠습니다. 수백 개 카테고리가 심하게 겹쳐 있을 때 이런 22 대 0의 쏠림이 우연히 일어날 수 있을까요?
+
+손쉬운 지름길은 `M_d`개 카테고리(생물학적 도메인 `d`인 `Promoter`, `Intergenic`, `Neuron cCRE` 등) 각각을 단측 명목 위양성 확률 `0.025`(양측 `P ≤ 0.05`의 절반)를 갖는 독립 동전 던지기로 보고 관측 개수 `N_{obs,case}(d)`를 단순 이항 귀무분포 `Binomial(M_d, 0.025)`에 대조하는 것입니다. 그러나 카테고리가 variant를 공유하는 순간 이 지름길은 처참하게 무너집니다. 한 도메인 안의 많은 카테고리가 정확히 같은 mutation의 중첩 부분집합을 담고 있으므로 보존된 뉴런 프로모터에서 환자 variant가 우연히 3개나 4개만 더 나와도 중첩된 카테고리 6개에서 8개가 한꺼번에 `P ≤ 0.05`를 넘어 버립니다. 상관관계는 귀무가설 아래 명목 적중 개수의 평균을 바꾸지 않지만 null distribution의 분산과 오른쪽 꼬리를 극적으로 넓힙니다.
+
+**Burden 이동 검정(burden shift test)**은 독립 이항 가정을 상관관계를 보존하는 경험적 permutation 귀무분포로 대체해 이 반보수적 편향을 없앱니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576); [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 각 표현형 레이블 교환 순열 `b = 1, ..., B`(보통 `B = 10,000`)마다 CWAS-Plus는 전체 `M`개 카테고리의 정확 양측 이항 p-value를 동일한 시료-카테고리 카운트 행렬 `X`(모든 variant 중첩과 계층 의존성을 온전히 유지)에서 다시 계산하고 도메인 `d` 안에서 `P_b ≤ 0.05`와 `RR_b > 1`을 동시에 만족하는 개수(`N_{case,b}(d)`)와 `RR_b < 1`을 만족하는 개수(`N_{ctrl,b}(d)`)를 셉니다. 환자와 대조군 방향의 도메인 수준 burden 이동 p-value는 다음과 같습니다.
+
+P_{shift,case}(d) = (1 + #{b : N_{case,b}(d) ≥ N_{obs,case}(d)}) / (B + 1)
+
+P_{shift,ctrl}(d) = (1 + #{b : N_{ctrl,b}(d) ≥ N_{obs,ctrl}(d)}) / (B + 1)
+
+200개 4인 가구 교육용 코호트에서 형제 내 순열 `B = 2,000`회를 돌리면 독립 가정이 얼마나 크게 오도하는지, 그리고 상관 보존 순열이 진짜 도메인 enrichment를 얼마나 깔끔하게 가려내는지 드러납니다(**그림 13-5a**). 검정 가능한 `66`개 `Neuron cCRE` 카테고리에서 독립 `Binomial(66, 0.025)` 귀무분포는 평균 `1.65` 주위에 표준편차 `SD = 1.27`의 좁은 분포를 예측합니다. 반면 카테고리 중첩을 보존하는 실제 레이블 교환 순열에서는 귀무 평균이 `1.39` 부근에 머물면서도 표준편차가 거의 두 배인 `SD = 2.34`로 넓어지고 우연만으로도 `10`개 이상의 적중이 나오는 긴 오른쪽 꼬리가 생깁니다. 이렇게 제대로 넓혀진 귀무분포와 견주어도 교육용 코호트에서 관측된 환자 enrichment `16`개 `Neuron cCRE` 카테고리(대조군 `0`개)는 오른쪽 극단 꼬리에 뚜렷하게 위치하며(`P_{shift,case} = 0.0015`, 과장된 단순 이항 `P = 6.07 × 10⁻¹²`와 대조) 대조군 방향에서는 팽창이 전혀 없습니다(`P_{shift,ctrl} = 1.000`).
+
+![Neuron cCRE의 상관 보존 permutation 귀무분포 대 단순 독립 이항 귀무분포와 일곱 개 비코딩 도메인의 대칭 환자-대조군 burden 이동 유의성](../assets/figures/ch13_fig05_burden_shift_null_domains.png)
+
+**그림 13-5. 상관 보존 burden 이동 검정은 반보수적 독립성 편향 없이 초과 명목 적중을 검출합니다.** (a) 200개 4인 가구 교육용 코호트의 검정 가능 `Neuron cCRE` 카테고리 66개에서 상관 보존 레이블 교환 귀무분포(`B = 2,000`, 하늘색 막대, `SD = 2.34`)는 단순 독립 `Binomial(66, 0.025)` 귀무분포(황색 점선 곡선, `SD = 1.27`)보다 거의 두 배 넓지만 관측된 환자 enrichment 카테고리 `16`개는 여전히 뚜렷하게 유의하며(`P_shift = 0.0015`) 대조군 적중은 `0`개입니다(`P_shift = 1.000`). (b) 일곱 개 비코딩 도메인의 대칭 `−log₁₀(P_shift)` 막대는 `Neuron cCRE`(`P = 0.0015`)와 `All noncoding`(`P = 0.011`)의 실제 환자 enrichment를 귀무 대조군(`Intron`, `Liver cCRE`)과 분리하고 `Promoter`(`5`개 환자 적중: 단순 이항 `P = 0.0248` 대 보정된 순열 `P_shift = 0.0930`)에서 일어나는 결정적 역전을 드러냅니다.
+
+일곱 개 비코딩 도메인을 환자와 대조군 방향으로 대칭 비교하면 burden 이동 해석에 내장된 두 가지 안전장치가 돋보입니다(**그림 13-5b**). 첫째로 환자 방향과 함께 대조군 방향을 확인하는 것은 대칭 보정 점검 역할을 합니다. 모형에 담기지 않은 기술적 분산이나 잔여 overdispersion이 양방향으로 p-value를 부풀렸다면 대조군 enrichment 개수 역시 귀무 기댓값을 넘었을 것입니다. 여기에서는 모든 도메인에서 대조군 방향의 명목 유의 카테고리가 `0`개(전체 환자 적중 `22`개 대비, `P_{shift,ctrl} = 1.000`, `N_{obs,ctrl} = 0`일 때 정의상 단측 상단)여서 양측 대칭 p-value 팽창이 없음을 확인해 주며 음성 대조 도메인인 `Liver cCRE`(`59`개 카테고리)도 환자 `0`개와 대조군 `0`개(`P_shift = 1.000`)를 기록합니다. 둘째로 `Promoter` 도메인(`66`개 카테고리, 환자 enrichment 적중 `5`개)은 정확한 유의성 역전을 보여 줍니다. 카테고리 상관관계를 무시하면 허위 명목 유의값 `P_naive = 0.0248`이 나오지만 중첩 프로모터 상관을 반영하면 귀무 표준편차가 `1.27`에서 `2.45`로 커지면서 보정된 p-value가 `P_shift = 0.0930`으로 올라갑니다.
+
+<iframe src="../assets/animations/ch13-burden-shift.html" title="레이블 교환 아래 Neuron cCRE와 Liver cCRE 도메인의 상관된 명목 적중 다발 비교" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+
+![상관된 카테고리 전반에서 레이블 교환 순열을 돌려 겹치는 카테고리가 다발로 P ≤ 0.05를 넘으며 독립 이항 분포보다 넓은 귀무 히스토그램을 형성하는 과정과 그 위에 Neuron cCRE 및 Liver cCRE 관측치를 배치하는 2패널 애니메이션](../assets/animations/ch13-burden-shift.png)
+
+</iframe>
+
+동일한 카테고리 중첩 구조 위에서 환자와 대조군 레이블을 반복 교환해 보면 명목 적중이 독립적인 단일 사건이 아니라 상관된 다발로 뛰면서 경험적 null distribution이 넓어지고(`SD = 2.34` 대 `1.27`) 그 위에서 관측된 `Neuron cCRE`(`16`개 적중)와 `Liver cCRE`(`0`개 적중) 집계가 대비된다는 사실을 확인할 수 있습니다.
+
+출판된 CWAS 연구들은 분산된 비코딩 도메인을 무작위 잡음과 가르기 위해 바로 이 burden 이동 대칭성에 크게 의존합니다. 1,902개 SSC 가구에서 7개 이상 mutation을 지닌 1,855개 프로모터 카테고리 가운데 118개가 명목 유의수준에 도달했는데 환자 enrichment가 112개(`P_shift = 0.03`)였던 반면 대조군 enrichment는 6개(`P_shift = 0.94`)에 그쳤습니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)). 발생기 뇌 단일세포 조절 자료 111개를 결합한 7,280명 자폐 시료의 CWAS-Plus 분석에서는 유전자 간 카테고리가 강한 환자 방향 burden 이동(`P = 1.0 × 10⁻⁴`)을 보였고([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)) 29,917개 희귀 비코딩 카테고리를 다룬 동아시아인 알츠하이머병 전장 유전체 연구에서도 순열 burden 이동이 유전자 간 카테고리 특이적 초과를 포착했습니다(`P = 0.048`, [Kim et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59949-y)). Burden 이동은 한 도메인에 카테고리 전반의 초과 신호가 있음을 입증하지만 그 희귀 카테고리들이 처음 보는 개인의 질병 분산을 얼마나 설명하는지는 알려 주지 않습니다. 이 질문은 희소 위험도 점수가 답합니다.
+
+---
+
+## 희소 위험도 점수, L1 정규화와 주석 선택
+
+Burden 이동이 비코딩 도메인 안의 초과 명목 적중을 확인해 주더라도 분석가에게는 두 가지 현실적 질문이 남습니다. 희귀 비코딩 카테고리가 완전히 처음 보는 개인의 질병 상태를 함께 예측할 수 있는지, 그리고 구체적으로 어떤 후성유전 주석이 잡음이 아니라 실제 신호에 기여하는지입니다. 두 질문에 모두 답하려면 단변량 카테고리별 검정에서 벗어나 희귀 카테고리 위에 세운 다변량 예측 모형으로 옮겨 가야 합니다.
+
+[An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)가 도입하고 CWAS-Plus([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323))가 확장한 희귀 카테고리 de novo 위험도 점수는 먼저 비코딩 예측이 기존 단백질 절단 기능 소실 신호에 편승하지 않도록 단백질 절단 코딩 카테고리를 제외하고 예측변수 행렬을 대조군 variant가 `τ`개 미만인 희귀 카테고리로 제한합니다(예: An et al. 2018의 `≤ 3`개 또는 Kim et al. 2024의 `< 2`개). 왜 희귀 카테고리로 제한할까요? 환자와 대조군 전반에 중립 mutation이 수백 개씩 쌓인 광범위 카테고리는 신호 대 잡음비가 0에 가까운 반면 제약 유전자 근처 태아 뉴런 인핸서 내부의 보존된 전사인자 motif 같은 좁은 조합 교집합은 더 높은 침투도의 allele을 희소한 열에 응축하기 때문입니다.
+
+수천 개의 희귀 후보 카테고리가 가용 학습 개체 수보다 훨씬 많고(`p ≫ n`) 서로 강하게 상관되어 있으므로 보통 최소제곱법은 심각한 과적합 없이 `Xᵀ X`의 역행렬조차 구할 수 없습니다. 직관적으로 L1 정규화는 0이 아닌 모든 모형 가중치에 일정한 예산 세금을 매기는 장치입니다. 벌점 매개변수 `λ_L1`(라플라시안 고윳값 `λ_i`와 구별)이 커질수록 중복되거나 잡음인 희귀 카테고리는 정확히 0(`β_j = 0`)까지 수축되고 표현형 예측에 기여하는 소수의 정보성 희귀 카테고리만 남습니다. `X̃_{i,j}`를 개인 `i`의 희귀 카테고리 `j` 교란 보정 카운트(학습 분할 안에서 표준화)라 하고 `y_i ∈ {0, 1}`을 환자 여부 지시자라 할 때 CWAS는 학습 집합에서 **Lasso**(L1 벌점) 선형 회귀를 적합합니다.
+
+min_{β₀, β}  (1 / (2 n_train)) Σ_{i ∈ train} (y_i − β₀ − Σ_j β_j X̃_{i,j})²  +  λ_L1 Σ_j |β_j|
+
+학습 집합 내부의 5겹 cross-validation으로 교차검증 평균제곱오차를 최소화하는 `λ_L1,min`을 고르며 무작위 폴드 분할에 걸쳐 이를 반복합니다(CWAS-Plus에서는 10회 반복해 절반 초과 반복에서 계수가 0이 아닌 합의 카테고리를 채택하며 우리 교육용 벤치마크에서는 관측 통계량과 순열 통계량이 정확히 일치하도록 동일하게 5회 반복합니다). 적합한 모형은 별도 검증 집합(held-out test set)에서 엄격하게 표본 외 예측 `R²`로 평가합니다.
+
+R²_test = 1 − Σ_{i ∈ test} (y_i − ŷ_i)² / Σ_{i ∈ test} (y_i − ȳ_test)²
+
+표본 외 `R²_test`의 핵심 성질에 주목해야 합니다. 0 아래로 내려갈 수 없는 학습 `R²`와 달리 검증 집합 `R²_test`는 잡음이 많은 정규화 모형이 검증 집합의 단순 상수 평균 `ȳ_test`보다 약간 못하게 예측할 때마다 흔히 음수가 됩니다. 관측된 `R²_test`가 우연을 넘는지 검정하려고 CWAS는 표현형 레이블 순열, 희귀 카테고리 선별, 학습 분할에서의 교차검증 Lasso 적합, 검증 분할 예측에 이르는 전체 파이프라인을 `B`회 순열(표준 실행에서 `B = 1,000`)에 걸쳐 반복해 경험적 꼬리 p-value를 계산합니다.
+
+P_{emp} = (1 + #{b : R²_{perm,b} ≥ R²_obs}) / (B + 1)
+
+이 정확한 절차를 구축된 90개 카테고리 희귀 비코딩 벤치마크(자녀 400명을 70% 학습과 30% 검증으로 분할해 `280`명 학습 및 `120`명 검증, `ctrl < 4`의 엄격한 학습 전용 선별, 관측 추정치와 `B = 200`회 전체 파이프라인 순열 모두에서 동일한 5회 CV 반복)에 적용하면 명시적 진단 없이는 놓치기 쉬운 세 가지 통계적 함정이 드러납니다(**그림 13-6a**).
+
+![희소 Lasso 위험도 점수의 경험적 순열 R 제곱 분포와 누출 점검 및 주석 ablation 막대](../assets/figures/ch13_fig06_lasso_risk_score_leakage.png)
+
+**그림 13-6. 희소 Lasso 위험도 점수는 희귀 비코딩 카테고리를 통합하지만 엄격한 학습 전용 선별과 주석 선택이 필요합니다.** (a) 90개 카테고리 희귀 비코딩 벤치마크의 `B = 200`회 형제 내 순열(관측과 동일한 5회 반복 CV 추정량)에서 엄격한 검증 집합 `R²` 귀무분포(하늘색 막대)는 왼쪽으로 치우쳐(`mean = −1.65%`, `SD = 2.16%`, `max = +1.82%`) 관측된 엄격 위험도 점수(`R² = +2.15%`, 진한 앵커 수직선)가 모든 귀무 표본을 깔끔하게 넘어섭니다(`P_emp = 0.0050`, 치우친 귀무분포에 잘못 적합한 정규곡선은 `P_norm = 0.0393`). 120회 순수 귀무 반복(`ctrl < 2`)의 평균과 사분위범위(IQR)를 보여 주는 아래쪽 스트립은 학습과 검증을 합친 전체 대조군으로 희귀 카테고리를 선별할 때 `+2.53` 퍼센트포인트의 허위 **데이터 누출(data leakage)**(`mean R²`가 `−1.42%`에서 `+1.11%`로 이동)이 생김을 드러냅니다. (b) 단일 주석(`do_each_one`, 남색)과 하나 제외(`leave_one_out`, 황색) 검증 `R²` 스윕은 정보성 `Neuron_cCRE` 카테고리만 남길 때 검증 `R²`가 `+4.49%`(전체 모형 `+2.15%`의 두 배 이상)로 오르고 `Neuron_cCRE`를 빼면 예측력이 0 아래(`−0.37%`)로 무너짐을 보여 줍니다.
+
+첫째로 검증 집합 `R²`의 순열 null distribution은 눈에 띄게 비정규이며 왼쪽으로 치우쳐 있습니다(`mean = −1.65%`, `SD = 2.16%`, `max = +1.82%`). 관측된 엄격 점수(`R² = +2.15%`, 평균 `31.6`개 카테고리 선택)는 200개 순열을 모두 이겨 `P_emp = 1 / 201 = 0.0050`을 기록하지만 이 치우친 귀무분포를 정규곡선 `N(μ, σ²)`로 근사하면 꼬리 확률이 왜곡됩니다(여기서는 `P_norm = 0.0393`으로 왜곡되고 반대로 [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)의 1,000회 순열에 정규분포를 적합해 나온 `P = 5 × 10⁻¹²`처럼 순열 해상도를 훨씬 넘어선 불가능하게 극단적인 p-value를 외삽할 수도 있습니다). 정확한 경험적 `(b + 1) / (B + 1)` 한계를 보고하면 유한 순열 해상도와 왜도가 자동으로 지켜집니다.
+
+둘째로 희귀 카테고리 선별(`ctrl < τ`)은 절대 전체 코호트가 아니라 반드시 학습 분할 안에서만 수행해야 합니다. 왜 그럴까요? 검증 대조군을 포함한 *모든* 대조군에서 우연히 variant가 매우 적은 열을 미리 골라 버리면 선택된 열들이 검증 환자보다 검증 대조군에서 더 적은 variant를 갖도록 은밀히 보장해 참 신호가 0일 때도 **데이터 누출(data leakage)**을 만들기 때문입니다. 120회 순수 귀무 반복(`240`개 희소 포아송 특성, `ctrl < 2`)을 점검해 보면 이 기전이 정확히 드러납니다(**그림 13-6a** 아래쪽 스트립). 엄격한 학습 전용 선별에서는 검증 평균 `R²`가 `−1.42%`에 머물고 0을 넘는 반복이 `20%`뿐이지만 전체 대조군으로 선별하면 순수 귀무 평균이 `+2.53` 퍼센트포인트 뛰어 `+1.11%`가 되고 `58%`의 반복이 0을 넘습니다. [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)의 보충 자료를 보면 Lasso 가중치는 519개 학습 가구에서 적합하고 1,383개 검증 가구에서 평가했으나(전체 `R² = 1.67%`, 코딩 `1.08%`, 비코딩 `0.54%`, 프로모터 `0.50%`) 초기 대조군 `≤ 3` 필터가 1,902가구 전체를 사용했음을 확인할 수 있습니다. 이는 모형 가중치뿐 아니라 모든 전처리 필터도 학습-검증 경계에 비추어 점검해야 한다는 교훈을 줍니다.
+
+셋째로 Lasso 위험도 점수에 기능 주석을 많이 넣는다고 예측력이 단조롭게 나아지지 않습니다. 정보가 없는 주석은 예측변수 행렬에 잡음 열을 쏟아부어 더 강한 L1 수축을 강요합니다. CWAS-Plus는 단일 주석 점수화(`--do_each_one`)와 하나 제외 배제(`--leave_one_out`)라는 두 가지 ablation 모드로 체계적 주석 선택을 정식화합니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 교육용 벤치마크(**그림 13-6b**)에서 모형을 `Neuron_cCRE`에만 한정하면 검증 `R²`가 `+2.15%`에서 `+4.49%`로 올라가는 반면 `Microglia_cCRE` 단독(`−0.83%`)과 `Liver_cCRE` 단독(`0.00%`)은 예측력이 없습니다. 반대로 하나 제외로 `Neuron_cCRE`를 빼면 `R²`가 `−0.37%`로 추락하고 잡음이 많은 `Microglia_cCRE`를 빼면 `R²`가 `+4.95%`로 오릅니다. 같은 120명 검증 분할에서 단일 주석과 하나 제외 점수를 비교하는 작업은 어느 주석 트랙이 신호에 기여하는지 살피는 기술적 진단이며 가장 성능이 좋은 트랙(`Neuron_cCRE`)을 고른 뒤 편향 없는 표본 외 예측 정확도를 주장하려면 사후 선택 편향을 피할 수 있는 별도의 미사용 검증 코호트에서 그 선택된 부분집합을 평가해야 합니다. 출판된 CWAS-Plus 결과도 똑같은 주석 구성 의존성을 보여 줍니다. 7,280명 자폐 시료에서 유전자 간(`R² = 0.20%, P = 0.013`)과 5′ UTR(`R² = 0.15%, P = 0.011`) 위험도 점수는 양의 기여를 하는 주석만 남긴 뒤에야 유의해졌고 주석 수를 20개에서 286개로 늘리자 5′ UTR 성능은 오른 반면 3′ UTR 성능은 떨어져 주석의 단순 양보다 생물학적 관련성이 중요함을 드러냈습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
+
+---
+
+## DAWN의 네트워크 군집화와 은닉 마르코프 확률장
+
+Burden 이동은 넓은 enrichment 도메인(`Neuron cCRE`, `Intergenic`, `Promoter`)을 찾아내고 Lasso 위험도 점수는 희귀 비코딩 카테고리가 표본 밖 질병 분산을 예측함을 보여 줍니다. 그러나 두 도구 모두 구체적으로 어떤 밀접한 조절 주석 군집이 신호를 이끄는지, 그리고 두 enrichment 주석 군집이 진정으로 별개의 생물학을 뜻하는지 아니면 같은 기저 variant 위에서 단순히 겹칠 뿐인지는 알려 주지 않습니다. Enrichment를 해석 가능한 조절 하위 네트워크에 사상하려고 CWAS와 CWAS-Plus는 DAWN(Detecting Association With Networks)을 적용합니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576); [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
+
+대수식을 보기 전에 서로 겹치는 조절 모듈들의 이웃 네트워크를 떠올려 보겠습니다. 단일 모듈 하나가 완만한 환자 초과(`z ≈ 1.4–1.8`)만 보인다면 고립된 검정만으로는 그것이 잡음인지 신호인지 구분하기 어렵습니다. 그러나 상관 간선으로 연결된 여러 이웃 조절 모듈이 함께 환자 enrichment 방향을 가리킨다면 네트워크 사전분포는 연결된 각 모듈이 활성 이웃으로부터 증거를 빌려 오게 하는 동시에 정확히 같은 `z` 점수를 지닌 고립 모듈은 귀무가설 쪽으로 밀어냅니다. DAWN은 상관된 비코딩 카테고리의 조밀한 구름을 네 가지 구체적 단계에 걸쳐 `U`개 **슈퍼노드(supernode)** 군집의 희소 그래프로 변환해 이 직관을 정식화합니다.
+
+1. 슈퍼노드 군집화. 수백에서 수천 개 카테고리를 다루는 실전 CWAS-Plus 카탈로그에서는 비자명 선도 고유벡터(`2`번부터 `50`번 열)를 정규화 음의 라플라시안 `L_norm = D⁻¹/² |R| D⁻¹/²`에서 추출해 행 정규화한 뒤 t-SNE와 실루엣 조정 k-means 또는 그래프 기반 Leiden 군집화로 `U`개 슈퍼노드로 묶고 최소 variant 수와 군집 크기 기준(통상 `≥ 20`개 variant와 `≥ 2`개 카테고리)을 넘는 군집을 남깁니다. 257개 카테고리로 구성된 간결한 교육용 코호트에서는 각 노드의 생물학적 정체성과 연결 차수를 직접 확인할 수 있도록 검정 가능 비코딩 카테고리를 도메인으로 정의한 투명한 슈퍼노드 `U = 12`개(`C01`–`C12`, 여기서 `C12`는 나머지 이질적 카테고리를 묶음)로 분할한 뒤 정확한 CWAS-Plus 압축 및 HMRF 방정식을 적용합니다.
+2. 고유벡터 슈퍼노드 압축. 각 군집 `u ∈ {1, ..., U}` 안에서 개별 카테고리 p-value(CWAS-Plus에서는 permutation p-value, 우리 교육용 코호트에서는 앞서 계산한 단측 정확 이항 z 점수 `z_1side`)로부터 부호 있는 정규 z 점수 벡터 `z_(u)`(환자 enrichment 양수, 대조군 enrichment 음수)를 얻습니다. 상관된 z 점수를 단순 평균하는 대신 DAWN은 선도(또는 L1 희소) 고유벡터 `e_u`를 군집 내부 상관 블록 `R_{uu}`에서 추출해 분산을 표준화한 슈퍼노드 검정통계량을 계산합니다.
+
+z_u = sign(e_uᵀ z_(u)) × √( (e_uᵀ z_(u))² / (e_uᵀ R_{uu} e_u) )
+
+분모 `e_uᵀ R_{uu} e_u`가 군집 내부 상관관계를 명시적으로 나누어 주므로 거의 똑같은 카테고리 열 개를 묶더라도 귀무가설 아래에서 `z_u`가 부풀지 않습니다.
+3. 군집 간 상관 네트워크. 두 슈퍼노드 `u`와 `v`를 무방향 간선(`G_{u,v} = 1`, `G_{u,u} = 0`)으로 `U × U` 슈퍼노드 인접 행렬 `G` 안에서 연결할 때는 `u`와 `v`에 걸친 모든 카테고리 쌍의 평균 쌍별 상관계수가 기준값 `r_cut`(도메인 밀도에 따라 예컨대 `mean(R_{u,v}) > 0.15` 또는 `0.7`)을 넘어야 합니다.
+4. 은닉 마르코프 확률장 사후 갱신. 그래프 `G` 위에서 DAWN은 각 슈퍼노드 `u`에 **은닉 마르코프 확률장(hidden Markov random field)**(HMRF)을 따르는 이진 잠재 연관 상태 `H_u ∈ {0, 1}`(`1`은 질병 연관, `0`은 귀무, `H_{−u}`는 나머지 모든 슈퍼노드의 상태)을 부여합니다. 기저 로그 오즈 절편 `γ₀`와 이웃 결합 매개변수 `γ₁`을 갖는 Ising형 사전분포에 따라 한 군집이 연관 상태일 사전 로그 오즈는 현재 연관된 이웃 수 `g_u = Σ_v G_{u,v} H_v`에 선형으로 비례해 증가합니다.
+
+P(H_u = 1 | H_{−u}) = exp(γ₀ + γ₁ g_u) / (1 + exp(γ₀ + γ₁ g_u))
+
+한편 관측된 슈퍼노드 통계량은 2성분 가우시안 혼합 방출 모형을 따릅니다. 귀무 상태에서는 `z_u | (H_u = 0) ~ N(0, σ²)`이고 연관 상태에서는 `z_u | (H_u = 1) ~ N(μ₂, σ²)`입니다. `(γ₀, γ₁)`에 대한 최대 부분 우도 갱신과 좌표별 사후확률 갱신을 번갈아 수행하면 각 슈퍼노드의 사후 귀무 확률 `p_{null,u} = 1 − P(H_u = 1 | z, G)`를 얻습니다. 슈퍼노드를 가장 작은 `p_{null,(1)} ≤ ... ≤ p_{null,(U)}` 순으로 정렬해 누적 평균을 취하면 각 군집의 **국소 위양성 발견율(local false discovery rate)**(베이즈 누적 FDR)이 됩니다.
+
+FDR_DAWN((k)) = (1 / k) Σ_{j=1..k} p_{null,(j)}
+
+도메인으로 정의한 `U = 12`개 비코딩 슈퍼노드(`mean R > 0.16` 간선 기준)에 DAWN 고유벡터 및 HMRF 방정식을 적용하면 이 이웃 증거 차용 기전이 선명하게 드러납니다(**그림 13-7a–b**). 네트워크 간선 없이 독립적으로 평가하면 12개 슈퍼노드 중 단 하나도 `FDR ≤ 0.05`에서 **Benjamini–Hochberg 절차(Benjamini–Hochberg procedure)**를 통과하지 못합니다(최소 단일 군집 BH FDR = `0.128`). HMRF가 상관 네트워크를 적합하자(`γ₀ = −2.079`, 양의 이웃 결합 `γ₁ = +1.347`, `μ₂ = 1.496`, 통합 혼합 `σ = 0.743`) 뉴런 조절 모듈에 속한 연결 군집 다섯 개가 모두 `DAWN FDR < 0.05`를 통과했습니다. 각각 `C04_Noncod_Neu_Cons`(`degree = 4, z = 2.28, FDR = 0.0011`), `C02_Prom_Neu_All`(`degree = 4, z = 1.68, FDR = 0.0090`), `C01_Prom_Neu_Cons`(`degree = 4, z = 1.43, FDR = 0.0158`), `C03_Interg_Neu_Cons`(`degree = 2, z = 1.85, FDR = 0.0226`), `C07_Interg_Neu_All`(`degree = 1, z = 1.91, FDR = 0.0443`)입니다. `C01_Prom_Neu_Cons`(`z = 1.43`, `degree = 4`, HMRF 활성 이웃 3개인 강한 enrichment `C02` `z = 1.68`과 `C04` `z = 2.28` 및 `C05` `z = 0.13`, 그리고 비활성 음수 이웃 `C06` `z = −0.57`)를 고립 군집 `C12_Other_Noncoding`(`z = 1.36`, `degree = 0`)과 직접 견주어 보겠습니다. 개별 z 점수가 거의 같은데도 네트워크 문맥 덕분에 사후 오류가 11.4배 벌어지며(`DAWN FDR = 0.0158` 대 `0.180`) 무관한 `C11_Prom_Liver`(`z = −0.20, degree = 0`)는 귀무 영역 깊숙이 머뭅니다(`FDR = 0.477`). DAWN의 간선은 겹치는 슈퍼노드 사이에 공유된 variant에서 생기므로 HMRF의 증거 차용이 임의의 상관 위상 아래에서 정확한 명목 FDR 보정을 자동으로 보장하지는 않으며 중첩 해부와 순열 보정 도메인 검정이 필수 안전장치로 남습니다.
+
+![12개 슈퍼노드 DAWN 상관 네트워크와 HMRF FDR 비교 및 공유 variant 중첩 해부](../assets/figures/ch13_fig07_dawn_hmrf_and_overlap.png)
+
+**그림 13-7. DAWN 은닉 마르코프 확률장은 상관된 슈퍼노드 간 증거를 빌려 오고 중첩 해부는 공유 variant 교란을 점검합니다.** (a) 200개 4인 가구 교육용 코호트에서 12개 비코딩 슈퍼노드의 상관 네트워크(`mean R > 0.16`)입니다. 연결된 `Neuron cCRE` 모듈(`C01–C04, C07`, 남색 채움)은 `DAWN FDR < 0.05`를 통과하는 반면(양의 이웃 결합 `γ₁ = +1.347`) 고립된 `C12_Other`(`z = 1.36`, `degree = 0`)와 음성 대조군 `C11_Prom_Liver`는 비유의로 남습니다. (b) 위쪽은 단일 군집 BH FDR(`all ≥ 0.128`, 하늘색) 대 DAWN 국소 FDR(남색)으로 연결된 `C01`(`0.0158`)과 고립된 `C12`(`0.180`)의 11.4배 분리를 강조합니다. 아래쪽은 `Broad NeuroDev Neuron Promoter`(`n = 121`, `RR = 1.44, P = 0.055`)를 공유된 보존 variant `44`개(`36.4%`, `RR = 1.84, P = 0.066`)와 비보존 잔여 variant `77`개(`RR = 1.26, P = 0.422`)로 갈라 공유 variant를 뺄 때 보존 점추정 초과와 잔여 비보존 변이가 어떻게 분리되는지 보여 주는 **중첩 해부(overlap dissection)**입니다.
+
+<iframe src="../assets/animations/ch13-dawn-hmrf.html" title="상관된 슈퍼노드 간 HMRF 메시지 전달과 공유 variant 중첩 해부" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+
+![12개 슈퍼노드 네트워크 위에서 DAWN HMRF 사후 갱신을 실행해 연결된 Neuron cCRE 군집을 FDR 0.05 아래로 끌어내리고 고립 군집 C12는 억제하는 과정과 공유 보존 variant 44개를 빼어 보존 부분집합과 잔여 비보존 variant를 가르는 2패널 애니메이션](../assets/animations/ch13-dawn-hmrf.png)
+
+</iframe>
+
+상관 간선을 따라 반복되는 HMRF 메시지 전달은 연결된 `Neuron cCRE` 슈퍼노드들을 비유의 단변량 BH FDR(`≥ 0.128`)에서 `DAWN FDR = 0.05` 아래로 내리는 동시에 고립된 `C12`는 억제 상태로 남깁니다(`FDR = 0.180`). 이어서 광범위 프로모터 군집 안에 공유된 보존 variant 44개를 빼면 보존 부분집합(`RR = 1.84, P = 0.066`)과 약해진 비보존 잔여분(`RR = 1.26, P = 0.422`)이 분리됩니다.
+
+마지막 차감 단계인 **중첩 해부(overlap dissection)**는 DAWN이 상관 네트워크에서 인접한 군집들을 지적할 때마다 반드시 거쳐야 합니다. 간선이 존재하는 이유 자체가 두 군집이 variant를 공유하기 때문이므로 실제로는 중립인 넓은 군집도 enrichment된 좁은 군집과 variant를 공유하는 것만으로 `FDR < 0.05`를 넘을 수 있습니다. 대표적 실증 사례는 [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)입니다. DAWN이 47개 프로모터 군집 중 9개 유의 군집(`FDR ≤ 0.01`)을 찾아냈는데 이는 크게 `Active TSS`(`3,570`개 mutation, `RR = 1.03, P = 0.32`)와 `Conserved Loci`(`931`개 mutation, 환자 `522`개 대 대조군 `409`개, `RR = 1.28, P = 0.0002`, gnomAD 존재 mutation 제거 후 `cRR = 1.34, P = 3 × 10⁻⁵`, 원위 JASPAR 전사인자 결합 부위 내부 `RR = 2.05, P = 0.0003`)의 두 큰 집단으로 나뉘었습니다. 결정적으로 `557`개(전체 `931`개 `Conserved Loci` mutation 중 `60%`)가 `Active TSS`에도 속해 있었습니다. 그 공유 variant를 빼자 `Active TSS` 잔여분의 relative risk가 정확히 `RR = 1.00`으로 떨어져 광범위한 프로모터 접근성이 아니라 `Conserved Loci`가 초과 신호를 설명함이 입증되었습니다. 200가구 교육용 코호트도 작은 규모에서 같은 분해 산술을 보여 줍니다(**그림 13-7b** 아래쪽). `Broad NeuroDev Neuron Promoter`(`121`개 variant, `RR = 1.44, P = 0.055`)를 공유 보존 variant `44`개(`36.4%`, `RR = 1.84, P = 0.066`)와 비보존 잔여 variant `77`개(`RR = 1.26, P = 0.422`)로 나누면 잔여 relative risk가 약해지며 소규모 코호트라도 공유 variant를 이중 집계하지 말고 중첩 부분집합을 분해해야 함이 분명해집니다. 인접한 두 DAWN 군집이 유의하게 나타날 때마다 두 개의 독립적 생물학 기전을 선언하기 전에 반드시 variant 교집합을 해부해야 합니다.
+
+---
+
+## 세포 유형 특이적 후성유전체와 분석 틀 비교
+
+초기 CWAS 분석은 주로 벌크 뇌 히스톤 ChIP-seq과 DNase-seq, 범조직 인핸서 카탈로그에 의존했습니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y); [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)). 벌크 조직 측정은 수백만 개의 섞인 excitatory neuron, inhibitory interneuron, 방사상 아교세포(radial glia), 희소돌기아교세포(oligodendrocyte), astrocyte, microglia의 염색질 접근성을 평균해 버리므로 소수 세포 상태나 짧은 발생 시기에만 열리는 조절 피크를 희석합니다. CWAS-Plus의 핵심 생물학적 진전은 빠른 Rust 희소 행렬 계산과 해석적 라플라시안 `m_eff` 추정을 사용자가 자유롭게 구성할 수 있는 대규모 단일핵 ATAC-seq 및 단일세포 차등발현 아틀라스와 결합한 점입니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
+
+7,280명 자폐 시료의 474,788개 de novo variant에 발생기 인간 뇌 단일세포 주석 111개를 결합하자 벌크 주석이 놓쳤던 생물학적 구조가 드러났습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)). 유전자 간 카테고리에 DAWN을 적용해 찾아낸 자폐 연관 군집 여덟 개(`FDR < 0.05`)는 세포 계통별로 깔끔하게 나뉘었습니다. 군집 50과 60은 내측 신경절 융기 유래 inhibitory neuron cCRE에 특이적으로 상관되었고 군집 42는 astrocyte cCRE를 따랐으며 군집 19는 자폐 연관 전사 조절인자 결합 부위에 집중되었고 초기 excitatory neuron cCRE들이 함께 묶였습니다. 이 위험 연관 비코딩 군집(RNV) 내부 variant에 연결된 유전자들은 비RNV 대비 인간 전사인자가 다섯 배 enrichment되었고 코딩 PTV 유전자와 공유하는 단백질-단백질 상호작용 모듈로 수렴했습니다(환자 `OR > 2` 후보로 *NCKAP1*과 비코딩 RNV로만 지목된 *CDKN1C* 등). 같은 연구에서 1,087명 ROSMAP 알츠하이머병 참가자(`25,052,701`개 희귀 variant, `56,728`개 카테고리)를 시료 수준 보인자 모드로 분석하자 DAWN이 microglia 특이적 cCRE와 제약 유전자좌에 enrichment된 유의 3′ UTR 군집 여섯 개(`FDR < 0.05`)를 찾았고 *SMPD3*와 *SCD*(`P = 0.020`) 같은 반복 유전자를 지목했습니다. CWAS-Plus를 동아시아인 알츠하이머병 코호트(`29,917`개 희귀 비코딩 카테고리)로 확장한 연구에서도 아밀로이드 베타 양성이 excitatory neuron 특이적 유전자 간 군집(`Cluster 25`, `FDR = 8.7 × 10⁻⁵`, `RR = 1.1`)과 연관되었으며 이 variant들은 Hi-C 염색질 고리를 통해 2/3층 excitatory neuron에서 조절 이상을 보이는 유전자에 연결되고 더 낮은 인지 점수(`K-MMSE`, `P = 0.028`)와 상관되었습니다([Kim et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59949-y)).
+
+CWAS-Plus는 전장 유전체 시퀀싱 연구에서 비코딩 genome을 탐색하는 다섯 가지 주요 통계 패러다임 중 하나이며 그중 어느 방법을 고를지는 표적 표현형의 유전적 조성에 달려 있습니다(**표 13-2**).
+
+**표 13-2. 희귀 및 de novo 비코딩 연관 분석을 위한 다섯 가지 통계 패러다임 비교.**
+
+| 분석 패러다임 | 대표 연구 및 도구 | 검정 단위 | 다중검정 및 귀무 보정 | 핵심 생물학적 강점 | 주요 통계적 취약점 |
+|---|---|---|---|---|---|
+| 조합적 범주 단위 탐색 (CWAS / CWAS-Plus) | [Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y); [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576); [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323) | 다섯 도메인 주석 카테고리, 도메인 이동, Lasso 점수, DAWN 슈퍼노드 | `AdjustFactor`, `0.05 / m_eff` (라플라시안 99%), 레이블 교환 순열, HMRF 국소 FDR | 특정 영역을 미리 고르지 않고 세포 유형별 후성유전체 전반을 폭넓게 탐색 | 중간 규모 `N`에서 단일 카테고리 통과 0건, 주석 의존성, 공유 variant 군집 중첩 |
+| 딥러닝 서열 영향 점수화 | [Zhou et al. 2019, Nature Genetics](https://doi.org/10.1038/s41588-019-0420-0) (DeepSEA DIS); [Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z) (HeartENN); Sei / Enformer | Variant별 연속 예측 생화학 또는 질병 영향 점수 | BH FDR을 동반한 순위합/Wilcoxon 또는 Fisher 검정, 점수 분포 직접 비교 | 이산 피크 경계와 무관하게 염기 수준의 뉴클레오타이드 교란을 점수화 | 변이 검출 일치도에 민감([Castro et al. 2023, Human Genetics and Genomics Advances](https://doi.org/10.1016/j.xhgg.2023.100210)), 사전학습 임계값과 일반화 한계 |
+| 사전 지정 조절 요소 burden | [Short et al. 2018, Nature](https://doi.org/10.1038/nature25983) (4,307 CNE, VISTA, 심장 인핸서) | 고정 큐레이션 조절 요소 집합 (~4.2 Mb) | 삼염기/CpG 돌연변이율 귀무분포와 작은 Bonferroni 보정 (13개 검정) | 강한 사전 생물학 가설이 있을 때 다중검정 벌점이 매우 작아 높은 검정력 확보 | 사전 지정 표적 집합에서 빠진 조절 부류는 전혀 보지 못함 |
+| 유전자 중심 가중 및 베이즈 통합 | [Liu et al. 2018, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2018.03.023) (TADA-A); STAARpipeline | 개별 유전자와 연결된 시스 조절 구간 | 돌연변이율 보정 포아송/코시 결합 또는 베이즈 유전자 수준 FDR | 코딩과 비코딩 주석을 통합한 유전자 수준 근거를 직접 출력 | 잡음이 큰 인핸서-유전자 연결에 의존, 유전자당 희소 카운트로 비코딩 검정력 제한 |
+| 비코딩 RNA 유전자 단위 희귀 variant 발굴 | [Greene et al. 2024, Nature Medicine](https://doi.org/10.1038/s41591-024-03085-5) (*RNU4-2*); [Chen et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07773-7); [Greene et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-025-02159-5) (*RNU2-2*) | 개별 비코딩 RNA 유전자 또는 핵심 기능 motif (예: 18 bp 구간) | 약 41,000개 ncRNA 유전자에 걸친 환자-대조군 또는 베이즈 희귀 variant 연관(`BeviMed`) | 강한 재현성을 갖춘 고침투 단일유전자 비코딩 증후군(`OR = 85.8`) 발굴 | 조밀하고 경계가 뚜렷한 RNA 유전자 안에 집중된 큰 효과 크기가 필요 |
+
+왜 바이오뱅크 규모 코호트의 유전자 단위 검정은 *RNU4-2*(스플라이소좀 U4 snRNA의 단일 18 bp 구간이 `OR = 85.8`, `95% CI 56.4–131.6`을 보였고 미진단 신경발달 proband `8,841`명 대 UK Biobank 대조군 `490,132`명에서 그 18 bp 바깥의 variant는 `OR = 0.96`에 그침, [Chen et al. 2024, Nature](https://doi.org/10.1038/s41586-024-07773-7); [Greene et al. 2024, Nature Medicine](https://doi.org/10.1038/s41591-024-03085-5))와 *RNU2-2*([Greene et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-025-02159-5))에서 압도적인 다중 코호트 재현에 성공한 반면 분산된 시스 조절 요소의 범주 단위 탐색은 완만한 `R²`(`0.2%–1.7%`)와 단일 카테고리 통과 0건을 낼까요? 답은 순전히 효과 크기의 집중도에 있습니다. U4와 U2 snRNA 같은 구조 비코딩 RNA는 통계적으로 단백질 코딩 유전자처럼 행동합니다. 작고 고도로 보존된 기능 서열에 반복적인 고침투 allele(`OR > 50`)이 모여 있어 유전자별로 검정해도 전장 유전체 임계값을 넘깁니다. 반면 분산된 전사 인핸서와 원위 프로모터는 [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)의 보존 및 활성 프로모터 카테고리(`RR = 1.03–1.34`)나 [Kim et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59949-y)의 알츠하이머병 excitatory neuron 유전자 간 Cluster 25(`RR = 1.1`)처럼 약하고 이질적인 위험을 수천 개의 서로 다른 유전자좌에 흩뿌립니다. 그래서 단일 프로모터 재발 검정은 완전히 실패합니다([An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)에서 환자 재발 보존 프로모터 `11`개 대 대조군 `7`개, `P = 0.81`). 따라서 범주 단위 통합, 서열 기반 딥러닝 점수, 유전자 중심 검정은 비코딩 유전적 조성의 서로 다른 영역에 맞춘 상호보완적 렌즈입니다. 실제로 CWAS-Plus에서 벤치마크한 474,788개 자폐 de novo variant에서는 사전학습 딥러닝 임계값과 유전자 중심 STAARpipeline 탐색이 신호를 잡지 못한 반면 `≥ 3`개 CWAS-Plus RNV 보인자는 유의한 환자 enrichment(`OR = 1.3`, `95% CI 1.1–1.6`, `P = 5.7 × 10⁻³`)를 보였습니다([Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)).
+
+---
+
+## 구조적 한계, 교환가능성과 연구 설계 규칙
+
+범주 단위 연관 분석의 모든 단계는 명시적인 통계 가정 위에 놓입니다. 유의한 burden 이동이나 Lasso `R²`, DAWN 군집을 개별 비코딩 variant가 질병을 유발한다는 직접 증거로 받아들이면 CWAS와 CWAS-Plus가 입증할 수 있는 것과 입증할 수 없는 것을 가르는 다섯 가지 구조적 경계를 건너뛰게 됩니다.
+
+첫째로 통합 연관성은 유전자좌 수준의 인과성이 아닙니다. 도메인 수준 burden 이동(예: 구축된 교육용 코호트의 `P_shift = 0.0015`)이나 DAWN 군집 임계값(`FDR < 0.05`) 통과는 수십에서 수백 개 variant 모음이 전체적으로 환자 초과를 지닌다는 뜻일 뿐 그 군집 안의 어느 뉴클레오타이드가 병원성이고 어느 것이 중립 동승자(passenger)인지 가려 주지 못합니다. [An et al. 2018, Science](https://doi.org/10.1126/science.aat6576)의 대표적 보존 프로모터 신호에서도 저자들은 환자의 보존 프로모터 mutation 522개 중 어느 것이 위험을 주는지 알 수 없으며 나머지 비코딩 환자 mutation 126,031개에 위험이 없다고 배제할 수도 없다고 강조했고 비코딩이 설명하는 절대 분산도 완만했습니다(An et al. 2018의 `R² = 0.54%`, [Kim et al. 2024, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbae323)의 자폐 `0.15%–0.20%` 및 알츠하이머병 `1.26%–1.67%`). 나아가 코호트 통계적 enrichment가 단일 시험관 내 실험에서 검출 가능한 기능 활성으로 반드시 이어지지는 않습니다. 신경전구세포에서 자폐 de novo 프로모터 variant 3,090개를 대규모 병렬 리포터 분석(MPRA)으로 검정했을 때 재현성 있는 전사 변화를 보인 variant 165개는 형제자매 배경 대비 환자에서 유의하게 enrichment되지 않았으며(`47.2%` 대 `53.1%`, `P = 0.14`, [Koesterich et al. 2023, International Journal of Molecular Sciences](https://doi.org/10.3390/ijms24043509)) 선천성 심장질환에서는 HeartENN 우선순위 variant `5`개(총 `31`개 중)가 심장 MPRA에서 인핸서 활성을 바꾸었습니다([Richter et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0652-z)). 카테고리 enrichment를 인과 생물학으로 잇기 위해서는 직교하는 3차원 염색질 고리(Hi-C)나 세포 유형 일치 리포터 분석, CRISPR perturbation이 필요합니다.
+
+둘째로 CWAS 탐색은 자신의 주석 카탈로그 안에 표현된 생물학만 발견할 수 있습니다. 질병의 인과 기전이 다섯 주석 도메인에서 빠진 일시적 배아 interneuron 상태나 질병 활성화 microglia 아형, 3차원 위상 연관 도메인 경계에서 작동한다면 표본 크기를 아무리 키우거나 스펙트럼을 아무리 조정해도 그 카테고리는 나타나지 않습니다. 반대로 위험도 점수 `R²`나 burden 이동 p-value가 유의해질 때까지 수십 개의 기능 주석 트랙을 반복해서 넣고 빼면 선택된 주석 부분집합을 엄격히 독립된 코호트에서 평가하지 않는 한 탐색적 특성 선택이 사후 선택 편향으로 변질됩니다.
+
+셋째로 순열 교환가능성(exchangeability)은 연구 설계와 전처리 필터에 맞아야 합니다. 가계 기반 4인 가구 설계에서는 이환 proband와 비이환 형제자매가 부모 유전학과 가정환경을 공유하므로 형제 내 환자-대조군 레이블 교환이 가계 층화를 자동으로 보존합니다([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)). 무관한 가구들에 걸쳐 표현형을 자유롭게 섞으면 전체 환자 대 대조군 비율은 유지되지만 가계 내 짝짓기가 깨지며 시료별 `AdjustFactor` 가중치가 가구 간 발생률 교란을 완전히 없애지 못하는 한 잔여 계통이나 시퀀싱 배치, paternal age 구조가 경험적 귀무분포로 스며들 수 있습니다. 마찬가지로 모든 코호트 의존 필터링 단계(특히 Lasso 위험도 점수의 희귀 카테고리 선별 `ctrl < τ`와 주석 선택)는 반드시 학습 분할 안에 엄격히 중첩되고 매 순열 반복마다 동일하게 되풀이되어야 합니다. 그렇지 않으면 전체 코호트 선별이 검증 레이블을 특성 선택으로 누출시킵니다(**그림 13-6a**의 순수 귀무 팽창 `−1.42%`에서 `+1.11%`).
+
+넷째로 변이 검출 일치도와 대상자 배제 기준이 연구 간 재현을 제약합니다. 비코딩 de novo 판정은 매핑 가능성이 낮은 영역에 불균형적으로 놓여 연구팀마다 파이프라인 임계값이 다릅니다. [Castro et al. 2023, Human Genetics and Genomics Advances](https://doi.org/10.1016/j.xhgg.2023.100210)에서 딥러닝 전사 영향 점수는 [Zhou et al. 2019, Nature Genetics](https://doi.org/10.1038/s41588-019-0420-0)와 공유된 합의 dnSNV 111,029개에서는 강한 환자-형제 차이(`P < 0.0026`)를 보였으나 독립 검출 집합에서는 약해졌고(`P = 0.071`) 서로소 판정 집합에서는 신호가 전혀 없었습니다(`P ≥ 0.73`). 마찬가지로 알려진 코딩 PTV나 대형 CNV를 지닌 proband를 사전에 배제한 코호트([Werling et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0107-y)의 519가구 등)는 기저 코딩 대 비코딩 비율을 바꾸므로 배제 기준이 환자-대조군 분모를 기울이지 않도록 형제자매에도 대칭적인 처리를 적용해야 합니다.
+
+다섯째로 공유 variant와 최근접 유전자 기본 배정이 기전 귀속을 제한합니다. 강한 상관 간선으로 이어진 인접한 두 DAWN 슈퍼노드는 variant의 절반 이상을 쉽게 공유하므로 복수의 독립된 비코딩 신호를 주장하기 전에 중첩 해부가 필수입니다(**그림 13-7b**). 또한 유전자 간 인핸서를 선형 거리상 가장 가까운 전사 시작 부위에 배정하면 중간 유전자를 건너뛰는 장거리 원위 조절인자를 잘못 귀속하게 됩니다. 유전자 간 카테고리의 유전자 집합 표지를 검증된 표적 유전자로 받아들이기 전에 세포 유형 일치 Hi-C나 프로모터 포획 고리, 발현 QTL 지도를 통합해야 합니다.
+
+전장 유전체 시퀀싱 코호트에 적용되는 이 다섯 가지 경계는 희귀 비코딩 연관 분석을 위한 구체적 연구 설계 요건을 규정합니다.
+
+1. 코호트와 배제 기준 및 계수 단위를 사전에 고정하십시오. 뭉치지 않은 de novo mutation에는 variant 수준 카운트를, 희귀 유전 변이나 LD로 뭉친 환자-대조군 variant에는 이진 시료 수준 보인자 모드를 쓰며 SNV와 인델의 검증률을 따로 보고하십시오.
+2. 개별 카테고리를 살펴보기 전에 전반적 발생률 교란을 점검하십시오. 시료별 `AdjustFactor` 가중치가 전체 비코딩 relative risk와 무관한 조직 음성 대조군(`Liver cCRE`)을 `RR ≈ 1.0`으로 되돌리는 동시에 코딩 PTV 양성 대조군은 강하게 enrichment된 상태로 남는지 확인하십시오.
+3. 다중검정과 통합 귀무분포를 실제 카테고리 중첩 구조에 맞추십시오. 단일 카테고리 임계값에는 스펙트럼 `m_eff`(`0.05 / m_eff`)를, 도메인 burden 이동에는 독립 이항 꼬리가 아니라 상관 보존 레이블 교환 순열을, 가우시안 꼬리 외삽 대신 경험적 `(b + 1) / (B + 1)` 순열 p-value를 사용하십시오.
+4. 엄격한 학습-검증 분리와 중첩 해부를 강제하십시오. 희귀 카테고리 선별과 주석 선택을 학습 분할 안에 엄격히 중첩시키고 표본 외 재현을 주장할 때는 미사용 코호트를 따로 두며 생물학적 경로를 해석하기 전에 enrichment된 DAWN 군집 사이의 공유 variant를 빼십시오.
+5. 통계적 카테고리를 기능 검증과 짝지으십시오. CWAS-Plus 카테고리와 위험도 점수, DAWN 군집을 표적 3차원 염색질 지도화와 실험적 perturbation을 위해 특정 세포 유형, 발생 시기, 조절 구간에 우선순위를 매기는 보정된 가설로 다루십시오.
+
+따라서 비코딩 전장 유전체 연관 분석은 통계적 보정과 기능 유전체학이 서로의 대체물이 아니라 순차적 필터로 함께 작동할 때 전진합니다. 스펙트럼 유효 검정 한계와 상관 보존 순열, 엄격한 학습-검증 격리, 공유 variant 중첩 해부가 수만 개 중첩 주석 전반의 위양성 발견을 막아 주는 한편 세포 유형에 맞춘 염색질 지도와 표적 perturbation은 우선순위가 매겨진 조절 구간 가운데 어떤 부위가 실제로 전사와 표현형을 바꾸는지 규명합니다.

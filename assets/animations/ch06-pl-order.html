@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adding G to the diploid genotype list</title>
+</head>
+<body>
+<noscript><img src="ch06-pl-order.png" alt="Adding G to the diploid genotype list" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The list begins with T/T, whose larger allele index is zero.",
+      "The list begins with T/T, whose larger allele index is zero."
+    ],
+    [
+      3,
+      "Pairing C with T and then with itself completes the three-entry biallelic list.",
+      "Pairing C with T and then with itself completes the three-entry biallelic list."
+    ],
+    [
+      10,
+      "Adding G as allele 2 introduces three genotypes whose larger index is 2.",
+      "Adding G as allele 2 introduces three genotypes whose larger index is 2."
+    ],
+    [
+      15,
+      "T/G comes first, followed by C/G and G/G.",
+      "T/G comes first, followed by C/G and G/G."
+    ],
+    [
+      23,
+      "Counting from zero puts C/G at index 4, so its likelihood occupies the fifth slot.",
+      "Counting from zero puts C/G at index 4, so its likelihood occupies the fifth slot."
+    ]
+  ],
+  "alt": [
+    "A third allele extends three genotype entries to six. C/G is entry five.",
+    "A third allele extends three genotype entries to six. C/G is entry five."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+        // Each column is one new maximum allele index. Slide the pair to its slot.
+    const bases=['T','C','G'], colors=[coral,blue,'#d69614']
+    const pairs=bases.flatMap((_,j)=>bases.slice(0,j+1).map((_,i)=>[i,j]))
+    const origin=narrow?[175,68]:[184,65], dest=narrow?[175,435]:[535,94]
+    const pair=(x,y,i,j)=>{
+      for(const [k,b] of [i,j].entries()){
+        const X=x+(k-.5)*24
+        circle(X,y,13,colors[b],white,1)
+        text(X,y,bases[b],15,white)
+      }
+    }
+    text(origin[0],origin[1]-34,'Larger allele index',16,deep)
+    text(dest[0],dest[1]-55,'PL order',16,deep)
+    for(let j=0;j<3;j++){
+      const X=origin[0]+(j-1)*94
+      text(X,origin[1],j+'  '+bases[j],16,colors[j])
+      line(X,origin[1]+20,X,origin[1]+48+65*j,rule,2)
+    }
+    pairs.forEach(([i,j],k)=>{
+      const x=origin[0]+(j-1)*94,y=origin[1]+48+i*65
+      const X=dest[0]+(k%3-1)*99,Y=dest[1]+Math.floor(k/3)*92
+      const start=[0,3,6,11,15,19][k], u=ease(start+1,start+3)
+      const selected=k===4 && t>=23
+      if(selected){circle(x,y,31,mark);box(X-40,Y-28,80,78,mark,12)}
+      text(X,Y+32,'Index '+k,13,selected?ink:quiet)
+      opacity(.25+.75*ease(start,start+.6),()=>pair(x,y,i,j))
+      if(t>start+1)pair(mix(x,X,u),mix(y,Y,u)-45*Math.sin(Math.PI*u),i,j)
+    })
+    opacity(ease(23,24),()=>text(dest[0],dest[1]+164,'C/G   •   index 4, fifth entry',16,deep))
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

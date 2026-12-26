@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflecting the response of a repressed target</title>
+</head>
+<body>
+<noscript><img src="ch19-sign-reflection.png" alt="Reflecting the response of a repressed target" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "활성화되는 표적 유전자의 발현량은 한 단위 증가하고 억제되는 표적 유전자의 발현량은 한 단위 감소합니다.",
+      "An activated target rises one unit. A repressed target falls one unit."
+    ],
+    [
+      4,
+      "조절 부호를 반영하지 않은 일반 평균은 두 변화량의 한가운데인 0에 놓입니다.",
+      "The ordinary mean lies halfway between the two changes, at zero."
+    ],
+    [
+      8,
+      "−1을 곱하면 억제된 표적의 반응이 0을 기준으로 대칭 반사됩니다. 호는 생물학적 시간 경과가 아니라 부호 변환을 나타냅니다.",
+      "Multiplying by −1 reflects the repressed response across zero. The arc shows the sign change, not a biological time course."
+    ],
+    [
+      19,
+      "두 표적 모두 조절 부호를 반영하면 각각 한 단위씩 기여합니다.",
+      "With both signs applied, the two targets each contribute one unit."
+    ]
+  ],
+  "alt": [
+    "두 표적 유전자가 반대 방향으로 변화합니다. 0을 기준으로 대칭 반사하면 억제 표적이 활성화 표적과 같은 방향에 놓이며 평균이 0에서 1로 이동합니다.",
+    "The two targets have opposite changes. Reflection across zero aligns the repressed target with the activated target and moves the mean from zero to one."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // A common vertical axis preserves the distance of both measurements from zero.
+box(10,10,W-20,H-20,white,10)
+const top=narrow?145:85, bottom=H-(narrow?155:86)
+const Y=v=>mix(bottom,top,(1+v)/2)
+const X=[W*.24,W*.5,W*.76], rot=Math.PI*ease(8,19)
+const repressed=-Math.cos(rot),mean=(1+repressed)/2
+for(const [i,s] of ['Activated','Repressed','Mean'].entries())text(X[i],42,s,narrow?13:16,deep)
+for(const v of [-1,0,1]){
+  line(45,Y(v),W-35,Y(v),v?rule:ink,1,v?[]:[5,4])
+  text(30,Y(v),['−1','0','+1'][v+1],13)
+}
+for(const [i,v,c] of [[0,1,jade],[1,repressed,coral],[2,mean,blue]]){
+  const a=X[i]+(i===1?Math.sin(rot)*W*.115:0)
+  if(i===1){
+    circle(X[i],Y(-1),10,white,coral)
+    p.beginPath();p.ellipse(X[i],Y(0),W*.115,(bottom-top)/2,0,Math.PI/2-rot,Math.PI/2);p.strokeStyle=coral;p.lineWidth=2;p.stroke()
+  }
+  if(i===2)line(a,Y(0),a,Y(v),blue,2)
+  circle(a,Y(v),11,c,ink,1)
+  text(X[i],bottom+32,i===1 && t>8 && t<19?'reflect':round(v,2),15,c)
+}
+text(W/2,H-(narrow?62:30),t<8?'Observed changes':t<19?'Applying the negative edge':'Contributions after signing',15,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

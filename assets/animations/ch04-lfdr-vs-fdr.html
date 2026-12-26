@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tail false discovery rate versus local false discovery rate</title>
+</head>
+<body>
+<noscript><img src="ch04-lfdr-vs-fdr.png" alt="Tail false discovery rate versus local false discovery rate" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "At |z| = 4.00, strong signals dominate so both tail Fdr (0.2%) and local lfdr (0.5%) stay tiny.",
+      "At |z| = 4.00, strong signals dominate so both tail Fdr (0.2%) and local lfdr (0.5%) stay tiny."
+    ],
+    [
+      5,
+      "Lowering the cutoff toward nominal p = 0.05 draws standard-normal nulls into the called list.",
+      "Lowering the cutoff toward nominal p = 0.05 draws standard-normal nulls into the called list."
+    ],
+    [
+      10,
+      "At |z| = 1.96, tail Fdr reaches 20.5%, while a gene right at the cutoff has a 63.5% null probability.",
+      "At |z| = 1.96, tail Fdr reaches 20.5%, while a gene right at the cutoff has a 63.5% null probability."
+    ],
+    [
+      15,
+      "Tightening the threshold moves |z| upward toward the 5% tail-area FDR boundary.",
+      "Tightening the threshold moves |z| upward toward the 5% tail-area FDR boundary."
+    ],
+    [
+      22,
+      "At |z| = 2.69, tail Fdr equals 5.0%, yet the local slice right at the boundary is 19.3% null.",
+      "At |z| = 2.69, tail Fdr equals 5.0%, yet the local slice right at the boundary is 19.3% null."
+    ],
+    [
+      27,
+      "Local lfdr always exceeds tail Fdr because far-tail hits pull the list average below boundary risk.",
+      "Local lfdr always exceeds tail Fdr because far-tail hits pull the list average below boundary risk."
+    ]
+  ],
+  "alt": [
+    "The left panel displays the folded two-groups z-statistic mixture with 80 percent standard normal nulls and 20 percent shifted non-null signals, shading tail areas beyond the moving cutoff and highlighting the vertical null versus signal height slice right at the boundary. The right panel plots local lfdr above tail Fdr across cutoffs from 1.5 to 4.5, landing at |z| = 2.69 where tail Fdr equals 5.0 percent and local lfdr equals 19.3 percent.",
+    "The left panel displays the folded two-groups z-statistic mixture with 80 percent standard normal nulls and 20 percent shifted non-null signals, shading tail areas beyond the moving cutoff and highlighting the vertical null versus signal height slice right at the boundary. The right panel plots local lfdr above tail Fdr across cutoffs from 1.5 to 4.5, landing at |z| = 2.69 where tail Fdr equals 5.0 percent and local lfdr equals 19.3 percent."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Compare tail-area Fdr against local false discovery rate lfdr on the 20,000-gene two-groups mixture.
+    const pi0=0.80, mu=2.8, s1=Math.sqrt(1.25)
+    const sq2pi=Math.sqrt(2*Math.PI)
+    const dnorm=(x,m,s)=>Math.exp(-0.5*((x-m)/s)**2)/(s*sq2pi)
+    const erf=x=>{
+      const sign=x<0?-1:1, a=Math.abs(x), t1=1/(1+0.3275911*a)
+      const poly=t1*(0.254829592+t1*(-0.284496736+t1*(1.421413741+t1*(-1.453152027+t1*1.061405429))))
+      return sign*(1-poly*Math.exp(-a*a))
+    }
+    const pnormUpper=(x,m,s)=>0.5*(1-erf((x-m)/(s*Math.SQRT2)))
+    // Folded positive-|z| densities (symmetric about 0): f0+(z)=2*phi(z), f1+(z)=dnorm(z,mu,s1)+dnorm(-z,mu,s1)
+    const g0=z=>pi0*2*dnorm(z,0,1)
+    const g1=z=>(1-pi0)*(dnorm(z,mu,s1)+dnorm(-z,mu,s1))
+    const lfdr=z=>g0(z)/(g0(z)+g1(z))
+    const tailFdr=z=>{
+      const t0=pi0*2*pnormUpper(z,0,1)
+      const t1=(1-pi0)*(pnormUpper(z,mu,s1)+pnormUpper(z,-mu,s1))
+      return t0/(t0+t1)
+    }
+
+    // Timeline: 0..5 hold z=4.0; 5..10 move to 1.96; 10..15 hold 1.96; 15..22 move to 2.693; 22..30 hold 2.693
+    let zCut=4.0
+    if(t<5)zCut=4.0
+    else if(t<10)zCut=mix(4.0,1.96,ease(5,10))
+    else if(t<15)zCut=1.96
+    else if(t<22)zCut=mix(1.96,2.693,ease(15,22))
+    else zCut=2.693
+
+    const curTail=tailFdr(zCut), curLocal=lfdr(zCut)
+
+    panel(0,'Two-groups mixture f(|z|)',()=>{
+      const x0=40, x1=308, y0=56, y1=210
+      const X=z=>x0+(z/5.0)*(x1-x0)
+      const Y=d=>y1-(d/0.70)*(y1-y0)
+      for(let d=0;d<=0.6;d+=0.2){
+        line(x0,Y(d),x1,Y(d),soft,1)
+        text(x0-6,Y(d),d.toFixed(1),10,quiet,'right')
+      }
+      for(let z=0;z<=5;z++){
+        line(X(z),y1,X(z),y1+4,ink,1)
+        text(X(z),y1+14,z,10,quiet)
+      }
+      text(174,y1+28,'Observed statistic |z|',11,quiet)
+
+      // Shaded tail areas beyond zCut
+      p.beginPath()
+      p.moveTo(X(zCut),y1)
+      for(let k=0;k<=60;k++){const z=mix(zCut,5.0,k/60);p.lineTo(X(z),Y(g0(z)+g1(z)))}
+      p.lineTo(X(5.0),y1);p.closePath();p.fillStyle='#dce9f7';p.fill()
+
+      p.beginPath()
+      p.moveTo(X(zCut),y1)
+      for(let k=0;k<=60;k++){const z=mix(zCut,5.0,k/60);p.lineTo(X(z),Y(g0(z)))}
+      p.lineTo(X(5.0),y1);p.closePath();p.fillStyle='#f7ddd6';p.fill()
+
+      // Full curves: null pi0*f0 (coral), alt (1-pi0)*f1 (blue), total f (ink)
+      const drawCurve=(fn,col,w)=>{
+        p.beginPath()
+        for(let k=0;k<=120;k++){const z=5*k/120;if(!k)p.moveTo(X(z),Y(fn(z)));else p.lineTo(X(z),Y(fn(z)))}
+        p.strokeStyle=col;p.lineWidth=w;p.stroke()
+      }
+      drawCurve(g0,coral,1.8)
+      drawCurve(g1,blue,1.8)
+      drawCurve(z=>g0(z)+g1(z),ink,2.0)
+
+      // Vertical boundary slice at zCut highlighting local height ratio
+      const xB=X(zCut), h0=g0(zCut), hTot=g0(zCut)+g1(zCut)
+      line(xB,y0,xB,y1,deep,1.4,[3,3])
+      line(xB,y1,xB,Y(h0),coral,4)
+      line(xB,Y(h0),xB,Y(hTot),blue,4)
+      circle(xB,Y(hTot),4.5,ink,white,1)
+
+      dotLabel(198,66,coral,'Null π₀f₀(|z|)')
+      dotLabel(198,82,blue,'Signal (1−π₀)f₁(|z|)')
+      line(x0,y0,x0,y1,ink,1.2); line(x0,y1,x1,y1,ink,1.2)
+      footer('|z| = '+zCut.toFixed(2)+'  ·  tail area vs slice height',deep)
+    })
+
+    panel(1,'Local lfdr vs tail Fdr',()=>{
+      const x0=44, x1=308, y0=56, y1=210
+      const X=z=>x0+((z-1.5)/3.0)*(x1-x0)
+      const Y=r=>y1-(r/0.80)*(y1-y0)
+      for(let r=0;r<=0.8;r+=0.2){
+        line(x0,Y(r),x1,Y(r),soft,1)
+        text(x0-6,Y(r),Math.round(r*100)+'%',10,quiet,'right')
+      }
+      for(let z=1.5;z<=4.5;z+=0.5){
+        line(X(z),y1,X(z),y1+4,ink,1)
+        text(X(z),y1+14,z.toFixed(1),10,quiet)
+      }
+      text(176,y1+28,'Cutoff |z|',11,quiet)
+      // 5% dashed guide
+      line(x0,Y(0.05),x1,Y(0.05),jade,1.4,[4,3])
+      text(x1-4,Y(0.05)-10,'5% level',10,jade,'right')
+
+      // Curves for lfdr (coral) and tailFdr (blue)
+      const plotR=(fn,col)=>{
+        p.beginPath()
+        for(let k=0;k<=120;k++){const z=1.5+3*k/120;if(!k)p.moveTo(X(z),Y(Math.min(0.8,fn(z))));else p.lineTo(X(z),Y(Math.min(0.8,fn(z))))}
+        p.strokeStyle=col;p.lineWidth=2.1;p.stroke()
+      }
+      plotR(lfdr,coral); plotR(tailFdr,blue)
+      line(x0,y0,x0,y1,ink,1.2); line(x0,y1,x1,y1,ink,1.2)
+
+      // Vertical tracker line + paired points
+      const xB=X(zCut)
+      line(xB,y0,xB,y1,deep,1.2,[3,3])
+      circle(xB,Y(curLocal),5.5,coral,white,1.2)
+      circle(xB,Y(curTail),5.5,blue,white,1.2)
+      const lSide=zCut>3.3?'right':'left', lDx=zCut>3.3?-9:9
+      text(xB+lDx,Math.max(y0+10,Y(curLocal)-10),'lfdr '+(100*curLocal).toFixed(1)+'%',11,coral,lSide)
+      if(zCut>=2.4){
+        const fy=Math.min(y1-7,Y(curTail)+3)
+        box(xB-62,fy-7,54,14,white,3)
+        text(xB-10,fy,'Fdr '+(100*curTail).toFixed(1)+'%',11,blue,'right')
+      }else{
+        const fy=Math.max(y0+24,Y(curTail)-6)
+        box(xB+8,fy-7,58,14,white,3)
+        text(xB+10,fy,'Fdr '+(100*curTail).toFixed(1)+'%',11,blue,'left')
+      }
+
+      dotLabel(194,66,coral,'Local lfdr(|z|)')
+      dotLabel(194,82,blue,'Tail Fdr(|z|)')
+      footer('Tail Fdr '+(100*curTail).toFixed(1)+'%  ·  Local lfdr '+(100*curLocal).toFixed(1)+'%',curTail<=0.055?deep:coral)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

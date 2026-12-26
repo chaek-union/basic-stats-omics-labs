@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescuing a camouflaged exon by extending read length past flanking variants</title>
+</head>
+<body>
+<noscript><img src="ch02-paralog-rescue.png" alt="Rescuing a camouflaged exon by extending read length past flanking variants" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Copy A와 Copy B는 −450 bp에서 +450 bp까지 900염기 동일 엑손을 공유하며 양쪽 인접 변이는 −490 bp와 +490 bp에 위치합니다.",
+      "Copy A and Copy B share a 900-base identical exon from −450 bp to +450 bp; flanking variants sit at −490 bp and +490 bp."
+    ],
+    [
+      6,
+      "엑손 중앙에 놓인 150염기 숏리드는 −75 bp에서 +75 bp 구간만 덮어 측계상동유전자 변이를 하나도 포함하지 못하므로 MAPQ = 0에 머뭅니다.",
+      "A 150-base short read centered in the exon spans −75 bp to +75 bp, captures zero paralog variants, and stays at MAPQ = 0."
+    ],
+    [
+      12,
+      "리드 길이가 600 bp(−300 bp에서 +300 bp)로 늘어나도 동일 핵심 구간 내부에 머물러 MAPQ = 0을 유지합니다.",
+      "Even at 600 bp (−300 bp to +300 bp), the read remains completely inside the identical core and still receives MAPQ = 0."
+    ],
+    [
+      18,
+      "리드 길이가 980 bp를 넘으면 양쪽 끝이 −490 bp와 +490 bp의 인접 변이에 도달해 동점이 깨지고 MAPQ가 35 이상으로 올라갑니다.",
+      "Once read length crosses 980 bp, both ends reach the −490 bp and +490 bp variants, breaking the tie and jumping MAPQ above 35."
+    ],
+    [
+      24,
+      "1,600 bp에서 2,000 bp 구간(및 15-kb HiFi 리드)에서는 네 개 이상의 인접 변이로 정렬 위치가 유일하게 특정되어 MAPQ = 60에 고정됩니다.",
+      "At 1,600 to 2,000 bp (and across 15-kb HiFi reads), the alignment anchors on four or more flanking variants and locks at MAPQ = 60."
+    ]
+  ],
+  "alt": [
+    "유전체 locus 트랙은 −490 bp, +490 bp, −640 bp, +660 bp에 측계상동유전자 특이적인 유전변이가 놓인 900염기 동일 핵심 엑손을 공유하는 Copy A와 Copy B를 보여 줍니다. 중앙에 놓인 리드가 150 bp에서 2,000 bp로 길어질 때 길이가 980 bp를 넘기 전까지 MAPQ는 0에 머물다가 여러 PSV를 포함하면서 37을 거쳐 60으로 올라갑니다.",
+    "Genomic locus track shows Copy A and Copy B sharing a 900-base identical core exon flanked by paralog-specific variants at -490 bp, +490 bp, -640 bp, and +660 bp. A centered read expands smoothly from 150 bp to 2,000 bp; MAPQ stays at 0 until length crosses 980 bp and then jumps through 37 to 60 as multiple PSVs anchor the alignment."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Continuously lengthen a centered read from 150 bp to 2,000 bp across a 900-bp identical core exon until it spans flanking PSVs.
+    const amber='#d99b26'
+    const psvs=[-820,-640,-490,490,660,840]
+    // Piecewise smooth read length readLen(t) from 150 -> 600 -> 1100 -> 1800 -> 2000 bp
+    let readLen
+    if(t<6) readLen=150
+    else if(t<12) readLen=mix(150,600,ease(6,11.5))
+    else if(t<18) readLen=mix(600,1100,ease(12,17.5))
+    else if(t<24) readLen=mix(1100,1800,ease(18,23.5))
+    else readLen=mix(1800,2000,ease(24,27))
+    readLen=Math.round(readLen)
+    const half=readLen/2
+    const nPSV=psvs.filter(v=>Math.abs(v)<=half).length
+    const mapq=nPSV===0?0:nPSV===2?37:nPSV>=4?60:18
+
+    box(8,8,W-16,H-16,white,12)
+    text(22,29,narrow?'Read length vs core':'Read length vs duplicated core exon',narrow?15:16,deep,'left')
+    text(W-22,29,'Length: '+readLen+' bp',narrow?13:14,mapq>=37?deep:coral,'right')
+
+    // Locus coordinates: -1000 to +1000 bp
+    const lx0=narrow?24:46, lx1=W-(narrow?24:46)
+    const X=bp=>lx0+(bp+1000)/2000*(lx1-lx0)
+
+    // Shaded 900-bp identical core band
+    const topY=narrow?72:58, botY=narrow?310:182
+    box(X(-450),topY,X(450)-X(-450),botY-topY,'#f2f5f7',4)
+    line(X(-450),topY,X(-450),botY,quiet,1.2,[4,3])
+    line(X(450),topY,X(450),botY,quiet,1.2,[4,3])
+    text(X(0),topY-10,'900-bp identical core (−450 to +450 bp)',narrow?10.5:12,quiet)
+
+    // Copy A & Copy B reference tracks
+    const yA=narrow?108:86, yB=narrow?142:114
+    line(lx0,yA,lx1,yA,ink,2); box(X(-450),yA-5,X(450)-X(-450),10,'#cde4e8',2)
+    line(lx0,yB,lx1,yB,ink,2); box(X(-450),yB-5,X(450)-X(-450),10,'#cde4e8',2)
+    text(lx0,yA-14,'Copy A',11,ink,'left')
+    text(lx0,yB-14,'Copy B',11,quiet,'left')
+    psvs.forEach(v=>{
+      const hit=Math.abs(v)<=half
+      circle(X(v),yA,hit?5.5:4,hit?mark:amber,ink,1.2)
+      circle(X(v),yB,4,blue,ink,1)
+    })
+
+    // Expanding centered read bar
+    const yR=narrow?206:154
+    const rFill=mapq===0?white:mapq>=60?deep:amber
+    const rStroke=mapq===0?coral:deep
+    box(X(-half),yR-12,X(half)-X(-half),24,rFill,5)
+    p.strokeStyle=rStroke;p.lineWidth=2.2;p.strokeRect(X(-half),yR-12,X(half)-X(-half),24)
+    if(X(half)-X(-half)>68){
+      text(X(0),yR,readLen+' bp read',11.5,mapq===0?coral:white,'center',700)
+    }
+    // Highlight anchored PSVs inside read
+    psvs.forEach(v=>{
+      if(Math.abs(v)<=half){
+        circle(X(v),yR,4.5,mark,ink,1.2)
+      }
+    })
+
+    // Axis ticks along bottom of locus
+    const axY=botY+10
+    line(lx0,axY,lx1,axY,quiet,1)
+    for(const bp of [-1000,-500,0,500,1000]){
+      line(X(bp),axY,X(bp),axY+4,quiet,1)
+      text(X(bp),axY+14,(bp<0?'−':'')+Math.abs(bp),10.5,quiet)
+    }
+
+    // MAPQ readout strip cleanly below axis ticks
+    const gy=narrow?415:248
+    text(lx0,gy-13,'Captured flanking PSVs: '+nPSV,12.5,nPSV?deep:coral,'left')
+    text(lx1,gy-13,'MAPQ = '+mapq,13,mapq>=37?deep:coral,'right')
+    box(lx0,gy,lx1-lx0,17,soft,5)
+    if(mapq>0)box(lx0,gy,(lx1-lx0)*(mapq/60),17,mapq>=60?deep:amber,5)
+
+    // Bottom status bar
+    box(18,H-46,W-36,29,mapq>=60?'#d7ece8':mapq>0?'#fff3d6':'#fbe4df',7)
+    const stMsg=mapq===0?(narrow?'0 PSVs  ·  MAPQ = 0 (camouflaged)':(readLen<=900?'Inside identical core  ·  0 PSVs spanned  ·  MAPQ = 0 (camouflaged)':'Short of ±490 bp PSVs  ·  0 PSVs spanned  ·  MAPQ = 0 (camouflaged)'))
+      :mapq<60?(narrow?nPSV+' PSVs spanned  ·  MAPQ = '+mapq:'Crossed ±490 bp PSVs  ·  '+nPSV+' PSVs spanned  ·  MAPQ = '+mapq)
+      :(narrow?nPSV+' flanking PSVs  ·  MAPQ = 60':'Anchored across '+nPSV+' flanking PSVs  ·  MAPQ = 60 (unique rescue)')
+    text(W/2,H-31.5,stMsg,narrow?12:14,mapq===0?coral:deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
