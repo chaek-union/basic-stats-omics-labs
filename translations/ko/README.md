@@ -2,7 +2,7 @@
 
 지은이 [안준용, 고려대학교](https://joonanlab.github.io/team/)
 
-*마지막 수정: 2026년 12월 25일*
+*마지막 수정: 2026년 12월 26일*
 
 ![오믹스 생물정보학과 생물통계학의 원리와 응용 표지](assets/basic-stats-omics-labs-cover-ko.png)
 
@@ -16,7 +16,7 @@
 
 이 책은 분자생물학과 유전학의 기초 지식을 전제로 하며 생물학적 질문이 요구하는 지점에서 통계적 추론과 수학적 원리를 전개합니다. 모든 오믹스 분석은 관측값이 어떻게 만들어지는지 살피는 데서 출발합니다. 염기 판정(base calling)과 정렬(alignment)에서 발생하는 불확실성과 실제 서열 변이(sequence variation)를 구분하고 모형 적합(model fitting) 전에 배치에 의한 교란(batch confounding)을 알아차리며 수천 개 가설을 동시에 검정할 때 생기는 위양성(false discoveries)을 제어해야 비로소 생물학적 신호를 읽을 수 있습니다. 이러한 측정의 기초 위에서 원시 시퀀싱 read(raw sequencing reads)를 이용해 개인의 유전형을 집단 내 allele 빈도와 시료 품질(sample quality), 혈연관계(relatedness), 유전적 계통(genetic ancestry)으로 연결하고 나아가 코호트(cohort)와 가계 자료에서의 연관성 추론(association inference), 위험도 점수 산출(risk scoring), 검정의 통계적 보정(test calibration), 공변량을 보정한 burden 모형화(covariate-adjusted burden modeling)로 분석을 확장합니다.
 
-DNA 변이에서 유전자 조절(gene regulation)과 세포 상태(cellular state)로 시선을 옮기면 같은 성격의 통계적 질문을 마주하게 됩니다. 유전자 집합(gene set)의 enrichment나 전사인자(transcription factor)가 결합하는 짧은 DNA 서열 패턴인 motif의 enrichment를 평가하고 gene co-expression 모듈과 gene regulatory network를 복원하며 단일세포 발달 trajectory(developmental trajectory)를 재구성하는 일은 모두 분석 목적에 맞는 배경 집합(background set), null distribution 또는 동역학 모형(dynamic model)을 설정하는 데 달려 있습니다. 같은 확률적 추론은 질량분석(mass spectrometry) 기반 단백질체 분석(proteomics), 인산화 단백질체 분석(phosphoproteomics) 데이터를 이용한 인산화효소 활성(kinase activity) 추론, 암 genome의 mutation 시그니처(mutational signature)와 copy number 시그니처, 멀티오믹스 분자 아형 분류(molecular subtyping)로 확장됩니다. 마지막으로 분석 파이프라인(analytical pipeline)이나 예측 모형(predictive model)의 결과가 숨겨진 데이터 누출(data leakage)이 아니라 실제 생물학적 신호를 반영하는지 검증하기 위해 데이터 계보(data lineage) 점검과 ablation study를 다룹니다.
+DNA 변이에서 유전자 조절(gene regulation)과 세포 상태(cellular state)로 시선을 옮기면 같은 성격의 통계적 질문을 마주하게 됩니다. 유전자 집합(gene set)의 enrichment나 전사인자(transcription factor)가 결합하는 짧은 DNA 서열 패턴인 motif의 enrichment를 평가하고 gene co-expression 모듈과 gene regulatory network를 복원하며 단일세포 발달 trajectory(developmental trajectory)를 재구성하는 일은 모두 분석 목적에 맞는 배경 집합(background set), null distribution 또는 동역학 모형(dynamic model)을 설정하는 데 달려 있습니다. 같은 확률적 추론은 질량분석(mass spectrometry) 기반 단백질체 분석(proteomics), 인산화 단백질체 분석(phosphoproteomics) 데이터를 이용한 인산화효소 활성(kinase activity) 추론, 암 genome의 mutation 시그니처(mutational signature)와 copy number 시그니처, 멀티오믹스 분자 아형 분류(molecular subtyping)로 확장됩니다. 여기에 데이터 계보(data lineage) 점검, ablation study, 그리고 숨겨진 데이터 누출이나 경계 왜곡, 공간적 의사반복(spatial pseudoreplication)에서 실제 생물학적 신호를 가려내는 무분할 spatial transcriptomics까지 함께 다룹니다.
 
 ---
 
@@ -47,6 +47,7 @@ DNA 변이에서 유전자 조절(gene regulation)과 세포 상태(cellular sta
 * [23장. 암의 copy number 시그니처와 whole-genome doubling](chapters/chapter23.md)
 * [24장. 분자 아형(molecular subtype)과 멀티오믹스 통합](chapters/chapter24.md)
 * [25장. 오믹스 파이프라인과 모형의 데이터 계보(data lineage) 및 ablation study](chapters/chapter25.md)
+* [26장. 무분할 공간전사체학(spatial transcriptomics), 온톨로지 기반 주석과 공간 통계 추론](chapters/chapter26.md)
 * [용어 해설](glossary.md)
 
 ---

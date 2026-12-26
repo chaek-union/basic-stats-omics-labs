@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why pixel shuffling breaks spatial correlation while donor permutations set the true floor</title>
+</head>
+<body>
+<noscript><img src="ch26-spatial-null-replicates.png" alt="Why pixel shuffling breaks spatial correlation while donor permutations set the true floor" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "h = 2.5 µm 가우시안 평활화 조직 격자(1,800복셀)는 강한 공간 자기상관(Moran's I = +0.958)을 가지며 유효 표본수는 26.5에 불과하다.",
+      "Gaussian smoothing at h = 2.5 µm leaves the 1,800-voxel grid strongly autocorrelated (Moran's I = +0.958) with an effective sample size of only 26.5."
+    ],
+    [
+      5,
+      "개별 픽셀 1,800개를 무작위로 섞으면 부드러운 공간 패치가 백색 잡음으로 부서져 귀무분포가 지나치게 좁아진다.",
+      "Shuffling individual pixels breaks smooth spatial patches into white noise and collapses the empirical null distribution."
+    ],
+    [
+      10,
+      "좁아진 픽셀 섞기 귀무분포에서는 귀무 관측값(r = 0.31)이 꼬리 밖으로 밀려나 α = 0.05에서 81.2%가 위양성으로 판정된다.",
+      "Under the collapsed pixel-shuffle null, a null correlation (r = 0.31) falls far into the tail, driving 81.2% false positives at α = 0.05."
+    ],
+    [
+      14,
+      "지도 전체를 강체 평행이동시키면 공간 패치 구조가 그대로 보존되어 넓고 보정된 귀무분포가 복원되고 관측값이 귀무 내부로 돌아온다.",
+      "Rigidly translating the whole tissue preserves patch autocorrelation, restoring the wide calibrated null so r = 0.31 sits inside the null."
+    ],
+    [
+      20,
+      "집단 비교 단위를 복셀에서 8명 공여자(4 대 4)로 바꾸면 가능한 라벨 조합이 정확히 C(8, 4) = 70개로 제한된다.",
+      "Switching the replicate unit from voxels to eight biological donors (4 vs 4) fixes exactly C(8, 4) = 70 possible group assignments."
+    ],
+    [
+      25,
+      "복셀 수를 아무리 늘려도 4 대 4 공여자 비교의 정확한 양측 순열 최소 p값은 2/70 = 0.0286 아래로 내려가지 않는다.",
+      "Regardless of voxel count, a four-versus-four donor study carries an exact two-sided permutation floor of 2/70 = 0.0286."
+    ]
+  ],
+  "alt": [
+    "h = 2.5 µm로 평활화되어 Moran's I = +0.958, 유효 표본수 n_eff = 26.5인 1,800복셀 격자에서 개별 픽셀 무작위 섞기가 공간 구조를 깨고 귀무분포를 과도하게 좁혀 81.2% 위양성을 만드는 반면, 강체 공간 평행이동은 보정된 귀무분포 폭을 유지하고 4 대 4 공여자 순열이 양측 최소 p값 하한 2/70 = 0.0286을 고정하는 과정을 보여 준다.",
+    "On an h = 2.5 µm smoothed 1,800-voxel grid (Moran's I = +0.958, n_eff = 26.5), shuffling individual pixels destroys spatial correlation and narrows the null distribution (81.2% null FPR), whereas rigid spatial shifts preserve the calibrated null width and four-versus-four donor permutations fix the exact two-sided floor at 2/70 = 0.0286."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Spatial autocorrelation (h = 2.5 um), pixel shuffle vs rigid shift null, and 4-vs-4 donor permutation floor.
+const nx = 18, ny = 9
+// Deterministic smooth 2D cosine-bump field on 18 x 9 patch representing smoothed 1,800-voxel grid
+const smoothGrid = []
+for (let r = 0; r < ny; r++) {
+  for (let c = 0; c < nx; c++) {
+    const v = 0.5 + 0.38 * Math.cos((c - 4.5) * 0.42) * Math.cos((r - 3.5) * 0.52)
+            + 0.14 * Math.sin((c + r) * 0.35)
+    smoothGrid.push(clamp(v, 0.05, 0.98))
+  }
+}
+// Deterministic Fisher-Yates permutation for pixel shuffling
+const shufIdx = smoothGrid.map((_, i) => i)
+let seed = 26091
+for (let i = shufIdx.length - 1; i > 0; i--) {
+  seed = (seed * 1664525 + 1013904223) >>> 0
+  const j = seed % (i + 1)
+  const tmp = shufIdx[i]; shufIdx[i] = shufIdx[j]; shufIdx[j] = tmp
+}
+
+const kShuf = ease(5.2, 8.8)
+const kShiftPhase = ease(13.8, 18.8)
+const kDonor = ease(20.0, 25.0)
+const isShuf = t >= 5.2 && t < 13.8
+const isShift = t >= 13.8 && t < 20.0
+const isDonor = t >= 20.0
+
+function cellColor(v) {
+  // Smooth blend from pale sky to deep marine
+  const r = Math.round(mix(230, 45, v))
+  const g = Math.round(mix(242, 106, v))
+  const b = Math.round(mix(244, 134, v))
+  return 'rgb(' + r + ',' + g + ',' + b + ')'
+}
+
+panel(0, isDonor ? 'Biological donors (4 vs 4)' : 'Smoothed grid (h = 2.5 µm)', () => {
+  if (!isDonor) {
+    const gx = 28, gy = 62, cw = 15, ch = 15
+    const shiftCols = isShift ? Math.round(kShiftPhase * 7) : 0
+    for (let r = 0; r < ny; r++) {
+      for (let c = 0; c < nx; c++) {
+        const idx = r * nx + c
+        let val = smoothGrid[idx]
+        if (isShuf) {
+          val = mix(smoothGrid[idx], smoothGrid[shufIdx[idx]], kShuf)
+        } else if (isShift) {
+          const sc = (c + shiftCols) % nx
+          val = smoothGrid[r * nx + sc]
+        }
+        box(gx + c * cw, gy + r * ch, cw - 1, ch - 1, cellColor(val), 1)
+      }
+    }
+    if (isShift) {
+      // Shift arrow across top
+      line(74, 54, 246, 54, deep, 2)
+      line(238, 49, 246, 54, deep, 2)
+      line(238, 59, 246, 54, deep, 2)
+      text(160, 212, 'Rigid shift preserves patches (I = +0.958)', 11, deep)
+    } else if (isShuf) {
+      text(164, 212, 'Shuffled pixels destroy correlation (I ≈ 0)', 11, coral)
+    } else {
+      text(164, 212, 'N = 1,800 · Moran’s I = +0.958', 11, deep)
+    }
+    text(164, 232, 'Effective sample size n_eff = 26.5 / 1,800', 11, quiet)
+    footer(isShuf ? 'Pixel shuffle breaks space' : (isShift ? 'Rigid shift keeps space' : 'n_eff = 26.5 (68× smaller)'), isShuf ? coral : deep)
+  } else {
+    // 8 biological donors (4 Case vs 4 Control) cycling through C(8,4) = 70 permutations
+    const stepIdx = Math.min(69, Math.floor(kDonor * 70))
+    const perms = [
+      [1,1,1,1,0,0,0,0], [1,1,1,0,1,0,0,0], [1,1,0,1,0,1,0,0], [1,0,1,0,1,0,1,0],
+      [0,1,0,1,1,0,0,1], [0,0,1,1,0,1,1,0], [1,0,0,1,0,1,0,1], [1,1,1,1,0,0,0,0]
+    ]
+    const activePerm = t >= 25 ? perms[0] : perms[stepIdx % perms.length]
+    text(164, 62, 'Permute donor labels (not voxels)', 12, deep)
+    for (let i = 0; i < 8; i++) {
+      const col = i % 4, row = Math.floor(i / 4)
+      const dx = 34 + col * 68, dy = 86 + row * 62
+      const isCase = activePerm[i] === 1
+      box(dx, dy, 56, 46, isCase ? '#dceaf7' : '#fdf0d5', 7)
+      p.strokeStyle = isCase ? blue : coral; p.lineWidth = 1.6
+      p.beginPath(); p.roundRect(dx, dy, 56, 46, 7); p.stroke()
+      text(dx + 28, dy + 16, 'D' + (i + 1), 12, ink)
+      text(dx + 28, dy + 33, isCase ? 'Case' : 'Ctrl', 11, isCase ? blue : coral)
+    }
+    const cnt = t >= 25 ? 70 : Math.max(1, stepIdx + 1)
+    text(164, 214, 'Combinations: ' + cnt + ' / C(8, 4) = 70', 12, deep)
+    text(164, 232, 'One-sided 1/70 = 0.0143 · Two-sided 0.0286', 11, quiet)
+    footer('Donor floor: p_min = 0.0286', deep)
+  }
+})
+
+panel(1, 'Null distribution & p-value floor', () => {
+  const x0 = 34, x1 = 304, y0 = 66, y1 = 196
+  const fx = r => x0 + ((r + 0.8) / 1.6) * (x1 - x0)
+  const gauss = (r, sd) => Math.exp(-0.5 * (r / sd) * (r / sd))
+
+  line(x0, y1, x1, y1, rule, 1.3)
+  line(fx(0), y0, fx(0), y1, rule, 1, [3, 3])
+  for (const rv of [-0.6, -0.3, 0, 0.3, 0.6]) {
+    line(fx(rv), y1, fx(rv), y1 + 4, quiet, 1)
+    const lbl = rv < 0 ? '−' + Math.abs(rv).toFixed(1) : rv.toFixed(1)
+    text(fx(rv), y1 + 14, lbl, 11, quiet)
+  }
+  text(169, y1 + 29, 'Null correlation r', 11, quiet)
+
+  // Narrow pixel-shuffle null curve (coral) appears from t >= 5.2 and stays for final comparison
+  const aShuf = ease(5.2, 8.5)
+  if (aShuf > 0.01) {
+    opacity(aShuf, () => {
+      p.beginPath()
+      p.moveTo(fx(-0.75), y1)
+      for (let i = 0; i <= 120; i++) {
+        const rv = -0.75 + (i / 120) * 1.5
+        p.lineTo(fx(rv), y1 - gauss(rv, 0.065) * 116)
+      }
+      p.lineTo(fx(0.75), y1); p.closePath()
+      p.fillStyle = '#d66a5433'; p.fill()
+      p.strokeStyle = coral; p.lineWidth = 2; p.stroke()
+      text(fx(0) - 72, y0 + 18, 'Pixel shuffle', 11, coral)
+      text(fx(0) - 72, y0 + 32, 'FPR 81.2%', 11, coral)
+    })
+  }
+
+  // Wide rigid spatial shift null curve (deep teal) appears from t >= 13.8 and stays for final comparison
+  const aShift = ease(13.8, 17.0)
+  if (aShift > 0.01) {
+    opacity(aShift, () => {
+      p.beginPath()
+      p.moveTo(fx(-0.75), y1)
+      for (let i = 0; i <= 120; i++) {
+        const rv = -0.75 + (i / 120) * 1.5
+        p.lineTo(fx(rv), y1 - gauss(rv, 0.26) * 86)
+      }
+      p.lineTo(fx(0.75), y1); p.closePath()
+      p.fillStyle = '#2d6a6a30'; p.fill()
+      p.strokeStyle = deep; p.lineWidth = 2.2; p.stroke()
+      text(fx(-0.48), y0 + 74, 'Rigid shift', 11, deep)
+      text(fx(-0.48), y0 + 88, '(calibrated)', 11, deep)
+    })
+  }
+
+  // Observed null draw marker r = 0.31
+  const rx = fx(0.31)
+  line(rx, y0 + 8, rx, y1, ink, 2, [4, 3])
+  circle(rx, y0 + 8, 4.2, mark, ink, 1.2)
+  text(rx + 4, y0 + 16, 'Obs r = 0.31', 11, ink, 'left')
+
+  const foot = t < 5.2 ? 'Null draw r = 0.31 on grid'
+    : t < 13.8 ? 'Shuffle: false positive (81.2%)'
+    : t < 20.0 ? 'Shift null: r = 0.31 not sig.'
+    : 'Shift null + donor floor 0.0286'
+  footer(foot, t >= 5.2 && t < 13.8 ? coral : deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

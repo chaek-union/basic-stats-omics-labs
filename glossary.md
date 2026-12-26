@@ -72,7 +72,7 @@
 
 **Boosting**. A method that adds models in sequence, fitting each new model to the errors left by the current ensemble. (Chapter 18)
 
-**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 14, 22, 25)
+**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 14, 22, 25, 26)
 
 **Bottom-up proteomics**. Identification and measurement of proteins through peptides obtained by digesting them. (Chapter 20)
 
@@ -131,6 +131,8 @@
 **Consensus dispersion**. The mean of 4(c − 0.5)² over the entries c of a consensus matrix. It equals one when every pair always joins or always separates and zero when every pair is split evenly. (Chapter 24)
 
 **Consensus matrix**. A matrix whose entries give the fraction of eligible runs in which pairs of samples cluster together. (Chapter 24)
+
+**Containment**. The overlap fraction |A ∩ B| / |A| measuring how much of a baseline cell mask A is retained inside a new segmentation mask B, distinguishing cytoplasmic expansion from boundary displacement. (Chapter 26)
 
 **Cophenetic correlation coefficient**. The Pearson correlation of the original pairwise dissimilarities with the heights at which the corresponding pairs first join in a dendrogram. (Chapter 24)
 
@@ -222,6 +224,8 @@
 
 **Effective number of independent measurements**. The number of independent measurements that would give the same precision as a set of correlated ones. (Chapter 21)
 
+**Effective sample size**. The reduced number of statistically independent observations remaining after accounting for positive correlation across spatially smoothed voxels or nested biological replicates. (Chapter 26)
+
 **Eigengene network**. A higher-order network whose nodes are module eigengenes and whose edges capture pairwise correlations among modules across samples. (Chapter 15)
 
 **Eigenvalue**. The scalar by which a transformation multiplies its corresponding eigenvector. (Chapters 7, 15)
@@ -270,6 +274,8 @@
 
 **Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapters 20, 21)
 
+**Gene expression vector field**. A continuous spatial representation that assigns every physical grid coordinate inside a tissue a locally smoothed vector of gene abundances paired with its total local molecular density. (Chapter 26)
+
 **Gene ratio**. In over-representation analysis, the proportion k / K of query candidate genes that belong to a tested gene set. (Chapter 12)
 
 **Gene regulatory network**. A representation of proposed or supported regulatory relationships among factors and genes. (Chapter 18)
@@ -305,6 +311,8 @@
 **Goodness of fit**. The agreement of model predictions with observations, often assessed relative to the variation expected under the model. (Chapter 22)
 
 **Gradient descent**. An iterative method that moves parameters in the direction opposite to the gradient of a loss function. (Chapter 22)
+
+**Half-sample mode**. A robust nonparametric estimator of the peak of a skewed distribution computed by recursively selecting the shortest interval containing half of the remaining sorted values. (Chapter 26)
 
 **Hallmark gene set**. One of fifty compact, non-redundant MSigDB gene sets (15 to 200 genes each) distilled from thousands of overlapping founder signatures via Jaccard consensus clustering and GEO expression validation. (Chapter 12)
 
@@ -342,19 +350,23 @@
 
 **Independent Hypothesis Weighting**. A cross-fitted weighted Benjamini–Hochberg method that learns covariate-dependent hypothesis weights under a unit mean-weight budget to increase power while preserving false discovery rate control. (Chapter 3)
 
+**Indicator-primary threshold**. An empirical tuning parameter without a universal biological constant whose setting must be chosen and audited against tissue-specific diagnostic metrics and sensitivity sweeps. (Chapter 26)
+
 **Information content**. The reduction in Shannon entropy at a motif position relative to a uniform background (IC = 2 − H bits for four DNA bases), quantifying positional sequence specificity. (Chapter 16)
 
 **Inner join**. A combination of records retaining only keys present in both inputs. (Chapter 6)
 
 **Intermediate integration**. Learning separate representations for individual assays while coupling them through a shared latent structure or penalty. (Chapter 24)
 
-**Jaccard index**. The similarity of two finite sets computed as the size of their intersection divided by the size of their union, |A ∩ B| / |A ∪ B|. (Chapter 12)
+**Jaccard index**. The similarity of two finite sets computed as the size of their intersection divided by the size of their union, |A ∩ B| / |A ∪ B|. (Chapters 12, 26)
 
 **k-means clustering**. A partition of observations into k groups chosen to reduce the sum of squared distances to their group means. (Chapter 20)
 
-**k-nearest neighbors**. A method that uses the k closest observations under a specified distance to predict an unknown value or label. (Chapters 19, 20)
+**k-nearest neighbors**. A method that uses the k closest observations under a specified distance to predict an unknown value or label. (Chapters 19, 20, 26)
 
 **Kataegis**. A localized cluster of somatic mutations, often with characteristic strand and sequence preferences. (Chapter 22)
+
+**Kernel density estimation**. A nonparametric smoothing method that estimates a continuous spatial density or expression vector at every coordinate by summing nearby observations weighted by a distance-decaying kernel. (Chapter 26)
 
 **Kinase-substrate enrichment analysis**. Inference of relative kinase activity from coordinated changes among its measured substrates. (Chapter 21)
 
@@ -378,7 +390,9 @@
 
 **Leading-edge subset**. The subset of pathway genes occurring at or before the running-sum peak for a positive enrichment score, or at or after the trough for a negative enrichment score, that directly drive the enrichment signal. (Chapter 13)
 
-**Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 4, 5, 20, 22, 23)
+**Leiden clustering**. A community-detection algorithm for nearest-neighbor graphs that optimizes modularity with an explicit refinement step guaranteeing that every detected cluster forms a single connected subgraph. (Chapter 26)
+
+**Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 4, 5, 20, 22, 23, 26)
 
 **Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 1, 5, 10, 21, 23)
 
@@ -460,7 +474,7 @@
 
 **Moderated t-statistic**. A gene-wise t-statistic whose variance estimate borrows strength across all measured genes through empirical Bayes shrinkage to stabilize inference at modest sample sizes. (Chapter 13)
 
-**Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapter 14)
+**Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapters 14, 26)
 
 **Module eigengene**. The first principal component (first right singular vector) of a module's standardized expression matrix, sign-aligned to correlate positively with average standardized module expression. (Chapter 15)
 
@@ -472,9 +486,11 @@
 
 **Molecular time**. Relative timing of an event inferred from accumulated molecular changes. (Chapter 23)
 
+**Moran's I**. A spatial autocorrelation statistic comparing the covariance of neighboring observations to overall variance, approaching zero under spatial independence and +1 under strong local smoothing. (Chapter 26)
+
 **Multicollinearity**. Dependence among predictors that limits the precision of their separate regression coefficients. (Chapters 17, 25)
 
-**Multinomial distribution**. The distribution of category counts from a fixed number of independent draws with common category probabilities. (Chapter 22)
+**Multinomial distribution**. The distribution of category counts from a fixed number of independent draws with common category probabilities. (Chapters 22, 26)
 
 **Multiplicative update**. An iterative change that multiplies the current estimate by a factor computed from the fit. (Chapter 22)
 
@@ -491,6 +507,8 @@
 **Mutational signature**. A characteristic distribution of mutation types associated with a mutational process. (Chapter 22)
 
 **Mutual information**. The expected log ratio of the joint probability to the product of the marginal probabilities. (Chapter 18)
+
+**Negative marker purity**. A cell-segmentation quality metric measuring how consistently segmented cells exclude transcripts belonging to mutually exclusive non-target lineages. (Chapter 26)
 
 **Nested cross-validation**. A two-level resampling design in which an outer donor-blocked loop reserves untouched evaluation folds while an inner loop performs feature selection, preprocessing tuning, and design ablations. (Chapter 25)
 
@@ -517,6 +535,8 @@
 **One-sided residualization**. Removing covariates from the outcome but not from the predictor before a second-step regression, which attenuates the slope when the predictor and covariates are correlated. (Chapter 11)
 
 **Order statistic**. The ith smallest value obtained after sorting a random sample of fixed size in ascending order. (Chapter 9)
+
+**Otsu thresholding**. An automated intensity cutoff method that separates background from foreground tissue by choosing the threshold that maximizes between-class variance across the pixel histogram. (Chapter 26)
 
 **Outer join**. A combination retaining keys from both inputs. An unmatched key leaves missing fields on the other side in a full outer join. (Chapter 6)
 
@@ -594,7 +614,7 @@
 
 **Posterior error probability**. The probability that a particular decision is wrong, given the observed data, the model and the prior. (Chapters 1, 5)
 
-**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 1, 3, 5, 10, 21)
+**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 1, 3, 5, 10, 21, 26)
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapters 14, 15)
 
@@ -602,13 +622,13 @@
 
 **Preferential attachment**. A growth process in which new links favor nodes that already have many connections. (Chapter 14)
 
-**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 2, 7, 19)
+**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 2, 7, 19, 26)
 
 **Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapters 2, 7)
 
 **Principal curve**. A smooth one-dimensional curve passing through the middle of a multidimensional point cloud, in which each point on the curve is the average of the observations that project orthogonally to it. (Chapter 19)
 
-**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 5, 10, 22)
+**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 5, 10, 22, 26)
 
 **Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapters 21, 25)
 
@@ -657,6 +677,8 @@
 **Regression tree**. A model that partitions observations by predictor values and assigns a numerical prediction to each terminal group. (Chapter 18)
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 17, 18)
+
+**Replicate unit**. The lowest level of an experimental hierarchy—such as the biological donor in multi-sample tissue comparisons—at which group conditions are independently assigned. (Chapter 26)
 
 **Replication slippage**. Misalignment of the two DNA strands during replication that can add or remove a repeat unit. (Chapter 22)
 
@@ -732,6 +754,10 @@
 
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapter 6)
 
+**Spatial autocorrelation**. Correlation between measurements at nearby physical coordinates induced by tissue architecture or kernel smoothing, reducing independent degrees of freedom relative to nominal pixel counts. (Chapter 26)
+
+**Spatial translation null**. An empirical null distribution constructed by rigidly shifting a mapped tissue across large physical offsets so local spatial autocorrelation is preserved when testing anatomical alignment. (Chapter 26)
+
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 4, 8, 17, 21)
 
 **Step size**. The positive multiplier of the slope that controls how far gradient descent moves a parameter in one update. (Chapter 22)
@@ -776,7 +802,7 @@
 
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 18)
 
-**Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 19, 20)
+**Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 19, 20, 26)
 
 **Variable importance**. A score that credits each predictor with its contribution to prediction, such as the total reduction in error from its splits in a forest. (Chapter 18)
 
@@ -785,6 +811,8 @@
 **Variant burden**. A measure of the qualifying variants carried by an individual or group, defined with a counting rule and a denominator. (Chapters 10, 11)
 
 **Variant Call Format**. A text format for representing genomic variation, annotations and optional sample genotypes. (Chapters 4, 5, 6, 7)
+
+**Watershed segmentation**. A region-growing algorithm that expands labeled masks outward from seed locations until fronts meet either a prescribed transcriptional domain boundary or a neighboring seed's territory. (Chapter 26)
 
 **Weighted gene co-expression network analysis**. A network framework that converts pairwise gene correlations across samples into soft-thresholded weighted adjacencies, topological overlap modules, and module eigengenes. (Chapter 15)
 

@@ -2,7 +2,7 @@
 
 Author: [Joon-Yong An, Korea University](https://joonanlab.github.io/team/)
 
-*Last updated: December 25, 2026*
+*Last updated: December 26, 2026*
 
 ![Front cover of Principles and Applications of Bioinformatics and Biostatistics in Omics](assets/basic-stats-omics-labs-cover-en.png)
 
@@ -16,7 +16,7 @@ The distance between an assay readout and a biological conclusion is almost alwa
 
 The book assumes a background in molecular biology and genetics and develops statistical and mathematical reasoning wherever a biological question calls for it. Every omics analysis begins with how observations are produced: separating base-calling and alignment uncertainty from real sequence variation, recognizing batch confounding before fitting a model, and controlling false discoveries when thousands of hypotheses are evaluated together. From that measurement basis, raw sequencing reads link individual genotypes to population allele frequencies, sample quality, relatedness, and genetic ancestry, and then to association inference, risk scoring, test calibration, and covariate-adjusted burden modeling across cohorts and families.
 
-Moving from DNA variation to gene regulation and cellular state raises parallel statistical questions. Evaluating gene-set or transcription-factor motif enrichment, recovering co-expression modules and gene regulatory networks, and reconstructing single-cell developmental trajectories all turn on defining a valid background set, null distribution, or dynamic model. The same probabilistic reasoning carries into mass-spectrometry proteomics, kinase activity inference from phosphoproteomics, mutational and copy number signatures in cancer genomes, and multi-omics molecular subtyping, alongside data lineage audits and ablation studies that check whether an analytical pipeline or predictive model genuinely reflects biological signal rather than hidden data leakage.
+Moving from DNA variation to gene regulation and cellular state raises parallel statistical questions. Evaluating gene-set or transcription-factor motif enrichment, recovering co-expression modules and gene regulatory networks, and reconstructing single-cell developmental trajectories all turn on defining a valid background set, null distribution, or dynamic model. The same probabilistic reasoning carries into mass-spectrometry proteomics, kinase activity inference from phosphoproteomics, mutational and copy number signatures in cancer genomes, and multi-omics molecular subtyping, alongside data lineage audits, ablation studies, and segmentation-free spatial transcriptomics that separate biological signal from hidden leakage, boundary artifacts, and spatial pseudoreplication.
 
 ---
 
@@ -47,6 +47,7 @@ Moving from DNA variation to gene regulation and cellular state raises parallel 
 * [Chapter 23. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter23.md)
 * [Chapter 24. Molecular Subtypes and Multi-Omics Integration](chapters/chapter24.md)
 * [Chapter 25. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter25.md)
+* [Chapter 26. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter26.md)
 * [Glossary](glossary.md)
 
 ---

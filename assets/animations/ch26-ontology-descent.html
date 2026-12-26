@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descending an ontology tree with marker-axis splitting and three-judge consensus</title>
+</head>
+<body>
+<noscript><img src="ch26-ontology-descent.png" alt="Descending an ontology tree with marker-axis splitting and three-judge consensus" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "혼합 상피 대표 위치 군집이 범상피 마커 G1으로 상위 Epithelial 노드를 활성화하고 패널 미측정 G7은 결측(NA)으로 구분된다.",
+      "The mixed epithelial anchor cluster activates parent Epithelial via pan-epithelial G1 while unmeasured gene G7 stays NA rather than negative."
+    ],
+    [
+      6,
+      "하위 후보 E1과 E2의 공통 마커 G1을 제거하고 변별 마커 G2와 G3를 90백분위수로 스케일링하면 대표 위치들이 두 갈래로 벌어진다.",
+      "Stripping shared marker G1 and scaling subtype markers G2 and G3 by their 90th percentiles separates the anchors into two lobes."
+    ],
+    [
+      12,
+      "마커 축 Leiden 세분화가 G2 활성 E1(ROC AUC = 1.000)과 G3 활성 E2 두 하위 군집을 확정한다.",
+      "Marker-axis Leiden subclustering resolves clean E1 (G2 ROC AUC = 1.000) and E2 (G3 high) subtype leaves."
+    ],
+    [
+      17,
+      "세 독립 판정자가 모두 E1을 지지하면 과반수(2/3)를 충족해 세부 유형 E1이 확정된다.",
+      "When three independent judges unanimously support E1, the two-vote majority quorum confirms the E1 leaf call."
+    ],
+    [
+      21,
+      "경계 혼합 군집에서 판정자 표가 E1, E2, Epithelial로 갈리면 표가 IS_A 간선을 따라 올라가 상위 Epithelial 3/3 합의로 회귀한다.",
+      "When votes split across siblings (E1, E2, Epithelial), votes roll upward along IS_A edges to a 3/3 parent Epithelial consensus."
+    ],
+    [
+      25,
+      "서로 다른 계통(Epithelial, Fibroblast, Macrophage)으로 표가 갈려 과반수에 못 미치면 군집은 Unknown으로 남는다.",
+      "When votes conflict across unrelated lineages (Epithelial, Fibroblast, Macrophage) without a two-vote quorum, the call remains Unknown."
+    ]
+  ],
+  "alt": [
+    "혼합 상피 군집이 범상피 마커 G1으로 상위 Epithelial 노드를 활성화하고 미측정 G7을 결측(NA)으로 유지한 뒤, 공유 마커 G1을 제외하고 90백분위수로 스케일링한 G2와 G3 축으로 E1과 E2를 분리하며 3인 다수결 투표에서 만장일치 E1, 형제 이견의 Epithelial 상위 회귀, 교차 계통 충돌의 Unknown 판정이 결정되는 과정을 보여 준다.",
+    "A mixed epithelial cluster activates parent Epithelial via G1 while leaving unmeasured G7 as NA, strips shared G1 and splits into E1 and E2 along 90th-percentile-scaled G2 and G3 axes, and resolves three-judge voting into unanimous E1, IS_A parent rollup to Epithelial, or Unknown on cross-lineage conflict."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Ontology-guided IS_A descent, 90th-percentile marker-axis splitting, and 3-judge consensus rollup.
+const kSplit = ease(6.0, 11.5)
+const stage = t < 6 ? 0 : t < 16 ? 1 : t < 20.5 ? 2 : t < 24.8 ? 3 : 4
+
+panel(0, 'IS_A marker ontology tree', () => {
+  // Tree node positions
+  const root = [164, 62]
+  const epi  = [96, 118], fib = [194, 118], mac = [278, 118]
+  const e1   = [56, 178], e2  = [136, 178]
+
+  // Edges
+  const edge = (a, b, col = rule, w = 1.6) => line(a[0], a[1] + 13, b[0], b[1] - 13, col, w)
+  edge(root, epi, stage === 0 || stage === 3 ? deep : rule, stage === 0 || stage === 3 ? 2.4 : 1.5)
+  edge(root, fib, stage === 4 ? coral : rule, stage === 4 ? 2.0 : 1.5)
+  edge(root, mac, stage === 4 ? coral : rule, stage === 4 ? 2.0 : 1.5)
+  edge(epi, e1, stage >= 1 && stage <= 3 ? blue : rule, stage >= 1 && stage <= 3 ? 2.2 : 1.5)
+  edge(epi, e2, stage === 1 || stage === 3 ? jade : rule, stage === 1 || stage === 3 ? 2.2 : 1.5)
+
+  // Rollup arrows when sibling votes roll up (stage === 3)
+  if (stage === 3) {
+    line(e1[0] + 10, e1[1] - 16, epi[0] - 8, epi[1] + 16, mark, 3)
+    line(e2[0] - 10, e2[1] - 16, epi[0] + 8, epi[1] + 16, mark, 3)
+  }
+
+  const node = (pt, w, lbl, sub, fill, strokeCol, txtCol = ink) => {
+    box(pt[0] - w / 2, pt[1] - 14, w, 28, fill, 6)
+    p.strokeStyle = strokeCol; p.lineWidth = 1.5
+    p.beginPath(); p.roundRect(pt[0] - w / 2, pt[1] - 14, w, 28, 6); p.stroke()
+    text(pt[0], pt[1] - 3, lbl, 11, txtCol)
+    text(pt[0], pt[1] + 9, sub, 11, quiet)
+  }
+
+  node(root, 78, 'Tissue', 'IS_A root', soft, quiet)
+  node(epi, 88, 'Epithelial', 'G1+ (req)', stage === 0 || stage === 3 ? mark : '#e8f0f7', deep)
+  node(fib, 74, 'Fibro (F)', 'G4+', stage === 4 ? '#fbeae6' : soft, stage === 4 ? coral : quiet)
+  node(mac, 72, 'Macro (M)', 'G5+', stage === 4 ? '#fbeae6' : soft, stage === 4 ? coral : quiet)
+  node(e1, 74, 'E1', 'G2+ def', stage === 2 ? mark : (stage >= 1 ? '#dceaf7' : soft), blue)
+  node(e2, 74, 'E2', 'G3+ def', stage === 1 ? '#dff2ee' : soft, jade)
+
+  // Unmeasured NA vs measured zero badge
+  box(18, 206, 292, 32, '#f7f9f9', 6)
+  text(164, 222, 'G4 = 0 (neg. evidence)  |  G7 = NA (unmeasured)', 11, quiet)
+
+  const fl = stage === 0 ? 'Step 1: G1 activates Epithelial'
+    : stage === 1 ? 'Step 2: Descend via G2 vs G3'
+    : stage === 2 ? 'Case A: 3/3 unanimous E1'
+    : stage === 3 ? 'Case B: IS_A rollup → Epithelial'
+    : '3 outcomes: E1, Epithelial, Unknown'
+  footer(fl, stage === 4 ? coral : deep)
+})
+
+panel(1, stage < 2 ? 'Marker-axis split (drop G1)' : 'Three-judge consensus (≥ 2/3)', () => {
+  if (stage < 2) {
+    // 12 epithelial anchors separating along 90th-percentile scaled G2 vs G3
+    const x0 = 46, x1 = 304, y0 = 62, y1 = 210
+    line(x0, y1, x1, y1, rule, 1.3)
+    line(x0, y0, x0, y1, rule, 1.3)
+    text(175, y1 + 18, 'Scaled G2 (E1 defining)', 11, blue)
+    text(20, 136, 'G3', 11, jade)
+
+    const e1Start = [[0.46, 0.50], [0.50, 0.48], [0.48, 0.54], [0.53, 0.51], [0.47, 0.46], [0.52, 0.55]]
+    const e1End   = [[0.78, 0.16], [0.85, 0.20], [0.82, 0.13], [0.90, 0.24], [0.75, 0.22], [0.88, 0.15]]
+    const e2Start = [[0.49, 0.49], [0.52, 0.53], [0.45, 0.52], [0.54, 0.47], [0.48, 0.45], [0.51, 0.56]]
+    const e2End   = [[0.14, 0.80], [0.20, 0.86], [0.16, 0.74], [0.24, 0.82], [0.12, 0.88], [0.22, 0.76]]
+
+    for (let i = 0; i < 6; i++) {
+      const xA = x0 + mix(e1Start[i][0], e1End[i][0], kSplit) * (x1 - x0)
+      const yA = y1 - mix(e1Start[i][1], e1End[i][1], kSplit) * (y1 - y0)
+      circle(xA, yA, 5.2, blue, white, 1.2)
+      const xB = x0 + mix(e2Start[i][0], e2End[i][0], kSplit) * (x1 - x0)
+      const yB = y1 - mix(e2Start[i][1], e2End[i][1], kSplit) * (y1 - y0)
+      circle(xB, yB, 5.2, jade, white, 1.2)
+    }
+
+    if (kSplit > 0.75) {
+      line(x0 + 20, y0 + 18, x1 - 16, y1 - 14, quiet, 1.4, [4, 3])
+      text(x1 - 46, y1 - 68, 'E1 (AUC 1.00)', 11, blue)
+      text(x0 + 120, y0 + 22, 'E2 (G3 high)', 11, jade)
+    } else {
+      text(175, 84, 'Mixed Epithelial (G1 shared)', 11, quiet)
+    }
+    footer(kSplit > 0.75 ? 'G2/G3 scaling splits E1 & E2' : 'Strip G1, scale by 90th pct', deep)
+  } else {
+    // 3 consensus voting cards shown progressively (all 3 locked at t = 25..30)
+    const cards = [
+      { y: 58,  title: 'Unanimous leaf',   votes: ['E1', 'E1', 'E1'],       out: 'E1 (3/3)',         col: blue,  active: stage === 2 },
+      { y: 122, title: 'Sibling split',    votes: ['E1', 'E2', 'Epi'],      out: 'Epithelial (3/3)', col: deep,  active: stage === 3 },
+      { y: 186, title: 'Lineage conflict', votes: ['Epi', 'F', 'M'],        out: 'Unknown (<2/3)',   col: coral, active: stage === 4 }
+    ]
+    cards.forEach((c, idx) => {
+      const vis = stage - 2 >= idx ? 1 : 0.22
+      opacity(vis, () => {
+        box(18, c.y, 292, 52, c.active ? '#fff8df' : '#f7f9f9', 7)
+        p.strokeStyle = c.active ? mark : rule; p.lineWidth = c.active ? 2 : 1
+        p.beginPath(); p.roundRect(18, c.y, 292, 52, 7); p.stroke()
+        text(28, c.y + 15, c.title, 11, quiet, 'left')
+        c.votes.forEach((v, j) => {
+          const vx = 28 + j * 46
+          box(vx, c.y + 25, 40, 20, white, 4)
+          p.strokeStyle = rule; p.lineWidth = 1
+          p.beginPath(); p.roundRect(vx, c.y + 25, 40, 20, 4); p.stroke()
+          text(vx + 20, c.y + 35, v, 11, ink)
+        })
+        text(174, c.y + 35, '→', 13, quiet)
+        box(186, c.y + 23, 116, 24, c.col, 5)
+        text(244, c.y + 35, c.out, 11, white)
+      })
+    })
+    footer('Quorum ⌊3/2⌋ + 1 = 2 votes', stage === 4 ? coral : deep)
+  }
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

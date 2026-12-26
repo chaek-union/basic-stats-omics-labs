@@ -26,4 +26,5 @@
 * [Chapter 23. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter23.md)
 * [Chapter 24. Molecular Subtypes and Multi-Omics Integration](chapters/chapter24.md)
 * [Chapter 25. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter25.md)
+* [Chapter 26. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter26.md)
 * [Glossary](glossary.md)
