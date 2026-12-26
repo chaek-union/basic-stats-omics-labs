@@ -2,7 +2,7 @@
 
 **Ablation study**. A controlled computational perturbation that removes, shuffles, or replaces one component along a pipeline or model while holding the data split, training protocol, and evaluation metric fixed. (Chapter 28)
 
-**Absolute path**. A directory or file address beginning at the filesystem root (`/`) that resolves to the same location regardless of the current working directory. (Chapter 1)
+**Absolute path**. A file or folder address that begins at the root directory (`/`) and leads to the same place from any working directory. (Chapter 1)
 
 **Absorbing Markov chain**. A Markov random walk containing terminal absorbing states that cannot be exited once reached, allowing exact calculation of fate absorption probabilities from every transient state. (Chapter 21)
 
@@ -270,7 +270,7 @@
 
 **Factorization rank**. The number of latent components chosen for a matrix factorization. It equals the number of columns in the first factor and the number of rows in the second. (Chapter 27)
 
-**FAIR principles**. Data stewardship guidelines stating that scientific datasets and metadata should be Findable, Accessible, Interoperable, and Reusable with persistent identifiers and documented provenance. (Chapter 1)
+**FAIR principles**. Guidelines stating that scientific data should be findable, accessible, interoperable, and reusable. (Chapter 1)
 
 **False discovery proportion**. The realized fraction of false positives among all rejected hypotheses in a single experiment, V/R when R > 0 and zero when R = 0. (Chapter 4)
 
@@ -278,7 +278,7 @@
 
 **Family-wise error rate**. The probability of committing at least one false positive across an entire family of m simultaneous hypothesis tests, P(V ≥ 1). (Chapter 4)
 
-**File permission bits**. Nine Unix access flags grouped into user, group, and other triplets controlling read (`r`), write (`w`), and execute or directory-traversal (`x`) privileges. (Chapter 1)
+**File permission bits**. Nine marks that state whether the owner, the group, and everyone else may read (`r`), write (`w`), or execute (`x`) a file. For a folder, `x` allows entry. (Chapter 1)
 
 **Fisher exact test**. A test of association in a contingency table using the distribution of possible tables conditional on the margins. (Chapters 6, 11, 14, 18)
 
@@ -348,6 +348,8 @@
 
 **Holm step-down procedure**. A sequential family-wise error control rule that compares sorted p-values against α/(m − i + 1) from rank 1 upward and stops at the first failure, dominating Bonferroni under arbitrary dependence. (Chapter 4)
 
+**Home directory**. The folder that belongs to one account, abbreviated `~`. (Chapter 1)
+
 **Homopolymer**. A consecutive run of identical nucleotides in DNA whose exact length is difficult to count accurately during single-molecule sequencing. (Chapter 2)
 
 **Hypergeometric distribution**. The distribution of the number of marked items in a fixed number of random draws without replacement from a finite population. (Chapters 11, 14, 18, 20)
@@ -375,8 +377,6 @@
 **Information content**. The reduction in Shannon entropy at a motif position relative to a uniform background (IC = 2 − H bits for four DNA bases), quantifying positional sequence specificity. (Chapter 18)
 
 **Inner join**. A combination of records retaining only keys present in both inputs. (Chapter 7)
-
-**Inode**. An on-disk Unix metadata record storing a file's permissions, timestamps, byte size, hard-link count, and pointers to physical data blocks independently of its directory filename. (Chapter 1)
 
 **Intermediate integration**. Learning separate representations for individual assays while coupling them through a shared latent structure or penalty. (Chapter 27)
 
@@ -441,8 +441,6 @@
 **Log-likelihood ratio**. The logarithm of a likelihood ratio. Its sign shows which of the two models the observation favors, given the order of numerator and denominator. (Chapter 24)
 
 **Logistic regression**. A regression in which the linear predictor describes the natural logarithm of the odds of an event. (Chapter 9)
-
-**Longest common prefix**. The longest initial character string shared by all candidate filenames in a directory, used by shell Tab auto-completion to expand unambiguous path components. (Chapter 1)
 
 **Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 26)
 
@@ -706,7 +704,7 @@
 
 **Regulon**. A set of target genes attributed to a common regulator. (Chapters 19, 20)
 
-**Relative path**. A directory or file address expressed from the current working directory using `.` for the present folder and `..` for parent directories. (Chapter 1)
+**Relative path**. A file or folder address read from the working directory, in which `..` means one level up. (Chapter 1)
 
 **Relative risk**. The ratio of the per-sample variant rate or carrier proportion in cases to the corresponding rate or proportion in controls. (Chapter 13)
 
@@ -726,11 +724,11 @@
 
 **Ridge regression**. Regression with a penalty proportional to the sum of squared coefficients. (Chapter 9)
 
-**Ring buffer**. A fixed-capacity circular memory queue that overwrites its oldest slot as new lines arrive, allowing commands such as `tail` to inspect file endings in constant memory. (Chapter 1)
-
 **RNA velocity**. The estimated instantaneous rate of change of spliced mRNA abundance inferred from the kinetic balance between unspliced intronic pre-mRNA and mature spliced transcripts. (Chapter 21)
 
 **Root mean squared error**. The square root of the mean squared difference between predictions and observed values. It has the units of the original measurement. Often abbreviated RMSE. (Chapter 23)
+
+**Root user**. The administrator account of a Unix system, which owns the system folders and is not held back by ordinary file permissions. (Chapter 1)
 
 **Rule of three**. An approximate upper one-sided 95% confidence limit of 3/n for a small event probability after zero events in n independent trials with a common probability. (Chapter 5)
 
@@ -794,19 +792,13 @@
 
 **Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 5, 9, 19, 24)
 
-**Standard error stream**. File descriptor `2` (`STDERR`), the dedicated diagnostic output channel used by Unix processes for warnings and error messages so they do not contaminate primary data on `STDOUT`. (Chapter 1)
-
-**Standard input stream**. File descriptor `0` (`STDIN`), the default incoming byte channel from which a Unix process reads keyboard input, redirected files, or piped upstream data. (Chapter 1)
-
-**Standard output stream**. File descriptor `1` (`STDOUT`), the primary outgoing byte channel through which a Unix process emits computed records to the terminal, a redirected file, or a downstream pipe. (Chapter 1)
-
 **Statistical power**. The probability that a hypothesis test rejects a false null hypothesis at a specified significance threshold given sample size, baseline event rate, and true effect size. (Chapter 13)
 
 **Step size**. The positive multiplier of the slope that controls how far gradient descent moves a parameter in one update. (Chapter 25)
 
 **Strand bias**. A difference between alleles in the proportions of supporting reads that align in the forward and reverse directions. It can indicate a technical error. (Chapter 6)
 
-**Stream redirection**. Shell syntax (`>`, `>>`, `2>`) that routes a process's standard output or standard error file descriptors directly into files on disk instead of the terminal screen. (Chapter 1)
+**Stream redirection**. Sending the output of a command to a file instead of the screen. The sign `>` starts the file afresh and `>>` adds to its end. (Chapter 1)
 
 **Strength**. The sum of the weights of the edges incident on a node in a weighted graph without self-loops. (Chapters 16, 17)
 
@@ -848,9 +840,9 @@
 
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 20)
 
-**Unix pipe**. The vertical-bar operator (`|`) connecting one process's standard output directly into another process's standard input through a fixed-size kernel memory buffer without writing temporary files. (Chapter 1)
+**Unix pipe**. The sign `|`, which passes the output of one command to the next as its input. (Chapter 1)
 
-**Unix shell**. A plain-text command interpreter that translates typed or scripted instructions into operating-system calls for navigating directories, inspecting metadata, and composing streaming pipelines. (Chapter 1)
+**Unix shell**. The program that takes typed commands and passes them to the operating system. (Chapter 1)
 
 **Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 21, 22, 23)
 
@@ -872,7 +864,7 @@
 
 **Within-cluster sum of squares**. The sum of squared distances from each observation to the center of its assigned cluster. Often abbreviated WCSS. (Chapter 23)
 
-**Working directory**. The active folder in which a shell session currently stands, printed by `pwd` and used as the starting point for every relative path. (Chapter 1)
+**Working directory**. The folder in which a shell or a program currently stands, printed by `pwd`. Relative paths start from it. (Chapter 1)
 
 **z score**. A value expressed as a signed number of standard deviations from a reference mean. (Chapters 18, 24, 27)
 

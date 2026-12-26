@@ -18,38 +18,38 @@
   "steps": [
     [
       0,
-      "33개 서울 명소 아래 15,874개 디렉터리가 펼쳐진 파일시스템 트리에서 길을 찾는다고 해 보자.",
-      "Consider navigating a 15,874-directory tree rooted at /home/explorer/seoulHunt across 33 Seoul landmarks."
+      "서울 명소 33곳 아래에 폴더 15,874개가 있는 트리에서 길을 찾는다고 해 보자.",
+      "Imagine finding your way through 15,874 folders under 33 Seoul landmarks."
     ],
     [
       5,
-      "남산타워 하위에서 상대 경로 cd ../../..를 입력하면 부모 링크(..)를 세 번 거슬러 올라 홈으로 돌아간 뒤 광화문으로 내려간다.",
-      "From beneath namsanTower, a relative path climbs three parent links (..) back to home before descending into gwanghwamun."
+      "남산타워 안쪽의 폴더에서 상대 경로를 쓰면 ..으로 세 단계를 올라가 홈 디렉터리에 이른 뒤 광화문으로 내려간다.",
+      "From a folder inside Namsan Tower, a relative path climbs three levels with .. to the home directory and descends to Gwanghwamun."
     ],
     [
       11,
-      "반면 루트(/)에서 시작하는 절대 경로는 현재 작업 디렉터리와 무관하게 한강공원 목표 폴더로 단번에 이동한다.",
-      "An absolute path beginning at root (/) jumps directly to the hangangPark leaf regardless of the current working directory."
+      "절대 경로는 루트(/)에서 시작하므로 어느 폴더에 있든 한강공원으로 이어진다.",
+      "An absolute path starts at the root (/), so it leads to Hangang Park from any folder."
     ],
     [
       16,
-      "서울숲의 96자 경로를 입력할 때 seou 뒤 Tab을 누르면 seochon과 seongsu가 탈락해 seoulForest/가 5키 만에 완성된다.",
-      "Typing seou then Tab narrows 33 landmarks past seochon and seongsu to the unique match seoulForest/ in 5 keystrokes."
+      "seou를 입력하고 Tab을 누르면 seochon과 seongsu가 빠지고 seoulForest가 완성된다.",
+      "Typing seou and pressing Tab rules out seochon and seongsu and completes seoulForest."
     ],
     [
       21,
-      "이어 northFi 뒤 Tab(8키)과 atT 뒤 Tab(4키)이 56자 디렉터리를 한 번에 완성하고 단일 파일은 Tab 1회로 닫힌다.",
-      "Next, northFi plus Tab (8 keys) and atT plus Tab (4 keys) complete the 56-character directory, and one Tab finishes the singleton file."
+      "northFi와 atT 뒤에서도 Tab이 나머지 이름을 채우고, 하나뿐인 파일은 Tab만 눌러도 완성된다.",
+      "Tab also fills in the names after northFi and atT, and the only file in the last folder needs nothing but Tab."
     ],
     [
       26,
-      "결국 구성요소당 1회 Tab 완성은 96자 수동 입력을 18키(−81.2%)로 줄이며 철자 오타 가능성까지 차단한다.",
-      "Single-Tab minimal unique-prefix completion reduces 96 manual characters to 18 keystrokes (−81.2%) while preventing transcription typos."
+      "96자를 모두 입력하는 대신 키를 18번 누르면 된다.",
+      "The whole path takes 18 keystrokes instead of 96 characters."
     ]
   ],
   "alt": [
-    "15,874개 디렉터리로 이뤄진 서울 트리에서 상대 경로(..) 이동과 루트(/) 출발 절대 경로 점프를 비교하고 단일 Tab 최소 고유 접두사 자동완성이 96자 경로를 18키로 줄이는 과정을 보여 준다.",
-    "Directory traversal across the 15,874-directory Seoul tree contrasts relative parent-link moves with root-anchored absolute jumps while single-Tab minimal unique-prefix completion compresses a 96-character path to 18 keystrokes."
+    "폴더 15,874개로 이루어진 서울 트리에서 상대 경로와 절대 경로로 이동하고, Tab을 써서 96자 경로를 키 18번으로 완성한다.",
+    "A tree of 15,874 folders is crossed by a relative and an absolute path, and Tab completes a 96-character path in 18 keystrokes."
   ]
 }
   function paint(p,t,{L,narrow,font}){
@@ -98,18 +98,18 @@ const s2 = ease(20.5, 23.2)
 const s3 = ease(23.2, 25.5)
 const s4 = ease(25.5, 27.5)
 
-panel(0, L('서울 트리 경로 이동', 'Seoul Tree Traversal'), () => {
+panel(0, L('서울 트리에서 이동하기', 'Moving Through the Tree'), () => {
   // Root node
   box(74, 54, 180, 26, '#192d47', 5)
-  text(164, 67, '~/seoulHunt (15,874 dirs)', 11, white, 'center', 600)
+  text(164, 67, L('홈 디렉터리 ~ (폴더 15,874개)', 'Home ~ (15,874 folders)'), 11, white, 'center', 600)
 
   // Three landmark branches
   line(164, 80, 164, 92, ink, 1.5)
   line(58, 92, 270, 92, ink, 1.5)
   const cols = [
-    { x: 58,  name: 'namsan/', sub: 'west3/south5', col: pRel > 0 && pRel < 0.5 ? mark : '#d8ecec' },
-    { x: 164, name: 'gwanghwamun/', sub: 'north2/west4', col: pRel > 0.7 && pAbs === 0 ? '#a9dce3' : '#edf6f4' },
-    { x: 270, name: 'hangangPark/', sub: 'west3/north2', col: pAbs > 0.6 ? '#3669a4' : '#edf6f4' }
+    { x: 58,  name: 'namsanTower/', sub: L('아래로 폴더 2개', '2 folders below'), col: pRel > 0 && pRel < 0.5 ? mark : '#d8ecec' },
+    { x: 164, name: 'gwanghwamun/', sub: L('아래로 폴더 2개', '2 folders below'), col: pRel > 0.7 && pAbs === 0 ? '#a9dce3' : '#edf6f4' },
+    { x: 270, name: 'hangangPark/', sub: L('아래로 폴더 2개', '2 folders below'), col: pAbs > 0.6 ? '#3669a4' : '#edf6f4' }
   ]
   cols.forEach((c, idx) => {
     line(c.x, 92, c.x, 104, ink, 1.4)
@@ -124,36 +124,36 @@ panel(0, L('서울 트리 경로 이동', 'Seoul Tree Traversal'), () => {
   // Animated relative hop indicator (t=4.5..10.5)
   if (pRel > 0 && pAbs === 0) {
     const rx = pRel < 0.5 ? mix(58, 164, pRel * 2) : 164
-    const ry = pRel < 0.5 ? mix(158, 67, pRel * 2) : mix(67, 158, (pRel - 0.5) * 2)
+    const ry = pRel < 0.5 ? mix(177, 67, pRel * 2) : mix(67, 177, (pRel - 0.5) * 2)
     circle(rx, ry, 7, coral, ink, 1.5)
     box(16, 188, 296, 48, '#fff7e0', 6)
-    text(164, 203, 'cd ../../../gwanghwamun/north2/west4', 11, ink, 'center', 600)
-    text(164, 222, L('현재 폴더에서 상위(..)로 3단 이동 후 하강', 'Climbs 3 parent levels (..), then descends'), 11, quiet, 'center', 500)
+    text(164, 203, 'cd ../../../gwanghwamun/...', 11, ink, 'center', 600)
+    text(164, 222, L('..으로 세 단계 올라간 뒤 내려감', 'Climbs three levels (..), then descends'), 11, quiet, 'center', 500)
   } else if (pAbs > 0) {
     const ax = mix(164, 270, pAbs)
-    const ay = mix(67, 158, pAbs)
+    const ay = mix(67, 177, pAbs)
     circle(ax, ay, 7, deep, ink, 1.5)
     box(16, 188, 296, 48, '#e6f2f2', 6)
     text(164, 203, 'cd /home/explorer/seoulHunt/hangangPark/...', 11, deep, 'center', 600)
-    text(164, 222, L('루트(/) 기준 고정 주소로 위치 무관 직접 점프', 'Root-anchored path jumps from any cwd'), 11, quiet, 'center', 500)
+    text(164, 222, L('어느 폴더에서 입력해도 같은 곳으로 이동', 'Works from any folder'), 11, quiet, 'center', 500)
   } else {
     box(16, 188, 296, 48, '#f4f7f7', 6)
-    text(164, 203, L('33개 명소 × 20 × 23 = 15,180 리프', '33 landmarks x 20 x 23 = 15,180 leaves'), 11, ink, 'center', 600)
-    text(164, 222, L('트리 경로로 15,874개 폴더에 즉시 접근', 'Tree paths address 15,874 dirs directly'), 11, quiet, 'center', 500)
+    text(164, 203, L('명소 33곳 × 20 × 23 = 폴더 15,180개', '33 landmarks × 20 × 23 = 15,180 folders'), 11, ink, 'center', 600)
+    text(164, 222, L('위쪽 폴더까지 더하면 15,874개', '15,874 with the folders above them'), 11, quiet, 'center', 500)
   }
 
-  footer(pAbs > 0 ? L('절대 경로: / 시작 고정 주소', 'Absolute: starts at /')
-                  : (pRel > 0 ? L('상대 경로: .. 로 상위 이동', 'Relative: climbs via ..')
-                              : L('루트 트리: 15,874 디렉터리', 'Rooted tree: 15,874 dirs')),
+  footer(pAbs > 0 ? L('절대 경로: /에서 시작', 'Absolute: starts at /')
+                  : (pRel > 0 ? L('상대 경로: 현재 폴더에서 시작', 'Relative: starts here')
+                              : L('폴더 15,874개의 트리', 'A tree of 15,874 folders')),
          pAbs > 0 ? deep : (pRel > 0 ? coral : deep))
 })
 
-panel(1, L('단일 Tab 접두사 완성', 'Single-Tab LCP Completion'), () => {
+panel(1, L('Tab 자동 완성', 'Completion With Tab'), () => {
   const rows = [
     { y: 58,  p: s1, pfx: 'seou + Tab',    pool: '33 -> 1', out: 'seoulForest/',      keys: 5 },
     { y: 102, p: s2, pfx: 'northFi + Tab', pool: '20 -> 1', out: 'northFiveSteps/',   keys: 8 },
     { y: 146, p: s3, pfx: 'atT + Tab',     pool: '23 -> 1', out: 'atThreeOClock...(56)', keys: 4 },
-    { y: 190, p: s4, pfx: 'Tab',           pool: '1 -> 1',  out: 'Clue08_N.txt',      keys: 1 }
+    { y: 190, p: s4, pfx: 'Tab',           pool: '1 -> 1',  out: L('단서 파일', 'the clue file'),      keys: 1 }
   ]
   let totalKeys = 0
   rows.forEach(r => {
@@ -161,7 +161,7 @@ panel(1, L('단일 Tab 접두사 완성', 'Single-Tab LCP Completion'), () => {
     if (r.p > 0.5) totalKeys += r.keys
     box(16, r.y, 114, 34, active ? (r.p < 0.85 ? mark : '#d8ecec') : '#f4f7f7', 5)
     text(73, r.y + 11, r.pfx, 11, ink, 'center', 600)
-    text(73, r.y + 25, r.pool + ' (' + r.keys + 'k)', 11, quiet, 'center', 500)
+    text(73, r.y + 25, r.pool + ', ' + r.keys + L('키', r.keys > 1 ? ' keys' : ' key'), 11, quiet, 'center', 500)
 
     line(130, r.y + 17, 146, r.y + 17, active ? deep : rule, 1.6)
     box(146, r.y, 166, 34, active ? '#3669a4' : '#f4f7f7', 5)
@@ -171,14 +171,14 @@ panel(1, L('단일 Tab 접두사 완성', 'Single-Tab LCP Completion'), () => {
   // Comparison bar at y=232
   const barW = 220
   box(16, 232, barW, 10, '#f0b64c', 3)
-  text(244, 237, '96 manual', 11, quiet, 'left', 600)
+  text(244, 237, L('96자', '96 in full'), 11, quiet, 'left', 600)
   const kNow = Math.max(0, totalKeys)
   if (kNow > 0) {
     box(16, 232, Math.max(12, barW * (kNow / 96)), 10, '#3669a4', 3)
   }
 
-  footer(s4 > 0.5 ? L('96자 -> 18키 (\u221281.2% 절감)', '96 chars -> 18 keys (\u221281.2%)')
-                  : L('누적 입력: ' + kNow + ' / 96 키', 'Keys typed: ' + kNow + ' / 96'),
+  footer(s4 > 0.5 ? L('96자 -> 18키 (\u221281.2%)', '96 chars -> 18 keys (\u221281.2%)')
+                  : L('누른 키: ' + kNow, 'Keys pressed: ' + kNow),
          s4 > 0.5 ? deep : ink)
 })
 

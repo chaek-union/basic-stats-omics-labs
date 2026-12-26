@@ -52,7 +52,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
 .prog-bar{background:#233140;border-radius:999px;height:8px;overflow:hidden;margin:4px 0 5px}
 #prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#4cc9a0,#5c9ce6);transition:width .35s ease}
 #prog-txt{font-size:11px;color:var(--term-muted);display:flex;justify-content:space-between}
-.clues{list-style:none;margin-top:6px;max-height:112px;overflow-y:auto;font-size:11px}
+.clues{list-style:none;margin-top:6px;max-height:80px;overflow-y:auto;font-size:11px}
 .clues li{padding:1.5px 0;color:#6e8398}
 .clues li.found{color:var(--term-green)}
 .clues li.found::before{content:'✓ '}
@@ -104,7 +104,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   <div class="cw-header">
     <div class="cw-header-text">
       <div class="cw-title" id="ui-title">Seoul Unix Treasure Hunt</div>
-      <div class="cw-subtitle" id="ui-sub">15,874-directory virtual filesystem across 33 Seoul landmarks (runs locally in your browser)</div>
+      <div class="cw-subtitle" id="ui-sub">33 Seoul landmarks, 15,874 folders, running in your browser</div>
     </div>
     <div class="cw-header-right">
       <span class="cw-badge" id="ui-badge">Interactive Shell</span>
@@ -164,7 +164,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
       <div id="less-search"><span>/</span> <input id="less-search-input" type="text" spellcheck="false" autocomplete="off"></div>
       <div class="ov-foot">
         <button type="button" class="ov-btn" id="less-quit">q Quit</button>
-        <span>/ search</span><span>n next</span><span>Space / b page</span>
+        <span>/ search</span><span>Space / b page</span>
       </div>
     </div>
 
@@ -185,7 +185,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   </div>
 
   <div class="cw-footer">
-    <span id="ui-credit">Adapted from Stephan J. Sanders (Oxford / MBL Woods Hole), Jun Kim (CNU), and Joon An</span>
+    <span id="ui-credit">Based on the MBL workshop tutorial by Stephan Sanders and Joon An</span>
     <a href="https://joonan30.github.io/treasurehunt-web/" target="_blank" rel="noopener" id="ui-orig">Standalone original version</a>
   </div>
 </div>
@@ -232,32 +232,32 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     'atSunriseLookWhereTheFirstRayMeetsTheHanRiverSkyline'
   ]
   const DIRS2 = [...DIRS1, ...LONG_DIRS]
-  const CMDS = ['cat','cd','clear','cp','echo','grep','gunzip','head','help','history','less','ls','man','mkdir','more','mv','nano','perl','pwd','reset','rm','tail','touch','vi','whoami']
+  const CMDS = ['cat','cd','chmod','clear','cp','echo','grep','groups','gunzip','head','help','history','id','less','ls','man','mkdir','more','mv','nano','perl','pwd','reset','rm','rmdir','sudo','tail','touch','vi','wc','whoami']
   const CODE_CHARS = ['G','W','A','N','G','J','A','N','G','5','N','5','W']
 
   const UI = {
     en: {
       title: 'Seoul Unix Treasure Hunt',
-      sub: '15,874-directory virtual filesystem across 33 Seoul landmarks (runs locally in your browser)',
+      sub: '33 Seoul landmarks, 15,874 folders, running in your browser',
       badge: 'Interactive Shell',
       reset: 'Reset',
       prog: 'Progress',
       cmds: 'Core Commands',
-      credit: 'Adapted from Stephan J. Sanders (Oxford / MBL Woods Hole), Jun Kim (CNU), and Joon An',
+      credit: 'Based on the MBL workshop tutorial by Stephan Sanders and Joon An',
       orig: 'Standalone original version',
       celebTitle: 'Treasure Found at Gwangjang Market!',
-      celebSub: 'You navigated 15,874 directories across Seoul and unlocked the box with key 42.',
+      celebSub: 'You found your way through 15,874 directories and opened the box.',
       celebDismiss: 'Click anywhere to return to the terminal',
       clues: [
-        '01: Library Diary (G)','02: Namsan Tower (W)','03: Gwanghwamun .gz (A)','04: Insadong 1/101 (N)',
-        '05: Hangang Jump (G)','06: Banpo Perl > (J)','07: Bukchon Intro (A)','08: Seoul Forest Tab (N)',
-        '09: Cheonggye Tab (G)','10: Lotte Tower Tab (5)','11: Hongdae rm Lesson (N)','12: Bukhansan mv (5)',
-        '13: Seongsu tail (W)','14: Gwangjang Treasure!'
+        '01: Library diary','02: Namsan, pwd and ..','03: Gwanghwamun, gunzip','04: Insadong, ls -la',
+        '05: Hangang, absolute path','06: Banpo, save with >','07: Bukchon, Tab','08: Seoul Forest, Tab',
+        '09: Cheonggye, Tab','10: Lotte Tower, Tab','11: Hongdae, chmod and rm','12: Bukhansan, mv',
+        '13: Seongsu, tail','14: Final treasure'
       ],
       hints: [
         "Type 'cat Clue01_G.txt' to read the first clue.",
         "Run 'mkdir toteBag', 'cp Clue01_G.txt toteBag/', then go to namsanTower.",
-        "Head to gwanghwamun/northTwoSteps/westFourSteps and run gunzip.",
+        "Run pwd, then climb with .. : cd ../../../gwanghwamun/northTwoSteps/westFourSteps. Unpack the clue with gunzip.",
         "At insadong/southFiveSteps/westOneStep, use 'ls -la' or 'ls -lS' to find the non-zero file.",
         "Jump straight to hangangPark using the absolute path with cd.",
         "At banpoBridge/eastOneStep/southOneStep, run 'perl Clue06.pl > Clue06_J.txt'.",
@@ -265,10 +265,10 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
         "Press Tab to complete the long path in seoulForest!",
         "Keep using Tab to glide through cheonggye's long directory name.",
         "One more Tab sprint to lotteTower's skyline overlook.",
-        "At hongdae/northOneStep/eastFourSteps, rm falseClue11.txt then run perl realClue11.pl.",
+        "At hongdae/northOneStep/eastFourSteps, rm is refused. Check the folder with ls -la, unlock it with chmod u+w . and try again. Then run perl realClue11.pl and read the clue in ~/toteBag.",
         "At bukhansan/southTwoSteps/westFourSteps, mv granite.txt to ~/toteBag/Clue12_5.txt.",
         "At seongsu/southThreeSteps/eastOneStep, use 'tail Clue13_W.txt'.",
-        "Spell the 13 code characters in toteBag -> gwangjang/northFiveSteps/westFiveSteps, grep polly, save 42 in key.txt, run perl openLock.pl!"
+        "Run ls ~/toteBag and read the character after each clue number in order. They spell the last place. Look inside the ledger with less, then find polly with grep."
       ],
       excited: 'Meow! Clue logged.\nCheck your next Seoul landmark!',
       done: 'MEOW! All 14 stages clear!\nGwangjang Market treasure unlocked!'
@@ -280,21 +280,21 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
       reset: '초기화',
       prog: '진행 상황',
       cmds: '핵심 명령어',
-      credit: '원작 Stephan J. Sanders (Oxford / MBL Woods Hole), 한국어판 김준 (충남대), 웹 구현 안준용',
+      credit: 'Stephan Sanders 교수님과 안준용이 MBL Neurogenomics 워크숍에서 만든 유닉스 튜토리얼을 옮겼습니다',
       orig: '독립 실행 원본 페이지',
       celebTitle: '광장시장 보물을 찾았습니다!',
-      celebSub: '서울 15,874개 디렉터리를 누비며 비밀번호 42로 나무 상자를 열었습니다.',
+      celebSub: '디렉터리 15,874개 사이에서 길을 찾아 나무 상자를 열었습니다.',
       celebDismiss: '아무 곳이나 클릭하면 터미널로 돌아갑니다',
       clues: [
-        '01: 도서관 노트 (G)','02: 남산타워 (W)','03: 광화문 압축해제 (A)','04: 인사동 1/101 (N)',
-        '05: 한강 절대경로 (G)','06: 반포대교 Perl > (J)','07: 북촌 Tab 입문 (A)','08: 서울숲 Tab (N)',
-        '09: 청계천 Tab (G)','10: 롯데타워 Tab (5)','11: 홍대 rm 교훈 (N)','12: 북한산 mv (5)',
-        '13: 성수동 tail (W)','14: 광장시장 보물!'
+        '01: 도서관 노트','02: 남산타워, pwd와 ..','03: 광화문, gunzip','04: 인사동, ls -la',
+        '05: 한강공원, 절대 경로','06: 반포대교, >로 저장','07: 북촌, Tab','08: 서울숲, Tab',
+        '09: 청계천, Tab','10: 롯데타워, Tab','11: 홍대, chmod와 rm','12: 북한산, mv',
+        '13: 성수동, tail','14: 마지막 보물'
       ],
       hints: [
         "'cat Clue01_G.txt'를 입력해 첫 번째 단서를 읽어 보세요.",
         "mkdir toteBag 후 cp로 단서를 담고 namsanTower로 출발하세요.",
-        "gwanghwamun/northTwoSteps/westFourSteps에서 gunzip으로 압축을 푸세요.",
+        "pwd로 위치를 확인하고 ..으로 올라가세요: cd ../../../gwanghwamun/northTwoSteps/westFourSteps. 도착하면 gunzip으로 압축을 푸세요.",
         "insadong/southFiveSteps/westOneStep에서 ls -la 또는 ls -lS로 0바이트가 아닌 파일을 찾으세요.",
         "절대 경로를 복사해 cd로 hangangPark까지 단번에 이동하세요.",
         "banpoBridge/eastOneStep/southOneStep에서 'perl Clue06.pl > Clue06_J.txt'를 실행하세요.",
@@ -302,21 +302,22 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
         "seoulForest의 긴 경로에서 Tab 키 자동완성을 써 보세요.",
         "cheonggye의 긴 물소리 경로도 Tab으로 가볍게 통과하세요.",
         "lotteTower의 스카이라인 경로까지 Tab으로 이동하세요.",
-        "hongdae/northOneStep/eastFourSteps에서 falseClue11.txt를 rm하고 perl realClue11.pl을 실행하세요.",
+        "hongdae/northOneStep/eastFourSteps에서는 rm이 거부됩니다. ls -la로 폴더 권한을 보고 chmod u+w . 으로 푼 뒤 다시 지우세요. 그다음 perl realClue11.pl을 실행하고 ~/toteBag의 단서를 읽으세요.",
         "bukhansan/southTwoSteps/westFourSteps에서 granite.txt를 ~/toteBag/Clue12_5.txt로 mv하세요.",
         "seongsu/southThreeSteps/eastOneStep에서 'tail Clue13_W.txt'로 끝줄을 확인하세요.",
-        "toteBag의 13글자 암호(GWANGJANG 5N 5W)로 이동해 grep polly, key.txt에 42 저장 후 perl openLock.pl을 실행하세요."
+        "ls ~/toteBag을 실행해 단서 번호 뒤의 글자를 차례로 읽으면 마지막 장소가 나옵니다. 장부를 less로 살펴본 뒤 grep으로 polly를 찾으세요."
       ],
       excited: '야옹! 단서를 찾았습니다.\n다음 서울 명소로 이동하세요!',
       done: '야옹! 14단계 완주 완료!\n광장시장 보물 상자를 열었습니다!'
     }
   }
 
-  const CMD_REF = [
-    ['cd', 'move dir'], ['ls -la', 'metadata'], ['cat', 'print file'], ['mkdir', 'new dir'],
-    ['cp', 'copy file'], ['mv', 'move/rename'], ['rm', 'unlink'], ['gunzip', 'unzip'],
-    ['grep', 'match text'], ['tail', 'end lines'], ['perl', 'run script'], ['nano', 'edit text']
-  ]
+  const CMD_REF = {
+    en: [['pwd', 'where am I'], ['ls -la', 'list all'], ['cd', 'move'], ['mkdir', 'new folder'], ['cp', 'copy'], ['mv', 'move, rename'], ['cat', 'print file'],
+      ['less', 'read pages'], ['rm', 'delete'], ['chmod', 'access'], ['tail', 'last lines'], ['grep', 'find text'], ['gunzip', 'decompress'], ['nano', 'edit text']],
+    ko: [['pwd', '현재 위치'], ['ls -la', '모두 보기'], ['cd', '이동'], ['mkdir', '새 폴더'], ['cp', '복사'], ['mv', '이동, 개명'], ['cat', '파일 출력'],
+      ['less', '나눠 읽기'], ['rm', '삭제'], ['chmod', '권한 변경'], ['tail', '끝줄 보기'], ['grep', '글자 찾기'], ['gunzip', '압축 풀기'], ['nano', '편집']]
+  }
 
   const NABI_NORM = '  /\\_/\\\n ( o.o )\n  /   \\>'
   const NABI_HAPPY = '  /\\_/\\ !\n ( ^.^ )\n /|   |\\'
@@ -324,61 +325,69 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
 
   const T = {
     en: {
-      CLUE01: "While browsing the campus library in Seoul, you found a weathered field notebook left by Polly the C. elegans and an omics graduate student:\n\n\"We hid our bioinformatics treasure across 33 Seoul landmarks and 15,874 nested directories! Anyone clicking folders one by one would grow old before leaving Jongno. Only a shell explorer who reads paths, byte sizes, streams, and grep patterns will collect all 13 clues.\"\n\nFirst, create a folder named 'toteBag' (mkdir toteBag), copy this clue into it (cp Clue01_G.txt toteBag/), and check with ls.\nThen head to Namsan Tower: namsanTower -> westThreeSteps -> southFiveSteps.\n",
-      CLUE02: "Pinned beside the love locks at Namsan Tower! Copy this clue to ~/toteBag first.\nNext stop: Gwanghwamun (gwanghwamun), two steps north and four steps west.\nTo tuck the note behind King Sejong's statue, we compressed it with gzip; decompress it with gunzip before reading.\n",
+      PL_CLUE06: "#!/usr/bin/perl\n# Prints the next clue on the screen.\nprint clue(6);\n",
+      PL_CLUE11: "#!/usr/bin/perl\n# Places the real clue in ~/toteBag once falseClue11.txt is gone.\nplace_clue(11) unless -e 'falseClue11.txt';\n",
+      PL_LOCK: "#!/usr/bin/perl\n# Opens the box when key.txt holds the right number.\nopen_box() if key_matches('key.txt');\n",
+      ENV: "# A file whose name starts with a dot is hidden from plain ls.\n# Real projects often keep passwords and API keys in a file like this one.\nEXAMPLE_KEY=not-a-real-key\n",
+      CLUE01: "While browsing the campus library in Seoul, you found a weathered field notebook left by Polly the C. elegans and an omics graduate student:\n\n\"We hid our bioinformatics treasure across 33 Seoul landmarks and 15,874 nested directories! Anyone clicking folders one by one would grow old before leaving Jongno. Only an explorer who can read paths, file sizes, and permissions will collect all 13 clues.\"\n\nFirst, create a folder named 'toteBag' (mkdir toteBag), copy this clue into it (cp Clue01_G.txt toteBag/), and check with ls.\nThen head to Namsan Tower: namsanTower -> westThreeSteps -> southFiveSteps.\n",
+      CLUE02: "Pinned beside the love locks at Namsan Tower! Copy this clue to ~/toteBag first (cp Clue02_W.txt ~/toteBag).\nRun pwd to see where you are: three folders below home. Each .. climbs one level, so ../../.. brings you home.\nNext stop: Gwanghwamun (gwanghwamun), two steps north and four steps west. Go there in one line: cd ../../../gwanghwamun/northTwoSteps/westFourSteps\nTo tuck the note behind King Sejong's statue, we compressed it with gzip; decompress it with gunzip before reading.\n",
       CLUE03: "Decompressed cleanly at Gwanghwamun! Remember to cp Clue03_A.txt ~/toteBag.\nPolly worried rival pipelines might follow our trail, so at Insadong's hanji paper alley (insadong/southFiveSteps/westOneStep) we mixed 100 blank 0-byte sheets with 1 real clue.\nUse ls -la (or ls -lS) to spot the lone non-empty file without opening 100 blanks.\n",
       CLUE04: "Time to change the organoid culture media across town — no time for three subway transfers!\nJump straight to the next landmark with a single root-anchored absolute path:\ncd " + HOME_PATH + "/hangangPark/westThreeSteps/northTwoSteps\n(Copy Clue04_N_78.txt to ~/toteBag before leaving!)\n",
       CLUE05: "Found on a Hangang Park bench beside a warm cup of ramyeon! Copy Clue05_G.txt to ~/toteBag.\nA gleaming pearl (Perl script) waits by the Banpo Bridge Moonlight Rainbow Fountain: banpoBridge, one step east, one step south.\nRun the script with perl to print the next clue.\n",
-      CLUE06_OUT: "What a clean rainbow stream from Banpo Bridge! Screen output vanishes unless you capture STDOUT.\nRun 'perl Clue06.pl > Clue06_J.txt' to redirect STDOUT into Clue06_J.txt, then copy it to ~/toteBag.\nNext stop: Bukchon Hanok Village (bukchon), five steps north and one step west.\n",
+      CLUE06_OUT: "What a clean rainbow stream from Banpo Bridge! Text on the screen is not saved anywhere.\nRun 'perl Clue06.pl > Clue06_J.txt' to put it in a file named Clue06_J.txt, then copy that file to ~/toteBag.\nSave it even if you have read it here: stage 6 is complete only when the file exists.\nNext stop: Bukchon Hanok Village (bukchon), five steps north and one step west.\n",
       CLUE07: "Looking over Bukchon's tiled roofs, Polly designed a Tab auto-completion test.\nTyping a 96-character path letter by letter invites typos and sore wrists.\nHead to Seoul Forest (seoulForest), five steps north, then follow the ginkgo shadow at three o'clock beside the deer enclosure — press Tab after a few unique letters!\n",
-      CLUE08: "Long live Tab! You compressed 96 manual characters down to 18 keystrokes.\nCopy Clue08_N.txt to ~/toteBag, then glide to Cheonggyecheon (cheonggye), three steps east, and close your eyes to walk towards the sound of the stream (use Tab!).\n",
+      CLUE08: "Long live Tab! A 96-character path took only a few letters.\nCopy Clue08_N.txt to ~/toteBag, then glide to Cheonggyecheon (cheonggye), three steps east, and close your eyes to walk towards the sound of the stream (use Tab!).\n",
       CLUE09: "Another effortless Tab jump along Cheonggyecheon! Copy Clue09_G.txt to ~/toteBag.\nOne final Tab sprint: Lotte World Tower (lotteTower), five steps west, to where the first sunrise ray meets the Han River skyline.\n",
-      CLUE10: "High above Seoul at Lotte Tower! Copy Clue10_5.txt to ~/toteBag.\nSo far you have created and copied files. Now visit Hongdae (hongdae), one step north and four steps east, to learn how Unix handles deletion.\n",
-      FALSE11: "Nothing inside this decoy flyer! Try running realClue11.pl with perl.\n",
-      PERL11_RM: "The decoy file falseClue11.txt is still blocking the stage. Remove it with 'rm falseClue11.txt' and run 'perl realClue11.pl' again.\n",
+      CLUE10: "High above Seoul at Lotte Tower! Copy Clue10_5.txt to ~/toteBag.\nSo far you have created and copied files. Now visit Hongdae (hongdae), one step north and four steps east, to learn about permission and deletion.\nA decoy, falseClue11.txt, blocks the way. Try to delete it with rm, and look at the folder with ls -la when Unix refuses.\n",
+      FALSE11: "A decoy flyer with no clue inside. Delete it with rm falseClue11.txt.\n",
+      PERL11_RM: "The decoy falseClue11.txt is still here. If rm is refused, run ls -la: the first line (.) is this folder, and dr-xr-xr-x has no w, so nobody can add or remove files.\nYou own the folder, so you can unlock it with 'chmod u+w .' Then delete the decoy and run 'perl realClue11.pl' again.\n",
       PERL11_DEL1: "Wait — you deleted falseClue11.txt! Hurry, check the recycle bin to restore it!\n",
-      PERL11_DEL2: "Just kidding! In Unix, rm unlinks the file permanently with zero recycle bin and no undo. Guard raw FASTQ archives carefully before ever running rm.\nYour real Clue11_N.txt has been placed inside ~/toteBag — cd ~/toteBag and read it!\n",
-      CLUE11: "Next lesson: moving and renaming without duplicating data blocks.\nClimb Bukhansan (bukhansan), two steps south and four steps west.\nAmong 21 rock files, find granite.txt — do NOT copy it; move and rename it in one step using mv into ~/toteBag/Clue12_5.txt!\n",
-      QUARTZ: "Solid Bukhansan granite moved cleanly with zero bytes copied!\nFor the penultimate clue, head to Seongsu (seongsu), three steps south and one step east.\nClue13_W.txt hides its message below 500 blank lines — use tail to inspect the bottom directly.\n",
+      PERL11_DEL2: "Just kidding! rm has no recycle bin and no undo.\nNotice who removed the lock: you did, with your own account. A program or an AI agent running under your account could do the same, so keep a separate backup of raw data.\nYour real Clue11_N.txt has been placed inside ~/toteBag — cd ~/toteBag and read it!\n",
+      CLUE11: "Next lesson: moving and renaming a file.\nClimb Bukhansan (bukhansan), two steps south and four steps west.\nAmong 21 rock files, find granite.txt — do NOT copy it; move and rename it in one step using mv into ~/toteBag/Clue12_5.txt!\n",
+      QUARTZ: "The granite now has a new place and a new name, and nothing is left behind.\nFor the penultimate clue, head to Seongsu (seongsu), three steps south and one step east.\nClue13_W.txt hides its message below 500 blank lines — use tail to inspect the bottom directly.\n",
       CLUE13_TOP: "Nothing up here — 500 empty lines lie below. Try 'tail Clue13_W.txt'.\n",
       CLUE13_BOTTOM: "Brilliant! Copy Clue13_W.txt to ~/toteBag and run 'ls ~/toteBag'.\nRead the single letter or digit after each clue number (01 through 13) in order: it spells your final Seoul landmark, direction, and step counts!\n",
-      XMARKS: "Behind a bustling bindaetteok stall at Gwangjang Market sits an old wooden chest.\nIts brass combination lock reads: 'Polly knows the answer.'\nSearch this 892-line ledger for 'polly' with grep, write the matching number into key.txt (using nano or echo 42 > key.txt), then run 'perl openLock.pl'.\n",
+      XMARKS: "Behind a bustling bindaetteok stall at the market sits an old wooden chest.\nIts brass combination lock reads: 'Polly knows the answer.'\nSearch this 892-line ledger for 'polly' with grep, write the number beside it into key.txt (with nano, or with echo and >), then run 'perl openLock.pl'.\n",
       LOCK_OK: "Click! The brass lock opens and reveals openTheBox.txt. Run 'ls' and 'cat openTheBox.txt'.\n",
       LOCK_FAIL: "Wrong key in key.txt. Use 'grep polly xMarksTheSpot.txt' to find the exact number.\n",
       LOCK_NOKEY: "key.txt is empty. Write the secret number into key.txt first.\n",
-      TREASURE: "TREASURE UNLOCKED AT GWANGJANG MARKET!\nInside the chest rests a golden scroll quoting the 2003 Fort Lauderdale Agreement and the FAIR principles:\nGreat bioinformatics relies on reproducible command-line workflows, transparent provenance, and open sharing of genomic data for the whole scientific community.\nCongratulations on completing the Seoul Unix Treasure Hunt!\n"
+      TREASURE: "TREASURE UNLOCKED AT GWANGJANG MARKET!\nInside the chest rests a golden scroll that names the 2003 Fort Lauderdale Agreement and the FAIR principles:\nGenomic data serve everyone best when they are shared openly, with a clear record of where they came from and how they were made.\nCongratulations on completing the Seoul Unix Treasure Hunt!\n"
     },
     ko: {
-      CLUE01: "서울의 대학 도서관 서가를 둘러보다가 예쁜꼬마선충 폴리(Polly)와 오믹스 연구자가 남긴 낡은 노트를 발견했습니다:\n\n\"서울 명소 33곳, 15,874개 디렉터리 미로 속에 보물을 숨겨 두었습니다! 폴더를 마우스로 하나씩 클릭하다가는 종로를 벗어나기도 전에 해가 저물 겁니다. 경로, 파일 크기, 표준 스트림, grep 검색을 다룰 줄 아는 셸 탐험가만 13개 단서를 모두 모을 수 있습니다.\"\n\n먼저 단서를 모을 'toteBag' 폴더를 만들고(mkdir toteBag), 이 첫 번째 단서를 복사한 뒤(cp Clue01_G.txt toteBag/) ls로 확인하세요.\n준비가 끝나면 남산타워(namsanTower)에서 서쪽으로 세 걸음(westThreeSteps), 남쪽으로 다섯 걸음(southFiveSteps) 이동하세요!\n",
-      CLUE02: "남산타워 자물쇠 벽 옆에서 두 번째 단서를 찾았습니다! 먼저 ~/toteBag에 복사해 두세요.\n다음 목적지는 광화문(gwanghwamun)에서 북쪽으로 두 걸음(northTwoSteps), 서쪽으로 네 걸음(westFourSteps)입니다.\n세종대왕 동상 뒤에 숨기려고 gzip으로 압축해 두었으니 gunzip으로 압축을 풀고 읽어 보세요.\n",
+      PL_CLUE06: "#!/usr/bin/perl\n# Prints the next clue on the screen.\nprint clue(6);\n",
+      PL_CLUE11: "#!/usr/bin/perl\n# Places the real clue in ~/toteBag once falseClue11.txt is gone.\nplace_clue(11) unless -e 'falseClue11.txt';\n",
+      PL_LOCK: "#!/usr/bin/perl\n# Opens the box when key.txt holds the right number.\nopen_box() if key_matches('key.txt');\n",
+      ENV: "# 이름이 점으로 시작하는 파일은 ls만으로는 보이지 않습니다.\n# 실제 프로젝트에서는 비밀번호나 API 키를 이런 파일에 두는 일이 많습니다.\nEXAMPLE_KEY=not-a-real-key\n",
+      CLUE01: "서울의 대학 도서관 서가를 둘러보다가 예쁜꼬마선충 폴리(Polly)와 오믹스 연구자가 남긴 낡은 노트를 발견했습니다:\n\n\"서울 명소 33곳, 15,874개 디렉터리 미로 속에 보물을 숨겨 두었습니다! 폴더를 마우스로 하나씩 클릭하다가는 종로를 벗어나기도 전에 해가 저물 겁니다. 경로와 파일 크기, 권한을 읽을 줄 아는 탐험가만 13개 단서를 모두 모을 수 있습니다.\"\n\n먼저 단서를 모을 'toteBag' 폴더를 만들고(mkdir toteBag), 이 첫 번째 단서를 복사한 뒤(cp Clue01_G.txt toteBag/) ls로 확인하세요.\n준비가 끝나면 남산타워(namsanTower)에서 서쪽으로 세 걸음(westThreeSteps), 남쪽으로 다섯 걸음(southFiveSteps) 이동하세요!\n",
+      CLUE02: "남산타워 자물쇠 벽 옆에서 두 번째 단서를 찾았습니다! 먼저 ~/toteBag에 복사해 두세요(cp Clue02_W.txt ~/toteBag).\npwd를 입력하면 지금 위치가 나옵니다. 홈에서 세 단계 아래입니다. ..은 한 단계 위를 뜻하므로 ../../..은 홈입니다.\n다음 목적지는 광화문(gwanghwamun)에서 북쪽으로 두 걸음(northTwoSteps), 서쪽으로 네 걸음(westFourSteps)입니다. 한 줄로 이동해 보세요: cd ../../../gwanghwamun/northTwoSteps/westFourSteps\n세종대왕 동상 뒤에 숨기려고 gzip으로 압축해 두었으니 gunzip으로 압축을 풀고 읽어 보세요.\n",
       CLUE03: "광화문에서 압축을 깔끔하게 풀었습니다! Clue03_A.txt를 ~/toteBag에 복사하는 것도 잊지 마세요.\n다른 팀이 뒤쫓아 올까 봐 인사동 한지 골목(insadong/southFiveSteps/westOneStep)에 빈 한지 100장과 진짜 단서 1장을 섞어 두었습니다.\n100개를 일일이 열지 말고 ls -la(또는 ls -lS)로 0바이트가 아닌 유일한 파일을 찾아내세요.\n",
       CLUE04: "세포 배양 배지를 갈아 줄 시간이라 지하철을 세 번 갈아탈 여유가 없습니다!\n루트(/)에서 시작하는 절대 경로 한 줄로 다음 서울 명소까지 단번에 이동하세요:\ncd " + HOME_PATH + "/hangangPark/westThreeSteps/northTwoSteps\n(떠나기 전에 Clue04_N_78.txt를 ~/toteBag에 복사하세요!)\n",
       CLUE05: "한강공원 라면 벤치 아래에서 단서를 발견했습니다! ~/toteBag에 복사해 두세요.\n반포대교 달빛무지개분수(banpoBridge)에서 동쪽으로 한 걸음(eastOneStep), 남쪽으로 한 걸음(southOneStep) 가면 빛나는 진주(Clue06.pl)가 기다립니다.\nperl로 스크립트를 실행해 단서를 꺼내세요.\n",
-      CLUE06_OUT: "반포대교 분수처럼 시원한 출력입니다! 하지만 화면 출력(STDOUT)은 저장하지 않으면 사라집니다.\n'perl Clue06.pl > Clue06_J.txt'로 출력을 파일에 리다이렉션해 저장하고 ~/toteBag에 복사하세요.\n다음은 북촌 한옥마을(bukchon)에서 북쪽으로 다섯 걸음(northFiveSteps), 서쪽으로 한 걸음(westOneStep)입니다.\n",
+      CLUE06_OUT: "반포대교 분수처럼 시원한 출력입니다! 하지만 화면에 나온 글자는 어디에도 저장되지 않습니다.\n'perl Clue06.pl > Clue06_J.txt'로 출력을 파일에 저장하고 ~/toteBag에 복사하세요.\n여기서 이미 읽었더라도 파일이 만들어져야 6단계가 끝납니다.\n다음은 북촌 한옥마을(bukchon)에서 북쪽으로 다섯 걸음(northFiveSteps), 서쪽으로 한 걸음(westOneStep)입니다.\n",
       CLUE07: "북촌 기와지붕 전망대에서 폴리가 Tab 자동완성 시험을 준비했습니다.\n96자나 되는 긴 경로를 손으로 치면 오타도 나고 손목도 아픕니다.\n서울숲(seoulForest) 북쪽 다섯 걸음 뒤 사슴 방사장 옆 3시 방향 은행나무 그림자 길(atThreeOClock...)로 이동하세요. 앞 몇 글자만 치고 Tab을 눌러 보세요!\n",
-      CLUE08: "Tab 키 만세! 96자 수동 입력을 18키 만에 정확히 끝냈습니다.\nClue08_N.txt를 ~/toteBag에 담고 청계천(cheonggye) 동쪽 세 걸음 뒤 물소리가 들리는 길(closeEyes...)로 Tab을 눌러 이동하세요.\n",
+      CLUE08: "Tab 키 만세! 96자나 되는 경로를 몇 글자만 치고 끝냈습니다.\nClue08_N.txt를 ~/toteBag에 담고 청계천(cheonggye) 동쪽 세 걸음 뒤 물소리가 들리는 길(closeEyes...)로 Tab을 눌러 이동하세요.\n",
       CLUE09: "청계천 물길을 Tab 한 번으로 가볍게 통과했습니다! Clue09_G.txt를 ~/toteBag에 복사하세요.\n마지막 Tab 질주입니다: 롯데월드타워(lotteTower) 서쪽 다섯 걸음, 일출 첫 빛이 한강 스카이라인과 만나는 길(atSunrise...)로 가세요.\n",
-      CLUE10: "서울 전경이 내려다보이는 롯데월드타워입니다! Clue10_5.txt를 ~/toteBag에 복사하세요.\n지금까지 파일 생성과 복사를 익혔으니 이제 홍대 거리(hongdae) 북쪽 한 걸음, 동쪽 네 걸음으로 이동해 유닉스 삭제의 교훈을 확인해 보세요.\n",
-      FALSE11: "가짜 전단지입니다! realClue11.pl을 perl로 실행해 보세요.\n",
-      PERL11_RM: "가짜 단서 falseClue11.txt가 아직 남아 있습니다. 'rm falseClue11.txt'로 지운 뒤 'perl realClue11.pl'을 다시 실행하세요.\n",
+      CLUE10: "서울 전경이 내려다보이는 롯데월드타워입니다! Clue10_5.txt를 ~/toteBag에 복사하세요.\n지금까지 파일 생성과 복사를 익혔으니 이제 홍대 거리(hongdae) 북쪽 한 걸음, 동쪽 네 걸음으로 이동해 권한과 삭제를 배워 보세요.\n가짜 단서 falseClue11.txt가 길을 막고 있습니다. rm으로 지워 보고, 유닉스가 거부하면 ls -la로 폴더를 살펴보세요.\n",
+      FALSE11: "단서가 없는 가짜 전단지입니다. rm falseClue11.txt로 지우세요.\n",
+      PERL11_RM: "가짜 단서 falseClue11.txt가 아직 남아 있습니다. rm이 거부되면 ls -la를 실행해 보세요. 첫 줄(.)이 이 폴더이고, dr-xr-xr-x에는 w가 없어 아무도 파일을 만들거나 지울 수 없습니다.\n이 폴더의 소유자는 여러분이므로 'chmod u+w .'으로 풀 수 있습니다. 가짜 단서를 지운 뒤 'perl realClue11.pl'을 다시 실행하세요.\n",
       PERL11_DEL1: "어머나, falseClue11.txt를 지워 버리셨군요! 얼른 휴지통으로 가서 복구해 보세요!\n",
-      PERL11_DEL2: "농담입니다! 유닉스의 rm에는 휴지통도 실행 취소도 없습니다. 파일은 링크가 끊기는 즉시 영구 삭제되므로 원시 FASTQ 폴더에서는 rm을 각별히 주의해야 합니다.\n진짜 Clue11_N.txt는 ~/toteBag 안에 넣어 두었습니다. cd ~/toteBag으로 이동해 확인하세요!\n",
-      CLUE11: "다음은 데이터 블록을 복제하지 않고 옮기고 이름을 바꾸는 법입니다.\n북한산(bukhansan) 남쪽 두 걸음, 서쪽 네 걸음으로 올라가세요.\n21개 암석 파일 가운데 화강암(granite.txt)을 복사하지 말고 mv로 ~/toteBag/Clue12_5.txt로 이동하며 이름까지 바꾸세요!\n",
-      QUARTZ: "북한산 화강암을 0바이트 복사로 깔끔하게 옮겼습니다!\n열세 번째 단서는 성수동 카페거리(seongsu) 남쪽 세 걸음, 동쪽 한 걸음에 있습니다.\nClue13_W.txt는 빈 줄 500줄 맨 끝에 단서를 숨겨 두었으니 tail로 끝부분을 확인하세요.\n",
+      PERL11_DEL2: "농담입니다! rm에는 휴지통도 실행 취소도 없습니다.\n잠금을 푼 사람이 누구인지 떠올려 보세요. 바로 여러분의 계정입니다. 여러분의 계정으로 실행되는 프로그램이나 AI 에이전트도 똑같이 할 수 있으니 원본 데이터는 따로 백업해 두어야 합니다.\n진짜 Clue11_N.txt는 ~/toteBag 안에 넣어 두었습니다. cd ~/toteBag으로 이동해 확인하세요!\n",
+      CLUE11: "다음은 파일을 옮기고 이름을 바꾸는 법입니다.\n북한산(bukhansan) 남쪽 두 걸음, 서쪽 네 걸음으로 올라가세요.\n21개 암석 파일 가운데 화강암(granite.txt)을 복사하지 말고 mv로 ~/toteBag/Clue12_5.txt로 이동하며 이름까지 바꾸세요!\n",
+      QUARTZ: "화강암을 새 이름으로 옮겼고 원래 자리에는 아무것도 남지 않았습니다.\n열세 번째 단서는 성수동 카페거리(seongsu) 남쪽 세 걸음, 동쪽 한 걸음에 있습니다.\nClue13_W.txt는 빈 줄 500줄 맨 끝에 단서를 숨겨 두었으니 tail로 끝부분을 확인하세요.\n",
       CLUE13_TOP: "여기는 비어 있습니다. 아래에 빈 줄이 500줄 이어지니 'tail Clue13_W.txt'를 시도하세요.\n",
       CLUE13_BOTTOM: "훌륭합니다! Clue13_W.txt를 ~/toteBag에 복사한 뒤 'ls ~/toteBag'을 실행하세요.\n1번부터 13번까지 파일명 번호 뒤에 붙은 글자와 숫자를 차례로 이으면 최종 서울 명소와 방향, 걸음 수가 나타납니다!\n",
-      XMARKS: "광장시장 빈대떡 골목 끝에서 오래된 나무 상자를 발견했습니다.\n자물쇠에는 '폴리가 답을 알고 있다(Polly knows the answer)'고 적혀 있습니다.\n이 892줄 장부에서 grep으로 'polly'를 검색해 나온 숫자를 key.txt에 저장하고(nano 또는 echo 42 > key.txt), 'perl openLock.pl'을 실행하세요.\n",
+      XMARKS: "시장 빈대떡 골목 끝에서 오래된 나무 상자를 발견했습니다.\n자물쇠에는 '폴리가 답을 알고 있다(Polly knows the answer)'고 적혀 있습니다.\n이 892줄 장부에서 grep으로 'polly'를 검색하고 그 옆의 숫자를 key.txt에 저장한 뒤(nano 또는 echo와 > 사용) 'perl openLock.pl'을 실행하세요.\n",
       LOCK_OK: "철컥! 자물쇠가 열리며 openTheBox.txt가 나타났습니다. ls와 'cat openTheBox.txt'로 보물을 확인하세요.\n",
       LOCK_FAIL: "key.txt의 비밀번호가 맞지 않습니다. 'grep polly xMarksTheSpot.txt'로 숫자를 다시 확인하세요.\n",
       LOCK_NOKEY: "key.txt가 비어 있습니다. 비밀번호를 먼저 기록하세요.\n",
-      TREASURE: "광장시장 보물 상자를 열었습니다!\n상자 안 황금 두루마리에는 2003년 Fort Lauderdale Agreement와 FAIR 원칙이 적혀 있습니다:\n훌륭한 생물정보학 연구는 재현 가능한 커맨드라인 워크플로, 투명한 이력 관리, 그리고 유전체 데이터의 개방적 공유 위에서 자랍니다.\n서울 유닉스 보물찾기 14단계 완주를 축하합니다!\n"
+      TREASURE: "광장시장 보물 상자를 열었습니다!\n상자 안 황금 두루마리에는 2003년 Fort Lauderdale Agreement와 FAIR 원칙이 적혀 있습니다:\n유전체 데이터는 어디에서 어떻게 만들어졌는지 분명한 기록과 함께 공개될 때 모두에게 가장 큰 도움이 됩니다.\n서울 유닉스 보물찾기 14단계 완주를 축하합니다!\n"
     }
   }
 
   function rc(txt) { return txt.replace(/__([A-Z0-9_]+)__/g, (m, k) => (T[lang] && T[lang][k]) || m) }
 
   // Virtual File System
-  const root = { type: 'dir', name: '/', parent: null, children: {} }
+  const root = { type: 'dir', name: '/', parent: null, children: {}, content: '', owner: 'root', group: 'root', mode: 0o755 }
   let cwd, homeNode, prevCwd
   const found = new Array(14).fill(false)
   const history = []
@@ -386,7 +395,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   let moodTimer = null
 
   function mkNode(p, name, type, content) {
-    const n = { type, name, parent: p, children: {}, content: content || '' }
+    const n = { type, name, parent: p, children: {}, content: content || '', owner: 'explorer', group: 'lab', mode: type === 'dir' ? 0o755 : 0o644 }
     p.children[name] = n
     return n
   }
@@ -398,7 +407,9 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     }
     return n
   }
+  let blocked = false // true when the last lookup stopped at a folder that may not be entered
   function resolve(ps, from) {
+    blocked = false
     if (!ps) return from || cwd
     if (ps === '~') return homeNode
     let parts, start
@@ -407,6 +418,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     else { parts = ps.split('/').filter(Boolean); start = from || cwd }
     let n = start
     for (const p of parts) {
+      if (n.type === 'dir' && !allowed(n, 1)) { blocked = true; return null }
       if (p === '.') continue
       if (p === '..') { n = n.parent || n; continue }
       if (!n.children || !n.children[p]) return null
@@ -431,21 +443,9 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     if (p.startsWith(h + '/')) return '~' + p.slice(h.length)
     return p
   }
-  function writeFile(ps, content, from) {
-    const t = splitTarget(ps, from)
-    if (!t.dir || t.dir.type !== 'dir' || !t.name) return false
-    if (t.dir.children[t.name] && t.dir.children[t.name].type === 'dir') return false
-    if (t.dir.children[t.name]) t.dir.children[t.name].content = content
-    else mkNode(t.dir, t.name, 'file', content)
-    return true
-  }
   function fileSize(n) {
     if (n.type === 'dir') return 4096
-    const raw = rc(n.content)
-    return raw.length === 0 ? 0 : (n.name === 'Clue04_N_78.txt' ? 312 : new TextEncoder().encode(raw).length)
-  }
-  function fixParents(n) {
-    for (const c of Object.values(n.children)) { c.parent = n; if (c.type === 'dir') fixParents(c) }
+    return new TextEncoder().encode(rc(n.content)).length
   }
   function seeded(seed) {
     let a = seed | 0
@@ -462,6 +462,11 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     homeNode = mkdirp(HOME_PATH)
     cwd = homeNode
     prevCwd = homeNode
+    // The administrator (root) owns everything outside the explorer's own folder.
+    const etc = mkNode(root, 'etc', 'dir')
+    mkNode(etc, 'hosts', 'file', '127.0.0.1 localhost\n')
+    for (const n of [root, root.children.home, etc, etc.children.hosts]) { n.owner = 'root'; n.group = 'root' }
+    mkNode(homeNode, '.env', 'file', '__ENV__').mode = 0o600
     for (const place of PLACES) {
       const pn = mkNode(homeNode, place, 'dir')
       for (const d1 of DIRS1) {
@@ -476,15 +481,15 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     for (let i = 0; i <= 100; i++) mkNode(c4d, 'Clue04_N_' + i + '.txt', 'file', '')
     c4d.children['Clue04_N_78.txt'].content = '__CLUE04__'
     mkNode(resolve('hangangPark/westThreeSteps/northTwoSteps'), 'Clue05_G.txt', 'file', '__CLUE05__')
-    mkNode(resolve('banpoBridge/eastOneStep/southOneStep'), 'Clue06.pl', 'file', '__PERL_CLUE06__')
+    mkNode(resolve('banpoBridge/eastOneStep/southOneStep'), 'Clue06.pl', 'file', '__PL_CLUE06__').mode = 0o755
     mkNode(resolve('bukchon/northFiveSteps/westOneStep'), 'Clue07_A.txt', 'file', '__CLUE07__')
     mkNode(resolve('seoulForest/northFiveSteps/atThreeOClockFollowTheGinkgoShadowBesideTheDeerEnclosure'), 'Clue08_N.txt', 'file', '__CLUE08__')
     mkNode(resolve('cheonggye/eastThreeSteps/closeEyesAndWalkTowardsTheSoundOfTheCheonggyeStream'), 'Clue09_G.txt', 'file', '__CLUE09__')
     mkNode(resolve('lotteTower/westFiveSteps/atSunriseLookWhereTheFirstRayMeetsTheHanRiverSkyline'), 'Clue10_5.txt', 'file', '__CLUE10__')
     const c11d = resolve('hongdae/northOneStep/eastFourSteps')
     mkNode(c11d, 'falseClue11.txt', 'file', '__FALSE11__')
-    mkNode(c11d, 'realClue11.pl', 'file', '__PERL_REALCLUE11__')
-    mkNode(resolve('hongdae/southThreeSteps/westThreeSteps'), 'Clue11_N.txt', 'file', '__CLUE11__')
+    mkNode(c11d, 'realClue11.pl', 'file', '__PL_CLUE11__').mode = 0o755
+    c11d.mode = 0o555 // stage 11 starts in a read-only folder
     const c12d = resolve('bukhansan/southTwoSteps/westFourSteps')
     mkNode(c12d, 'granite.txt', 'file', '__QUARTZ__')
     for (const r of ['basalt','quartz','schist','gneiss','marble','slate','sandstone','shale','limestone','pumice','obsidian','gabbro','diorite','rhyolite','andesite','dolomite','chert','flint','jasper','chalk']) {
@@ -510,7 +515,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     for (let i = 0; i < 325; i++) xc += randLine()
     mkNode(fin, 'xMarksTheSpot.txt', 'file', xc)
     mkNode(fin, 'key.txt', 'file', '')
-    mkNode(fin, 'openLock.pl', 'file', '__PERL_OPENLOCK__')
+    mkNode(fin, 'openLock.pl', 'file', '__PL_LOCK__').mode = 0o755
   }
 
   // DOM refs
@@ -563,7 +568,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     })
 
     const cg = document.getElementById('cmd-grid')
-    cg.innerHTML = CMD_REF.map(([c, d]) => '<div><b>' + c + '</b> ' + d + '</div>').join('')
+    cg.innerHTML = CMD_REF[lang].map(([c, d]) => '<div><b>' + c + '</b> ' + d + '</div>').join('')
 
     const nextIdx = found.indexOf(false)
     document.getElementById('nabi-art').textContent = nextIdx === -1 ? NABI_WIN : NABI_NORM
@@ -599,268 +604,503 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     cmdInput.focus()
   })
 
-  function detectClue(cmd, fname) {
-    const name = fname.split('/').pop()
-    const map = {
-      'Clue01_G.txt': 0, 'Clue02_W.txt': 1, 'Clue03_A.txt': 2, 'Clue04_N_78.txt': 3,
-      'Clue05_G.txt': 4, 'Clue07_A.txt': 6, 'Clue08_N.txt': 7, 'Clue09_G.txt': 8,
-      'Clue10_5.txt': 9, 'Clue11_N.txt': 10, 'granite.txt': 11, 'Clue12_5.txt': 11,
-      'openTheBox.txt': 13
+  // A stage is recorded from a file's content, so a file that merely has a clue's name does not count.
+  function keyOf(n) {
+    if (n.content.startsWith('__CLUE13_TOP__')) return 'CLUE13'
+    const m = /^__([A-Z0-9_]+)__$/.exec(n.content)
+    return m ? m[1] : ''
+  }
+  const STAGE_OF = { CLUE01: 0, CLUE02: 1, CLUE03: 2, CLUE04: 3, CLUE05: 4, CLUE07: 6, CLUE08: 7, CLUE09: 8, CLUE10: 9, CLUE11: 10, TREASURE: 13 }
+  function seen(n) { const i = STAGE_OF[keyOf(n)]; if (i !== undefined) markClue(i) }
+
+  const NOTES = {
+    en: {
+      syntax: 'bash: this practice terminal runs one command line at a time and supports only >, >> and |',
+      sudo: 'explorer is not in the sudoers file.\nsudo runs a command as the administrator (root). Before you approve it on your own computer, read the whole command and the path it changes.',
+      rmHome: 'rm: this practice terminal protects your home folder. A real shell would delete it.',
+      rmHere: 'rm: you are inside this folder. Move out with cd .. first.',
+      rmAsk: "rm: 'FILE' is write-protected. A real shell asks before deleting it; rm -f deletes it without asking."
+    },
+    ko: {
+      syntax: 'bash: 이 실습 터미널은 한 번에 명령 한 줄만 실행하며 >, >>, |만 지원합니다',
+      sudo: 'explorer is not in the sudoers file.\nsudo는 관리자(root) 권한으로 명령을 실행합니다. 내 컴퓨터에서 승인하기 전에 명령 전체와 바뀌는 경로를 읽으세요.',
+      rmHome: 'rm: 이 실습 터미널은 홈 폴더를 보호합니다. 실제 셸이라면 지워집니다.',
+      rmHere: 'rm: 지금 이 폴더 안에 있습니다. 먼저 cd ..으로 나가세요.',
+      rmAsk: "rm: 'FILE'은 쓰기 금지 파일입니다. 실제 셸은 지우기 전에 한 번 묻고, rm -f는 묻지 않고 지웁니다."
     }
-    if (map[name] !== undefined) markClue(map[name])
-    if (cmd === 'tail' && name === 'Clue13_W.txt') markClue(12)
+  }
+  function NOTE() { return NOTES[lang] }
+
+  // ---- Permissions ----
+  const ME = 'explorer', MY_GROUP = 'lab'
+  function allowed(n, bit) { // bit: 4 read, 2 write, 1 execute or enter
+    const shift = n.owner === ME ? 6 : n.group === MY_GROUP ? 3 : 0
+    return ((n.mode >> shift) & bit) === bit
+  }
+  function canChange(dir) { return allowed(dir, 2) && allowed(dir, 1) }
+  function modeStr(n) {
+    const f = m => (m & 4 ? 'r' : '-') + (m & 2 ? 'w' : '-') + (m & 1 ? 'x' : '-')
+    return (n.type === 'dir' ? 'd' : '-') + f(n.mode >> 6 & 7) + f(n.mode >> 3 & 7) + f(n.mode & 7)
+  }
+  function isInside(n, dir) { while (n) { if (n === dir) return true; n = n.parent } return false }
+
+  // An error goes to the screen (standard error), never into a redirected file.
+  class ShellError extends Error {}
+  function fail(msg) { throw new ShellError(msg) }
+  function find(cmd, ps, verb) {
+    const n = resolve(ps)
+    if (!n) fail(cmd + ': ' + (verb ? verb + " '" + ps + "'" : ps) + ': ' + (blocked ? 'Permission denied' : 'No such file or directory'))
+    return n
+  }
+  function readText(cmd, ps) {
+    const n = find(cmd, ps)
+    if (n.type === 'dir') fail(cmd + ': ' + ps + ': Is a directory')
+    if (!allowed(n, 4)) fail(cmd + ': ' + ps + ': Permission denied')
+    if (n.name.endsWith('.gz')) fail(cmd + ': ' + ps + ': compressed data; run gunzip first')
+    return n
+  }
+  // Where a new name would go. An existing directory receives the source name.
+  function target(cmd, ps, srcName) {
+    const ex = resolve(ps)
+    if (ex && ex.type === 'dir') return { dir: ex, name: srcName }
+    if (ps.endsWith('/')) fail(cmd + ": '" + ps + "': " + (ex ? 'Not a directory' : 'No such file or directory'))
+    const t = splitTarget(ps)
+    if (!t.dir) fail(cmd + ": '" + ps + "': " + (blocked ? 'Permission denied' : 'No such file or directory'))
+    if (t.dir.type !== 'dir') fail(cmd + ": '" + ps + "': Not a directory")
+    if (!t.name || t.name === '.' || t.name === '..') fail(cmd + ": '" + ps + "': Invalid name")
+    return t
+  }
+  function saveText(who, ps, text, append) {
+    const ex = resolve(ps)
+    if (ex) {
+      if (ex.type === 'dir') fail(who + ': ' + ps + ': Is a directory')
+      if (!allowed(ex, 2)) fail(who + ': ' + ps + ': Permission denied')
+      ex.content = append ? rc(ex.content) + text : text
+      return ex
+    }
+    const t = target(who, ps)
+    if (!canChange(t.dir)) fail(who + ': ' + ps + ': Permission denied')
+    return mkNode(t.dir, t.name, 'file', text)
+  }
+  function flags(cmd, args, known) {
+    const set = new Set(), rest = []
+    for (const a of args) {
+      if (a.length > 1 && a[0] === '-') {
+        for (const c of a.slice(1)) { if (!known.includes(c)) fail(cmd + ': option -' + c + ' is not available in this practice terminal'); set.add(c) }
+      } else rest.push(a)
+    }
+    return { set, rest }
   }
 
+  // ---- Command line ----
+  function tokenize(line) {
+    const out = []
+    let cur = '', quoted = false, started = false, q = ''
+    const push = () => { if (started) out.push({ t: cur, quoted }); cur = ''; quoted = false; started = false }
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i]
+      if (q) { if (c === q) q = ''; else cur += c; continue }
+      if (c === '"' || c === "'") { q = c; quoted = started = true; continue }
+      if (/\s/.test(c)) { push(); continue }
+      if (c === '&' || c === ';' || c === '<' || (c === '2' && !started && line[i + 1] === '>') || (c === '|' && line[i + 1] === '|')) fail(NOTE().syntax)
+      if (c === '|') { push(); out.push({ op: '|' }); continue }
+      if (c === '>') { push(); if (line[i + 1] === '>') { i++; out.push({ op: '>>' }) } else out.push({ op: '>' }); continue }
+      cur += c; started = true
+    }
+    if (q) fail('bash: missing closing quote')
+    push()
+    return out
+  }
+  function expand(tok) { // * and ? match names in one directory, hidden names excluded
+    if (tok.quoted || !/[*?]/.test(tok.t)) return [tok.t]
+    const i = tok.t.lastIndexOf('/')
+    const pre = tok.t.slice(0, i + 1), pat = tok.t.slice(i + 1)
+    const dir = i === -1 ? cwd : resolve(pre)
+    if (!dir || dir.type !== 'dir' || !allowed(dir, 4)) return [tok.t]
+    const re = new RegExp('^' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$')
+    const m = Object.keys(dir.children).filter(k => re.test(k) && (pat[0] === '.' || k[0] !== '.')).sort()
+    return m.length ? m.map(k => pre + k) : [tok.t]
+  }
   function parseCmd(input) {
-    let redirect = null, append = false
-    if (input.includes('>>')) {
-      const p = input.split('>>'); input = p[0].trim(); redirect = p.slice(1).join('>>').trim(); append = true
-    } else if (input.includes('>')) {
-      const p = input.split('>'); input = p[0].trim(); redirect = p.slice(1).join('>').trim(); append = false
+    const stages = [{ args: [], redirect: null, append: false }]
+    const toks = tokenize(input)
+    for (let i = 0; i < toks.length; i++) {
+      const s = stages[stages.length - 1], k = toks[i]
+      if (k.op === '|') {
+        if (!s.args.length || s.redirect !== null) fail("bash: syntax error near '|'")
+        stages.push({ args: [], redirect: null, append: false })
+      } else if (k.op) {
+        const nx = toks[++i]
+        if (!nx || nx.op) fail("bash: syntax error: a file name must follow '" + k.op + "'")
+        s.redirect = nx.t; s.append = k.op === '>>'
+      } else s.args.push(...(s.args.length ? expand(k) : [k.t]))
     }
-    const tokens = input.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || []
-    tokens.forEach((t, i) => {
-      if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) tokens[i] = t.slice(1, -1)
-    })
-    return { cmd: tokens[0] || '', args: tokens.slice(1), redirect, append }
+    if (!stages[stages.length - 1].args.length) { if (stages.length > 1 || stages[0].redirect !== null) fail('bash: syntax error: command missing') }
+    return stages
   }
 
-  function fmtLong(e) {
-    const d = e.type === 'dir'
-    const p = d ? 'drwxr-xr-x' : e.name.endsWith('.pl') ? '-rwxr-xr-x' : '-rw-r--r--'
-    const lk = d ? String(Object.keys(e.children).length + 2).padStart(2) : ' 1'
-    return p + ' ' + lk + ' explorer staff ' + String(fileSize(e)).padStart(6) + ' Apr  1 12:00 ' + e.name
+  function fmtLong(e, label, w) {
+    const lk = e.type === 'dir' ? Object.values(e.children).filter(c => c.type === 'dir').length + 2 : 1
+    return modeStr(e) + ' ' + String(lk).padStart(2) + ' ' + e.owner.padEnd(8) + ' ' + e.group.padEnd(4) + ' ' + String(fileSize(e)).padStart(w) + ' Apr  1 12:00 ' + label
+  }
+  function cls(e) { return e.type === 'dir' ? 'dir' : e.name.endsWith('.gz') ? 'gz' : (e.mode & 0o100) ? 'exec' : '' }
+  function paint(e, label) { const c = cls(e); return c ? '<span class="' + c + '">' + esc(label) + '</span>' : esc(label) }
+
+  function firstLines(args, cmd) {
+    let num = 10
+    const files = []
+    for (let i = 0; i < args.length; i++) {
+      const m = /^-(?:n)?(\d+)$/.exec(args[i])
+      if (args[i] === '-n') { num = Number(args[++i]); if (!Number.isInteger(num) || num < 0) fail(cmd + ': invalid number of lines') }
+      else if (m) num = Number(m[1])
+      else if (args[i][0] === '-') fail(cmd + ': option ' + args[i] + ' is not available in this practice terminal')
+      else files.push(args[i])
+    }
+    return { num, files }
+  }
+  function linesOf(text) { const l = text.split('\n'); if (l[l.length - 1] === '') l.pop(); return l }
+  function joinLines(l) { return l.length ? l.join('\n') + '\n' : '' }
+
+  function changeMode(n, spec) {
+    if (/^[0-7]{3}$/.test(spec)) return parseInt(spec, 8)
+    let mode = n.mode
+    for (const part of spec.split(',')) {
+      const m = /^([ugoa]*)([+\-=])([rwx]+)$/.exec(part)
+      if (!m) fail("chmod: invalid mode: '" + spec + "'")
+      const who = !m[1] || m[1].includes('a') ? 'ugo' : m[1]
+      const bits = (m[3].includes('r') ? 4 : 0) | (m[3].includes('w') ? 2 : 0) | (m[3].includes('x') ? 1 : 0)
+      for (const [k, sh] of [['u', 6], ['g', 3], ['o', 0]]) {
+        if (!who.includes(k)) continue
+        if (m[2] === '+') mode |= bits << sh
+        else if (m[2] === '-') mode &= ~(bits << sh)
+        else mode = (mode & ~(7 << sh)) | (bits << sh)
+      }
+    }
+    return mode
+  }
+  function copyTree(n, dir, name) {
+    const c = mkNode(dir, name, n.type, n.content)
+    c.mode = n.mode
+    if (n.type === 'dir') for (const k of Object.values(n.children)) copyTree(k, c, k.name)
+    return c
+  }
+  function lockedInside(n) { // a non-empty directory must be writable before its contents can be removed
+    if (n.type !== 'dir') return null
+    const kids = Object.values(n.children)
+    if (kids.length && !canChange(n)) return n
+    for (const k of kids) { const r = lockedInside(k); if (r) return r }
+    return null
   }
 
+  // Each handler receives its arguments and the text arriving through a pipe (null without one).
   const handlers = {
     cd(args) {
       const t = args[0]
-      if (!t || t === '~') { prevCwd = cwd; cwd = homeNode; updatePrompt(); return }
-      if (t === '-') { const o = cwd; cwd = prevCwd; prevCwd = o; updatePrompt(); return }
-      const n = resolve(t)
-      if (!n) return 'bash: cd: ' + t + ': No such file or directory'
-      if (n.type !== 'dir') return 'bash: cd: ' + t + ': Not a directory'
+      let n = homeNode
+      if (t === '-') n = prevCwd
+      else if (t) n = find('bash: cd', t)
+      if (n.type !== 'dir') fail('bash: cd: ' + t + ': Not a directory')
+      if (!allowed(n, 1)) fail('bash: cd: ' + t + ': Permission denied')
       prevCwd = cwd; cwd = n; updatePrompt()
     },
-    pwd() { return getPath(cwd) },
+    pwd() { return getPath(cwd) + '\n' },
     ls(args) {
-      let lng = false, all = false, sortS = false, tp = null
-      for (const a of args) {
-        if (a.startsWith('-')) { if (a.includes('l')) lng = true; if (a.includes('a')) all = true; if (a.includes('S')) sortS = true }
-        else tp = a
+      const { set, rest } = flags('ls', args, 'laShd1')
+      const lng = set.has('l'), all = set.has('a')
+      const plain = [], html = []
+      const group = (items, total) => {
+        if (set.has('S')) items.sort((a, b) => fileSize(b[0]) - fileSize(a[0]))
+        if (lng) {
+          if (total) { plain.push('total ' + items.length); html.push('total ' + items.length) }
+          const w = Math.max(4, ...items.map(([e]) => String(fileSize(e)).length))
+          for (const [e, label] of items) {
+            const line = fmtLong(e, '', w)
+            plain.push(line + label); html.push(esc(line) + paint(e, label))
+          }
+          return
+        }
+        if (!items.length) return
+        const maxL = Math.max(...items.map(([e, l]) => l.length + (e.type === 'dir' ? 1 : 0))) + 2
+        const cols = set.has('1') ? 1 : Math.max(1, Math.floor(62 / maxL))
+        let h = ''
+        items.forEach(([e, l], i) => {
+          const disp = l + (e.type === 'dir' && l !== '.' && l !== '..' ? '/' : '')
+          const last = (i + 1) % cols === 0 || i === items.length - 1
+          h += paint(e, disp) + (last ? '' : ' '.repeat(maxL - disp.length))
+          if (last) { html.push(h); h = '' }
+          plain.push(disp)
+        })
       }
-      const dir = tp ? resolve(tp) : cwd
-      if (!dir) return "ls: cannot access '" + tp + "': No such file or directory"
-      if (dir.type !== 'dir') return dir.name
-      let entries = Object.values(dir.children)
-      if (!all) entries = entries.filter(e => !e.name.startsWith('.'))
-      entries.sort((a, b) => a.name.localeCompare(b.name))
-      if (sortS) entries.sort((a, b) => fileSize(b) - fileSize(a))
-      if (!entries.length) return ''
-      if (lng) {
-        const plain = 'total ' + entries.length + '\n' + entries.map(fmtLong).join('\n')
-        const html = plain.split('\n').map(line => {
-          const nm = line.split(/\s+/).pop()
-          const entry = entries.find(e => e.name === nm)
-          if (!entry) return esc(line)
-          const cls = entry.type === 'dir' ? 'dir' : nm.endsWith('.pl') ? 'exec' : nm.endsWith('.gz') ? 'gz' : ''
-          return cls ? esc(line.slice(0, line.length - nm.length)) + '<span class="' + cls + '">' + esc(nm) + '</span>' : esc(line)
-        }).join('\n')
-        return { text: html, plain, html: true }
+      const paths = rest.length ? rest : ['.']
+      const nodes = paths.map(p => [find('ls', p, 'cannot access'), p])
+      const single = nodes.filter(([n]) => n.type !== 'dir' || set.has('d'))
+      const dirs = nodes.filter(([n]) => n.type === 'dir' && !set.has('d'))
+      if (single.length) group(single, false)
+      for (const [dir, p] of dirs) {
+        if (!allowed(dir, 4)) fail("ls: cannot open directory '" + p + "': Permission denied")
+        if (nodes.length > 1) { if (plain.length) { plain.push(''); html.push('') } plain.push(p + ':'); html.push(esc(p + ':')) }
+        const items = Object.values(dir.children).filter(e => all || e.name[0] !== '.').map(e => [e, e.name])
+        items.sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true }))
+        if (all && !set.has('S')) items.unshift([dir, '.'], [dir.parent || dir, '..'])
+        else if (all) items.push([dir, '.'], [dir.parent || dir, '..'])
+        group(items, true)
       }
-      const maxL = Math.max(...entries.map(e => e.name.length + (e.type === 'dir' ? 1 : 0))) + 2
-      const cols = Math.max(1, Math.floor(62 / maxL))
-      let html = '', plain = ''
-      entries.forEach((e, i) => {
-        const disp = e.name + (e.type === 'dir' ? '/' : '')
-        const pad = ' '.repeat(Math.max(1, maxL - disp.length))
-        const cls = e.type === 'dir' ? 'dir' : e.name.endsWith('.pl') ? 'exec' : e.name.endsWith('.gz') ? 'gz' : ''
-        html += (cls ? '<span class="' + cls + '">' + esc(disp) + '</span>' : esc(disp)) + pad
-        plain += disp + pad
-        if ((i + 1) % cols === 0 && i < entries.length - 1) { html += '\n'; plain += '\n' }
-      })
-      return { text: html, plain, html: true }
+      return { plain: joinLines(plain), html: joinLines(html) }
     },
-    cat(args) {
-      if (!args.length) return 'cat: missing operand'
-      const out = []
-      for (const a of args) {
-        const n = resolve(a)
-        if (!n) return 'cat: ' + a + ': No such file or directory'
-        if (n.type === 'dir') return 'cat: ' + a + ': Is a directory'
-        if (n.name.endsWith('.gz')) return 'cat: ' + a + ': compressed data; run gunzip first'
-        out.push(rc(n.content))
-        detectClue('cat', a)
-      }
-      return out.join('')
+    cat(args, stdin) {
+      if (!args.length) return stdin !== null ? stdin : fail('cat: missing file name')
+      return args.map(a => { const n = readText('cat', a); seen(n); return rc(n.content) }).join('')
     },
-    head(args) {
-      let num = 10, files = []
-      for (let i = 0; i < args.length; i++) {
-        if (args[i] === '-n' && args[i + 1]) { num = parseInt(args[++i], 10) }
-        else if (args[i].startsWith('-') && !isNaN(parseInt(args[i].slice(1), 10))) { num = parseInt(args[i].slice(1), 10) }
-        else files.push(args[i])
-      }
-      if (!files.length) return 'head: missing operand'
-      const f = resolve(files[0])
-      if (!f) return "head: cannot open '" + files[0] + "': No such file or directory"
-      if (f.type === 'dir') return 'head: Is a directory'
-      if (f.name.endsWith('.gz')) return 'head: compressed data; run gunzip first'
-      return rc(f.content).split('\n').slice(0, num).join('\n')
+    head(args, stdin) {
+      const { num, files } = firstLines(args, 'head')
+      if (!files.length && stdin === null) fail('head: missing file name')
+      let text = stdin
+      if (files.length) { const n = readText('head', files[0]); text = rc(n.content); if (num > 0) seen(n) }
+      return joinLines(linesOf(text).slice(0, num))
     },
-    tail(args) {
-      let num = 10, files = []
-      for (let i = 0; i < args.length; i++) {
-        if (args[i] === '-n' && args[i + 1]) { num = parseInt(args[++i], 10) }
-        else if (args[i].startsWith('-') && !isNaN(parseInt(args[i].slice(1), 10))) { num = parseInt(args[i].slice(1), 10) }
-        else files.push(args[i])
+    tail(args, stdin) {
+      const { num, files } = firstLines(args, 'tail')
+      if (!files.length && stdin === null) fail('tail: missing file name')
+      let text = stdin
+      if (files.length) {
+        const n = readText('tail', files[0])
+        text = rc(n.content)
+        if (num > 0) { if (keyOf(n) === 'CLUE13') markClue(12); else seen(n) }
       }
-      if (!files.length) return 'tail: missing operand'
-      const f = resolve(files[0])
-      if (!f) return "tail: cannot open '" + files[0] + "': No such file or directory"
-      if (f.type === 'dir') return 'tail: Is a directory'
-      if (f.name.endsWith('.gz')) return 'tail: compressed data; run gunzip first'
-      detectClue('tail', files[0])
-      const lines = rc(f.content).split('\n')
-      return lines.slice(Math.max(0, lines.length - num)).join('\n')
+      const l = linesOf(text)
+      return joinLines(l.slice(Math.max(0, l.length - num)))
+    },
+    wc(args, stdin) {
+      const { set, rest } = flags('wc', args, 'l')
+      if (!set.has('l')) fail('wc: use wc -l to count lines')
+      if (!rest.length && stdin === null) fail('wc: missing file name')
+      const text = rest.length ? rc(readText('wc', rest[0]).content) : stdin
+      return (text.match(/\n/g) || []).length + (rest.length ? ' ' + rest[0] : '') + '\n'
     },
     mkdir(args) {
-      if (!args.length) return 'mkdir: missing operand'
+      const { set, rest } = flags('mkdir', args, 'p')
+      if (!rest.length) fail('mkdir: missing directory name')
+      for (const a of rest) {
+        const path = a.replace(/\/+$/, '') || '/'
+        const steps = []
+        if (set.has('p')) {
+          const parts = path.split('/')
+          for (let i = 1; i <= parts.length; i++) { const s = parts.slice(0, i).join('/'); if (s && s !== '~') steps.push(s) }
+        } else steps.push(path)
+        for (const s of steps) {
+          const ex = resolve(s)
+          if (ex) { if (set.has('p') && ex.type === 'dir') continue; fail("mkdir: cannot create directory '" + s + "': File exists") }
+          const t = target('mkdir', s)
+          if (!canChange(t.dir)) fail("mkdir: cannot create directory '" + s + "': Permission denied")
+          mkNode(t.dir, t.name, 'dir')
+        }
+      }
+    },
+    rmdir(args) {
+      if (!args.length) fail('rmdir: missing directory name')
       for (const a of args) {
-        const t = splitTarget(a)
-        if (!t.name || !t.dir || t.dir.type !== 'dir') return "mkdir: cannot create '" + a + "'"
-        if (t.dir.children[t.name]) return "mkdir: cannot create '" + a + "': File exists"
-        mkNode(t.dir, t.name, 'dir')
-      }
-    },
-    cp(args) {
-      if (args.length < 2) return 'cp: missing operand'
-      const src = resolve(args[0])
-      if (!src) return "cp: cannot stat '" + args[0] + "': No such file or directory"
-      if (src.type === 'dir') return "cp: -r not specified; omitting directory '" + args[0] + "'"
-      const dst = resolve(args[1])
-      if (dst && dst.type === 'dir') { mkNode(dst, src.name, 'file', src.content); return }
-      const t = splitTarget(args[1])
-      if (!t.dir || t.dir.type !== 'dir') return "cp: cannot create '" + args[1] + "': No such file or directory"
-      writeFile(args[1], src.content)
-    },
-    mv(args) {
-      if (args.length < 2) return 'mv: missing operand'
-      const src = resolve(args[0])
-      if (!src) return "mv: cannot stat '" + args[0] + "': No such file or directory"
-      const dst = resolve(args[1])
-      if (dst && dst.type === 'dir') {
-        const nn = mkNode(dst, src.name, src.type, src.content)
-        if (src.type === 'dir') { nn.children = src.children; fixParents(nn) }
-        delete src.parent.children[src.name]
-        if (src.name === 'granite.txt') markClue(11)
-        return
-      }
-      const t = splitTarget(args[1])
-      if (!t.dir || t.dir.type !== 'dir' || !t.name) return "mv: cannot move '" + args[0] + "'"
-      const nn = mkNode(t.dir, t.name, src.type, src.content)
-      if (src.type === 'dir') { nn.children = src.children; fixParents(nn) }
-      delete src.parent.children[src.name]
-      if (src.name === 'granite.txt' || t.name === 'Clue12_5.txt') markClue(11)
-    },
-    rm(args) {
-      let rec = false, files = []
-      for (const a of args) { if (a === '-r' || a === '-rf' || a === '-fr') rec = true; else files.push(a) }
-      for (const f of files) {
-        const n = resolve(f)
-        if (!n) return "rm: cannot remove '" + f + "': No such file or directory"
-        if (n === root) return "rm: refusing to remove '/'"
-        if (n.type === 'dir' && !rec) return "rm: cannot remove '" + f + "': Is a directory"
+        const n = find('rmdir', a, 'failed to remove')
+        if (n.type !== 'dir') fail("rmdir: failed to remove '" + a + "': Not a directory")
+        if (Object.keys(n.children).length) fail("rmdir: failed to remove '" + a + "': Directory not empty")
+        if (!n.parent || !canChange(n.parent)) fail("rmdir: failed to remove '" + a + "': Permission denied")
+        if (isInside(cwd, n)) fail("rmdir: failed to remove '" + a + "': you are inside this directory")
         delete n.parent.children[n.name]
       }
     },
-    touch(args) { for (const a of args) if (!resolve(a)) writeFile(a, '') },
-    echo(args) { return args.join(' ') },
-    grep(args) {
-      if (args.length < 2) return 'Usage: grep PATTERN FILE'
-      const pat = args[0], files = args.slice(1), htmlOut = [], plainOut = []
-      const re = new RegExp(esc(pat).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
-      for (const f of files) {
-        const n = resolve(f)
-        if (!n) { const msg = 'grep: ' + f + ': No such file or directory'; htmlOut.push(esc(msg)); plainOut.push(msg); continue }
-        if (n.type === 'dir') { const msg = 'grep: ' + f + ': Is a directory'; htmlOut.push(esc(msg)); plainOut.push(msg); continue }
-        for (const line of rc(n.content).split('\n')) {
-          if (line.includes(pat)) {
-            const hl = esc(line).replace(re, '<span class="gz" style="font-weight:700">' + esc(pat) + '</span>')
-            htmlOut.push(files.length > 1 ? '<span class="dir">' + esc(f) + ':</span>' + hl : hl)
-            plainOut.push(files.length > 1 ? f + ':' + line : line)
-          }
+    cp(args) {
+      const { set, rest } = flags('cp', args, 'rR')
+      if (rest.length < 2) fail('cp: give a source and a destination')
+      const dst = rest.pop()
+      const dn = resolve(dst)
+      if (rest.length > 1 && !(dn && dn.type === 'dir')) fail("cp: target '" + dst + "' is not a directory")
+      for (const a of rest) {
+        const src = find('cp', a, 'cannot stat')
+        if (src.type === 'dir' && !set.has('r') && !set.has('R')) fail("cp: -r not specified; omitting directory '" + a + "'")
+        if (!allowed(src, 4)) fail("cp: cannot open '" + a + "': Permission denied")
+        const t = target('cp', dst, src.name)
+        const ex = t.dir.children[t.name]
+        if (ex === src) fail("cp: '" + a + "' and '" + dst + "' are the same file")
+        if (src.type === 'dir') {
+          if (isInside(t.dir, src)) fail("cp: cannot copy a directory, '" + a + "', into itself")
+          if (ex) fail("cp: '" + t.name + "' already exists in the destination")
         }
+        if (ex && ex.type === 'dir') fail("cp: cannot overwrite directory '" + t.name + "' with a file")
+        if (ex ? !allowed(ex, 2) : !canChange(t.dir)) fail("cp: cannot create '" + dst + "': Permission denied")
+        if (ex) ex.content = src.content
+        else copyTree(src, t.dir, t.name)
       }
-      return { text: htmlOut.join('\n'), plain: plainOut.join('\n'), html: true }
+    },
+    mv(args) {
+      const { rest } = flags('mv', args, '')
+      if (rest.length < 2) fail('mv: give a source and a destination')
+      const dst = rest.pop()
+      const dn = resolve(dst)
+      if (rest.length > 1 && !(dn && dn.type === 'dir')) fail("mv: target '" + dst + "' is not a directory")
+      for (const a of rest) {
+        const src = find('mv', a, 'cannot stat')
+        if (!src.parent || isInside(homeNode, src) || isInside(cwd, src)) fail("mv: cannot move '" + a + "': you are working inside this directory")
+        const t = target('mv', dst, src.name)
+        const ex = t.dir.children[t.name]
+        if (ex === src) fail("mv: '" + a + "' and '" + dst + "' are the same file")
+        if (src.type === 'dir' && isInside(t.dir, src)) fail("mv: cannot move '" + a + "' into itself")
+        if (ex && ex.type === 'dir') fail("mv: '" + t.name + "' already exists in the destination")
+        if (ex && src.type === 'dir') fail("mv: cannot overwrite '" + dst + "' with a directory")
+        if (!canChange(src.parent) || !canChange(t.dir)) fail("mv: cannot move '" + a + "' to '" + dst + "': Permission denied")
+        delete src.parent.children[src.name]
+        src.name = t.name; src.parent = t.dir
+        t.dir.children[t.name] = src
+        const bag = homeNode.children.toteBag
+        if (keyOf(src) === 'QUARTZ' && src.name === 'Clue12_5.txt' && src.parent === bag) markClue(11)
+      }
+    },
+    rm(args) {
+      const { set, rest } = flags('rm', args, 'rRf')
+      if (!rest.length) fail('rm: missing file name')
+      const rec = set.has('r') || set.has('R')
+      for (const a of rest) {
+        const n = resolve(a)
+        if (!n) { if (set.has('f') && !blocked) continue; find('rm', a, 'cannot remove') }
+        if (n.type === 'dir' && !rec) fail("rm: cannot remove '" + a + "': Is a directory")
+        if (!n.parent || isInside(homeNode, n)) fail(NOTE().rmHome)
+        if (isInside(cwd, n)) fail(NOTE().rmHere)
+        if (!canChange(n.parent) || lockedInside(n)) fail("rm: cannot remove '" + a + "': Permission denied")
+        // The folder's permission decides deletion. A read-only file only makes rm ask first.
+        if (n.type !== 'dir' && !allowed(n, 2) && !set.has('f')) fail(NOTE().rmAsk.replace('FILE', a))
+        delete n.parent.children[n.name]
+      }
+    },
+    touch(args) { for (const a of args) if (!resolve(a)) saveText('touch', a, '') },
+    echo(args) { return args.join(' ') + '\n' },
+    grep(args, stdin) {
+      const { set, rest } = flags('grep', args, 'in')
+      if (!rest.length || (rest.length < 2 && stdin === null)) fail('grep: give a pattern and a file, as in grep polly notes.txt')
+      const pat = rest[0], files = rest.slice(1), html = [], plain = []
+      const norm = s => set.has('i') ? s.toLowerCase() : s
+      const mark = new RegExp(esc(pat).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), set.has('i') ? 'gi' : 'g')
+      const scan = (text, label) => linesOf(text).forEach((line, i) => {
+        if (!norm(line).includes(norm(pat))) return
+        const pre = (label ? label + ':' : '') + (set.has('n') ? (i + 1) + ':' : '')
+        plain.push(pre + line)
+        html.push(esc(pre) + (pat ? esc(line).replace(mark, m => '<span class="gz" style="font-weight:700">' + m + '</span>') : esc(line)))
+      })
+      if (!files.length) scan(stdin, '')
+      for (const f of files) scan(rc(readText('grep', f).content), files.length > 1 ? f : '')
+      return { plain: joinLines(plain), html: joinLines(html) }
     },
     gunzip(args) {
-      if (!args.length) return 'gunzip: missing operand'
-      const n = resolve(args[0])
-      if (!n) return 'gunzip: ' + args[0] + ': No such file or directory'
-      if (!n.name.endsWith('.gz')) return 'gunzip: ' + args[0] + ': unknown suffix'
-      const nn = n.name.slice(0, -3), content = n.content
+      if (!args.length) fail('gunzip: missing file name')
+      const n = find('gunzip', args[0])
+      if (!n.name.endsWith('.gz')) fail('gunzip: ' + args[0] + ': unknown suffix')
+      if (!canChange(n.parent)) fail('gunzip: ' + args[0] + ': Permission denied')
+      const nn = n.name.slice(0, -3)
+      if (n.parent.children[nn]) fail('gunzip: ' + nn + ' already exists')
       delete n.parent.children[n.name]
-      mkNode(n.parent, nn, 'file', content)
+      mkNode(n.parent, nn, 'file', n.content)
     },
+    chmod(args) {
+      let rec = false
+      const a = args.filter(x => { if (x === '-R') { rec = true; return false } return true })
+      if (a.length < 2) fail('chmod: give a mode and a file, as in chmod u+w notes.txt')
+      for (const f of a.slice(1)) {
+        const n = find('chmod', f, 'cannot access')
+        const apply = k => {
+          if (k.owner !== ME) fail("chmod: changing permissions of '" + f + "': Operation not permitted")
+          if (rec && k.type === 'dir') Object.values(k.children).forEach(apply)
+          k.mode = changeMode(k, a[0])
+        }
+        apply(n)
+      }
+    },
+    whoami() { return ME + '\n' },
+    groups() { return MY_GROUP + '\n' },
+    id() { return 'uid=1000(' + ME + ') gid=1000(' + MY_GROUP + ') groups=1000(' + MY_GROUP + ')\n' },
+    sudo() { fail(NOTE().sudo) },
     perl(args) {
-      if (!args.length) return 'Usage: perl script.pl'
+      if (!args.length) fail('perl: give a script, as in perl script.pl')
       const n = resolve(args[0])
-      if (!n) return 'Can\'t open perl script "' + args[0] + '": No such file or directory'
-      if (n.content === '__PERL_CLUE06__') { markClue(5); return T[lang].CLUE06_OUT }
-      if (n.content === '__PERL_REALCLUE11__') {
+      if (!n || n.type === 'dir') fail('Can\'t open perl script "' + args[0] + '": No such file or directory')
+      const k = keyOf(n)
+      if (k === 'PL_CLUE06') return { plain: T[lang].CLUE06_OUT, source: 'clue06' }
+      if (k === 'PL_CLUE11') {
         if (n.parent.children['falseClue11.txt']) return T[lang].PERL11_RM
-        const c11 = resolve(HOME_PATH + '/hongdae/southThreeSteps/westThreeSteps/Clue11_N.txt')
-        let bag = resolve('toteBag', homeNode)
+        let bag = homeNode.children.toteBag
         if (!bag) bag = mkNode(homeNode, 'toteBag', 'dir')
-        if (c11 && bag.type === 'dir') mkNode(bag, 'Clue11_N.txt', 'file', c11.content)
+        if (bag.type !== 'dir' || !canChange(bag)) fail('perl: cannot write into ~/toteBag: Permission denied')
+        if (!bag.children['Clue11_N.txt']) mkNode(bag, 'Clue11_N.txt', 'file', '__CLUE11__')
         setTimeout(() => print(T[lang].PERL11_DEL2), 900)
         return T[lang].PERL11_DEL1
       }
-      if (n.content === '__PERL_OPENLOCK__') {
-        const kf = resolve('key.txt', n.parent)
-        if (!kf || !kf.content.trim()) return T[lang].LOCK_NOKEY
-        if (/42/.test(kf.content)) { writeFile('openTheBox.txt', '__TREASURE__', n.parent); return T[lang].LOCK_OK }
-        return T[lang].LOCK_FAIL
+      if (k === 'PL_LOCK') {
+        const kf = n.parent.children['key.txt']
+        const v = kf && kf.type === 'file' ? kf.content.trim() : ''
+        if (!v) return T[lang].LOCK_NOKEY
+        if (v !== '42') return T[lang].LOCK_FAIL
+        saveText('perl', getPath(n.parent) + '/openTheBox.txt', '__TREASURE__')
+        return T[lang].LOCK_OK
       }
-      return 'perl: cannot execute script'
+      fail('perl: this practice terminal runs only the scripts in the hunt')
     },
-    less(args) { if (!args.length) return 'Missing filename'; openLess(args[0]) },
-    more(args) { if (!args.length) return 'Missing filename'; openLess(args[0]) },
-    nano(args) { openNano(args[0] || '') },
-    vi(args) { openNano(args[0] || '') },
+    less(args, stdin) {
+      if (!args.length && stdin === null) fail('less: missing file name')
+      if (args.length) { const n = readText('less', args[0]); seen(n); openLess(args[0], rc(n.content)) } else openLess('(pipe)', stdin)
+    },
+    more(args, stdin) { return handlers.less(args, stdin) },
+    nano(args) {
+      if (!args.length) fail('nano: missing file name')
+      const ex = resolve(args[0])
+      if (ex && ex.type === 'dir') fail('nano: ' + args[0] + ': Is a directory')
+      if (ex && !allowed(ex, 4)) fail('nano: ' + args[0] + ': Permission denied')
+      if (!ex) target('nano', args[0])
+      openNano(args[0], ex)
+    },
+    vi(args) { return handlers.nano(args) },
     clear() { outEl.innerHTML = '' },
-    whoami() { return 'explorer' },
-    history() { return history.map((h, i) => String(i + 1).padStart(3) + '  ' + h).join('\n') },
+    history() { return joinLines(history.map((h, i) => String(i + 1).padStart(3) + '  ' + h)) },
     reset() { resetAll() },
     help() {
       const k = lang === 'ko'
-      return {
-        text: '<span class="clue-text">=== ' + (k ? '서울 유닉스 보물찾기 명령어' : 'Seoul Unix Treasure Hunt Commands') + ' ===</span>\n' +
-          'Nav:    cd [path], pwd, ls [-laS] [path]\n' +
-          'Files:  cat, head, tail, less, mkdir, cp, mv, rm, nano, echo > file\n' +
-          'Tools:  gunzip file.gz, grep PATTERN FILE, perl script.pl\n' +
-          'Other:  help, man [cmd], history, clear, reset   (Tab: autocomplete)',
-        html: true
-      }
+      const rows = k ? [
+        ['위치', 'pwd, ls [-l] [-a] [-S], cd'], ['만들기', 'mkdir, cp, mv, touch, nano, echo'], ['읽기', 'cat, less, head, tail, grep, wc -l'],
+        ['지우기', 'rm, rmdir'], ['권한', 'whoami, id, chmod, sudo'], ['실행', 'gunzip, perl'], ['연결', '> 파일로 저장, >> 이어 쓰기, | 다음 명령으로 전달'], ['기타', 'help, man, history, clear, reset, Tab']
+      ] : [
+        ['Look', 'pwd, ls [-l] [-a] [-S], cd'], ['Make', 'mkdir, cp, mv, touch, nano, echo'], ['Read', 'cat, less, head, tail, grep, wc -l'],
+        ['Delete', 'rm, rmdir'], ['Access', 'whoami, id, chmod, sudo'], ['Run', 'gunzip, perl'], ['Connect', '> save to a file, >> append, | pass to the next command'], ['Other', 'help, man, history, clear, reset, Tab']
+      ]
+      return joinLines(rows.map(([a, b]) => a + (k ? ': ' : ': '.padEnd(10 - a.length)) + b))
     },
     man(args) {
-      const pages = {
-        cd: 'cd [dir] — change working directory (.. parent, ~ home, - previous)',
-        ls: 'ls [-laS] [path] — list files (-l long metadata, -a all, -S sort by size)',
-        cat: 'cat FILE — stream entire file contents to STDOUT',
-        head: 'head [-n N] FILE — emit first N lines (default 10)',
-        tail: 'tail [-n N] FILE — emit last N lines (default 10)',
-        mkdir: 'mkdir DIR — create a new directory',
-        cp: 'cp SRC DST — duplicate file blocks to a new inode',
-        mv: 'mv SRC DST — move or rename entry without copying same-volume blocks',
-        rm: 'rm [-r] FILE — unlink permanently (no recycle bin)',
-        gunzip: 'gunzip FILE.gz — decompress a gzip archive',
-        grep: 'grep PATTERN FILE — print lines containing PATTERN',
-        perl: 'perl SCRIPT.pl — run a Perl script',
-        nano: 'nano FILE — open plain-text editor (Ctrl+S save, Ctrl+X exit)'
-      }
-      return args[0] ? (pages[args[0]] || 'No manual entry for ' + args[0]) : 'What manual page do you want?'
+      if (!args.length) fail(lang === 'ko' ? 'man: 명령어 이름을 함께 입력하세요. 예: man ls' : 'man: give a command name, as in man ls')
+      const p = MAN[lang][args[0]]
+      return p ? p + '\n' : fail('No manual entry for ' + args[0])
+    }
+  }
+
+  const MAN = {
+    en: {
+      pwd: 'pwd: print the path of the folder you are in', cd: 'cd [folder]: move to a folder (.. one level up, ~ home, - previous folder)',
+      ls: 'ls [-l] [-a] [-S] [path]: list names (-l owner, permissions and size, -a hidden names too, -S largest first)',
+      cat: 'cat FILE: print the whole file', less: 'less FILE: read one screen at a time (Space next, b back, / search, q quit)',
+      head: 'head [-n N] FILE: print the first N lines (default 10)', tail: 'tail [-n N] FILE: print the last N lines (default 10)',
+      wc: 'wc -l FILE: count lines', mkdir: 'mkdir [-p] FOLDER: make a folder (-p makes missing parents too)', rmdir: 'rmdir FOLDER: remove an empty folder',
+      cp: 'cp [-r] SOURCE DESTINATION: copy a file (-r copies a folder)', mv: 'mv SOURCE DESTINATION: move or rename',
+      rm: 'rm [-r] FILE: delete without a trash can (-r deletes a folder and everything in it)',
+      chmod: 'chmod MODE FILE: change permissions (u+w lets the owner write, a-w removes writing for everyone)',
+      whoami: 'whoami: print the name of your account', id: 'id: print your account and group', sudo: 'sudo COMMAND: run a command as the administrator (root)',
+      grep: 'grep [-i] [-n] PATTERN FILE: print the lines that contain PATTERN', gunzip: 'gunzip FILE.gz: decompress a gzip file',
+      perl: 'perl SCRIPT.pl: run a Perl script', nano: 'nano FILE: edit a text file', echo: 'echo TEXT: print TEXT'
+    },
+    ko: {
+      pwd: 'pwd: 지금 있는 폴더의 경로를 보여 줍니다', cd: 'cd [폴더]: 다른 폴더로 이동합니다(.. 한 단계 위, ~ 홈, - 직전 폴더)',
+      ls: 'ls [-l] [-a] [-S] [경로]: 이름을 나열합니다(-l 소유자, 권한, 크기, -a 숨김 파일 포함, -S 큰 파일부터)',
+      cat: 'cat 파일: 파일 전체를 출력합니다', less: 'less 파일: 한 화면씩 읽습니다(Space 다음, b 이전, / 검색, q 나가기)',
+      head: 'head [-n N] 파일: 처음 N줄을 출력합니다(기본 10줄)', tail: 'tail [-n N] 파일: 마지막 N줄을 출력합니다(기본 10줄)',
+      wc: 'wc -l 파일: 줄 수를 셉니다', mkdir: 'mkdir [-p] 폴더: 폴더를 만듭니다(-p는 없는 상위 폴더도 만듦)', rmdir: 'rmdir 폴더: 빈 폴더를 지웁니다',
+      cp: 'cp [-r] 원본 대상: 파일을 복사합니다(-r은 폴더를 복사)', mv: 'mv 원본 대상: 옮기거나 이름을 바꿉니다',
+      rm: 'rm [-r] 파일: 휴지통 없이 지웁니다(-r은 폴더와 그 안의 모든 것을 지움)',
+      chmod: 'chmod 권한 파일: 권한을 바꿉니다(u+w는 소유자의 쓰기 허용, a-w는 모두의 쓰기 금지)',
+      whoami: 'whoami: 내 계정 이름을 보여 줍니다', id: 'id: 내 계정과 그룹을 보여 줍니다', sudo: 'sudo 명령: 관리자(root) 권한으로 명령을 실행합니다',
+      grep: 'grep [-i] [-n] 패턴 파일: 패턴이 들어 있는 줄을 출력합니다', gunzip: 'gunzip 파일.gz: gzip 압축을 풉니다',
+      perl: 'perl 스크립트.pl: Perl 스크립트를 실행합니다', nano: 'nano 파일: 텍스트 파일을 편집합니다', echo: 'echo 글자: 글자를 출력합니다'
     }
   }
 
@@ -870,22 +1110,29 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
     history.push(input)
     histIdx = history.length
     print('<span class="prompt-echo">' + esc(promptEl.textContent) + '</span><span class="cmd-echo">' + esc(input) + '</span>', true)
-    const p = parseCmd(input)
-    if (!p.cmd) return
-    const fn = handlers[p.cmd]
-    if (!fn) { print(p.cmd + ': command not found'); return }
-    const res = fn(p.args, p)
-    if (res === undefined) return
-    const text = typeof res === 'object' ? res.text : res
-    const isHtml = typeof res === 'object' && res.html
-    if (p.redirect) {
-      const plain = typeof res === 'object' ? (res.plain || text) : text
-      const dst = resolve(p.redirect)
-      if (dst && dst.type === 'dir') { print('bash: ' + p.redirect + ': Is a directory'); return }
-      writeFile(p.redirect, p.append && dst ? dst.content + plain + '\n' : plain)
-      if (p.redirect.endsWith('Clue06_J.txt')) markClue(5)
-    } else if (text) {
-      print(text, isHtml)
+    try {
+      const stages = parseCmd(input)
+      let stdin = null
+      stages.forEach((s, i) => {
+        const cmd = s.args[0]
+        if (!Object.prototype.hasOwnProperty.call(handlers, cmd)) fail('bash: ' + cmd + ': command not found')
+        // The shell opens the output file before the command runs, so > empties an existing file first.
+        const file = s.redirect === null ? null : saveText('bash', s.redirect, '', s.append)
+        const res = handlers[cmd](s.args.slice(1), stdin)
+        const plain = res === undefined ? '' : typeof res === 'object' ? res.plain : res
+        if (file) {
+          file.content += plain
+          if (res && res.source === 'clue06' && file.name === 'Clue06_J.txt') markClue(5)
+          stdin = ''
+        } else if (i < stages.length - 1) stdin = plain
+        else if (plain) {
+          const html = typeof res === 'object' && res.html
+          print((html || plain).replace(/\n$/, ''), Boolean(html))
+        }
+      })
+    } catch (e) {
+      if (!(e instanceof ShellError)) throw e
+      print(e.message)
     }
   }
 
@@ -893,31 +1140,35 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   let nanoPath = ''
   const nanoOv = document.getElementById('nano-overlay')
   const nanoArea = document.getElementById('nano-content')
-  function openNano(fname) {
-    if (!fname) { print('Usage: nano filename'); return }
+  const nanoHead = document.getElementById('nano-header')
+  function openNano(fname, ex) {
     nanoPath = fname
-    const ex = resolve(fname)
-    document.getElementById('nano-header').textContent = 'GNU nano — ' + fname
-    nanoArea.value = ex && ex.type === 'file' ? ex.content : ''
+    nanoHead.textContent = 'GNU nano: ' + fname + (ex && !allowed(ex, 2) ? ' [read-only]' : '')
+    nanoArea.value = ex ? rc(ex.content) : ''
     nanoOv.classList.add('active')
     nanoArea.focus()
   }
+  function saveNano() {
+    try {
+      saveText('nano', nanoPath, nanoArea.value)
+      nanoHead.textContent = 'GNU nano: ' + nanoPath + ' (saved)'
+      return true
+    } catch (e) {
+      if (!(e instanceof ShellError)) throw e
+      nanoHead.textContent = '[ ' + e.message + ' ]'
+      return false
+    }
+  }
   function closeNano(save) {
-    if (save) writeFile(nanoPath, nanoArea.value)
+    if (save && !saveNano()) print(nanoHead.textContent)
     nanoOv.classList.remove('active')
     cmdInput.focus()
   }
-  document.getElementById('nano-save').addEventListener('click', () => {
-    writeFile(nanoPath, nanoArea.value)
-    document.getElementById('nano-header').textContent = 'GNU nano — ' + nanoPath + ' (saved)'
-  })
+  document.getElementById('nano-save').addEventListener('click', saveNano)
   document.getElementById('nano-exit').addEventListener('click', () => closeNano(true))
   nanoArea.addEventListener('keydown', e => {
     if (e.ctrlKey && e.key.toLowerCase() === 'x') { e.preventDefault(); closeNano(true) }
-    if (e.ctrlKey && e.key.toLowerCase() === 's') {
-      e.preventDefault(); writeFile(nanoPath, nanoArea.value)
-      document.getElementById('nano-header').textContent = 'GNU nano — ' + nanoPath + ' (saved)'
-    }
+    if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveNano() }
   })
 
   // Less pager
@@ -925,14 +1176,9 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   const lessBody = document.getElementById('less-content')
   const lessSearch = document.getElementById('less-search')
   const lessInput = document.getElementById('less-search-input')
-  function openLess(fname) {
-    const n = resolve(fname)
-    if (!n) { print('less: ' + fname + ': No such file or directory'); return }
-    if (n.type === 'dir') { print('less: Is a directory'); return }
-    if (n.name.endsWith('.gz')) { print('less: compressed data; run gunzip first'); return }
-    detectClue('cat', fname)
-    document.getElementById('less-header').textContent = 'less — ' + fname
-    lessBody.textContent = rc(n.content)
+  function openLess(title, text) {
+    document.getElementById('less-header').textContent = 'less: ' + title
+    lessBody.textContent = text
     lessSearch.style.display = 'none'
     lessOv.classList.add('active')
     lessBody.scrollTop = 0
@@ -1066,6 +1312,7 @@ body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,
   // Expose deterministic test API
   window.__seoulHunt = {
     run: runCmd,
+    screen: () => outEl.textContent,
     getState: () => ({ cwd: getPath(cwd), found: [...found], count: found.filter(Boolean).length, lang }),
     setLang: l => { lang = l; updateUI() }
   }
