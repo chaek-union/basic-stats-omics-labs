@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracing one variant across five annotation domains into overlapping categories</title>
+</head>
+<body>
+<noscript><img src="ch27-category-overlap.png" alt="Tracing one variant across five annotation domains into overlapping categories" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "24개의 비코딩 variant가 5개 주석 도메인을 거쳐 8개 카테고리에 배정되는 상황을 떠올려 보자.",
+      "Consider 24 noncoding variants routed through five annotation domains into eight overlapping categories."
+    ],
+    [
+      5,
+      "보존된 신경세포 프로모터 SNV 하나(v1)가 들어오면 5개 축의 조합에 따라 6개 중첩 카테고리(All_Prom부터 NeuroDev_Cons_NeuCRE까지)가 동시에 켜진다.",
+      "A single conserved neuronal promoter SNV near a neurodevelopmental gene (v1) simultaneously activates six nested categories from All_Prom down to NeuroDev_Cons_NeuCRE."
+    ],
+    [
+      11,
+      "이처럼 같은 variant가 6개 카테고리에 함께 들어가므로 교차행렬 I = VᵀV의 좌상단 6×6 블록이 한꺼번에 채워진다.",
+      "Because the same variant belongs to all six categories, every pair inside the upper-left 6×6 block of the intersection matrix I = VᵀV increments together."
+    ],
+    [
+      16,
+      "간 특이 조절 영역의 비보존 프로모터 variant(v13)는 All_Prom, SNV_Prom, LivCRE_Prom 3개에만 들어가 보존 및 신경세포 카테고리와는 교집합이 0이다.",
+      "A non-conserved promoter variant inside a liver regulatory peak (v13) enters only All_Prom, SNV_Prom, and LivCRE_Prom, sharing zero variants with conserved or neuronal categories."
+    ],
+    [
+      21,
+      "원거리 유전자간 신경세포 조절 영역의 variant(v21)는 프로모터 구역과 완전히 분리된 Interg_NeuCRE 대각 성분만 늘린다.",
+      "An intergenic neuronal enhancer variant (v21) increments only the diagonal entry of Interg_NeuCRE, remaining completely disjoint from all seven promoter categories."
+    ],
+    [
+      26,
+      "24개 variant가 모두 누적된 최종 행렬 I = VᵀV는 강한 중첩 블록(20에서 6까지)과 교집합 0인 독립 블록(4)이 공존하는 CWAS 상관 구조를 드러낸다.",
+      "After all 24 variants accumulate, I = VᵀV reveals the exact CWAS overlap architecture: a dense nested promoter block (counts 20 down to 6) beside a disjoint intergenic block (4)."
+    ]
+  ],
+  "alt": [
+    "비코딩 de novo variant가 5개 주석 도메인을 통과하며 8개 중첩 카테고리를 동시에 점등하고, 공유 변이 교차행렬 I = VᵀV의 상단 블록과 분리된 대각 블록(Interg_NeuCRE)을 채우는 과정을 보여 준다.",
+    "Routing noncoding de novo variants through five annotation domains illuminates multiple nested categories simultaneously and populates the dense promoter overlap block and disjoint intergenic diagonal block of the shared-variant intersection matrix I = VᵀV."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Tracing individual noncoding variants across 5 CWAS annotation domains into 8 categories and I = V^T V.
+const cats = [
+  'All_Prom', 'SNV_Prom', 'Cons_Prom', 'NeuCRE',
+  'Cons_Neu', 'ND_C_Neu', 'LivCRE', 'Interg'
+]
+// Exact 24-variant x 8-category membership matching data.R V_mini
+const variants = []
+for (let i = 0; i < 6; i++)  variants.push({ cls: 0, mem: [1,1,1,1,1,1,0,0] }) // v1..v6: NeuroDev Cons Neuron Prom SNV
+for (let i = 0; i < 2; i++)  variants.push({ cls: 0, mem: [1,1,1,1,1,0,0,0] }) // v7..v8: Cons Neuron Prom SNV
+for (let i = 0; i < 4; i++)  variants.push({ cls: 0, mem: [1,1,1,0,0,0,0,0] }) // v9..v12: Cons Prom SNV
+for (let i = 0; i < 2; i++)  variants.push({ cls: 1, mem: [1,1,0,0,0,0,1,0] }) // v13..v14: Liver Prom SNV
+for (let i = 0; i < 2; i++)  variants.push({ cls: 0, mem: [1,1,0,0,0,0,0,0] }) // v15..v16: Other Prom SNV
+for (let i = 0; i < 2; i++)  variants.push({ cls: 0, mem: [1,0,0,1,0,0,0,0] }) // v17..v18: Neuron Prom Indel
+for (let i = 0; i < 2; i++)  variants.push({ cls: 1, mem: [1,0,0,0,0,0,1,0] }) // v19..v20: Liver Prom Indel
+for (let i = 0; i < 4; i++)  variants.push({ cls: 2, mem: [0,0,0,0,0,0,0,1] }) // v21..v24: Intergenic Neuron cCRE
+
+let nProcessed = 0
+let activeVar = null
+let activeLabel = '5 domains → 8 categories'
+if (t < 4.5) {
+  nProcessed = 0
+} else if (t < 10.5) {
+  nProcessed = 1; activeVar = variants[0]; activeLabel = 'v1: SNV · NeuroDev · Cons · Prom · Neu'
+} else if (t < 15.5) {
+  nProcessed = Math.min(12, 1 + Math.floor(ease(10.5, 15.0) * 11))
+  activeVar = variants[nProcessed - 1]; activeLabel = 'v1–v12 fill nested promoter block'
+} else if (t < 20.5) {
+  nProcessed = Math.min(20, 13 + Math.floor(ease(15.5, 20.0) * 7))
+  activeVar = variants[12]; activeLabel = 'v13: SNV · Any · All · Prom · LivCRE'
+} else if (t < 25.5) {
+  nProcessed = Math.min(24, 21 + Math.floor(ease(20.5, 25.0) * 3))
+  activeVar = variants[20]; activeLabel = 'v21: Intergenic · Neuron cCRE (disjoint)'
+} else {
+  nProcessed = 24; activeVar = null; activeLabel = 'All 24 variants accumulated in I = VᵀV'
+}
+
+// Compute exact I = V^T V over processed variants
+const I = Array.from({ length: 8 }, () => new Array(8).fill(0))
+for (let k = 0; k < nProcessed; k++) {
+  const m = variants[k].mem
+  for (let i = 0; i < 8; i++) {
+    if (!m[i]) continue
+    for (let j = 0; j < 8; j++) {
+      if (m[j]) I[i][j] += 1
+    }
+  }
+}
+
+panel(0, 'Five-domain variant routing', () => {
+  // Active variant banner box
+  box(14, 48, 300, 26, activeVar ? '#fff8df' : soft, 5)
+  p.strokeStyle = activeVar ? mark : rule; p.lineWidth = activeVar ? 1.8 : 1
+  p.beginPath(); p.roundRect(14, 48, 300, 26, 5); p.stroke()
+  text(164, 61, activeLabel, 11, ink)
+
+  // 5 domain chips
+  const doms = [
+    ['Type', activeVar ? (activeVar.cls === 2 ? 'SNV' : 'SNV') : '3 terms'],
+    ['Gene', activeVar ? (activeVar.mem[5] ? 'NeuroDev' : 'Any') : '3 lists'],
+    ['Score', activeVar ? (activeVar.mem[2] ? 'Conserved' : 'All') : '2 scores'],
+    ['Region', activeVar ? (activeVar.mem[7] ? 'Intergenic' : 'Promoter') : '4 regions'],
+    ['cCRE', activeVar ? (activeVar.mem[3] || activeVar.mem[7] ? 'Neuron' : (activeVar.mem[6] ? 'Liver' : 'Any')) : '4 tracks']
+  ]
+  for (let d = 0; d < 5; d++) {
+    const dx = 14 + d * 61
+    box(dx, 84, 56, 36, '#f4f7f8', 5)
+    p.strokeStyle = rule; p.lineWidth = 1
+    p.beginPath(); p.roundRect(dx, 84, 56, 36, 5); p.stroke()
+    text(dx + 28, 96, doms[d][0], 11, quiet)
+    text(dx + 28, 111, doms[d][1], 11, deep)
+  }
+
+  // 8 category bars showing live accumulated counts and current variant activation
+  for (let i = 0; i < 8; i++) {
+    const col = i < 4 ? 0 : 1
+    const row = i % 4
+    const cx = 14 + col * 154
+    const cy = 132 + row * 28
+    const lit = activeVar && activeVar.mem[i] === 1
+    const fillCol = lit ? mark : (i === 7 ? '#e6f4f6' : (i === 6 ? '#f5efe6' : '#e8f0f7'))
+    box(cx, cy, 146, 22, fillCol, 4)
+    p.strokeStyle = lit ? ink : rule; p.lineWidth = lit ? 1.6 : 0.9
+    p.beginPath(); p.roundRect(cx, cy, 146, 22, 4); p.stroke()
+    text(cx + 6, cy + 11, cats[i], 11, ink, 'left')
+    text(cx + 140, cy + 11, String(I[i][i]), 11, lit ? ink : deep, 'right')
+  }
+
+  const hits = activeVar ? activeVar.mem.reduce((a, b) => a + b, 0) : 0
+  footer(activeVar ? ('Current variant hits ' + hits + ' categories') : ('Processed ' + nProcessed + ' / 24 variants'), activeVar ? deep : ink)
+})
+
+panel(1, 'Intersection matrix I = VᵀV', () => {
+  const gx = 84, gy = 54, cs = 23
+  for (let i = 0; i < 8; i++) {
+    text(gx - 6, gy + i * cs + cs / 2, cats[i], 11, quiet, 'right')
+    text(gx + i * cs + cs / 2, gy - 8, 'C' + (i + 1), 11, quiet)
+    for (let j = 0; j < 8; j++) {
+      const val = I[i][j]
+      const frac = val / 20
+      const justHit = activeVar && activeVar.mem[i] === 1 && activeVar.mem[j] === 1
+      let bg = '#ffffff'
+      if (val > 0) {
+        const r = Math.round(mix(234, 45, frac))
+        const g = Math.round(mix(242, 106, frac))
+        const b = Math.round(mix(248, 150, frac))
+        bg = 'rgb(' + r + ',' + g + ',' + b + ')'
+      }
+      if (justHit) bg = '#ffd86b'
+      box(gx + j * cs, gy + i * cs, cs - 1, cs - 1, bg, 1)
+      p.strokeStyle = justHit ? ink : '#d4dde0'; p.lineWidth = justHit ? 1.2 : 0.6
+      p.strokeRect(gx + j * cs, gy + i * cs, cs - 1, cs - 1)
+      if (val > 0 || nProcessed === 24) {
+        text(gx + j * cs + cs / 2, gy + i * cs + cs / 2, String(val), 11, (frac > 0.55 && !justHit) ? white : ink)
+      }
+    }
+  }
+  footer('C1–C6 nested · C8 disjoint (0 overlap)', deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

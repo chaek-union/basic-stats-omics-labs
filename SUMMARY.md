@@ -27,4 +27,5 @@
 * [Chapter 24. Molecular Subtypes and Multi-Omics Integration](chapters/chapter24.md)
 * [Chapter 25. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter25.md)
 * [Chapter 26. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter26.md)
+* [Chapter 27. Category-Wide Association Studies, Effective Multiple-Testing Thresholds, and Noncoding Risk Inference](chapters/chapter27.md)
 * [Glossary](glossary.md)

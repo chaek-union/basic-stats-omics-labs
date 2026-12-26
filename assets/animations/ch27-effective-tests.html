@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How shared variants merge correlation blocks and lower effective test counts</title>
+</head>
+<body>
+<noscript><img src="ch27-effective-tests.png" alt="How shared variants merge correlation blocks and lower effective test counts" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "8개 카테고리가 서로 변이를 하나도 공유하지 않는 독립 상태(R = I)라고 해 보자. 모든 고유값이 1.0으로 평탄해 유효 검정 수 m_eff는 8이다.",
+      "Suppose eight categories share zero variants (R = I). All eight normalized Laplacian eigenvalues equal 1.0, so the effective number of tests is m_eff = 8."
+    ],
+    [
+      6,
+      "카테고리 간 변이 공유가 중간 수준(α = 0.5)으로 커지면 R의 좌상단 프로모터 블록에 양의 비대각 상관이 생기고 선두 고유값이 커진다.",
+      "Introducing partial variant sharing (α = 0.5) builds positive off-diagonal entries across the promoter block of R and shifts spectral weight toward the leading eigenvalues."
+    ],
+    [
+      13,
+      "교육용 24-variant 중첩 구조(α = 1.0)에 도달하면 All_Prom과 Cons_NeuCRE의 상관이 0.632, 인접 중첩 쌍은 0.894까지 올라간다.",
+      "At full teaching-subset nesting (α = 1.0), correlation reaches 0.632 between All_Prom and Cons_NeuCRE and up to 0.894 between adjacent nested categories."
+    ],
+    [
+      19,
+      "정규화 음의 라플라시안 A = D⁻¹/²|R|D⁻¹/²의 고유값 누적 비율이 6번째 축에서 99.3%를 넘어 m_eff가 8에서 6으로 줄어든다.",
+      "The cumulative absolute eigenvalue share of the normalized negative Laplacian A = D⁻¹/²|R|D⁻¹/² crosses 99% at the sixth component (99.3%), reducing m_eff from 8 to 6."
+    ],
+    [
+      25,
+      "교육용 261-카테고리 전체로 확장하면 같은 원리가 m_eff = 114(2.29배 압축)를 산출해 연구 전체 문턱을 본페로니 1.92 × 10⁻⁴에서 4.39 × 10⁻⁴로 보정한다.",
+      "Scaled to all 261 testable categories in the teaching cohort, the same Laplacian rule compresses m_eff to 114 (2.29× reduction), moving the threshold from Bonferroni 1.92 × 10⁻⁴ to 4.39 × 10⁻⁴."
+    ]
+  ],
+  "alt": [
+    "8개 카테고리가 변이를 전혀 공유하지 않는 독립 상태(m_eff = 8)에서 중첩 공유가 커지는 교육용 행렬(m_eff = 6)로 바뀔 때, 상관행렬 R의 비대각 블록이 채워지고 정규화 음의 라플라시안 고유값 누적 99% 지점과 유의 문턱이 이동하는 과정을 보여 준다.",
+    "Transitioning eight categories from completely disjoint (m_eff = 8) to nested variant sharing (m_eff = 6) fills off-diagonal blocks of the correlation matrix R, concentrates normalized negative Laplacian eigenvalues, and shifts the 99% effective test threshold."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Transitioning from disjoint categories (R = I, m_eff = 8) to nested teaching matrix (m_eff = 6) and 261 -> 114 scaling.
+const Rfull = [
+  [1.000, 0.894, 0.775, 0.707, 0.632, 0.548, 0.447, 0.000],
+  [0.894, 1.000, 0.866, 0.632, 0.707, 0.612, 0.250, 0.000],
+  [0.775, 0.866, 1.000, 0.730, 0.816, 0.707, 0.000, 0.000],
+  [0.707, 0.632, 0.730, 1.000, 0.894, 0.775, 0.000, 0.000],
+  [0.632, 0.707, 0.816, 0.894, 1.000, 0.866, 0.000, 0.000],
+  [0.548, 0.612, 0.707, 0.775, 0.866, 1.000, 0.000, 0.000],
+  [0.447, 0.250, 0.000, 0.000, 0.000, 0.000, 1.000, 0.000],
+  [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 1.000]
+]
+// Exact normalized negative Laplacian cumulative |lambda| at alpha = 0 (identity), 0.5 (mid), 1.0 (full data.R)
+const cum0   = [0.1250, 0.2500, 0.3750, 0.5000, 0.6250, 0.7500, 0.8750, 1.0000]
+const cum05  = [0.2780, 0.5560, 0.7420, 0.8350, 0.9050, 0.9540, 0.9860, 1.0000]
+const cum1   = [0.3532, 0.7064, 0.9220, 0.9641, 0.9837, 0.9932, 0.9991, 1.0000]
+
+let alpha = 0
+if (t < 4.5) alpha = 0
+else if (t < 11.5) alpha = 0.5 * ease(4.5, 8.5)
+else if (t < 18.0) alpha = 0.5 + 0.5 * ease(11.5, 15.5)
+else alpha = 1.0
+
+function interpCum(k) {
+  if (alpha <= 0.5) return mix(cum0[k], cum05[k], alpha * 2)
+  return mix(cum05[k], cum1[k], (alpha - 0.5) * 2)
+}
+const curCum = Array.from({ length: 8 }, (_, k) => interpCum(k))
+let meffCur = 8
+for (let k = 0; k < 8; k++) {
+  if (curCum[k] >= 0.99) { meffCur = k + 1; break }
+}
+
+panel(0, 'Category correlation matrix R', () => {
+  const gx = 68, gy = 48, cs = 22
+  for (let i = 0; i < 8; i++) {
+    text(gx - 8, gy + i * cs + cs / 2, 'C' + (i + 1), 11, quiet, 'right')
+    text(gx + i * cs + cs / 2, gy - 8, 'C' + (i + 1), 11, quiet)
+    for (let j = 0; j < 8; j++) {
+      const rVal = i === j ? 1.0 : alpha * Rfull[i][j]
+      const rr = Math.round(mix(247, 45, rVal))
+      const gg = Math.round(mix(250, 106, rVal))
+      const bb = Math.round(mix(252, 164, rVal))
+      box(gx + j * cs, gy + i * cs, cs - 1, cs - 1, 'rgb(' + rr + ',' + gg + ',' + bb + ')', 1)
+      p.strokeStyle = '#c8d4dc'; p.lineWidth = 0.6
+      p.strokeRect(gx + j * cs, gy + i * cs, cs - 1, cs - 1)
+      if (i === j || rVal > 0.05) {
+        text(gx + j * cs + cs / 2, gy + i * cs + cs / 2, rVal.toFixed(1), 11, rVal > 0.58 ? white : ink)
+      }
+    }
+  }
+  footer('Overlap α = ' + alpha.toFixed(2) + ' · R(C1,C5) = ' + (alpha * 0.632).toFixed(2), deep)
+})
+
+panel(1, 'Normalized Laplacian 99% cutoff', () => {
+  const x0 = 48, x1 = 302, y0 = 56, y1 = 192
+  const fx = k => x0 + (k / 7) * (x1 - x0)
+  const fy = v => y1 - v * (y1 - y0)
+
+  // Grid and 99% threshold line
+  line(x0, y1, x1, y1, rule, 1.3)
+  line(x0, y0, x0, y1, rule, 1.3)
+  line(x0, fy(0.99), x1, fy(0.99), coral, 1.5, [4, 3])
+  text(x0 + 4, fy(0.99) - 8, '99% variance cutoff', 11, coral, 'left')
+
+  for (const yv of [0, 0.5, 1.0]) {
+    line(x0 - 4, fy(yv), x0, fy(yv), quiet, 1)
+    text(x0 - 8, fy(yv), Math.round(yv * 100) + '%', 11, quiet, 'right')
+  }
+  for (let k = 0; k < 8; k++) {
+    line(fx(k), y1, fx(k), y1 + 4, quiet, 1)
+    text(fx(k), y1 + 14, String(k + 1), 11, quiet)
+  }
+  text(175, y1 + 29, 'Ranked eigenvalues of A = D⁻¹/²|R|D⁻¹/²', 11, quiet)
+
+  // Vertical dashed marker at m_eff
+  const mx = fx(meffCur - 1)
+  line(mx, fy(0.99), mx, y1, deep, 1.8, [3, 3])
+
+  // Draw reference independent line (faint) and current curve
+  p.beginPath()
+  for (let k = 0; k < 8; k++) {
+    if (k === 0) p.moveTo(fx(k), fy(cum0[k])); else p.lineTo(fx(k), fy(cum0[k]))
+  }
+  p.strokeStyle = '#b4c2c8'; p.lineWidth = 1.4; p.setLineDash([3, 3]); p.stroke(); p.setLineDash([])
+
+  p.beginPath()
+  for (let k = 0; k < 8; k++) {
+    if (k === 0) p.moveTo(fx(k), fy(curCum[k])); else p.lineTo(fx(k), fy(curCum[k]))
+  }
+  p.strokeStyle = blue; p.lineWidth = 2.4; p.stroke()
+  for (let k = 0; k < 8; k++) {
+    const isHit = (k + 1) === meffCur
+    circle(fx(k), fy(curCum[k]), isHit ? 5.2 : 3.6, isHit ? mark : blue, ink, 1.1)
+  }
+
+  // Cohort scaling callout at t >= 24 (white background card cleanly breaks dashed line)
+  if (t >= 24) {
+    box(106, 118, 192, 52, '#f4f8fb', 6)
+    p.strokeStyle = deep; p.lineWidth = 1.2
+    p.beginPath(); p.roundRect(106, 118, 192, 52, 6); p.stroke()
+    text(202, 134, 'Full cohort: M = 261 → m_eff = 114', 11, deep)
+    text(202, 152, '0.05/m_eff = 4.39 × 10⁻⁴ (2.29×)', 11, ink)
+  } else {
+    box(112, 128, 140, 44, '#fffffff0', 5)
+    p.strokeStyle = rule; p.lineWidth = 1
+    p.beginPath(); p.roundRect(112, 128, 140, 44, 5); p.stroke()
+    text(182, 143, 'm_eff = ' + meffCur + ' / 8', 12, deep)
+    text(182, 160, '0.05 / ' + meffCur + ' = ' + (0.05 / meffCur).toFixed(4), 11, quiet)
+  }
+  footer('Effective tests m_eff = ' + meffCur + ' (full: 114 / 261)', deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
