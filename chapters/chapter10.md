@@ -32,7 +32,7 @@ Suppose the father is heterozygous and each read independently samples either co
 
 **Figure 10-1c** illustrates a limit of sequencing blood more deeply. An early mutation in a precursor of sperm cells can leave the alternate allele in some sperm and absent from blood. This is one form of **germline mosaicism**. The child could inherit the allele from that parent and still meet the study's criteria for a candidate DNV. The trio reads alone cannot establish when the mutation arose or which parent contributed the altered copy.
 
-Sample identity, relationships and coverage from Chapter 7 enter the analysis before any counting begins. A site must offer a reasonable chance of detecting the allele in the child and excluding ordinary transmission from either parent. A missing parental call cannot establish absence.
+Sample identity, relationships and coverage enter the analysis before any counting begins. A site must offer a reasonable chance of detecting the allele in the child and excluding ordinary transmission from either parent. A missing parental call cannot establish absence.
 
 ### A Child Can Contribute More Than One Event
 

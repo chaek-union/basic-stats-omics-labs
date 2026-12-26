@@ -1,210 +1,623 @@
-# Chapter 15. Weighted Gene Co-Expression Network Analysis and Module Eigengenes
+# Chapter 15. Communities and Statistical Evidence in Gene Networks
 
-When bulk RNA sequencing profiles postmortem cerebral cortex from dozens of donors, thousands of transcripts shift together across samples. Testing each of 20,000 genes one at a time against a clinical diagnosis treats every gene as an isolated variable, ignoring the fact that synaptic proteins rise and fall in concert while microglial immune genes move together along a separate axis. In postmortem autism cerebral cortex, grouping genes by their correlated variation across donors separated a down-regulated neuronal and synaptic module from an up-regulated immune and glial module without relying on pre-annotated pathway lists ([Voineagu et al. 2011, Nature](https://doi.org/10.1038/nature10110)). Similarly, across 135 female mouse livers, co-expression grouping across 3,421 filtered transcripts isolated discrete modules whose summary profiles correlated strongly with body weight ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)).
+Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
 
-**Weighted gene co-expression network analysis** (WGCNA) turns a normalized gene-by-sample expression matrix into a weighted network of genes, identifies tightly interconnected modules, and compresses each module into a single consensus expression profile called its module eigengene ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). Whereas Chapter 14 examined fixed binary protein interaction graphs, WGCNA builds continuous edge weights directly from sample-to-sample **coexpression**, letting statistical evidence control which links persist.
+Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in **Figure 15-1** comes from just one of the possible combinations.
 
-Every calculation in this chapter uses the same constructed eight-gene, eight-donor normalized expression dataset in **Table 15-1**. Donors S1 through S4 represent lower clinical severity (trait score y from 1.0 to 2.5), while donors S5 through S8 represent higher severity (y from 5.5 to 7.0). Genes G1 through G4 form a coordinated pathway that falls with severity, genes G5 through G7 form an opposing pathway that rises with severity, and gene G8 represents background noise except for a single technical outlier spike shared with G4 in donor S6.
+![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch15_fig01_deletion_choices.png)
 
-**Table 15-1. Eight simulated genes measured across eight donors with a clinical severity trait y.**
+**Figure 15-1. One choice from each deletion.** (a) Each dashed outline marks the genes lost in one family. The geneticist nominates the amber genes. (b) Three recorded interactions connect their products. Choosing one gene from each interval would allow 12 different triples.
 
-| Gene | S1 (y = 1.0) | S2 (y = 1.5) | S3 (y = 2.0) | S4 (y = 2.5) | S5 (y = 5.5) | S6 (y = 6.0) | S7 (y = 6.5) | S8 (y = 7.0) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| G1 | 9.4 | 8.7 | 8.2 | 7.7 | 5.4 | 4.9 | 4.4 | 3.9 |
-| G2 | 8.8 | 8.0 | 8.3 | 6.9 | 5.5 | 4.6 | 4.9 | 3.8 |
-| G3 | 7.9 | 6.8 | 7.6 | 6.3 | 5.8 | 4.2 | 5.1 | 4.0 |
-| G4 | 7.3 | 6.5 | 6.2 | 6.4 | 4.8 | 7.6 | 4.6 | 4.2 |
-| G5 | 4.2 | 4.4 | 5.3 | 5.4 | 7.6 | 8.6 | 8.7 | 9.5 |
-| G6 | 4.6 | 4.0 | 5.5 | 5.8 | 7.2 | 8.8 | 8.2 | 9.1 |
-| G7 | 5.1 | 5.3 | 4.5 | 6.1 | 6.9 | 8.1 | 8.7 | 8.5 |
-| G8 | 5.1 | 4.9 | 5.2 | 4.8 | 5.0 | 9.8 | 5.1 | 4.9 |
+<iframe src="../assets/animations/ch15-bio-candidate-search.html" title="Choosing candidates before and after looking at a network" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Following **Table 15-1** step by step reveals why seemingly technical choices—correlation estimator, network sign, soft-threshold power β, shared-neighbor overlap, and eigenvector sign alignment—directly determine which biological pathways separate and how their summary profiles behave.
-
----
-
-## From Expression Matrices to Signed Co-Expression Similarity
-
-Building a co-expression network starts by measuring pairwise similarity between every pair of genes across all measured samples. The most familiar measure is the Pearson **correlation coefficient** r_ij = cor(x_i, x_j), which ranges from −1 to +1 and tracks how closely two genes move linearly together across donors. In **Table 15-1**, core genes G1 and G2 move nearly in lockstep across all eight donors (r = 0.983), whereas G1 and G5 move in opposite directions (r = −0.994).
-
-Pearson correlation has a well-known vulnerability in clinical omics: a single extreme outlier donor can manufacture a strong linear correlation between two otherwise unrelated genes. Look at G4 and G8 across the eight donors in **Table 15-1**. Across seven donors, G8 hovers flatly between 4.8 and 5.2 and shows almost no relationship with G4 (r = 0.08). In donor S6 alone, both G4 (7.6) and G8 (9.8) jump upward. The numerator of the Pearson coefficient sums the products of the two genes' deviations from their sample means, and the denominator scales that sum by the squared deviations of each gene. A donor far from both means therefore dominates the result. Donor S6 contributes 6.93 of the 8.00 total in the numerator and pulls the Pearson correlation to r(G4, G8) = 0.528 (**Figure 15-1a**).
-
-To guard against single-sample artifacts, WGCNA supports **biweight midcorrelation** (bicor), a median-based robust correlation estimator ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). For each gene vector x, bicor scales each sample's deviation from the median by nine times the **median absolute deviation** (MAD, Chapter 7): u_m = (x_m − median(x)) / (9 × MAD(x)). Samples with |u_m| < 1 receive weight w_m = (1 − u_m²)², while extreme outliers with |u_m| ≥ 1 receive weight zero. Computing the normalized inner product of these downweighted centered profiles leaves coherent pairs essentially unchanged—bicor(G1, G2) = 0.981—while cutting the outlier-driven pair (G4, G8) more than in half from 0.528 down to 0.217.
-
-![Outlier robustness comparing Pearson r versus bicor on G4 and G8 paired with unsigned versus signed eight-gene adjacency heatmaps](../assets/figures/ch15_fig01_similarity_and_sign.png)
-
-**Figure 15-1. Biweight midcorrelation limits outlier leverage and signed similarity keeps opposing pathways separate.** (a) Across donors S1–S8, a single co-spike in donor S6 pulls Pearson correlation between G4 and G8 to 0.53 (dashed line), whereas Tukey biweight midcorrelation downweights S6 to bicor = 0.22 (solid line). (b) At soft power β = 6, unsigned adjacency |r|⁶ treats strong negative correlations as strong edges and fuses opposing pathways M1 (G1–G4) and M2 (G5–G7) into one dense block, while signed adjacency ((1 + r)/2)⁶ separates them cleanly.
-
-After estimating pairwise correlations r_ij, we must map values in [−1, 1] onto nonnegative co-expression similarities s_ij in [0, 1]. WGCNA provides three standard mappings ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)):
-
-- Unsigned similarity: s_ij = |r_ij|. Both r = +0.95 and r = −0.95 map to s = 0.95.
-- Signed similarity: s_ij = (1 + r_ij) / 2. Positive correlation r = +1 maps to 1, zero correlation maps to 0.5, and strong negative correlation r = −1 maps to 0.
-- Signed-hybrid similarity: s_ij = max(0, r_ij). All negative correlations collapse immediately to zero while positive correlations retain their exact magnitude.
-
-The choice between unsigned and signed transforms changes the biological meaning of a module fundamentally. In an unsigned network, G1 and G5 have |r| = 0.994, so raising similarity to β = 6 gives an unsigned edge weight of 0.965—virtually indistinguishable from the core link between G1 and G2 (**Figure 15-1b**). An unsigned network therefore merges down-regulated neuronal genes (G1–G4) and up-regulated glial genes (G5–G7) into a single mixed module whose genes move in opposite directions.
-
-In a **signed network**, the negative correlation r(G1, G5) = −0.994 maps to s = (1 − 0.994)/2 = 0.003, whose sixth power is 7 × 10⁻¹⁶ (effectively zero). Meanwhile positively correlated pairs such as G1 and G2 map to s = (1 + 0.983)/2 = 0.992 and retain strong weight 0.949 at β = 6. Signed and signed-hybrid networks keep positively co-expressed genes in coherent, directionally consistent modules, which is why signed networks are generally preferred when biological interpretation relies on pathway activation or repression.
-
-### Defining Network Edges With Soft Thresholding
-
-How should a continuous similarity matrix s_ij become the **adjacency matrix** a_ij of a gene co-expression network? The simplest strategy is hard thresholding: pick a fixed cutoff τ such as 0.70, set a_ij = 1 for every gene pair with s_ij ≥ τ, and set a_ij = 0 for every pair below τ. Hard thresholding turns the data into an unweighted binary graph like the fixed interaction networks in Chapter 14, but it introduces two serious statistical flaws ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128)).
-
-First, hard thresholding discards all information about edge magnitude above and below the cutoff. A strongly co-expressed pair at s = 0.99 and a borderline pair at s = 0.71 both receive identical weight 1, while a pair at s = 0.69 is erased to 0. Second, hard thresholding behaves discontinuously right at the boundary: sampling noise from a single donor that nudges a correlation from 0.69 to 0.71 flips an **edge** from absent to fully present, making downstream module boundaries brittle to minor changes in τ or sample composition.
-
-WGCNA avoids binary cutoffs through **soft thresholding**, defining continuous weighted adjacencies by raising every similarity to a fixed positive exponent β: a_ij = s_ijᵝ (with diagonal a_ii = 0). Because s_ij lies between 0 and 1, raising s_ij to a power β > 1 shrinks smaller similarities dramatically faster than large similarities while remaining completely smooth and monotonic everywhere on [0, 1].
-
-Concrete arithmetic shows the power of this nonlinear separation. At β = 6, a strong co-expressed pair with s = 0.90 retains a substantial edge weight of 0.90⁶ = 0.531. A weak background pair at s = 0.30—one-third as large before powering—drops to 0.30⁶ = 0.00073, more than 700 times smaller than the strong link. Raising s to power β therefore acts as a continuous noise-suppression filter: it silences thousands of weak chance correlations across a transcriptome without ever imposing a sharp jump discontinuity.
-
-<iframe src="../assets/animations/ch15-soft-threshold.html" title="How soft-threshold power beta suppresses noisy edges while preserving strong co-expression" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation showing the power curve s to the beta and the eight-gene signed co-expression network as beta rises from 1 to 6 and 12](../assets/animations/ch15-soft-threshold.png)
+![Choosing candidates before and after looking at a network](../assets/animations/ch15-bio-candidate-search.png)
 
 </iframe>
 
-Raising each pairwise similarity s to a power β greater than one bends the adjacency curve downward for weak correlations while keeping strong pairs elevated. At β = 6, a weak pair at s = 0.30 falls to 0.001 while a strong pair at s = 0.90 stays at 0.53, stripping away background noise across the eight-gene network without imposing a discontinuous hard cutoff.
+The three deletions contain two, three and two genes, giving 2 × 3 × 2 = 12 possible triples. Fixing one gene per interval gives a single test. Trying different genes lets a search discard incomplete triangles, so a fair comparison gives the control sets the same freedom.
 
-Because every pair retains a continuous weight in [0, 1], each gene's weighted degree—called **strength** or connectivity k_i = Σ_{j ≠ i} a_ij—varies smoothly as β changes. Setting β too low leaves the graph drowned in weak background edges, whereas setting β too high shrinks even genuine peripheral module members (such as G4 in **Table 15-1**) close to zero. Choosing β systematically requires an objective criterion balancing noise suppression against network connectivity.
-
-### Choosing the Power Beta by Scale-Free Topology
-
-Instead of guessing the exponent β by eye, WGCNA selects β using the approximate **scale-free network** topology criterion ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). In a scale-free network (Chapter 14; [Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)), most genes have modest connectivity while a small minority of highly connected hub genes bridge many partners, so the fraction of genes p(k) with connectivity k decays approximately as a **power law** p(k) ∝ k⁻ᵞ. Taking base-10 logarithms turns a power law into a straight line with negative slope: log₁₀(p(k)) ≈ c − γ log₁₀(k).
-
-To evaluate how closely a candidate soft-threshold power β produces a scale-free connectivity distribution, WGCNA's pickSoftThreshold and scaleFreeFitIndex routines compute each gene's weighted connectivity k_i = Σ_{j ≠ i} a_ij across a candidate power grid (by default β = 1, 2, …, 10, 12, …, 20), bin k into ten equal-width intervals, and fit ordinary least-squares linear regression log₁₀(p(k) + 10⁻⁹) ~ log₁₀(k) across bin averages. The goodness of fit is summarized by the signed scale-free fit index −sign(slope) × R². Unlike an ordinary R², which lies between 0 and 1, this index stays positive only when the fitted slope is genuinely negative (many low-connectivity genes, few hubs) and turns negative if the degree distribution rises with k.
-
-An eight-gene graph is too small to populate ten connectivity bins, so **Figure 15-2** evaluates the exact scaleFreeFitIndex regression on a simulated 240-gene, 32-sample signed co-expression cohort with realistic hub-and-periphery module structure. At β = 1, weak correlations give nearly every gene high connectivity (mean k = 124.3), yielding a positive slope and signed R² = −0.11. As β increases, background links vanish and the signed scale-free R² climbs steeply across 0.26 (β = 3), 0.63 (β = 4), and 0.81 (β = 5), crossing the standard threshold R² ≥ 0.85 for the first time at β = 6 (signed R² = 0.864, slope = −2.06, mean k = 8.69).
-
-![Soft-threshold curves against hard cutoff, pickSoftThreshold scale-free R-squared and mean connectivity curves, and log-log connectivity fit at beta equals six](../assets/figures/ch15_fig02_soft_threshold_sft.png)
-
-**Figure 15-2. The approximate scale-free topology criterion selects the smallest power β achieving high power-law fit without collapsing connectivity.** (a) Continuous soft powers sᵝ bend downward smoothly compared with a discontinuous hard cutoff at 0.70. (b) Across a 240-gene signed cohort, signed scale-free fit −sign(slope) × R² crosses the 0.85 threshold at β = 6 while mean connectivity k drops from 124.3 to 8.69. (c) At β = 6, binned log₁₀(p(k)) declines linearly against log₁₀(k) with slope −2.06 and R² = 0.86.
-
-Always inspect both panels of **Figure 15-2b** together rather than maximizing R² blindly. Raising β from 6 to 16 barely improves scale-free fit while slashing mean connectivity from 8.69 down to 0.57, shredding genuine pathways into isolated fragments. The standard rule selects the lowest power β where the signed R² curve reaches the plateau near 0.85 while retaining adequate mean connectivity. Note also that signed networks transform r into (1 + r)/2, compressing positive correlations into [0.5, 1.0], so real transcriptomes often require a larger power for signed networks (commonly β = 12) than for unsigned networks (commonly β = 6, as in the 135-mouse liver study of [Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)). When signed R² never approaches 0.80 at any reasonable β, suspect a strong global confounder—such as batch effects (Chapter 2), sample outliers, or an unbalanced tissue mixture—driving high correlation across most of the transcriptome.
+Both stories are hypothetical. Real deletions can span many genes, and a database offers uneven coverage of their products. Even before the search begins, some genes have many more ways to complete a triangle than others.
 
 ---
 
-## From Direct Adjacency to Topological Overlap and Modules
+## What Connects Two Genes?
 
-Even after soft thresholding, direct pairwise adjacency a_ij relies solely on the single correlation between gene i and gene j. If one noisy sample creates a moderate spurious link between two unrelated genes, direct adjacency accepts that link at face value. Imagine judging whether two researchers belong to the same scientific collaboration: a single coincidental email between them is weak evidence, whereas discovering that they share twenty close co-authors provides strong evidence that they work inside the same group.
+A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in **Figure 15-2** first as a protein measurement and then as an RNA measurement.
 
-WGCNA formalizes that shared-neighborhood principle through the **topological overlap measure** (TOM) ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). For any two distinct genes i and j in a weighted network with nonnegative adjacencies a_ij ∈ [0, 1] and node connectivities k_i = Σ_{u ≠ i} a_iu, let l_ij = Σ_{u ≠ i, j} a_iu a_uj sum the products of edge weights along every two-step path connecting i and j through a shared neighbor u. Then:
+![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch15_fig02_molecular_evidence.png)
 
-TOM_ij = (l_ij + a_ij) / (min(k_i, k_j) + 1 − a_ij),
+**Figure 15-2. Two observations can give the same drawing.** (a) Proteins A and B occur in the same purified complex. (b) Both transcripts occur in one tissue sample. A single sample gives no information about whether their abundances rise and fall together across donors.
 
-with TOM_ii = 1. Every term has a clean meaning. The numerator rewards both direct co-expression (a_ij) and shared neighbors (l_ij). The denominator normalizes the score to lie strictly in [0, 1] by bounding the maximum possible shared overlap of the less-connected gene (with an optional mean-connectivity denominator (k_i + k_j)/2 in WGCNA when desired).
+<iframe src="../assets/animations/ch15-bio-two-assays.html" title="Tracing a protein pair and a transcript pair back to their assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-Our eight-gene signed network at β = 6 illustrates both sides of TOM numerically (**Figure 15-3a**). Core pair (G2, G3) has direct adjacency a = 0.932 and massive shared-neighbor support through hub G1 and peripheral G4 (l = 0.801), yielding TOM = (0.801 + 0.932) / (min(2.107, 1.876) + 1 − 0.932) = 0.892. Even more strikingly, peripheral member G4 and core hub G1 have only a modest direct signed adjacency of 0.294 (weakened by G4's outlier in donor S6), yet because both connect strongly to G2 and G3 (l = 0.320), TOM lifts their overlap upward by a third from 0.294 to 0.395. By contrast, the outlier-driven bridge (G4, G8) starts at direct Pearson adjacency 0.199, shares virtually zero common neighbors (l = 0.0009), and drops to TOM = 0.150—and down to 0.063 when paired with robust bicor.
-
-![Direct adjacency versus signed TOM bars paired with 1 minus TOM dendrogram, fixed versus Dynamic Tree Cut module tracks, and ordered TOM heatmap](../assets/figures/ch15_fig03_tom_and_clustering.png)
-
-**Figure 15-3. Shared-neighbor topological overlap strengthens coherent modules and isolates them cleanly under Dynamic Tree Cut.** (a) Paired bars across five gene pairs contrast direct signed adjacency a (sky) against signed TOM (marine): shared neighbors lift peripheral link G1–G4 from 0.29 to 0.39 while pushing isolated bridge G4–G8 down from 0.20 to 0.15 (0.06 under bicor). (b) Average-linkage hierarchical clustering on dissimilarity 1 − TOM separates Module 1 (G1–G4) and Module 2 (G5–G7) cleanly from unassigned G8; a single fixed cut at height 0.50 drops peripheral G4, whereas Dynamic Tree Cut retains all four Module 1 members alongside the ordered TOM block heatmap.
-
-<iframe src="../assets/animations/ch15-tom-shared-neighbors.html" title="How shared neighbors raise topological overlap and suppress spurious links" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation contrasting shared-neighbor path accumulation l_ij and Topological Overlap Measure for intramodular pair G2–G3, peripheral link G1–G4, and isolated bridge G4–G8](../assets/animations/ch15-tom-shared-neighbors.png)
+![Tracing a protein pair and a transcript pair back to their assays](../assets/animations/ch15-bio-two-assays.png)
 
 </iframe>
 
-Topological overlap combines a direct edge with the sum of shared-neighbor products across the rest of the network. Inside Module 1, G2 and G3 share strong paths through G1 and G4, while G1 and G4 rise from direct adjacency 0.29 to TOM 0.39; by contrast, the outlier-driven bridge between G4 and G8 shares almost no neighbors (l = 0.001) and drops from 0.20 to 0.15.
+A protein identification comes from peptide evidence in a preparation. A transcript detection comes from sequence reads in a sample. Evidence for both transcripts in one tissue still leaves open whether the proteins occur in one complex.
 
-To extract discrete gene modules from the TOM matrix, WGCNA converts similarity into dissimilarity d_ij = 1 − TOM_ij and builds an **average linkage** hierarchical clustering **dendrogram** (Chapter 24). In our signed network (**Figure 15-3b**), core M1 genes (G1–G3) join at low heights 0.11–0.16, peripheral G4 joins M1 at 0.63, M2 genes (G5–G7) join at 0.14–0.16, and the two opposing pathways remain separated all the way to height 0.98. Notice why slicing a dendrogram with one static horizontal line fails on real biological networks: a single cutoff at height 0.50 slices off peripheral member G4, whereas raising the line high enough to capture looser pathways would inadvertently fuse distinct nested sub-modules elsewhere in a 15,000-gene tree.
+### From an Assay to an Edge
 
-**Dynamic tree cut** solves this limitation by inspecting the local branch shape—evaluating branch length, gap heights between successive merges, and minimum module size—rather than applying one global height threshold ([Langfelder et al. 2008, Bioinformatics](https://doi.org/10.1093/bioinformatics/btm563)). In hybrid mode, it first detects tightly shaped core branches and then assigns remaining peripheral genes to their closest compatible module if they pass a dissimilarity threshold, leaving genuine noise genes such as G8 unassigned (conventionally labeled the grey module in WGCNA).
+A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
 
----
+Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. **Figure 15-3** shows how a prey protein and a background protein can enter the same preparation by different routes.
 
-## Eigenvalues and Eigenvectors From First Principles
+![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch15_fig03_bait_partners.png)
 
-Once Dynamic Tree Cut groups hundreds of co-expressed genes into a module, how can we summarize the entire module with a single number per donor without losing its dominant biological signal? In WGCNA, that summary profile is the module eigengene, built directly from eigenvalues, eigenvectors, and singular value decomposition. Before defining the module eigengene, we build those linear-algebra tools from the ground up.
+**Figure 15-3. A prey protein can reach the bait through a linker.** (a) In this possible arrangement, L separates bait A from prey B. Protein X sticks to the purification matrix. (b) Mass spectrometry detects A, L, B and X in the bait preparation. The bead control also yields X. The two protein lists alone cannot establish the order of the subunits.
 
-Picture a square matrix A as a geometric machine that grabs every arrow (vector) drawn from the origin and stretches, shrinks, or rotates it into a new arrow A v. Apply that machine to almost any vector and the output arrow points in a different direction from the input arrow. Yet for a symmetric matrix such as a gene correlation or **covariance** matrix, a special set of mutually perpendicular directions stays on its own lines: feeding one of those special directions into the machine produces an arrow along the exact same line, rescaled by a single number.
+<iframe src="../assets/animations/ch15-bio-bait-capture.html" title="Recovering an indirect partner with a tagged bait" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-That geometric property defines the eigen-equation A v = λ v. Any nonzero vector v that A maps onto its own line is an **eigenvector** of A, and the scalar stretch factor λ multiplying it is its corresponding **eigenvalue** (Chapter 7). A negative λ would reverse the arrow along that line, but the eigenvalues of a correlation or covariance matrix are never negative.
-
-A two-gene correlation matrix lets us check A v = λ v by hand with zero mystery. Suppose two standardized genes (each centered to mean zero and variance one across donors) have correlation r = 0.80, giving the 2 × 2 correlation matrix R with entries 1 on the diagonal and 0.80 off the diagonal. First feed in a generic axis vector e₁ = (1, 0): multiplying gives R e₁ = (1.0, 0.8), which swings upward by 38.7 degrees—so e₁ is not an eigenvector (**Figure 15-4a**). Now feed in the 45-degree diagonal unit vector v₁ = (1/√2, 1/√2), where both genes rise together equally:
-
-R v₁ = ((1 + 0.8)/√2, (0.8 + 1)/√2) = 1.8 × v₁.
-
-The direction never rotates at all, and its length stretches by exact eigenvalue λ₁ = 1.8. Next feed in the perpendicular direction v₂ = (−1/√2, 1/√2), where the two genes move in opposite directions:
-
-R v₂ = ((−1 + 0.8)/√2, (−0.8 + 1)/√2) = 0.2 × v₂.
-
-Again the direction stays fixed, shrinking by exact eigenvalue λ₂ = 0.2. Look at the sum of the two eigenvalues: λ₁ + λ₂ = 1.8 + 0.2 = 2.0, which equals the sum of the diagonal variances of the two standardized genes. Because eigenvectors of a symmetric correlation matrix are perpendicular (orthogonal), they partition the dataset's total variation into non-overlapping pieces: λ₁ = 1.8 captures 1.8 / 2.0 = 90% of total variance along the shared co-expression axis, while λ₂ = 0.2 captures the remaining 10% of discordant gene-specific noise.
-
-![Unit circle transformed by two-gene correlation matrix showing eigenvalues 1.8 and 0.2, Module 1 eigenvalue spectrum, and standardized donor profiles with aligned versus unflipped module eigengene](../assets/figures/ch15_fig04_eigenvalues_svd.png)
-
-**Figure 15-4. Eigenvalues measure exact variance along orthogonal co-expression axes and connect directly to singular value decomposition.** (a) Multiplying the unit circle (dashed) by correlation matrix R with r = 0.80 stretches it into an ellipse: generic vector e₁ rotates to R e₁, whereas eigenvectors v₁ and v₂ stay on their rays scaled by λ₁ = 1.8 (90% variance) and λ₂ = 0.2 (10% variance). (b) Across the four standardized genes of Module 1, the leading eigenvalue λ₁ = 3.31 captures 82.7% of total variance (Σλ = 4.00). (c) Overlaying standardized gene tracks (thin lines) across donors S1–S8 shows how sign alignment flips raw SVD output (dashed amber) onto the consensus module eigengene ME₁ (solid marine).
-
-The exact same geometry scales seamlessly from two genes to a module containing p genes measured across n donors. Let Z be the p × n standardized module expression matrix, where every gene row has mean 0 and variance 1 across the n donors. Its **singular value decomposition** (SVD, Chapter 7) factors Z into Z = U D Vᵀ, where the columns of U hold perpendicular gene weights (loadings), the diagonal matrix D holds nonnegative singular values d₁ ≥ d₂ ≥ … ≥ 0, and the columns of V hold perpendicular donor profiles. Multiplying Z by its transpose gives the gene-by-gene correlation matrix R = Z Zᵀ / (n − 1) = U (D² / (n − 1)) Uᵀ. Therefore, the columns of U are the exact eigenvectors of the gene correlation matrix, every squared singular value divided by (n − 1) gives the exact eigenvalue λ_k = d_k² / (n − 1) of axis k, and the first right singular vector v₁ in V is the sample-by-sample coordinate vector capturing the largest possible fraction λ₁ / Σ λ_j of the module's total variance.
-
-Applying SVD to the 4 × 8 standardized expression matrix of Module 1 (G1–G4 across donors S1–S8 in **Table 15-1**) yields singular values d = (4.811, 2.141, 0.499, 0.163). Squaring and dividing by n − 1 = 7 gives exact eigenvalues λ = (3.306, 0.655, 0.036, 0.004), summing to exactly 4.000—one unit of variance per standardized gene (**Figure 15-4b**). The first axis alone captures 3.306 / 4.000 = 82.65% of all variation across the four genes, while PC2 captures 16.36% (driven largely by peripheral gene G4's spike in donor S6) and the remaining two axes account for less than 1% combined.
-
-### Biological and Statistical Meaning of the Module Eigengene
-
-With SVD in hand, we can define the central summary statistic of WGCNA precisely. For a gene module q whose standardized expression matrix across n samples is Z⁽q⁾, the **module eigengene** (ME) is the first principal component—specifically, the first right singular vector v₁ of Z⁽q⁾—with its sign oriented to correlate positively with the module's average standardized expression ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)).
-
-Why is sign alignment mandatory? Notice from A v = λ v that if v is an eigenvector with eigenvalue λ, then −v satisfies A(−v) = λ(−v) with the exact same eigenvalue and variance share. Numerical SVD routines return either +v₁ or −v₁ arbitrarily depending on machine precision and solver convention. In our Module 1 calculation from **Table 15-1**, raw SVD returns a vector correlated at −0.998 with the mean standardized expression of G1–G4, peaking in the low-expression case donors S5–S8 rather than the high-expression controls S1–S4 (**Figure 15-4c**). WGCNA's moduleEigengenes routine computes the sample-wise mean of standardized module expression and checks cor(averExpr, PC1); whenever that correlation is negative, it multiplies PC1 by −1. After that flip, our aligned ME₁ runs from +0.519 in donor S1 down to −0.544 in donor S8, correlating at +0.998 with average standardized expression so that higher ME₁ unambiguously means higher representative Module 1 expression.
-
-<iframe src="../assets/animations/ch15-eigengene-consensus.html" title="How a module eigengene extracts consensus activity and aligns its sign" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation showing singular value decomposition extracting PC1 (82.7% variance) across four standardized Module 1 genes and flipping its sign to match average module expression](../assets/animations/ch15-eigengene-consensus.png)
+![Recovering an indirect partner with a tagged bait](../assets/animations/ch15-bio-bait-capture.png)
 
 </iframe>
 
-Singular value decomposition extracts the first principal axis across the four standardized genes of Module 1, capturing 82.7% of the module's total variance (λ₁ = 3.31 of 4.00). Because an eigenvector's sign is arbitrary, the raw PC1 starts anticorrelated with average expression (r = −0.998) until WGCNA flips its sign so high ME₁ values represent higher representative module expression across the eight donors.
+A protein that contacts an intermediate subunit can travel with the tagged bait throughout purification. Recovery of that protein supports an association even when the two proteins never touch.
 
-A module eigengene carries a dual biological and statistical meaning that explains why it is more informative than a simple unweighted average across genes:
+The experiment has a direction, from bait to recovered protein. A graph of complex membership can treat the pair as unordered. In contrast, a graph of transcriptional regulation needs to preserve which gene encodes the regulator and which gene is the target.
 
-- Biologically, the module eigengene summarizes the representative expression profile of a coordinated gene module across patients, tissues, or developmental stages, rather than directly measuring biochemical pathway activity. In autism cerebral cortex, the neuronal/synaptic module eigengene declined systematically in cases relative to controls while the microglial/immune module eigengene rose ([Voineagu et al. 2011, Nature](https://doi.org/10.1038/nature10110)). Across human brain development, co-expression module eigengenes mapped onto specific mid-fetal cortical laminae enriched for autism-associated risk genes ([Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020)). In 135 mouse livers, individual hepatic module eigengenes tracked continuous body weight across animals ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)).
-- Statistically, whenever the leading singular value is distinct, the sign-aligned module eigengene is the unique unit-norm sample profile that maximizes captured variance (λ₁ / Σ λ_j = 82.7% for Module 1 and 96.6% for Module 2 in **Table 15-1**) and minimizes rank-one squared reconstruction error across the standardized module matrix. Unlike an equal-weight mean—which gives noisy peripheral gene G4 the exact same vote as tight hub G1—SVD weights each gene in proportion to its loading in u₁. In this module G4 has the smallest loading (0.376, against 0.519 to 0.544 for the other genes), so its spike in donor S6 moves the eigengene less than the equal-weight mean (note how ME₁ stays smooth at −0.220 in S6 while raw mean Z bumps upward). This result does not make SVD robust to outliers in general: an extreme value shared by several genes can itself define PC1.
+### Correlation Across Donors
 
-Inspecting the proportion of variance explained λ₁ / Σ λ_j serves as an immediate module quality check. When a module is genuinely cohesive, PC1 typically explains 50%–85% of total standardized variance; if PC1 explains only 20%–25%, the module likely merges two distinct sub-programs or retains substantial background noise and should be re-examined before interpreting its eigengene as one biological process.
+For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
+
+A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. **Figure 15-4** pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
+
+![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch15_fig04_donor_expression.png)
+
+**Figure 15-4. Cell composition can change both RNA measurements.** (a) Each point pairs the two measurements from one donor. (b) In a separate example, each neuron contributes one copy of each RNA and the other cells contribute none. The sample with three neurons contains three times as much of each RNA as the sample with one neuron.
+
+<iframe src="../assets/animations/ch15-bio-expression-cutoff.html" title="Converting a correlation into an edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Converting a correlation into an edge](../assets/animations/ch15-bio-expression-cutoff.png)
+
+</iframe>
+
+The two centered expression values for a donor can have opposite signs. Such a donor reduces the sum of products. Moving the threshold across the final correlation changes the graph while every donor measurement stays fixed.
+
+Four donors give a fragile estimate. In bulk cortex, both transcripts might rise with the proportion of neurons in the sample. A strong correlation across donors can coexist with little association within neurons. Measurements within a cell type address a different question.
+
+### Counting Joint Occurrences
+
+With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in **Figure 15-5** contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
+
+![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch15_fig05_joint_detections.png)
+
+**Figure 15-5. Seven specimens enter the Jaccard denominator.** (a) Each column represents one specimen. A plus sign marks a detection. (b) The dark overlap contains four specimens. Adding the two outer regions gives seven specimens with at least one detection.
+
+<iframe src="../assets/animations/ch15-bio-joint-detections.html" title="Counting each specimen once in a Jaccard similarity" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting each specimen once in a Jaccard similarity](../assets/animations/ch15-bio-joint-detections.png)
+
+</iframe>
+
+Specimen 1 contains both genes and enters the numerator and denominator once each. Specimen 5 contains A alone and enters only the denominator. Specimen 8 contains neither gene and contributes to neither count.
+
+Independence at those marginal frequencies predicts 10 × 0.6 × 0.5 = 3 joint detections on average. Observing four leaves a separate question about sampling variation. Even strong excess overlap could reflect variation in sequencing depth.
+
+In comparative genomics the units may be species. Two gene families that tend to be retained or lost together may participate in the same process. Related species inherit much of their gene content from a common ancestor. Counting each genome as an independent evolutionary experiment would overstate the evidence.
+
+### Reading an Interaction Record
+
+A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. **Table 15-1** distinguishes resources by the records that an investigator can retrieve.
+
+**Table 15-1. Sources of evidence for a connection between two gene products.**
+
+| Resource | Evidence to inspect | Question before counting an edge |
+|---|---|---|
+| [BioGRID](https://thebiogrid.org/) | Curated physical and genetic interactions | Did a combined perturbation change a phenotype, or did an assay recover the proteins together? |
+| [IntAct](https://www.ebi.ac.uk/intact/) | Molecular interactions with experimental methods and participants | Did the assay support direct contact or membership in a larger complex? |
+| [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
+| [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
+
+The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. **Figure 15-6** illustrates one way a functional association can arise from a shared pathway.
+
+![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch15_fig06_pathway_partners.png)
+
+**Figure 15-6. Enzymes at different steps can share a function.** (a) Enzyme A produces M1. Enzyme X converts M1 to M2, the substrate for enzyme B. (b) A pathway annotation can support a functional association between A and B even when they never touch.
+
+<iframe src="../assets/animations/ch15-bio-evidence-channels.html" title="Distinguishing genomic co-occurrence from co-mention" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Distinguishing genomic co-occurrence from co-mention](../assets/animations/ch15-bio-evidence-channels.png)
+
+</iframe>
+
+A comparative genomic analysis can find two gene families in the same species. Text mining can find both names in a paper. Each observation provides a reason to investigate a functional link. Direct binding requires different evidence.
+
+A reproducible extraction identifies the species, database release, evidence channels, confidence threshold and identifier mapping. If pathway annotations helped build the graph, finding the same annotations concentrated among neighbors provides little independent validation.
 
 ---
 
-## Hub Genes, Module Membership, and Trait Correlations
+## Which Protein Connects the Two Groups?
 
-Compressing each module into one eigengene unlocks two powerful downstream analyses: prioritizing central hub genes inside each module and linking modules to external clinical or physiological traits while avoiding thousands of redundant gene-level tests.
+Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. **Figure 15-7** shows which interactions survive when the geneticist keeps just her three candidates.
 
-Discrete cluster labels tell us only whether a gene was assigned to Module 1 or Module 2, treating core gene G1 and noisy peripheral member G4 identically. **Module membership** replaces binary membership with a continuous fuzzy score defined as the correlation between gene i's expression profile and a module's eigengene: kME_i(q) = cor(x_i, ME_q) ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). A gene with kME near +1 moves in tight synchrony with the module consensus and occupies the core of the module (an intramodular hub gene); a gene with kME near 0 is unrelated to that module; and a gene with kME near −1 moves in direct opposition to that module.
+![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch15_fig07_candidate_map.png)
 
-To connect individual genes to an external sample trait y—such as clinical severity, body weight, or treatment response—WGCNA defines **gene significance** as the correlation between gene i and the trait: GS_i = cor(x_i, y) (or an analogous regression z-statistic or −log₁₀ p-value). **Table 15-2** collects signed connectivity k_i, mean intramodular TOM within M1, module membership with respect to both eigengenes, and gene significance against severity y for all eight genes in **Table 15-1**.
+**Figure 15-7. The candidate triangle in its reference map.** (a) The eight interactions include CX and XD, which connect the two triangles. (b) Keeping only edges between the three candidates removes the link from C to X.
 
-**Table 15-2. Network connectivity, topological overlap, module membership, and trait significance for all eight simulated genes.**
+<iframe src="../assets/animations/ch15-constructing.html" title="Building a network from an interaction list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-| Gene | Signed module | Connectivity k | Mean TOM in M1 | kME (M1) | kME (M2) | Gene significance GS |
-|---|---|---:|---:|---:|---:|---:|
-| G1 | M1 | 2.058 | 0.692 | 0.988 | −0.987 | −0.998 |
-| G2 | M1 | 2.107 | 0.706 | 0.986 | −0.982 | −0.979 |
-| G3 | M1 | 1.876 | 0.690 | 0.943 | −0.947 | −0.926 |
-| G4 | M1 | 0.849 | 0.372 | 0.683 | −0.537 | −0.619 |
-| G5 | M2 | 1.886 | 0.003 | −0.975 | 0.992 | 0.994 |
-| G6 | M2 | 1.878 | 0.004 | −0.937 | 0.986 | 0.967 |
-| G7 | M2 | 1.710 | 0.003 | −0.944 | 0.970 | 0.950 |
-| G8 | Unassigned | 0.528 | 0.060 | −0.217 | 0.385 | 0.318 |
+![Building a network from an interaction list](../assets/animations/ch15-constructing.png)
 
-Plotting kME(M1) against absolute gene significance |GS| reveals a striking diagnostic pattern (**Figure 15-5a**). Within Module 1, intramodular hub genes G1 (kME = 0.988, |GS| = 0.998) and G2 (0.986, 0.979) sit at the upper right corner, whereas peripheral gene G4 (0.683, 0.619) drops cleanly along a tight linear trend (cor(kME, |GS|) = 0.999 across M1). When a module's central hubs are simultaneously its most trait-associated genes, the trait tracks the entire coordinated module rather than a handful of isolated peripheral transcripts.
+</iframe>
 
-![Module membership kME versus absolute gene significance identifying Module 1 hubs paired with opposing ME1 and ME2 trajectories against donor severity](../assets/figures/ch15_fig05_kme_traits_metacells.png)
+Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.
 
-**Figure 15-5. Module membership pinpoints intramodular hubs while eigengenes compress pathway–trait associations to the donor level.** (a) Across the eight genes from **Table 15-2**, absolute gene significance |GS| rises tightly with Module 1 membership kME (dashed trend across G1–G4), placing hubs G1 and G2 at the upper right and opposing M2 hubs G5–G7 at the upper left while unassigned G8 sits near the bottom. (b) Correlating module eigengenes directly with clinical severity y across the eight independent donors yields r = −0.983 for ME₁ (marine) and r = +0.987 for ME₂ (amber).
+### Counting Neighbors
 
-Testing module eigengenes directly against clinical traits also brings a major statistical advantage. Instead of running 20,000 correlated gene-by-trait hypothesis tests and paying a steep multiple-testing penalty, correlating 10 to 25 module eigengenes with each phenotype restricts the primary screen to a compact set of largely distinct biological axes (**Figure 15-5b**), here yielding cor(ME₁, y) = −0.983 (p = 1.0 × 10⁻⁵) and cor(ME₂, y) = +0.987 (p = 5.4 × 10⁻⁶) across the eight donors. Equally important, correlating ME₁ and ME₂ against recorded technical covariates (such as RNA integrity, postmortem interval, or extraction batch) and biological covariates (such as sex) immediately exposes whether a prominent co-expression module actually tracks a technical batch artifact or another covariate rather than disease biology (Chapter 2).
+The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
 
-### Eigengene Networks and Module Preservation
+A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. **Figure 15-8** tracks row C across the matrix and bar totals to show how the two sums differ.
 
-Modules do not operate as isolated islands inside a cell; coordinated transcriptional programs frequently activate or repress one another across physiological states. Treating each module eigengene ME_q itself as a single meta-node lets us compute pairwise eigengene correlations cor(ME_p, ME_q) and assemble an **eigengene network** that maps higher-order relationships among modules ([Langfelder & Horvath 2007, BMC Systems Biology](https://doi.org/10.1186/1752-0509-1-54)).
+![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch15_fig08_degree_strength.png)
 
-In our eight-donor cortex example, the eigengene network captures the antagonistic relationship between the two signed pathways immediately: cor(ME₁, ME₂) = −0.969. In a full transcriptome containing fifteen modules, clustering the eigengene dissimilarity matrix 1 − cor(ME_p, ME_q) builds a meta-dendrogram of pathway families, revealing whether two small closely related modules (say with eigengene correlation above 0.80, WGCNA's typical mergeCutHeight threshold of 0.20–0.25) actually reflect fragments of one larger pathway that should be merged, while keeping negatively correlated pathways such as neuronal M1 and glial M2 strictly apart.
+**Figure 15-8. Two sums over the same neighbors.** (a) Filled squares represent ones and open squares represent zeros. The three amber tiles in row C give its degree. (b) Each neighbor contributes one to degree. Its contribution to strength is the weight of the corresponding edge. The final pair of bars gives the totals.
 
-A recurring practical question is whether a module discovered in one cohort—or under one gene-filtering threshold—is genuinely reproducible in an independent dataset. Upstream preprocessing matters substantially: in the classic mouse liver dataset, changing how many variable genes were retained prior to network construction altered the exact number and boundaries of detected modules ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)). Even more subtly, two cohorts can assign slightly different Dynamic Tree Cut boundaries to the same underlying biological pathway, making raw gene-list overlap look weaker than the true structural similarity.
+<iframe src="../assets/animations/ch15-row.html" title="Reading the adjacency row for C" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Rather than relying on cross-tabulation of discrete module labels alone, WGCNA evaluates **module preservation** directly on the continuous expression matrix of a test dataset ([Langfelder et al. 2011, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1001057)). Permutation-based preservation metrics test two complementary aspects of network structure: whether the genes belonging to reference module q remain tightly connected to one another in the test cohort (density preservation, including whether their test-cohort module eigengene still explains a high fraction of variance), and whether the internal hub-and-periphery ranking of kME values persists in the test cohort (connectivity preservation). Combining standardized density and connectivity permutation z-scores into a composite preservation statistic separates genuinely reproducible modules from weak or cohort-specific noise partitions. As rough guidelines, Z_summary > 10 gives strong evidence of preservation, values from 2 to 10 give weak to moderate evidence, and Z_summary < 2 gives no evidence ([Langfelder et al. 2011, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1001057)). These checks guard against over-interpreting unstable clusters as disease-specific network rewiring.
+![Reading the adjacency row for C](../assets/animations/ch15-row.png)
 
-### Single-Cell Co-Expression and Donor-Replication Limits
+</iframe>
 
-WGCNA was originally built for bulk tissue samples containing continuous, deeply sequenced expression measurements across dozens to hundreds of independent donors. Applying Pearson or biweight midcorrelation directly to a raw single-cell RNA sequencing count matrix runs into extreme dropout sparsity: when 80%–95% of entries for a moderately expressed gene are zero, pairwise correlations shrink toward zero and become dominated by library-size differences rather than true gene-to-gene co-expression.
+A binary matrix gives one vote to every retained neighbor. In the weighted row the same three neighbors make unequal contributions to the sum.
 
-High-dimensional WGCNA (hdWGCNA) adapts the co-expression framework to single-cell datasets by introducing an intermediate aggregation layer called a **metacell** ([Morabito et al. 2023, Cell Reports Methods](https://doi.org/10.1016/j.crmeth.2023.100498)). Within each annotated cell type and biological sample, hdWGCNA identifies local neighborhoods of k nearest cells (commonly k = 25 to 50) in reduced PCA or Harmony space and aggregates each gene's counts across those cells, by sum or by average, into denoised metacell expression profiles. Soft-threshold power selection, signed TOM computation, and Dynamic Tree Cut are performed on the dense metacell matrix to define cell-type-specific co-expression modules; module eigengenes are then computed for individual cells from the single-cell expression matrix of each module, optionally corrected for batch effects with Harmony, to visualize representative module expression across tissues or trajectories (Chapter 19).
+A directed graph keeps separate counts of incoming and outgoing edges. If A regulates both B and C and receives a signal from X, A has out-degree two and in-degree one in this three-edge graph. Even for an undirected graph the reference set matters. Restricting the graph to A, B and C removes CX and reduces the degree of C to two. Using that reduced degree to match controls would let the outcome of the search determine the matching variable.
 
-Two critical interpretive boundaries apply to both bulk WGCNA and single-cell hdWGCNA. The first is the unit of biological replication. In single-cell studies, profiling 20,000 neurons from four disease donors and four control donors still provides only eight independent donors, not 20,000 independent replicates. Correlating cell-level or metacell-level module eigengenes directly with a donor-level diagnosis treats hundreds of correlated cells from the same brain as independent samples, inflating test statistics dramatically (pseudoreplication, Chapter 2). Valid donor-level trait testing aggregates module eigengenes to one summary per donor (or fits a mixed-effects model with donor random intercepts) so statistical inference reflects true donor sample size.
+### Short Paths Through a Protein
 
-The second boundary separates co-expression from both tissue composition and causal regulation. In bulk tissue WGCNA, a strong negative correlation between a "neuronal" module eigengene and a "microglial" module eigengene across cortical biopsies may reflect genuine transcriptional reprogramming inside living neurons, a shift in the relative fraction of neurons versus microglia in the dissected tissue block, or both together. Likewise, high module membership kME and high gene significance GS identify a central hub gene whose expression tracks a phenotype, but correlation across samples cannot distinguish an upstream transcriptional regulator from a downstream responder sharing the same cellular state. Confirming whether a co-expression hub truly drives a pathway requires orthogonal causal evidence—such as genetic perturbation, regulatory motif binding paired with functional validation, or longitudinal intervention—rather than network topology alone.
+A **centrality** measure assigns a score to a node according to its position. Degree centrality divides the degree by the number of possible neighbors. C scores 3/6 and X scores 2/6. A different ranking emerges if the question concerns travel between the two triangles.
+
+In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
+
+**Betweenness centrality** measures how often a protein lies on the shortest paths between other proteins. To calculate it, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
+
+Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 15-9**.
+
+![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch15_fig09_protein_paths.png)
+
+**Figure 15-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree centrality divides the number of neighbors by six. Normalized betweenness divides the sum of shortest-path contributions by the fifteen possible pairs. A, B, E and F have zero betweenness.
+
+<iframe src="../assets/animations/ch15-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting the paths through X](../assets/animations/ch15-paths.png)
+
+</iframe>
+
+Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.
+
+The calculation treats all edges as equally traversable. A high confidence score signals stronger evidence. Using it directly as a path length would penalize the best supported edges. Any conversion to distance requires a reason to believe that adding those distances has a biological interpretation.
+
+### A Missing Interaction
+
+Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. **Figure 15-10** traces the two routes while keeping the positions of all seven proteins fixed.
+
+![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch15_fig10_shortcut.png)
+
+**Figure 15-10. A shortcut bypasses a protein without removing either of its edges.** (a) The shortest path from A to E follows AC, CX, XD and DE. (b) Adding CD shortens that path by one step. Thick lines trace the shortest route in each map.
+
+<iframe src="../assets/animations/ch15-shortcut.html" title="Adding a shortcut between C and D" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Adding a shortcut between C and D](../assets/animations/ch15-shortcut.png)
+
+</iframe>
+
+A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.
+
+---
+
+## Where Does a Community End?
+
+The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in **Figure 15-11** describe the same eight edges.
+
+![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch15_fig11_component_partition.png)
+
+**Figure 15-11. One component can contain several communities.** (a) Every protein can reach every other protein. (b) One possible partition keeps each triangle together and assigns X to a group of its own. Both links to X cross group boundaries.
+
+<iframe src="../assets/animations/ch15-component.html" title="Finding one component and two dense groups" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Finding one component and two dense groups](../assets/animations/ch15-component.png)
+
+</iframe>
+
+Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.
+
+### Local Triangles and Global Density
+
+Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
+
+Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. **Figure 15-12** separates the edges that define the neighborhood from the edge that closes a triangle.
+
+![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch15_fig12_local_closure.png)
+
+**Figure 15-12. Closure among the neighbors of C.** (a) Solid lines from C identify its neighbors. The thick line joins A and B. Dashed lines mark the two missing neighbor pairs. (b) Repeating the calculation at each protein yields three distinct clustering coefficients.
+
+<iframe src="../assets/animations/ch15-triangles.html" title="Testing whether neighbors are linked" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Testing whether neighbors are linked](../assets/animations/ch15-triangles.png)
+
+</iframe>
+
+The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.
+
+### A Baseline That Accounts for Degree
+
+High-degree proteins have many chances to connect within any group, so a raw count of internal edges cannot by itself distinguish a true community from a cluster of hubs. **Modularity** compares the observed fraction of internal edges with an expectation based on the degrees. Let m be the total number of edges. For group g, let L(g) count its internal edges and K(g) sum the full degrees of its members. Every internal edge contributes twice to K(g), and each edge leaving the group contributes once.
+
+Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
+
+The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in **Figure 15-13**.
+
+![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch15_fig13_edge_ends.png)
+
+**Figure 15-13. From edge ends to the modularity baseline.** (a) Small circles mark the two ends of each edge. ABC owns six ends on internal edges and one on CX, all shown in amber. (b) Each triangle contributes a positive difference between the observed fraction and the baseline. X contributes a small negative difference.
+
+<iframe src="../assets/animations/ch15-ends.html" title="Comparing internal edges with a degree baseline" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing internal edges with a degree baseline](../assets/animations/ch15-ends.png)
+
+</iframe>
+
+The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
+
+### Which Group Gains From X?
+
+Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
+
+Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. **Figure 15-14** shows how much of the new internal edge the baseline accounts for.
+
+![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch15_fig14_move_gain.png)
+
+**Figure 15-14. Two equally good moves for X.** (a) Both moves add one internal edge and raise the degree baseline. (b) The difference between those two changes raises modularity by 2/128 in either direction.
+
+<iframe src="../assets/animations/ch15-moving.html" title="Moving X across a community boundary" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Moving X across a community boundary](../assets/animations/ch15-moving.png)
+
+</iframe>
+
+Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.
+
+### How a Search Finds a Partition
+
+Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. **Figure 15-15** follows the eight edges through one aggregation step.
+
+![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch15_fig15_aggregation.png)
+
+**Figure 15-15. Aggregation preserves the total edge weight.** (a) Grouping X with ABC leaves only XD between groups. (b) Each loop carries the weight of all edges inside its group. The link between the two new nodes carries the weight of XD.
+
+<iframe src="../assets/animations/ch15-merging.html" title="Following a sequence of local merges" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a sequence of local merges](../assets/animations/ch15-merging.png)
+
+</iframe>
+
+The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.
+
+A move can leave the former community disconnected. Leiden adds a refinement step inside communities before aggregation ([Traag et al. 2019, Scientific Reports](https://doi.org/10.1038/s41598-019-41695-z)). The algorithm and its objective are separate choices. Both methods can optimize modularity, and implementations may offer other objectives.
+
+Multiplying the squared term in each contribution by a resolution parameter changes the cost of large groups. Higher values generally favor smaller communities. At a fixed resolution, changing the order of visits can still change the assignment of X. Across repeated fits, the fraction of runs in which A and X occur together describes the stability of that particular grouping. A biological name for the module requires separate evidence.
+
+---
+
+## Why Do Some Proteins Have So Many Partners?
+
+If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in **Figure 15-16**, changing which pairs the assay can detect changes the ranking of C.
+
+![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch15_fig16_bait_coverage.png)
+
+**Figure 15-16. How uneven coverage can produce an apparent hub.** (a) Suppose an assay detects only the pairs involving bait C. The other eligible proteins remain on the map. (b) With all eight pairs visible, D has as many partners as C. The underlying interactions were the same throughout.
+
+<iframe src="../assets/animations/ch15-opportunities.html" title="Following a protein across repeated assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a protein across repeated assays](../assets/animations/ch15-opportunities.png)
+
+</iframe>
+
+The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.
+
+### Independent Edges and a Typical Degree
+
+In the Erdős–Rényi model G(n, p) on n nodes, each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
+
+A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement among the n nodes. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 15-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
+
+![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch15_fig17_random_degree.png)
+
+**Figure 15-17. Degree probabilities under random edge placement.** (a) For a given protein, independent edges give a binomial count. Sampling eight of the 21 pairs without replacement gives a hypergeometric count because six pairs involve that protein. (b) The binomial probabilities for 1,001 proteins with edge probability 0.004 concentrate near four. The plot shows degrees through 12.
+
+<iframe src="../assets/animations/ch15-draws.html" title="Sampling edges with and without a fixed total" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling edges with and without a fixed total](../assets/animations/ch15-draws.png)
+
+</iframe>
+
+Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.
+
+In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical protein has about four partners, with a standard deviation close to two. A degree of forty would be extraordinary. To see whether highly connected proteins occur systematically, count how many proteins have each degree k and divide by the total number of proteins. Include the proteins with no detected partner if the assay could have observed them.
+
+### A Tail With No Characteristic Scale
+
+Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
+
+Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. A bin with zero frequency cannot be plotted on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 15-18** cover very different distances on an ordinary degree axis.
+
+![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch15_fig18_power_tail.png)
+
+**Figure 15-18. The same power law on two scales.** (a) Each point gives the probability at an integer degree relative to the probability at degree five. (b) Taking logarithms of degree and probability makes both eightfold drops visible. Dividing by the probability at degree 100 sets the last point at zero on the vertical axis.
+
+<iframe src="../assets/animations/ch15-doubling.html" title="Comparing two kinds of tail decay" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing two kinds of tail decay](../assets/animations/ch15-doubling.png)
+
+</iframe>
+
+For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.
+
+A **scale-free network** has a degree distribution with power-law scaling over the relevant range. Its existence cannot be established from the two degree values in the seven-protein example. In larger data, estimate the cutoff and exponent for integer degrees, simulate from the fitted model and refit to assess goodness of fit. Compare alternatives such as a lognormal or a power law with an upper cutoff on the same support. A few apparent hubs give little information about which tail fits.
+
+### Growth and Preferential Attachment
+
+Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. **Figure 15-19** shows why the probability at X also changes when C gains a neighbor.
+
+![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch15_fig19_attachment.png)
+
+**Figure 15-19. One new edge changes the next draw.** (a) The thick line marks the new edge CY between C and the incoming protein Y. (b) The fractions above the bars give the probability of receiving the next edge before CY (blue) and after CY (amber). The denominator counts all edge ends, increasing from 16 to 18. C gains one end and X keeps its original two.
+
+<iframe src="../assets/animations/ch15-growth.html" title="Sampling one end of an existing edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling one end of an existing edge](../assets/animations/ch15-growth.png)
+
+</iframe>
+
+Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.
+
+This reinforcement is **preferential attachment**. In the Barabási–Albert model, growth with linear preferential attachment produces a power-law degree distribution in the large-network limit ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)). The choice of partner is random in this model too. Randomness describes the generation of the graph. Scale-free describes a property of its degree distribution. An uneven publication history can also concentrate recorded links around familiar proteins.
+
+---
+
+## How Surprising Is a Triangle?
+
+Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. **Figure 15-20** gives one triple from the reference map for each possible value of T.
+
+![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch15_fig20_triple_statistic.png)
+
+**Figure 15-20. Four possible outcomes for three candidates.** (a) AXE contains no linked pair. ABE retains only AB. (b) CXD contains two linked pairs and ABC contains all three. The statistic counts only edges between selected proteins.
+
+<iframe src="../assets/animations/ch15-statistic.html" title="Scoring a candidate set" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Scoring a candidate set](../assets/animations/ch15-statistic.png)
+
+</iframe>
+
+Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.
+
+### Moving the Labels
+
+Hold the map fixed. Under an unrestricted **permutation test**, the three candidate labels can occupy any three of the seven positions with equal probability. There are 7 × 6 × 5 ordered draws. Each set occurs in six orders, leaving 35 distinct sets. Only ABC and DEF have three edges. The exact upper tail is 2/35, about 0.057.
+
+Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
+
+Suppose instead that the discovery process favored proteins with many known partners. Use **degree matching** to preserve the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 15-21** follows the 35 possible sets through the matching step.
+
+![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch15_fig21_matched_triples.png)
+
+**Figure 15-21. Degree matching changes the set of eligible triples.** (a) Count how many members of each triple have degree three in the full graph. The middle bar selects the triples matching ABC. (b) Count internal edges in these 20 triples. Two still form triangles.
+
+<iframe src="../assets/animations/ch15-permutations.html" title="Counting every placement of three labels" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting every placement of three labels](../assets/animations/ch15-permutations.png)
+
+</iframe>
+
+The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.
+
+### Moving the Edges
+
+Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of getting all three specified edges in G(7, 8) is (8/21) × (7/20) × (6/19), about 0.042. After one required pair is included, there are seven places left among twenty pairs. After two, six places remain among nineteen.
+
+Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
+
+**Figure 15-22** shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
+
+![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch15_fig22_triangle_nulls.png)
+
+**Figure 15-22. Four reference populations give four probabilities for the same triangle.** (a) For zero through three edges, unrestricted triples have counts 4, 24, 5 and 2 out of 35. Degree-matched triples have counts 0, 14, 4 and 2 out of 20. (b) Fixing eight edges gives counts 43,758, 95,472, 55,692 and 8,568 out of 203,490. Fixing all seven degrees gives 51, 273, 130 and 6 out of 460. Each series sums to one after division by its own denominator.
+
+<iframe src="../assets/animations/ch15-constrained.html" title="Conditioning on three required interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Conditioning on three required interactions](../assets/animations/ch15-constrained.png)
+
+</iframe>
+
+Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.
+
+### Rewiring a Larger Graph
+
+Enumeration soon becomes impractical. A **double-edge swap** can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 15-23** each touch exactly one thick edge before and after the swap.
+
+![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch15_fig23_edge_swap.png)
+
+**Figure 15-23. A double-edge swap changes partners.** (a) The thick edges AB and EF each close a triangle. (b) The new edges AE and BF give each of the four endpoints one new partner. Neither triangle survives.
+
+<iframe src="../assets/animations/ch15-swap.html" title="Preserving degrees in a double-edge swap" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Preserving degrees in a double-edge swap](../assets/animations/ch15-swap.png)
+
+</iframe>
+
+The new links use precisely the four ends freed by removing AB and EF. Each protein keeps the same degree while both triangles open.
+
+For a simple graph, choose two edges and a proposed reconnection symmetrically. Reject self-loops and duplicate edges, retaining the current graph on rejection. Successive graphs can remain similar for many swaps. Check whether chains from different starting graphs explore similar ranges of the statistic, and assess dependence before interpreting a simulation error. A fixed number of swaps alone offers no guarantee of uniform sampling.
+
+If the question concerns community structure, define T as the modularity returned by a specified search. Run the same search on each randomized graph, including the resolution choices and the number of restarts. A score maximized on the observed graph has an advantage over a score computed for one fixed partition of a random graph.
+
+On seven proteins we can check every partition. Start with A in one group. Place B either with A or in a new group. At each subsequent step, place the next protein in any existing group or start one new group. This rule lists each partition once because the first member of each group fixes its place in the list.
+
+The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the maximization on each of the 460 graphs with the same degrees. Ninety tie the observed maximum and ten exceed it. The exact upper tail for community structure is therefore 100/460, about 0.217. On these same graphs the specified triangle gave 6/460. The two results can coexist because a graph can have well-separated groups without putting A, B and C together.
+
+### How Many Draws Represent the Tail?
+
+Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. **Figure 15-24** separates the simulated outcomes from the uncertainty in their frequency.
+
+![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch15_fig24_simulation_error.png)
+
+**Figure 15-24. Counting rare outcomes and estimating simulation error.** (a) Each dot represents one of 999 simulated draws. The 56 amber dots mark triangles and the 943 blue dots mark other outcomes. The dots are sorted by outcome. (b) At an estimated probability of 0.057, the amber point gives the approximate standard error for 999 independent draws.
+
+<iframe src="../assets/animations/ch15-simulation.html" title="Watching a Monte Carlo estimate settle" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Watching a Monte Carlo estimate settle](../assets/animations/ch15-simulation.png)
+
+</iframe>
+
+The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.
+
+An approximate standard error for the simulated fraction is √[0.057 × 0.943/999], about 0.007. More draws reduce this uncertainty. They cannot repair a reference population in which all genes are equally likely candidates when only well-covered genes could have been discovered.
+
+### Resampling the Measurements
+
+A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. **Figure 15-25** shows which paired measurements change their influence in this draw.
+
+![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch15_fig25_donor_bootstrap.png)
+
+**Figure 15-25. A bootstrap draw can change an edge call.** (a) Each point carries a donor number. The four original profiles fall below the correlation threshold of 0.85. (b) Donor 2 appears twice at the same coordinates and donor 3 drops out. The larger point represents both copies. The new correlation exceeds the threshold.
+
+<iframe src="../assets/animations/ch15-donors.html" title="Resampling paired donor measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Resampling paired donor measurements](../assets/animations/ch15-donors.png)
+
+</iframe>
+
+Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.
+
+In a study with many donors, resample whole donor profiles, keeping the two genes and all other measurements from each donor together. Rebuild the graph, call communities again and count how often two genes fall in the same community. This avoids comparing arbitrary community numbers across fits. With very small samples some draws can have zero variance, making correlation undefined. Report how often that occurs and how those draws enter the denominator.
+
+Here we can count every ordered draw. Each of four positions has four choices, so there are 4 × 4 × 4 × 4 = 256 equally likely resamples. Four repeat a single donor throughout. Among the other 252, the edge appears in 142 and disappears in 110 at the 0.85 cutoff. Its bootstrap frequency conditional on a defined correlation is 142/252, about 56%.
+
+Shuffling one gene’s donor labels breaks the pairing and can test for association if the labels are exchangeable. Resampling whole profiles preserves the pairing and estimates stability. If each donor provided several tissues, keep the donor as a block and respect the tissue design. A high bootstrap frequency can reproduce a stable artifact of cell composition.
+
+---
+
+## What Did the Genetic Studies Randomize?
+
+A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
+
+The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. **Figure 15-26** illustrates how the same three genes can come from two different sampling procedures.
+
+![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch15_fig26_selection_units.png)
+
+**Figure 15-26. A list of three genes can hide a search across intervals.** (a) A geneticist supplies A, B and C as a fixed list. (b) In a hypothetical alternative, three intervals offer two, three and two genes. Taking one gene from each gives 12 combinations. The highlighted genes form just one of them.
+
+<iframe src="../assets/animations/ch15-controls.html" title="Choosing what a control can change" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Choosing what a control can change](../assets/animations/ch15-controls.png)
+
+</iframe>
+
+A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.
+
+### Expanding a List of Candidate Proteins
+
+[Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
+
+The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in **Figure 15-27** shows how much of a reference map two seeds can bring into the analysis.
+
+![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch15_fig27_seed_expansion.png)
+
+**Figure 15-27. Two seeds can recruit the same neighbor.** (a) The amber seeds A and B have five distinct first neighbors in blue. The white node G lies two steps from A. The dashed box lists X separately because it has no database record and cannot be placed on the map. (b) Keeping the seeds and their first neighbors excludes G. The shared neighbor C enters only once.
+
+<iframe src="../assets/animations/ch15-bio-seed-expansion.html" title="Merging neighbors across four candidate lists" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Merging neighbors across four candidate lists](../assets/animations/ch15-bio-seed-expansion.png)
+
+</iframe>
+
+In a second example, suppose protein J appears in none of four candidate lists but interacts with one seed from each list. It enters all four expanded networks. Merging records by protein identifier then leaves one node with four incident edges. This example illustrates the expansion used to build AXAS-PPI.
+
+Expanding a seed list favors proteins that can be reached from many seeds. The equal-count comparison and a comparison matched for seed degree ask different questions. The value 0.61 describes a partition of the expanded network. It gives neither the probability of a chance result nor the number of independent disease mechanisms.
+
+### Searching Across Copy Number Variants
+
+A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
+
+NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In **Figure 15-28** the investigator searches both sets of intervals before comparing the two winning triples.
+
+![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch15_fig28_interval_search.png)
+
+**Figure 15-28. The control intervals undergo the same search.** (a) In this simplified example of the NETBAG search, the amber genes form the best triple found under a limit of one gene per interval. Thicker edges indicate stronger phenotype associations. (b) Matching the gene counts gives the control search the same number of possible triples. Its winner supplies one comparison score.
+
+<iframe src="../assets/animations/ch15-bio-greedy-search.html" title="Repeating a constrained gene search from seven starting points" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Repeating a constrained gene search from seven starting points](../assets/animations/ch15-bio-greedy-search.png)
+
+</iframe>
+
+In this simplified search the score is the sum of pair weights. With D and E selected, F adds 3 + 4 points and C adds 1 + 1. The search keeps F. Starting elsewhere can produce a higher score. The weights and scoring rule here illustrate the search and differ from those in NETBAG.
+
+A size-specific probability compares winners at a given size. The investigators also compared the smallest such probability across sizes with the smallest values from randomized searches. This second comparison accounts for the freedom to choose cluster size. It changes the evidence available to the second geneticist at the lab meeting.
+
+### Matching the Opportunity for a Strong Link
+
+[Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
+
+These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. **Figure 15-29** makes the quantities held fixed in the two NETBAG+ comparisons explicit.
+
+![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch15_fig29_matched_controls.png)
+
+**Figure 15-29. Two controls preserve different properties.** (a) Gene A and a possible replacement R have equal mean scores in this example, although their individual scores differ. (b) Swapping physical interaction partners preserves the degree of every protein. Each still has one partner.
+
+<iframe src="../assets/animations/ch15-bio-two-controls.html" title="Matching connection strengths and swapping physical interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Matching connection strengths and swapping physical interactions](../assets/animations/ch15-bio-two-controls.png)
+
+</iframe>
+
+In the phenotype network a replacement gene can match the average weight of a candidate even when individual scores differ. In the physical network a swap keeps each protein’s degree fixed. The two procedures preserve different quantities in the NETBAG+ study.
+
+### Rebuilding a Network in Developing Cortex
+
+[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. **Figure 15-30** follows the same seed across two sets of tissue samples.
+
+![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch15_fig30_cortical_windows.png)
+
+**Figure 15-30. A seed can have different partners in different windows.** (a) Each dot represents a tissue sample in a hypothetical study. The blue window combines periods 1 and 2 in region 1. The amber window combines periods 2 and 3 in region 2. White cells lie outside both windows. (b) The seed S retains partner A in both windows. B crosses the threshold only in the first window and C only in the second.
+
+<iframe src="../assets/animations/ch15-bio-developmental-windows.html" title="Recalculating coexpression in two developmental windows" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Recalculating coexpression in two developmental windows](../assets/animations/ch15-bio-developmental-windows.png)
+
+</iframe>
+
+Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
+
+Each of the nine seed genes had *de novo* loss-of-function mutations in at least two unrelated individuals. For permutation tests they drew sets of nine replacement seeds, weighting each gene by the chance of observing multiple such mutations in it. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
+
+### The Triangle at the Lab Meeting
+
+**Table 15-2** puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
+
+**Table 15-2. Reference populations for different questions about a network.**
+
+| Question | What stays fixed | What changes |
+|---|---|---|
+| Do nominated genes cluster on this map? | Interactions and list size | Candidate labels within eligible genes |
+| Does the map have unusual structure given the degrees? | Nodes and their degrees | Partners, followed by a fresh community search |
+| Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
+| Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
+
+**Figure 15-31** compares the first geneticist’s question with the limiting case of an unrestricted search.
+
+![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch15_fig31_search_maximum.png)
+
+**Figure 15-31. The effect of reporting the best triple.** (a) A uniformly chosen triple has four possible edge counts. (b) A search over every triple on the same map always returns a maximum of three. A search restricted to particular intervals would need its own reference distribution.
+
+<iframe src="../assets/animations/ch15-search.html" title="Comparing a prespecified triple with a search" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing a prespecified triple with a search](../assets/animations/ch15-search.png)
+
+</iframe>
+
+A complete search on this particular graph must find a triangle because both triangles are already present. An independently nominated triple has only two favorable placements out of thirty-five.
+
+The first geneticist chose the three genes before examining the edges. If all seven proteins were equally eligible, two of 35 triples would be at least as connected. For the second geneticist, a control must allow the same choice among genes within each deletion. Even among the 12 combinations allowed by the deletions, two form triangles. Searching all 12 guarantees that he can show one.
+
+A useful next observation would come from outside the search. For example, an independent study could ask whether the three proteins occur in one complex in the relevant neurons at the developmental stage implicated by expression. The original triangle would then have served a precise purpose. It identified a molecular relationship that another experiment could test.

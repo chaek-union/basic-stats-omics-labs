@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sampling four genes without replacement and shading the hypergeometric upper tail</title>
+</head>
+<body>
+<noscript><img src="ch13-ora-urn-tail.png" alt="Sampling four genes without replacement and shading the hypergeometric upper tail" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "The twenty-gene universe holds five pathway genes on the top row and fifteen non-pathway genes below.",
+      "The twenty-gene universe holds five pathway genes on the top row and fifteen non-pathway genes below."
+    ],
+    [
+      4,
+      "The first selected candidate gene lands inside the pathway, raising overlap count k to 1.",
+      "The first selected candidate gene lands inside the pathway, raising overlap count k to 1."
+    ],
+    [
+      8,
+      "The second draw without replacement adds another pathway gene, moving overlap count k to 2.",
+      "The second draw without replacement adds another pathway gene, moving overlap count k to 2."
+    ],
+    [
+      12,
+      "The third draw falls outside the pathway, leaving overlap k at 2 while non-pathway draws reach 1.",
+      "The third draw falls outside the pathway, leaving overlap k at 2 while non-pathway draws reach 1."
+    ],
+    [
+      16,
+      "The fourth draw adds a third pathway hit, completing the 2×2 contingency table (3, 1, 2, 14).",
+      "The fourth draw adds a third pathway hit, completing the 2×2 contingency table (3, 1, 2, 14)."
+    ],
+    [
+      21,
+      "Summing the upper tail X ≥ 3 combines P(X = 3) = 0.0310 and P(X = 4) = 0.0010 into exact p = 0.0320.",
+      "Summing the upper tail X ≥ 3 combines P(X = 3) = 0.0310 and P(X = 4) = 0.0010 into exact p = 0.0320."
+    ]
+  ],
+  "alt": [
+    "Two panels show four genes drawn without replacement from a 20-gene grid containing 5 pathway genes, updating the 2x2 counts to (3, 1, 2, 14) and highlighting the upper tail X at least 3 on the hypergeometric PMF bar chart summing to p = 0.0320.",
+    "Two panels show four genes drawn without replacement from a 20-gene grid containing 5 pathway genes, updating the 2x2 counts to (3, 1, 2, 14) and highlighting the upper tail X at least 3 on the hypergeometric PMF bar chart summing to p = 0.0320."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Sequentially draw K = 4 genes without replacement from N = 20 (M = 5) and illuminate the X >= 3 hypergeometric tail.
+    const pmf=[0.2817,0.4696,0.2167,0.0310,0.0010]
+    // 4 draws at t = 4, 8, 12, 16 -> tiles (0,0) hit1, (0,1) hit2, (1,0) non-hit, (0,2) hit3
+    const draws=[[0,0,1,4],[0,1,1,8],[1,0,0,12],[0,2,1,16]]
+    const tailOn=ease(20,24)
+    const drawnCount=draws.filter(d=>t>=d[3]).length
+    const hitCount=draws.filter(d=>t>=d[3]&&d[2]===1).length
+    const nonHitCount=drawnCount-hitCount
+
+    panel(0,'20-gene universe (M = 5)',()=>{
+      const gx0=36,gy0=64,cw=46,ch=30,gap=6
+      for(let r=0;r<4;r++){
+        for(let c=0;c<5;c++){
+          const x=gx0+c*(cw+gap), y=gy0+r*(ch+gap)
+          const dMatch=draws.find(d=>d[0]===r&&d[1]===c)
+          const isDrawn=dMatch&&t>=dMatch[3]
+          const isPath=r===0
+          const fill=isDrawn?(isPath?blue:coral):(isPath?'#c7e5e6':'#f2f5f6')
+          box(x,y,cw,ch,fill,5)
+          p.strokeStyle=isDrawn?ink:rule;p.lineWidth=isDrawn?2:1
+          p.beginPath();p.roundRect(x,y,cw,ch,5);p.stroke()
+          if(isDrawn){
+            const pulse=ease(dMatch[3],dMatch[3]+1.4)
+            circle(x+cw/2,y+ch/2,5*pulse,white,ink,1.2)
+          }
+        }
+      }
+      text(gx0,52,'Row 1: 5 pathway genes (M = 5)',11,deep,'left')
+      text(gx0,218,'Selected: '+drawnCount+'/4   ·   Overlap k = '+hitCount+'   ·   Non-pathway = '+nonHitCount,11,ink,'left')
+      footer('2×2 cells: ('+hitCount+', '+nonHitCount+', '+(5-hitCount)+', '+(15-nonHitCount)+') · N = 20',deep)
+    })
+
+    panel(1,'Hypergeometric PMF (K = 4)',()=>{
+      const x0=44,x1=304,y0=62,y1=214
+      const my=v=>y1-(v/0.55)*(y1-y0)
+      for(let g=0;g<=0.51;g+=0.1){
+        line(x0,my(g),x1,my(g),soft,1)
+        text(x0-6,my(g),g.toFixed(1),10,quiet,'right')
+      }
+      const bw=34
+      pmf.forEach((pv,i)=>{
+        const cx=x0+26+i*52
+        const inTail=i>=3&&tailOn>0.1
+        const active=i===hitCount&&drawnCount>0
+        const fill=inTail?blue:(active?mark:'#b7dcdf')
+        const top=my(pv)
+        box(cx-bw/2,top,bw,y1-top,fill,4)
+        p.strokeStyle=inTail||active?ink:deep;p.lineWidth=inTail||active?1.6:1
+        p.beginPath();p.roundRect(cx-bw/2,top,bw,y1-top,4);p.stroke()
+        text(cx,top-9,pv.toFixed(4),10,ink)
+        text(cx,y1+12,i,11,ink)
+      })
+      opacity(tailOn,()=>{
+        const lx=x0+26+3*52-bw/2, rx=x0+26+4*52+bw/2, by=my(0.14)
+        line(lx,by,rx,by,coral,2);line(lx,by,lx,by+8,coral,2);line(rx,by,rx,by+8,coral,2)
+        text((lx+rx)/2,by-22,'Upper tail X ≥ 3',11,coral)
+        text((lx+rx)/2,by-9,'p = 0.0320',11,ink)
+      })
+      line(x0,y0,x0,y1,ink,1.4);line(x0,y1,x1,y1,ink,1.4)
+      text(174,y1+26,'Pathway hits x in K = 4 draws',11,quiet)
+      footer(tailOn>0.5?'One-sided Fisher p = P(X ≥ 3) = 0.0320':'Current overlap count x = '+hitCount,tailOn>0.5?coral:deep)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

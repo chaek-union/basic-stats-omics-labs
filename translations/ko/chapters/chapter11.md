@@ -21,7 +21,7 @@
 | C5 | 환자 | 39 | 39 | 2.80 | 90 | 88 | +2 |
 | C6 | 환자 | 40 | 34 | 2.80 | 86 | 90 | −4 |
 
-이 장에 나오는 모든 회귀분석, 카운트 모형(count model), 잔차 계산, 부분 회귀(partial regression) 비교는 **표11-1**의 똑같은 trio 열두 개를 반복해 사용합니다. 겉보기에 +17.0개였던 DNV 격차는 paternal age를 보정하면 +5.0개로 줄고 변이 검출 가능 서열의 기가베이스를 로그 exposure offset으로 넣으면 더 작아집니다. 단순 2단계 잔차화(residualization)에서는 이 격차가 +3.2개로 과소추정됩니다. 이 과정을 따라가면 추상적인 회귀 대수를 구체적인 유전학적 직관으로 이해할 수 있습니다.
+아래의 모든 회귀분석, 카운트 모형(count model), 잔차 계산, 부분 회귀(partial regression) 비교는 **표11-1**의 똑같은 trio 열두 개를 반복해 사용합니다. 겉보기에 +17.0개였던 DNV 격차는 paternal age를 보정하면 +5.0개로 줄고 변이 검출 가능 서열의 기가베이스를 로그 exposure offset으로 넣으면 더 작아집니다. 단순 2단계 잔차화(residualization)에서는 이 격차가 +3.2개로 과소추정됩니다. 이 과정을 따라가면 추상적인 회귀 대수를 구체적인 유전학적 직관으로 이해할 수 있습니다.
 
 ---
 
@@ -202,8 +202,8 @@ Frisch–Waugh–Lovell 정리를 이해하면 생명정보학 파이프라인�
 
 첫째로 회귀는 정확하게 측정되고 적절한 함수 형태로 입력된 공변량에 대해서만 교란을 제거합니다. 일부 가족에서 수태 당시 부모 나이가 결측일 때 불완전한 trio를 단순히 제외하면 나이 많은 가족이나 병원에서 모집한 가족의 나이 보고 양상이 다를 경우 선택 편향(selection bias)이 생길 수 있습니다. 기록이 완전하더라도 paternal age가 높은 구간에서는 미세한 비선형 곡률이 나타날 수 있고 국소적인 C>G mutation 군집(localized C>G mutation cluster)이 나이 많은 어머니에게서 상대적으로 더 자주 관찰되는 현상도 있습니다. 따라서 모든 mutation 부류에 동일한 선형 효과를 가정하지 말고 비선형 스플라인 항(nonlinear spline term)이나 부모 유래별 층화 분석(stratified parental-origin analysis)을 점검해야 합니다([Turner et al. 2026](https://doi.org/10.1186/s40246-026-00961-8); [Stankovic et al. 2024](https://doi.org/10.1038/s41586-024-07931-x)).
 
-둘째로 표준 포아송 및 음이항 trio 모형은 각 de novo mutation이 부모의 생식계열에서 서로 독립적으로 발생한다고 가정합니다. 자녀의 수정 후 체세포 모자이크 현상(post-zygotic somatic mosaicism, 초기 배아에서 발생한 mutation이 일부 세포에만 존재해 allele balance가 일반적인 이형접합 변이의 약 50%보다 낮게 나타나는 경우)과 부모의 **생식계열 모자이크 현상**(germline mosaicism, 부모의 생식세포 클론 하나에 생긴 mutation이 여러 형제자매에게 반복해서 전달되는 경우, 10장)은 모두 엄격한 독립성에 어긋납니다. 그 결과 가족 안에서 산포가 지나치게 커지거나 같은 mutation이 여러 형제자매에게 반복해서 나타납니다(clustered recurrence).
+둘째로 표준 포아송 및 음이항 trio 모형은 각 de novo mutation이 부모의 생식계열에서 서로 독립적으로 발생한다고 가정합니다. 자녀의 수정 후 체세포 모자이크 현상(post-zygotic somatic mosaicism, 초기 배아에서 발생한 mutation이 일부 세포에만 존재해 allele balance가 일반적인 이형접합 변이의 약 50%보다 낮게 나타나는 경우)과 부모의 **생식계열 모자이크 현상**(germline mosaicism, 부모의 생식세포 클론 하나에 생긴 mutation이 여러 형제자매에게 반복해서 전달되는 경우)은 모두 엄격한 독립성에 어긋납니다. 그 결과 가족 안에서 산포가 지나치게 커지거나 같은 mutation이 여러 형제자매에게 반복해서 나타납니다(clustered recurrence).
 
 셋째로 공변량을 부주의하게 고르면 편향을 없애는 대신 오히려 편향을 만들어 냅니다. 인지 검사 점수, 발작 중증도, 입원 횟수처럼 유전적 burden과 진단 모두의 결과로 나타나는 변수는 두 변수의 공통 결과인 충돌변수(collider)로 작용합니다. 이러한 후행 결과를 보정하면 **충돌변수 편향**(collider bias)이 생겨 무관한 예측변수 사이에 허위 연관성이 나타나거나 실제 유전적 위험이 가려집니다. 표현형이 나타나기 전에 이미 정해진 생물학적 교란 변수(부모 나이, 유전적 계통, 성별)와 기술적 측정 변수(변이 검출 가능 염기쌍, 시퀀싱 batch)만 모형에 포함해야 합니다. 기술적 변수는 진단 이후에 정해질 수도 있지만 유전적 burden이나 진단의 결과가 아니라 시료를 측정한 조건을 나타내는 변수여야 합니다.
 
-넷째로 유전체 전체의 모든 변이를 총수 하나로 합치면 희소한 병원성 신호(pathogenic signal)가 자녀당 약 60개의 중립 비코딩 mutation에 묻혀 버립니다. 자폐 proband가 유전자 용량 변화에 민감한(dosage-sensitive) 뇌 관련 유전자에 영향이 큰 de novo protein-truncating variant를 하나 지니고 있더라도 그 원인 사건은 전체 유전체 DNV 총수 75개 중 1개를 더할 뿐이어서 ±8의 포아송 변동 속에서는 보이지 않습니다. 10장의 `denovolyzeR`나 계층적 베이즈(hierarchical Bayesian) TADA 모형처럼 변이를 기능적 결과(functional consequence), evolutionary constraint(자연선택으로 특정 변이가 허용되기 어려운 정도), 유전자 단위의 mutation 발생 성향에 따라 분리하면 신호 대 잡음비(signal-to-noise ratio)가 회복됩니다. 동시에 20,000개 유전자 전체를 검정할 때는 3장에서 전개한 엄격한 다중검정(multiple testing) 보정과 위양성 발견율(false discovery rate) 제어가 필요합니다.
+넷째로 유전체 전체의 모든 변이를 총수 하나로 합치면 희소한 병원성 신호(pathogenic signal)가 자녀당 약 60개의 중립 비코딩 mutation에 묻혀 버립니다. 자폐 proband가 유전자 용량 변화에 민감한(dosage-sensitive) 뇌 관련 유전자에 영향이 큰 de novo protein-truncating variant를 하나 지니고 있더라도 그 원인 사건은 전체 유전체 DNV 총수 75개 중 1개를 더할 뿐이어서 ±8의 포아송 변동 속에서는 보이지 않습니다. `denovolyzeR`나 계층적 베이즈(hierarchical Bayesian) TADA 모형처럼 변이를 기능적 결과(functional consequence), evolutionary constraint(자연선택으로 특정 변이가 허용되기 어려운 정도), 유전자 단위의 mutation 발생 성향에 따라 분리하면 신호 대 잡음비(signal-to-noise ratio)가 회복됩니다. 동시에 20,000개 유전자 전체를 검정할 때는 엄격한 다중검정(multiple testing) 보정과 위양성 발견율(false discovery rate) 제어가 필요합니다.

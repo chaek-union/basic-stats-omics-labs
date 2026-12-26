@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing all five possible splits on TF A</title>
+</head>
+<body>
+<noscript><img src="ch19-split-search.png" alt="Testing all five possible splits on TF A" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "점 하나가 표18-1의 세포 하나입니다. 가로선은 예측값입니다. 세로선은 각 예측값과 관측값을 잇습니다.",
+      "Each point is one cell in Table 18-1. Horizontal strokes show predictions. Vertical segments connect each prediction to its observation."
+    ],
+    [
+      4,
+      "이웃한 TF A 값 사이로 분할 위치를 옮기면 양쪽 집단의 평균이 각각 새로 정해집니다.",
+      "Shifting the cut between successive TF A values gives each side its own mean."
+    ],
+    [
+      12,
+      "2.5에서는 두 집단 모두 잔차가 작습니다. 잔차 제곱의 합은 약 1.33입니다.",
+      "At 2.5 both groups have short residuals. Their squared lengths sum to about 1.33."
+    ],
+    [
+      16,
+      "세포 하나를 왼쪽 집단으로 더 옮기면 두 평균이 모두 바뀌고 제곱오차가 다시 커집니다.",
+      "Shifting one more cell to the left changes both means and raises the squared error again."
+    ],
+    [
+      24,
+      "가능한 다섯 분할 중 2.5에서 제곱오차의 합이 가장 작습니다.",
+      "Of the five possible cuts, 2.5 gives the smallest sum of squared errors."
+    ]
+  ],
+  "alt": [
+    "임계값 5개로 같은 표적 값 6개를 예측해 비교합니다. 제곱오차는 2.5에서 가장 작습니다.",
+    "Five thresholds compete to predict the same six target values. The lowest squared error occurs at 2.5."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const values=[1,1,2,6,7,7]
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length
+function trial(n){
+ const a=avg(values.slice(0,n)), b=avg(values.slice(n))
+ const fit=values.map((_,i)=>i<n?a:b)
+ return {fit,loss:values.reduce((s,v,i)=>s+(v-fit[i])**2,0)}
+}
+const trials=[1,2,3,4,5].map(trial)
+const k=t<4?0:t<24?1+Math.floor((t-4)/4):3
+const {fit,loss}=k?trial(k):{fit:values.map(()=>4),loss:44}
+const X=i=>46+48*i,Y=v=>224-21*v
+panel(0,'Target expression',()=>{
+  for(let v=0;v<=8;v+=2){
+    line(32,Y(v),304,Y(v),rule,1);text(18,Y(v),v,12)
+  }
+  if(k)line(X(k-.5),53,X(k-.5),228,ink,1.6,[4,4])
+  values.forEach((v,i)=>{
+    const x=X(i),col=i<k?deep:blue
+    line(x,Y(v),x,Y(fit[i]),coral,2)
+    line(x-21,Y(fit[i]),x+21,Y(fit[i]),col,2.5)
+    circle(x,Y(v),5,col,white,1);text(x,236,i,12)
+  })
+  footer(k?'TF A split at '+(k-.5):'One prediction for all cells')
+})
+panel(1,'Sum of squared errors',()=>{
+  const x=i=>53+57*i,y=v=>218-3.4*v
+  for(let v of [0,20,40,44]){
+    line(38,y(v),303,y(v),v===44?coral:rule,1,[4,3]);text(22,y(v),v,11)
+  }
+  trials.forEach(({loss},i)=>{
+    text(x(i),235,i+.5,12)
+    if(t<4+i*4)return
+    const f=ease(4+i*4,6+i*4)
+    const h=y(mix(44,loss,f))
+    line(x(i),y(44),x(i),h,quiet,1.2)
+    circle(x(i),h,6,k===i+1?mark:deep,ink,1)
+    if(f===1)text(x(i)+12,h-13,round(loss,2),11)
+  })
+  footer((t>=24?'Best error   ':'Current error   ')+round(loss,2))
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

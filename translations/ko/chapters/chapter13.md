@@ -1,208 +1,187 @@
-# 13장. 순위 기반 gene set enrichment analysis(GSEA), permutation 및 고속 GSEA
+# 13장. 유전자 집합 over-representation analysis(ORA), 배경 유전자 집합 설정과 enrichment 히트맵
 
-Perturbation 실험에서 처리군 세포와 짝지은 대조군 세포의 발현된 전사산물(transcript) 수천 개를 비교합니다. 보정 p-value(adjusted p-value) 0.05 미만, 로그 배수 변화량(log₂ fold change) 절댓값 1 초과라는 통상적인 differential expression 임계값으로 각 유전자를 따로 평가하면 핵심 대사 경로의 유전자가 단 하나도 목록에 오르지 못합니다. 그러나 검정 통계량(test statistic) 전체 표를 살펴보면 그 경로에서 효소를 암호화하는 거의 모든 유전자의 전사산물 양이 함께 30%에서 55%씩 증가해 있습니다. 생화학 연쇄 반응 전체에서 유전자 발현이 분명히 변했는데도 12장의 over-representation analysis는 빈 질의 목록(query list)을 받아 아무것도 보고하지 못합니다.
+인간 대뇌피질 신경세포(cortical neuron)로 수행한 벌크 RNA 시퀀싱(bulk RNA sequencing) 실험에서 약물 처리 뒤 differential expression을 보인 단백질 코딩 유전자(protein-coding gene) 200개가 검출됐습니다. 이 200개 가운데 24개는 신경세포 돌기(neuronal projection)와 관련된 유전자 1,200개로 구성된 포괄적인 유전자 집합(gene set)에 속합니다. 분석가가 인간 genome의 단백질 코딩 유전자 20,000개를 배경으로 표준 enrichment 도구를 실행하면 이 신경세포 유전자 집합은 매우 유의한 p-value 9.44 × 10⁻⁴와 두 배의 enrichment를 보입니다. 그러나 똑같은 differentially expressed gene(DEG) 200개를 대뇌피질 신경세포에서 실제로 발현되는 유전자 10,000개를 배경으로 검정하면 fold enrichment는 정확히 1.00으로 떨어지고 p-value는 0.533으로 올라갑니다. 실험도 DEG 목록도 경로(pathway)도 전혀 바뀌지 않았습니다. 바뀐 것은 목록에 오를 수 있다고 본 유전자의 범위뿐입니다.
 
-생물학적 경로는 전사산물 하나가 10배 증가할 때뿐 아니라 수십 개 유전자에서 함께 나타나는 작지만 일관된 변화(coordinated shifts)가 생길 때도 생리 상태를 크게 바꿀 수 있습니다. 제2형 당뇨병 환자와 건강 대조군의 인간 골격근을 비교한 연구에서는 개별 산화적 인산화(oxidative phosphorylation) 유전자의 변화가 너무 작아 유전체(genome) 전반의 다중가설검정 보정(multiple-testing correction)을 통과하지 못했지만 측정된 모든 유전자를 순위에 따라 평가하자 경로 전체에서 발현이 일관되게 감소한 양상이 드러났습니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)). **Gene set enrichment analysis**(GSEA)는 임의의 임계값 없이 측정된 모든 유전자를 보존한 **순위 유전자 목록**(ranked gene list)에서 미리 정한 유전자 집합의 구성원들이 상단이나 하단에 몰려 있는지 검정해 이처럼 여러 유전자에서 함께 나타나는 변화를 찾아냅니다.
+DESeq2 같은 differential expression 파이프라인은 측정된 유전자마다 연속적인 fold change와 보정 p-value(adjusted p-value)를 부여합니다. 처리에 반응한 유전자들이 어떤 생물학적 과정에 특히 많이 속하는지 알아보기 위해 분석가는 흔히 명확한 유의성 임계값(hard cutoff)을 적용합니다. 예를 들어 위양성 발견율(false discovery rate, FDR) 0.05 미만, 로그 배수 변화량(log₂ fold change) 절댓값 1 초과라는 기준을 적용해 유전자를 선택 여부에 따라 이분하면 genome 전체의 연속적인 결과표가 유전자 K개의 후보 목록으로 바뀝니다. 유전자 N개로 이뤄진 배경 유전자 집합(background universe, 이하 배경 집합)을 기준으로, 미리 정한 유전자 M개짜리 경로에 후보 유전자(k개)가 우연히 기대되는 것보다 많이 들어 있는지 검정하는 방법을 **over-representation analysis**(ORA)라고 합니다.
 
-숨은 소프트웨어 기본값 없이 모든 단계를 투명하게 확인하기 위해 **표13-1**은 자유도 10의 두 집단 비교에서 얻은 moderated t-통계량(moderated t-statistic) 내림차순으로 발현 유전자 20개(G01부터 G20까지)의 유전체 전반 순위 목록을 구성합니다. Moderated t-통계량은 여러 유전자의 정보를 함께 써서 유전자별 분산 추정치를 안정화한 t-통계량입니다. 이 20개 유전자 배경 집합(gene universe) 안에는 주석된 경로(annotated pathway) 두 개가 들어 있습니다. 경로 P는 여섯 유전자(G01, G02, G04, G05, G07, G14)로 이뤄져 다섯 개가 상단에 몰리고 G14만 0 아래에 놓입니다. 경로 Q는 다섯 유전자(G09, G16, G18, G19, G20)로 이뤄져 네 개가 하단에 몰리고 G09만 양수 구간에 놓입니다. 20개 유전자 가운데 Benjamini–Hochberg 보정 p-value 0.05 미만이나 로그 배수 변화량 절댓값 1.0 이상을 만족하는 유전자는 하나도 없지만 유전자들의 순위 배열에는 이미 경로별로 뚜렷하게 구분되는 분포 패턴이 담겨 있습니다.
-
-**표 13-1. Moderated t-통계량 순으로 정렬한 유전자 20개 목록과 경로 P 및 경로 Q 소속 여부.**
-
-| 순위 | 유전자 | Moderated t | 축소 log₂FC(shrunk log₂FC) | 보정 전 p-value(raw p-value) | BH 보정 p | 부호 있는 −log₁₀(p)(signed −log₁₀(p)) | 경로 |
-|---:|---|---:|---:|---:|---:|---:|---|
-| 1 | G01 | 2.60 | 0.65 | 0.0265 | 0.2279 | 1.58 | P |
-| 2 | G02 | 2.35 | 0.59 | 0.0406 | 0.2279 | 1.39 | P |
-| 3 | G03 | 2.10 | 0.52 | 0.0621 | 0.2279 | 1.21 | 없음 |
-| 4 | G04 | 1.95 | 0.49 | 0.0797 | 0.2279 | 1.10 | P |
-| 5 | G05 | 1.80 | 0.45 | 0.1021 | 0.2551 | 0.99 | P |
-| 6 | G06 | 1.55 | 0.39 | 0.1522 | 0.3044 | 0.82 | 없음 |
-| 7 | G07 | 1.40 | 0.35 | 0.1918 | 0.3446 | 0.72 | P |
-| 8 | G08 | 1.15 | 0.29 | 0.2769 | 0.4260 | 0.56 | 없음 |
-| 9 | G09 | 0.85 | 0.21 | 0.4152 | 0.5536 | 0.38 | Q |
-| 10 | G10 | 0.50 | 0.12 | 0.6279 | 0.7359 | 0.20 | 없음 |
-| 11 | G11 | 0.20 | 0.05 | 0.8455 | 0.8837 | 0.07 | 없음 |
-| 12 | G12 | −0.15 | −0.04 | 0.8837 | 0.8837 | −0.05 | 없음 |
-| 13 | G13 | −0.45 | −0.11 | 0.6623 | 0.7359 | −0.18 | 없음 |
-| 14 | G14 | −0.75 | −0.19 | 0.4705 | 0.5882 | −0.33 | P |
-| 15 | G15 | −1.05 | −0.26 | 0.3184 | 0.4549 | −0.50 | 없음 |
-| 16 | G16 | −1.35 | −0.34 | 0.2068 | 0.3446 | −0.68 | Q |
-| 17 | G17 | −1.65 | −0.41 | 0.1300 | 0.2888 | −0.89 | 없음 |
-| 18 | G18 | −1.95 | −0.49 | 0.0797 | 0.2279 | −1.10 | Q |
-| 19 | G19 | −2.25 | −0.56 | 0.0482 | 0.2279 | −1.32 | Q |
-| 20 | G20 | −2.55 | −0.64 | 0.0289 | 0.2279 | −1.54 | Q |
-
-이 장의 모든 계산은 수천 개 유전자를 포함하는 유전체 전반의 분석으로 확장하기 전에 **표13-1**의 정확한 값 20개로 되돌아옵니다. 누적합 변화 과정(running-sum walk), 전수 permutation(exact permutations), 정규화(normalization), 중복 필터링(redundancy filtering) 전 과정에서 같은 작은 표를 계속 사용하면 모든 설계 결정을 구체적으로 확인할 수 있습니다.
+임계값을 적용하면 유전자 상태(선택됨 또는 선택되지 않음)와 경로 소속 여부(pathway membership, 경로 안 또는 경로 밖)가 모두 이진 레이블(binary label)로 바뀌므로 모든 ORA 검정은 2×2 분할표(contingency table) 하나로 나타낼 수 있습니다. 이러한 단순함 덕분에 ORA는 빠르고 이해하기 쉽습니다. 그러나 분석 결과가 실제 생물학적 변화를 반영하는지, 아니면 조직 특이적 유전자 발현에서 비롯된 가짜 신호를 반영하는지는 세 가지 분석 결정에 달려 있습니다. 배경 집합을 어떻게 정의하는지, 전문가가 선별하고 검증한 큐레이션(curation) 카탈로그와 사용자 정의 카탈로그 중 어떤 유전자 집합 카탈로그를 쓰는지, 그리고 결과를 이끄는 소수의 핵심 유전자(leading gene)를 중복해서 세지 않으면서 서로 겹치는 enrichment 항목(enriched terms)을 어떻게 시각적으로 요약하는지입니다.
 
 ---
 
-## 임계값이 경로 전체의 일관된 변화를 놓치는 이유
+## Hypergeometric distribution과 단측 Fisher exact test
 
-Over-representation analysis(12장)는 경로 데이터베이스를 조회하기 전에 발현된 모든 유전자를 두 집단으로 엄격하게 구분합니다. 유의한 differentially expressed gene(DEG)은 질의 집합(query set)에 들어가고 나머지 모든 유전자는 가중치 0을 받습니다. 이 이진 필터(binary filter)는 보정 p = 0.049인 유전자를 완전히 포함된 것으로, 보정 p = 0.051인 유전자를 완전히 빠진 것으로 취급해 실제 발현 변화가 거의 구분되지 않는데도 정반대로 다룹니다.
+작은 genome에서 측정한 모든 유전자를 대표하는 구슬 N = 20개가 든 항아리를 떠올려 봅시다. 그중 다섯 개(M = 5)는 시냅스전 신호전달 경로(presynaptic signaling pathway)에 속해 파란색으로 칠해져 있고 나머지 열다섯 개(N − M = 15)는 흰색입니다. 이제 눈을 가리고 항아리에 손을 넣어 구슬 K = 4개를 되돌려 넣지 않고 뽑아 봅시다. 이는 경로 소속 여부가 처리 반응과 무관하다는 **귀무가설**(null hypothesis) 아래 순전히 무작위로 뽑힌 네 개 유전자의 DEG 목록(differential expression list)을 모형화한 것입니다. 각 유전자는 목록에 최대 한 번만 나올 수 있으므로 뽑힌 파란 구슬의 개수 X는 유한 모집단(finite population)에서 비복원 추출(sampling without replacement)할 때의 정확한 확률 법칙인 **hypergeometric distribution**을 따릅니다.
 
-**표13-1**에서 유전자 20개 전체의 가장 작은 보정 p-value는 0.2279이고 가장 큰 축소 로그 배수 변화량 절댓값은 0.65(약 1.57배)입니다. 위양성 발견율(false discovery rate, FDR) 0.05 미만과 로그 배수 변화량 절댓값 1.0 이상이라는 표준 이중 임계값(dual cutoff) 아래에서는 DEG 목록이 비어 있어 over-representation analysis가 경로 P나 경로 Q를 아예 검정할 수 없습니다(**그림13-1a**). 설령 분석가가 다중가설검정 보정 없이 보정 전 p < 0.05로 기준을 크게 완화하더라도 발현이 증가한 쪽에서는 G01과 G02만 통과합니다(감소한 쪽에서는 G19와 G20). 부호를 가리지 않고 통과한 네 유전자를 20개 배경의 경로 P 여섯 유전자에 대해 검정하면 hit(경로에 속하는 유전자)가 두 개이고 hypergeometric distribution으로 계산한 p-value는 0.3426입니다. 양수 쪽에서 t 절댓값 ≥ 2.50인 유전자 하나만 검정하면 한 번 추출에 hit 하나로 p = 6/20 = 0.30에 그칩니다.
+동일한 확률을 갖는 네 개 유전자 조합을 모두 세면 선택된 K개 유전자 가운데 정확히 x개의 경로 유전자를 관찰할 확률을 얻습니다.
 
-![엄격한 FDR 임계값을 통과하는 유전자가 하나도 없는 volcano plot과 경로 P가 상단에, 경로 Q가 하단에 몰린 전체 유전자 20개 순위 막대그래프 비교](../assets/figures/ch13_fig01_cutoff_vs_rank.png)
+P(X = x) = C(M, x) × C(N − M, K − x) / C(N, K),
 
-**그림 13-1. 엄격한 differential expression 임계값은 전체 순위가 보존하는 경로의 일관된 신호를 버립니다.** (a) 표 13-1의 유전자 20개 전체에 대해 축소 로그 배수 변화량과 −log₁₀(p-value)을 그리면 음영으로 표시한 이중 임계값 영역(FDR < 0.05 및 log₂ fold change 절댓값 ≥ 1.0) 안에 들어가는 유전자가 0개여서 over-representation analysis에 질의 집합이 남지 않습니다. (b) 측정된 유전자 20개 전체를 moderated t-통계량 내림차순으로 정렬하면 부호와 상대 위치가 모두 보존되어 1–7위 부근에 몰린 경로 P와 16–20위 부근에 몰린 경로 Q가 드러납니다.
+여기서 C(a, b) = a! / (b! (a − b)!)는 a개 항목 가운데 순서 없이 b개를 고르는 경우의 수로, 분자의 C(M, x)는 경로 유전자 M개 중 x개를 뽑는 경우의 수이고 C(N − M, K − x)는 비경로 유전자 N − M개 중 나머지 K − x개를 뽑는 경우의 수이며 분모의 C(N, K)는 전체 N개에서 K개를 뽑는 모든 경우의 수입니다. 유전자 20개짜리 항아리에서는 C(20, 4) = 4,845가지의 네 개 유전자 목록이 가능합니다. 관찰된 후보 목록에 경로 유전자가 k = 3개 들어 있다고 합시다. 그러면 선택된 유전자 1개는 경로 밖에 놓이고 경로 유전자 2개는 선택되지 않으며 14개 유전자는 어느 쪽에도 속하지 않아 **그림13-1a**의 2×2 분할표 네 칸이 모두 채워집니다. 정확히 C(5, 3) × C(15, 1) = 10 × 15 = 150가지 추출이 x = 3을 만들며(확률 150 / 4,845 = 0.03096), C(5, 4) × C(15, 0) = 5 × 1 = 5가지 추출이 x = 4를 만듭니다(확률 5 / 4,845 = 0.00103).
 
-측정된 모든 유전자를 하나의 정렬된 축에 유지하면 두 문제가 동시에 해결됩니다(**그림13-1b**). 임의로 정한 p-value 기준 때문에 사라지는 유전자가 없고 양의 통계량은 순위의 왼쪽 끝에, 음의 통계량은 오른쪽 끝에 놓이므로 변화 방향도 분명히 유지됩니다. 발현 유전자가 12,000개에서 20,000개인 실제 RNA-seq 연구에서 임계값 기반 유전자 목록은 표본 크기, 분산 추정(variance estimation), fold change 기준에 따라 크게 흔들립니다. 반면 순위 기반 검정은 differential expression 모형이 산출한 연속적인 통계량을 그대로 평가합니다.
+Enrichment **p-value**는 귀무가설 아래 배경 집합에서 K개 유전자를 무작위로 뽑았을 때 경로 유전자를 k개 이상 관찰할 확률입니다. 관찰된 개수 k부터 가능한 최댓값 min(M, K), 곧 경로 크기 M과 후보 수 K 중 작은 값까지의 확률을 모두 더해 구합니다. 여기서는 P(X ≥ 3) = P(X = 3) + P(X = 4) = (150 + 5) / 4,845 = 155 / 4,845 = 0.03199입니다(**그림13-1b**). 고정된 행 합계(선택된 유전자 K개, 선택되지 않은 유전자 N − K개)와 고정된 열 합계(경로 유전자 M개, 비경로 유전자 N − M개)를 조건으로 두면 이 hypergeometric distribution의 우측 꼬리(upper tail) 확률 합은 2×2 분할표에서 양의 연관성(positive association)을 검정하는 단측 **Fisher exact test**와 대수적으로 완전히 같습니다.
 
-### 유전체 전반의 순위 유전자 목록 만들기
+R과 `enrichit` C++ 백엔드(`clusterProfiler` 4.0이 사용, [Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z))에서는 이 정확한 우측 꼬리 확률 합을 `phyper(k − 1, M, N − M, K, lower.tail = FALSE)`로 계산합니다. `k − 1`을 `k` 대신 전달하는 것이 필수입니다. `phyper(q, ..., lower.tail = FALSE)`가 엄격한 부등호 확률 P(X > q)를 계산하기 때문입니다. 따라서 q = k − 1로 두어야 P(X > k − 1) = P(X ≥ k)를 구할 수 있습니다. 실수로 `k`를 넣으면 관찰된 개수 P(X = k) 자체가 빠져 유전자 스무 개 예시의 p-value가 0.03199에서 0.00103으로 잘못 줄어듭니다.
 
-어떤 enrichment 통계량을 계산하기 전에 분석가는 발현된 모든 유전자를 변화 방향과 선택한 순위 지표(ranking metric)의 크기에 따라 발현 증가 쪽에서 감소 쪽으로 순서대로 세우는 부호 있는 단일 숫자로 요약해야 합니다. 순위 기반 enrichment score는 이 순서에 직접 의존하고 가중 점수를 쓸 때는 순위 지표의 상대 크기에도 의존하므로 지표 선택에 따라 강조되는 생물학적 성질이 달라집니다.
+![유전자 스무 개를 네 칸으로 나눈 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리](../assets/figures/ch13_fig01_hypergeometric_ora.png)
 
-전사체학(transcriptomics) 및 단백질체학(proteomics) 워크플로에서는 네 가지 순위 지표가 주로 쓰입니다.
+**그림 13-1. Over-representation analysis는 임계값을 적용한 유전자 목록을 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리에 대응시킵니다.** (a) 측정된 유전자 N = 20개를 경로 소속 여부(M = 5)와 선택 여부(K = 4)에 따라 교차 분류했습니다. 두 집단에 함께 속하는 중첩 유전자는 k = 3개이며 네 칸의 개수는 (3, 1, 2, 14)입니다. (b) 중첩 유전자 수 X = 0부터 4까지의 전체 hypergeometric 확률질량함수(probability mass function, PMF)입니다. 음영으로 표시한 우측 꼬리 X ≥ 3에서 P(X = 3) = 0.03096과 P(X = 4) = 0.00103을 더하면 단측 Fisher exact test의 p = 0.03199가 나옵니다.
 
-- 신호 대 잡음비(signal-to-noise ratio): 두 집단 A와 B에 대해 (μA − μB) / (σA + σB)로 정의하며 여기서 μ와 σ는 각 집단의 유전자 발현 평균과 표준편차입니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)). 시료 수준 발현 행렬(expression matrix)이 필요하고 효과 크기(effect size)를 집단 내 변동성으로 척도화하며 시료 라벨 permutation(sample-label permutation)과 함께 쓰기에 알맞지만 집단당 반복 시료가 서너 개뿐이면 표본 표준편차 추정의 불확실성이 커집니다.
-- **Moderated t-통계량**: `limma`에 구현된 것처럼 경험적 베이즈 축소(empirical Bayes shrinkage)를 통해 발현된 모든 유전자에서 정보를 빌려 유전자별 분산 추정치를 안정화해 t-통계량의 분모(표준오차)에 반영한 통계량입니다. 카운트 자료(count data)에 쓰는 generalized linear model의 Wald 통계량은 이와 다른 통계량이지만 DESeq2처럼 음이항 모형의 유전자별 산포 모수(dispersion parameter) 추정치에도 축소를 적용해 구했다면 같은 방식으로 순위를 매길 수 있습니다. 분산을 안정화하면 fold change가 아주 작은 유전자가 분산이 우연히 너무 낮게 추정되었다는 이유만으로 1위에 오르는 일을 막을 수 있고 read count가 적어 추정이 불확실한 유전자의 순위도 적절히 낮출 수 있습니다.
-- 부호 있는 −log₁₀(p-value): sign(log₂FC) × (−log₁₀ p)로 계산하며 여기서 sign(log₂FC)는 발현이 증가했으면 +1, 감소했으면 −1을 부여하는 부호 함수이고 p는 개별 유전자의 보정 전 p-value입니다. 이 지표는 요약표만 있을 때 방향과 통계적 근거를 결합합니다. 주된 약점은 수치적 언더플로(numerical underflow)와 지나치게 넓은 동적 범위(dynamic range)입니다. 아주 큰 코호트에서는 소수 유전자가 부동소수점(floating-point) 연산에서 p = 0(무한대 순위 점수)으로 반올림되거나 지나치게 큰 값을 만들어 가중 합에서 다른 모든 유전자를 압도할 수 있습니다.
-- 축소된 로그 배수 변화량: DESeq2의 경험적 베이즈 축소 추정량처럼([Love et al. 2014](https://doi.org/10.1186/s13059-014-0550-8)) read count가 적어 추정이 불확실한 유전자의 로그 배수 변화량 추정값은 0 쪽으로 당기면서 정밀하게 측정된 값은 거의 그대로 두는 사후 추정값(posterior estimate)입니다. 축소된 로그 배수 변화량으로 순위를 매기면 표본 크기에 따라 높아지는 정밀도보다 생물학적 변화 크기를 우선하게 됩니다. 반면 축소하지 않은 로그 배수 변화량을 쓰면 read가 0개 대 2개인 유전자도 순위 목록의 양극단에 놓이기 쉬우므로 read count가 낮은 유전자를 엄격하게 걸러 내지 않았다면 순위 지표로 적합하지 않습니다.
+<iframe src="../assets/animations/ch13-ora-urn-tail.html" title="비복원 추출로 유전자 네 개를 뽑고 hypergeometric distribution의 우측 꼬리를 칠하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-두 가지 전처리 규칙이 순위 목록의 무결성을 지킵니다. 첫째, 유의한 유전자만 미리 추린 부분집합이 아니라 read count가 낮은 유전자를 걸러 내는 표준 필터링(low-count filtering)을 거친 발현 유전자 배경 집합 전체를 유지해야 합니다. 목록을 잘라 내면 기준이 되는 null distribution이 왜곡됩니다. 둘째, 목록에 중복 식별자(duplicate identifiers)와 순위 지표값이 완전히 같은 동순위(exact ties)가 없는지 점검합니다. 프로브(probe)나 전사산물(transcript)을 유전자 기호(gene symbol)로 대응하면 유전자 하나당 여러 행이 생기기 쉬우므로 순위를 매기기 전에 일관된 규칙으로(예: isoform 통합 또는 가장 높게 발현된 전사산물 선택) 정리해야 합니다. 순위 지표에 정확한 동순위가 있으면 동순위 유전자들의 순서가 임의로 정해져 누적합 극값(running-sum extrema)이 바뀔 수 있습니다. 이산적인 보정 전 p-value나 과도하게 반올림한 fold change를 쓰면 동순위 집단이 인위적으로 생기므로 `fgsea`는 동순위 통계량이 나타나면 경고를 띄웁니다. 반면 모형 적합 결과를 반올림하지 않고 수치 정밀도를 유지한 연속적인 moderated t-통계량은 **표13-1**의 20개 항목처럼 거의 항상 고유한 값을 제공합니다.
-
----
-
-## 누적합 enrichment score와 leading-edge 부분집합
-
-0에서 시작하는 계수기를 들고 **표13-1**의 1위(G01)부터 20위(G20)까지 유전자 20개를 따라 걸어간다고 상상해 봅시다. 검정 대상 유전자 집합인 경로 P에 속하는 유전자(hit)를 밟을 때마다 계수기는 위로 올라가고 경로 P 밖의 유전자(miss)를 밟을 때마다 아래로 내려갑니다. 경로 구성원 전체에 걸친 총 상승량과 비구성원 전체에 걸친 총 하강량이 모두 1.0이 되도록 눈금을 맞추므로 이 누적합은 수학적으로 반드시 0에서 출발해 20위에서 다시 0으로 돌아옵니다. 경로 P 유전자들이 유전체 전체에 뒤섞여 있다면 상승과 하강이 대략 상쇄되어 계수기가 0 근처를 맴돕니다. 반대로 경로 P 유전자들이 목록 상단에 몰려 있으면 초반에 가파르게 오른 뒤 남은 miss 구간을 지나며 천천히 0으로 내려옵니다.
-
-이 누적 무작위 보행(random walk)이 Subramanian과 동료들이 도입하고([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)) `fgsea::calcGseaStat`에 구현된 가중 Kolmogorov–Smirnov **enrichment score**(ES)를 정의합니다. 측정된 N개 유전자의 순위 지표값이 내림차순 r₁ ≥ r₂ ≥ … ≥ rN으로 정렬되어 있고 크기 m(m < N)인 경로 S가 정렬된 hit 위치 s₁ < s₂ < … < sm을 차지한다고 합시다. 가중치 지수(weighting exponent) p(`gseaParam`이라 부름, `fgsea` 기준)가 주어지면 k번째 hit는 지수 p를 적용한 가중치 wₖ = |r(sₖ)|의 p제곱을 받고 경로 전체 hit 가중치 총합(total hit weight)은 NR = Σ wₖ가 됩니다. 순위 sₖ에서 k번째 hit를 만난 뒤 누적합은 상향 누적 비율 Phit(k) = (1 / NR) × Σ wⱼ(j = 1부터 k까지)를 쌓고 비경로 유전자 정확히 (sₖ − k)개를 지나쳐 각 miss마다 일정한 감소량(miss penalty) 1 / (N − m)을 뺍니다. 각 hit 직후의 누적합 값을 `tops`에 기록하고 여기서 해당 hit의 증가분 wₖ / NR을 빼면 hit 직전의 누적합 값 `bottoms`를 얻습니다.
-
-tops(k) = Phit(k) − (sₖ − k) / (N − m)이고 bottoms(k) = tops(k) − wₖ / NR입니다.
-
-NR = 0(모든 hit의 순위 지표값이 0)이면 가중치는 균일하게 1/m로 설정됩니다. 모든 hit k = 1, …, m에 걸쳐 maxP = max tops(k)와 minP = min bottoms(k)를 정의합니다. 기본값은 부호를 유지하는 양측 점수 산정 옵션(signed two-tailed option)인 `scoreType = "std"`이며 이때는 0에서 더 멀리 떨어진 편차를 enrichment score로 고릅니다. 즉 maxP > −minP이면 ES = maxP, maxP < −minP이면 ES = minP, 같으면 0입니다. `scoreType = "pos"`는 항상 maxP를 반환하며(상관계수 절댓값이나 발현량 크기처럼 부호 없는 양수 점수로 순위를 매길 때 적합) `scoreType = "neg"`는 항상 minP를 반환합니다.
-
-가중 점수(p = 1)로 경로 P(hit 위치 1, 2, 4, 5, 7, 14위; m = 6, N − m = 14, miss당 감소량 1/14 ≈ 0.0714)를 계산하면 NR = 2.60 + 2.35 + 1.95 + 1.80 + 1.40 + 0.75 = 10.85입니다. 1위의 첫 hit G01은 곧바로 tops(1) = 2.60 / 10.85 = +0.2396까지 올라가고 2위의 G02는 누적합을 +0.4562로 끌어올립니다. 3위의 miss G03이 1/14만큼 내려 +0.3848이 된 뒤 G04와 G05가 +0.5645와 +0.7304까지 다시 올립니다. 6위의 miss G06이 +0.6590으로 낮춘 다음 7위의 G07이 누적합을 전역 최댓값 maxP = +0.7880에 올려놓습니다(**그림13-2a**). 모든 bottoms 값이 0 이상을 유지하므로 minP = 0.0000이고 ES = +0.7880입니다. 비가중 점수(unweighted scoring, p = 0, 고전적 비가중 Kolmogorov–Smirnov 통계량)에서는 moderated t가 +2.60이든 −0.75이든 모든 hit가 동일한 가중치 1/6 ≈ 0.1667을 받으므로 7위의 최댓값이 5/6 − 2/14 = +0.6905로 낮아집니다. 따라서 p = 1 가중치는 순위 목록 양극단에 가까운 hit에 더 큰 비중을 주고 중립적인 중앙 부근 유전자의 영향은 줄입니다.
-
-경로 Q(hit 위치 9, 16, 18, 19, 20위; m = 5, N − m = 15, miss당 감소량 1/15 ≈ 0.0667, NR = 8.95)에서는 초반 여덟 번의 연속 miss가 누적합을 −8/15 = −0.5333까지 끌어내린 뒤 동떨어진 G09가 −0.4384로 살짝 밀어 올립니다. 이어 여섯 번의 miss가 계수기를 16위 직전의 가장 낮은 지점 bottoms(2) = −0.8384까지 낮춘 다음 발현이 강하게 감소한 네 유전자 G16, G18, G19, G20이 차례로 누적합을 끌어올려 20위에서 0.0000으로 돌아옵니다(**그림13-2b**). |minP| = 0.8384가 maxP = 0.0000보다 크므로 경로 Q는 음의 enrichment score ES = −0.8384를 받습니다.
-
-![유전자 20개에서 가중 및 비가중 경로 P 누적합 경로, 음의 경로 Q 누적합 경로, 정렬된 순위 바코드 hit 트랙을 비교한 세 패널 그림](../assets/figures/ch13_fig02_running_sum_es.png)
-
-**그림 13-2. 가중 누적합 enrichment 경로, 반대 부호와 leading-edge 부분집합.** (a) 경로 P는 1–7위에 걸쳐 가파르게 올라 가중 점수(p = 1, 진한 군청 실선)에서 최댓값 ES = +0.788, 비가중 점수(p = 0, 점선)에서 ES = +0.690에 도달합니다. 음영 띠는 주요 유전자가 밀집한 구간에서 떨어진 G14를 제외하고 최댓값에 도달하는 위치까지 포함한 leading-edge 유전자 다섯 개를 표시합니다. (b) 경로 Q는 초반 miss 구간을 지나며 내려가 16위에서 최솟값 ES = −0.838에 닿은 뒤 발현이 감소한 leading-edge 유전자 네 개(16–20위)를 따라 0으로 돌아옵니다. (c) 정렬된 바코드 hit 트랙은 경로 P와 경로 Q 구성원의 밀집 위치를 위쪽 누적합 극값과 직접 연결합니다.
-
-<iframe src="../assets/animations/ch13-running-sum.html" title="순위 목록을 따라 걸으며 enrichment score를 계산하는 과정" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![순위 유전자 20개를 따라 이동하며 경로 P의 누적합 enrichment score가 7위에서 최댓값에 도달하는 과정](../assets/animations/ch13-running-sum.png)
+![경로 유전자 다섯 개가 포함된 스무 개 배경 유전자에서 네 개를 차례로 비복원 추출하며 2×2 분할표 개수를 갱신하고 hypergeometric 막대그래프에서 X가 3 이상인 구간을 음영으로 표시한 그림](../assets/animations/ch13-ora-urn-tail.png)
 
 </iframe>
 
-0에서 출발한 누적합은 경로 P의 hit마다 해당 순위 지표의 절댓값에 비례해 올라가고 비구성원마다 14분의 1씩 내려갑니다. 누적합은 7위에서 +0.788의 최댓값에 도달해 leading-edge 유전자 다섯 개와 밀집 구간에서 떨어진 G14를 분리한 뒤 20위에서 0으로 돌아옵니다.
+경로 유전자 다섯 개를 포함한 배경 유전자 스무 개에서 유전자 네 개가 하나씩 비복원 추출되어 후보 목록에 들어옵니다. 경로 유전자가 세 개 뽑히면 2×2 분할표(3, 1, 2, 14)가 채워지고 음영으로 표시한 우측 꼬리 X ≥ 3이 구분되며 그 확률의 합은 0.0320입니다.
 
-Enrichment가 관찰된 경로에 속하는 것으로 주석된 모든 유전자가 누적합을 극값까지 이동시키는 데 기여하는 것은 아닙니다. **Leading-edge 부분집합**(leading-edge subset)은 양의 enrichment score에서는 최댓값 이전(포함)에, 음의 enrichment score에서는 최솟값 이후(포함)에 나타나는 경로 구성원들을 가리킵니다. 경로 P의 leading-edge 부분집합은 여섯 구성원 중 다섯 개(G01, G02, G04, G05, G07)를 포함하며 음의 t-통계량(−0.75)으로 경로 신호와 반대로 움직인 14위의 G14를 제외합니다. 다만 G14도 전체 hit 가중치 NR과 miss당 감소량을 통해 점수에 영향을 주므로 경로에서 G14를 빼면 ES는 +0.788이 아니라 +0.867이 됩니다. 경로 Q의 leading-edge 부분집합은 하단 극단부터 역순으로 다섯 구성원 중 네 개(G20, G19, G18, G16)를 포함하며 동떨어진 G09를 제외합니다. 실제 유전체학 분석에서는 enrichment가 관찰된 두 경로가 같은 핵심 전사인자나 사이토카인 십여 개를 공유해 두 점수를 함께 이끄는 일이 잦으므로 leading-edge 부분집합을 점검하는 일이 필수입니다.
+### GeneRatio, BgRatio, Fold Enrichment와 Odds Ratio
 
-### 유전자 집합 컬렉션과 MSigDB 구조
+작은 p-value 하나만으로는 무작위 추출에서 이런 중첩이 드물다는 사실만 알 수 있을 뿐 생물학적 enrichment가 얼마나 큰지는 알 수 없습니다. 따라서 `clusterProfiler`와 `enrichit`([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141))가 반환하는 표를 비롯한 현대의 ORA 결과표는 모든 p-value 옆에 네 개의 개수(k, K, M, N)로 직접 계산한 네 가지 상보적 효과 크기(effect size) 비율을 함께 제시합니다.
 
-누적합 enrichment score는 입력으로 제공된 유전자 집합만 평가합니다. 중복된 용어 수천 개가 뒤섞인 컬렉션을 검정하면 다중가설검정 보정의 부담이 커지고 비슷한 이름들이 결과표를 가득 채우는 반면 너무 좁은 라이브러리를 쓰면 예상하지 못한 생물학적 현상을 놓칩니다. Molecular Signatures Database(MSigDB)는 순위 기반 enrichment 분석에 맞게 설계된 구별된 컬렉션으로 큐레이션된 유전자 집합을 정리합니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)).
+**Gene ratio**(`GeneRatio`로 표시됨)는 k / K로, 분석할 후보 유전자 목록 가운데 검정한 유전자 집합에 속하는 비율입니다. **배경 비율**(background ratio, `BgRatio`)은 M / N으로, 전체 배경 집합 가운데 같은 유전자 집합에 속하는 비율입니다. 후보 목록에서 관찰된 비율을 배경 비율로 나누면 **fold enrichment**가 됩니다.
 
-MSigDB의 중심에는 각각 15–200개 유전자로 구성된 일관되고 중복 없는 유전자 집합 정확히 50개로 이뤄진 Hallmark 컬렉션(`H`)이 있습니다. Hallmark 파이프라인은 개별 논문의 잡음이 섞인 가공 전 시그니처(raw signature)를 그대로 복사하지 않고 이전 MSigDB 컬렉션의 원천 유전자 집합(founder gene sets) 8,380개를 자카드 겹침 군집화(Jaccard overlap clustering)와 합의 분할(consensus partitioning)로 정제한 뒤 독립적인 Gene Expression Omnibus 데이터셋에서 여러 유전자가 함께 변화하는 발현 패턴(coordinated expression)을 FDR < 0.01 기준으로 검증해 모든 집합을 다듬었습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 15–200개 유전자 범위는 순위 기반 GSEA에 직접 맞춰져 있습니다. 15개 미만 집합은 ES가 계단식으로 크고 불규칙하게 변하고 500개를 넘는 거대한 집합은 특이적 조절 프로그램을 이질적인 세포 내 기능적 시스템 전반에 희석합니다.
+FoldEnrichment = (k / K) / (M / N) = k / (K × M / N).
 
-최근의 R 워크플로에서는 `msigdbr` 패키지(버전 10 이상)가 `collection` 및 `subcollection` 인수로 MSigDB 컬렉션에 접근합니다. 이 두 인수는 더 이상 사용이 권장되지 않는(deprecated) `category`와 `subcategory` 매개변수를 대체합니다. 또한 오류가 생기기 쉬운 종간 직계상동유전자 매핑(ortholog mapping)을 거치지 않고 인간(`db_species = "HS"`)과 생쥐(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`) 각각의 종에 맞게 구축된 MSigDB 배포판을 모두 지원합니다. **표13-2**는 순위 기반 GSEA와 가장 자주 함께 쓰이는 컬렉션과 각각의 장단점을 요약합니다.
+분모 K × (M / N)은 무작위 표집(random sampling)에서 기대되는 중첩 유전자 수이므로 fold enrichment는 관찰값 / 기댓값(expected value)과 같습니다. Fold enrichment가 1.00이면 후보 목록에 든 경로 유전자의 비율이 배경 비율과 정확히 같다는 뜻입니다. Fold enrichment가 10.0이면 경로 유전자가 배경 집합보다 후보 목록에서 열 배 더 높은 비율로 나타난다는 뜻입니다.
 
-**표 13-2. 순위 기반 GSEA에 쓰이는 주요 인간 MSigDB 컬렉션과 msigdbr v10 식별자.**
+Fold enrichment와 함께 두 가지 요약 지표가 자주 제시됩니다. Rich factor(`RichFactor = k / M`)는 경로 전체 유전자 가운데 DEG 목록과 겹치는 비율입니다. 이 지표는 20개 유전자 경로에서 16개가 변한 경우(rich factor 0.80)와 500개 유전자 경로에서 16개가 변한 경우(rich factor 0.032)를 구분하는 데 유용합니다. **Odds ratio**는 후보 유전자가 해당 경로에 속할 오즈(odds)를 후보로 선택되지 않은 유전자가 해당 경로에 속할 오즈로 나눈 비율입니다.
 
-| 컬렉션 | msigdbr v10 하위 컬렉션 | 생물학적 범위 | 전형적인 집합 크기와 개수 | 주요 장점 | 중복도와 주의 사항 |
+OddsRatio = (k × (N − M − K + k)) / ((K − k) × (M − k)).
+
+여기서 k는 경로 안이면서 후보인 유전자 수, N − M − K + k는 경로와 후보 목록 어느 쪽에도 속하지 않는 유전자 수, K − k는 경로 밖의 후보 유전자 수, M − k는 후보에서 빠진 경로 유전자 수입니다. 경로 비율 M / N과 후보 비율 K / N이 모두 작을 때 odds ratio는 fold enrichment와 거의 같습니다. 둘 중 하나라도 커지면 odds ratio는 나머지 유전자 집단이 그만큼 줄어드는 효과까지 반영하므로 fold enrichment보다 더 가파르게 커집니다. 대뇌피질 신경세포 예시에서 DEG K = 200개, 중첩 유전자 k = 24개, 시냅스전 소포(presynaptic vesicle) 유전자 M = 120개, 뇌 발현 유전자 N = 10,000개일 때 GeneRatio는 24 / 200 = 0.120이고 BgRatio는 120 / 10,000 = 0.012이며 기대 중첩은 2.4개, FoldEnrichment는 10.0, RichFactor는 24 / 120 = 0.200, OddsRatio는 (24 × 9,704) / (176 × 96) = 13.78입니다.
+
+ORA는 수백 개에서 수천 개의 유전자 집합을 동시에 검정하므로 보정 전 hypergeometric p-value에 다중가설검정 보정(multiple testing correction)을 적용해야 합니다. 대개 Benjamini–Hochberg **위양성 발견율**(FDR)이나 Storey q-value를 사용합니다. `enrichit` 소스 코드(`R/ora_gson.R`, `clusterProfiler`의 기반)에서 확인된 중요한 구현 세부 사항이 하나 있습니다. 이 패키지는 `p.adjust(method = "BH")`를 실행하기 전에 `Count > 0`인 유전자 집합(후보 유전자와 1개 이상 겹치는 집합)만 남기므로 겹치는 유전자가 하나도 없는 집합은 보정 대상 가설의 수에 들어가지 않습니다. 이 관행 때문에 짧은 유전자 목록으로 큰 온톨로지(ontology)를 검정하면 보정 p-value가 전체 카탈로그를 기준으로 보정할 때보다 약간 작아집니다. 그러므로 ORA 결과를 보고하는 분석가는 정확한 카탈로그 크기와 최소 및 최대 집합 크기 필터(기본값 `minGSSize = 10`, `maxGSSize = 500`)를 모두 기록해야 합니다.
+
+---
+
+## 배경 집합이 enrichment 결과를 좌우하는 이유
+
+**배경 집합**(background universe)은 실험 결과가 달라졌더라면 후보 목록에 들어올 현실적인 기회가 있었던 유전자들의 정확한 명단이라고 생각할 수 있습니다. 대뇌피질 신경세포의 벌크 RNA-seq 실험에서는 단백질 코딩 유전자 약 10,000개가 최소 발현 필터를 통과해 DESeq2 검정에 들어갑니다. 나머지 단백질 코딩 유전자 10,000개(후각 수용체, 간 사이토크롬 효소, 고환 특이 구조 단백질, 발현이 억제된 발달 관련 인자 등)는 read count가 거의 0이어서 differential expression으로 판정될 가능성이 아예 없었습니다. 뇌에서 발현되지 않는 유전자 10,000개를 hypergeometric 분모 N에 포함하면 뇌에서 발현되는 모든 경로의 BgRatio = M / N이 인위적으로 절반으로 줄어들어 신경세포 발현 유전자 200개를 완전히 무작위로 뽑아도 enrichment가 강한 것처럼 보입니다.
+
+**표13-1**은 후보 목록과의 중첩이 똑같은(대뇌피질 신경세포 DEG K = 200개 중 k = 24개, GeneRatio = 0.120) 두 경로를 나란히 놓고 조직 발현이 만드는 이 함정을 수치로 보여 줍니다. 집합 A는 모두 대뇌피질 신경세포에서 발현되는 M = 1,200개 유전자로 이뤄진 광범위한 신경세포 발현 기준 유전자 집합입니다. 인간 단백질 코딩 유전자 전체(N = 20,000)를 배경으로 삼으면 집합 A의 배경 비율은 1,200 / 20,000 = 0.060(기대 중첩 12.0개)에 불과해 fold enrichment가 2.00으로, odds ratio가 2.16으로 부풀고 hypergeometric p = 9.44 × 10⁻⁴가 나옵니다. 배경 집합을 발현된 대뇌피질 신경세포 유전자 N = 10,000개로 제한하면 BgRatio가 1,200 / 10,000 = 0.120으로 두 배가 되어 GeneRatio와 정확히 일치합니다. 그 결과 기대 중첩은 24.0개로 올라가고 fold enrichment는 1.00으로, odds ratio도 1.00으로 떨어지며 p는 0.533으로 올라갑니다. 집합 A에서는 약물 처리에 특이적인 enrichment가 나타나지 않았으며 전체 genome 배경에서의 신호는 단지 뇌세포가 뇌 유전자를 발현한다는 사실을 반영했을 뿐입니다.
+
+반면 신경세포에서 발현되는 M = 120개 유전자로 구성된 특이적인 시냅스전 소포 순환 경로(presynaptic vesicle-cycle pathway)인 집합 B는 전혀 다른 결과를 보입니다. 전체 genome(N = 20,000)에서 뇌 발현 배경 집합(N = 10,000)으로 바꾸면 fold enrichment가 절반으로 줄고(20.0에서 10.0으로) p가 1.16 × 10⁻²⁴에서 8.60 × 10⁻¹⁸로 올라가지만 관찰된 중첩 유전자 24개는 여전히 뇌 발현 유전자를 배경으로 계산한 기댓값 2.4개의 10배입니다(**그림13-2**). 배경을 올바르게 설정해도 진정한 생물학적 발견은 지워지지 않습니다. 오히려 perturbation에 특이적인 실제 enrichment를 그 조직 고유의 유전자 발현 특성에서 비롯된 배경 신호와 구분할 수 있습니다.
+
+**표 13-1. 배경 집합을 바꾸면 조직 편향 위양성(false positive)은 사라지고 실제 경로 enrichment는 유지됩니다.**
+
+| 경로와 배경 집합 | 중첩 (k / K) | 배경 (M / N) | GeneRatio | BgRatio | 기댓값 | FoldEnrichment | OddsRatio | 단측 p-value |
+|---|---|---|---|---|---|---|---|---|
+| 광범위 신경세포 집합 (전체 genome) | 24 / 200 | 1,200 / 20,000 | 0.120 | 0.060 | 12.0 | 2.00 | 2.16 | 9.44 × 10⁻⁴ |
+| 광범위 신경세포 집합 (뇌 발현) | 24 / 200 | 1,200 / 10,000 | 0.120 | 0.120 | 24.0 | 1.00 | 1.00 | 0.533 |
+| 시냅스전 소포 (전체 genome) | 24 / 200 | 120 / 20,000 | 0.120 | 0.006 | 1.2 | 20.00 | 27.99 | 1.16 × 10⁻²⁴ |
+| 시냅스전 소포 (뇌 발현, 지정 배경 강제 적용) | 24 / 200 | 120 / 10,000 | 0.120 | 0.012 | 2.4 | 10.00 | 13.78 | 8.60 × 10⁻¹⁸ |
+| 시냅스전 소포 (SynGO 주석 한정) | 24 / 35 | 120 / 1,050 | 0.686 | 0.114 | 4.0 | 6.00 | 20.89 | 4.02 × 10⁻¹⁶ |
+
+소프트웨어 기본값은 덜 알려졌지만 중요한 두 번째 배경 집합 함정을 낳습니다. `clusterProfiler`(`enricher`, `enrichGO`)와 `enrichit` 백엔드(`ora_gson.R`)에서 `universe = NULL`로 두면 배경은 전체 genome이 아니라 검정에 쓴 주석 데이터베이스(annotation database)에 들어 있는, 중복을 제외한 유전자(`unique(TERM2GENE[, 2])`)로 설정됩니다. 분석가가 뇌 발현 유전자 10,000개를 `universe` 벡터로 직접 지정해도 `enrichit`은 기본적으로 그 벡터와 주석 데이터베이스 유전자의 교집합을 배경으로 씁니다(`extID <- intersect(extID, universe)`). 단 `options(enrichment_force_universe = TRUE)`를 설정하면 지정한 벡터를 그대로 씁니다. **표13-1**의 마지막 행은 SynGO 같은 전문 데이터베이스를 쓸 때 이 동작이 어떤 결과를 내는지 보여 줍니다. 뇌 발현 유전자 10,000개 가운데 1,050개만 SynGO 주석을 갖고 DEG 200개 중 35개만 SynGO에 속할 때 배경을 주석이 있는 유전자로 좁히면 생물학적 질문이 달라집니다. "모든 뇌 발현 DEG 가운데 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 0.120, FoldEnrichment = 10.0)라는 질문이 "이미 시냅스와 관련된 DEG 가운데 다른 시냅스 구획에 비해 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 24 / 35 = 0.686, FoldEnrichment = 6.0)로 바뀌는 것입니다. 두 질문 모두 타당하지만 둘을 혼동하면 분모와 생물학적 주장을 모두 잘못 진술하게 됩니다.
+
+![배경 집합 크기 N에 따른 ORA 유의성과 배경 비율의 민감도](../assets/figures/ch13_fig02_universe_shift.png)
+
+**그림 13-2. 배경 집합 크기는 조직 발현 유전자 집합의 fold enrichment와 p-value를 모두 결정합니다.** (a) 대뇌피질 신경세포 DEG K = 200개 중 중첩 유전자 k = 24개일 때 배경 크기 N을 4,000개에서 20,000개까지 변화시키며 hypergeometric 검정으로 계산한 −log₁₀(p) 곡선입니다. 뇌 발현 유전자 N = 10,000개를 배경으로 삼으면 광범위 신경세포 집합(M = 1,200)은 점선으로 표시한 p = 0.05 기준보다 훨씬 아래에 있지만(FoldEnrichment = 1.00, p = 0.533) 특이적인 시냅스전 소포 집합(M = 120)은 여전히 −log₁₀(p) = 17.1에 이릅니다. (b) 광범위 집합은 전체 genome과 뇌 발현 배경에서, 소포 집합은 뇌 발현과 SynGO 주석 한정 배경에서 GeneRatio와 BgRatio를 직접 비교한 결과입니다. GeneRatio는 앞의 세 비교에서 0.120이고 SynGO 주석 한정 배경에서는 0.686입니다.
+
+<iframe src="../assets/animations/ch13-universe-shrink.html" title="배경 집합을 전체 genome에서 뇌 발현 유전자로 축소하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![뇌에서 발현되지 않는 유전자 만 개를 제거해 N을 20,000에서 10,000으로 줄이면 광범위 신경세포 유전자의 BgRatio가 두 배로 커져 FoldEnrichment가 2.0에서 1.0으로 떨어지는 반면 시냅스전 소포 enrichment는 유지되는 과정](../assets/animations/ch13-universe-shrink.png)
+
+</iframe>
+
+뇌에서 발현되지 않는 유전자 10,000개를 제외하면 DEG 200개는 그대로 둔 채 배경 집합 N이 20,000에서 10,000으로 줄어듭니다. 광범위 신경세포 배경 비율이 0.060에서 0.120으로 두 배 커지면서 그 enrichment는 사라지지만(FoldEnrichment 1.00, p = 0.533) 시냅스전 소포 유전자는 여전히 열 배의 enrichment를 유지합니다.
+
+---
+
+## 전문가가 큐레이션한 분야 특화 온톨로지와 SynGO
+
+ORA의 통계적 정확도는 hypergeometric 공식만큼이나 유전자 집합 카탈로그의 품질에 달려 있습니다. 범용 Gene Ontology(GO) 데이터베이스는 수십 종의 생물에서 얻은 주석과 자동 계산 파이프라인이 만든 주석을 한데 모읍니다. 직접적인 실험 확인 없이 서열 상동성(sequence homology)만으로 추론한 전산 추론 기반 주석(electronic annotation)이 그 예입니다. 포유류 뇌 같은 특수 조직에서는 범용 GO 카탈로그가 상반된 두 가지 결함을 자주 보입니다. "신경계 발달"이나 "시냅스" 같은 상위 항목에는 기능적으로 세분되지 않은 유전자 수천 개가 포괄적으로 주석되어 있어 세부 기능을 구분하기 어려운 한편 미세한 시냅스 세부 구획은 주석이 드물거나 일관성이 떨어집니다.
+
+신경과학에서 이러한 한계를 극복하기 위해 국제 시냅스 연구실 열다섯 곳이 Gene Ontology Consortium과 협력해 분야 특화 온톨로지(domain ontology)인 **SynGO**(Synaptic Gene Ontologies, 버전 1.0)를 구축했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)). 시냅스 분야 전문가들은 전문가 검토 없이 자동으로 전이된 주석(automated annotation transfer)을 단순 수집하는 대신 중복을 제외한 인간 시냅스 관련 유전자 1,112개에 대해 주석 2,922건을 수작업으로 큐레이션했습니다. 이를 세포 구성 요소(Cellular Component, CC) 용어 142개와 생물학적 과정(Biological Process, BP) 용어 256개로 이뤄진 전용 계층 구조에 배치했습니다. CC 용어는 시냅스전 활성대(presynaptic active zone), 시냅스 소포막(synaptic vesicle membrane), 시냅스후 치밀질(postsynaptic density, PSD), 시냅스 틈(synaptic cleft) 같은 구획을 구분하고 BP 용어는 시냅스 소포의 세포외배출(synaptic vesicle exocytosis), 신경전달물질 재흡수(neurotransmitter reuptake), 시냅스에서 일어나는 단백질 번역(synaptic translation) 같은 과정을 다룹니다(**그림13-3a**).
+
+모든 SynGO 주석에는 Evidence and Conclusion Ontology(ECO)에 따라 세 가지 차원으로 정리한 근거의 출처 정보(provenance)가 붙어 있어 각 주장을 원천 PubMed 논문, 실험 분석법(예: 면역전자현미경법(immunoelectron microscopy) 또는 직접적 기능 perturbation), 출판된 그림과 패널까지 추적할 수 있습니다. 통계적 관점에서도 마찬가지로 중요한 점은 SynGO 포털이 전체 genome 대신 조직에 맞춘 뇌 발현 배경 집합을 명시적으로 기본 설정하고 권장한다는 것입니다. 신경정신질환의 genome-wide association study(GWAS) locus와 자폐 신생 변이(de novo variant) 코호트에서 평가했을 때 SynGO는 기존의 범용 GO 시냅스 용어보다 훨씬 높은 생물학적 특이성(biological specificity)과 statistical power를 달성했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)).
+
+최근 세포 신경생물학 연구들은 SynGO와 발현 유전자 배경의 결합이 실제 분석에서 어떻게 작동하는지 잘 보여 줍니다. 케타민을 처리한 인간 유도만능줄기세포(induced pluripotent stem cell, iPSC) 유래 신경세포의 전사체 분석(transcriptomic analysis)에서는 배경을 뇌 발현 유전자로 명시했을 때 단백질 코딩 DEG 225개 중 15개가 큐레이션된 SynGO 항목에 대응됐고 그중 14개는 발현이 감소한 유전자(down-regulated)였습니다. 신경세포의 일반적 특성을 나타내는 포괄적 용어의 enrichment를 부풀리지 않으면서도 일관된 시냅스전 및 시냅스후 재구성(presynaptic and postsynaptic remodeling)을 짚어 낸 것입니다([Pagano et al. 2026](https://doi.org/10.1038/s41398-026-04525-1)). **그림13-3b**는 이 책의 대뇌피질 신경세포 자료에서 SynGO 용어 다섯 개와 광범위 GO 용어 하나로 바로 이 대조를 보여 줍니다. 전체 genome 배경을 뇌 발현 배경으로 바꾸면 광범위 신경세포 돌기 용어의 허위 신호(artifact)는 사라지지만(FDR = 0.533) 큐레이션된 시냅스전 및 시냅스후 SynGO enrichment 다섯 개는 모두 유지됩니다(FDR 4.3 × 10⁻⁴부터 5.2 × 10⁻¹⁷까지).
+
+![SynGO 큐레이션 구획 계층 구조와 뇌 발현 배경 대비 전체 genome 배경 enrichment 비교](../assets/figures/ch13_fig03_syngo_hierarchy.png)
+
+**그림 13-3. 큐레이션된 분야 특화 온톨로지는 세밀한 구획 분류를 원천 실험 근거 및 조직 맞춤형 배경과 결합합니다.** (a) 큐레이션된 시냅스 유전자 1,112개와 근거가 추적되는 주석 2,922건을 세포 구성 요소(CC) 142개와 생물학적 과정(BP) 256개 용어에 걸쳐 배치하고 원천 PubMed ID, 그림, 패널로 이어지는 3D ECO 연결을 갖춘 SynGO 1.0 계층 구조입니다. (b) 전체 genome(N = 20,000) 배경과 뇌 발현(N = 10,000) 배경에서 큐레이션된 SynGO 용어 다섯 개와 광범위 GO 용어 하나의 Benjamini–Hochberg 보정 −log₁₀(FDR) 비교입니다. 시냅스 구획 다섯 개는 모두 유의하게 남는 반면 광범위 신경세포 용어는 점선 FDR = 0.05 아래로 떨어집니다.
+
+### 사용자 정의 유전자 목록, TERM2GENE과 GMT 형식
+
+표준 온톨로지로는 연구실이 검증하려는 모든 생물학적 가설을 다룰 수 없습니다. 신경유전학 연구팀은 대뇌피질 오가노이드(cortical organoid)의 DEG가 Simons Foundation Autism Research Initiative(SFARI)의 신뢰도가 높은 자폐 위험 유전자, 이온 채널 하위 계열(ion-channel subfamily), 영장류에서 진화가 가속된 조절 요소의 표적(primate-accelerated regulatory target), 약물 표적이 될 수 있는 G 단백질 결합 수용체(G protein-coupled receptor, GPCR) 패널과 겹치는지 묻고 싶을 수 있습니다. 사용자 정의 유전자 집합에 ORA를 수행할 때도 집합 정의의 형식을 깔끔하게 맞추고 배경 집합을 올바르게 설정한다면 완전히 동일한 hypergeometric 계산을 사용합니다.
+
+`clusterProfiler`와 `enrichit` 생태계에서 사용자 정의 유전자 집합은 `enricher()`에 입력되며 이때 관례적으로 `TERM2GENE`이라 부르는 두 열짜리 표를 사용합니다([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). `clusterProfiler/R/enricher.R`에서 직접 확인되듯 이 함수는 열을 엄격히 위치에 따라 배정합니다. 즉 1열은 유전자 집합 식별자(gene-set identifier, `gsid`)로, 2열은 구성 유전자 식별자(gene identifier, `gene`)로 강제 변환하며 집합과 유전자의 소속 쌍마다 한 행을 둡니다. 선택적인 두 번째 두 열짜리 표(`TERM2NAME`, 열 이름 `gsid`와 `name`)는 사람이 읽을 수 있는 경로 설명을 제공합니다. 이 표를 생략하면 각 집합은 식별자를 그대로 이름으로 유지합니다.
+
+여러 소프트웨어 플랫폼(GSEA, MSigDB, `clusterProfiler::read.gmt()`, 파이썬 enrichment 파이프라인 등) 사이에서 사용자 정의 유전자 집합은 **GMT 형식**(GMT format, Gene Matrix Transposed)으로 교환됩니다. GMT 파일은 각 행이 하나의 유전자 집합을 정의하는 단순한 탭 구분 텍스트 파일입니다. 1열에는 고유한 유전자 집합 이름을, 2열에는 짧은 설명이나 출처 URL을, 3열부터는 탭으로 구분된 모든 구성 유전자 식별자를 나열합니다. 경로마다 포함된 유전자 수가 다르므로 GMT의 각 행 길이는 자연히 들쭉날쭉하며 `read.gmt()`는 이를 집합과 유전자의 쌍마다 한 행을 둔 long format의 두 열짜리 `TERM2GENE` 데이터 프레임(data frame)으로 곧바로 풀어냅니다.
+
+사용자 정의 ORA 분석은 수학적 오류보다 식별자와 데이터 형식을 관리하면서 생기는 다음 세 가지 평범한 실수 때문에 더 자주 잘못됩니다. 첫째, 유전자 식별자 체계(gene identifier namespace)를 섞어 쓰는 실수입니다. 예를 들어 후보 목록에는 Ensembl ID(`ENSG00000106089`)를 넣고 GMT 파일에는 HGNC 유전자 기호(gene symbol, `STX1A`)나 Entrez ID(`6804`)를 쓰거나 GENCODE 버전 사이의 구식 별칭 기호를 섞으면 중첩 유전자 수 k가 경고 없이 0에 가깝게 줄어듭니다. 둘째, 유전자 3–5개짜리 아주 작은 목록이나 2,000개짜리 거대한 목록을 검정하면 기본 크기 필터(`minGSSize = 10`, `maxGSSize = 500`, `enricher()` 기준)에 걸려 의도적으로 한계를 조정하지 않는 한 경고 없이 결과표에서 사라집니다. 셋째, `universe`를 생략한 채 `enricher()`를 작은 사용자 정의 `TERM2GENE`(예: 중복을 제외하면 유전자가 모두 400개뿐인 연구실 패널 다섯 개)에 호출하면 hypergeometric 분모 N이 그 400개 유전자로만 국한되고 그 400개 밖의 후보 DEG는 모두 탈락합니다. RNA-seq이나 exome 전체를 대상으로 한 탐색(exome-wide scan) 결과로 사용자 정의 패널을 검정할 때는 발현되거나 시퀀싱된 전체 배경 벡터를 제공하고 주석되지 않은 배경 유전자를 N에 남기기 위해 `options(enrichment_force_universe = TRUE)`가 필요한지 명시적으로 결정해야 합니다.
+
+---
+
+## MSigDB 컬렉션과 Hallmark 정제 과정
+
+연구가 단일 장기나 SynGO 같은 전문 데이터베이스를 넘어 확장될 때 가장 널리 쓰이는 범용 기준 카탈로그는 Molecular Signatures Database(MSigDB)입니다. 초기 버전의 MSigDB는 발표된 수천 개의 발현 시그니처(expression signature)와 경로 목록을 축적했습니다. 풍부한 자원이었지만 심각한 중복과 불균일한 집합 크기가 큰 걸림돌이었습니다. 수십 개의 겹치는 시그니처가 세포 주기 진행(cell-cycle progression)이나 인터페론 신호전달(interferon signaling) 같은 동일한 생물학적 과정을 중복 표현해 거의 같은 검정들에 statistical power가 분산되고 결과표가 어지러워졌습니다.
+
+이 중복 문제를 체계적으로 해결하기 위해 Liberzon과 동료들은 MSigDB v4.0 컬렉션 C1–C6에서 정제의 출발점으로 삼은 기반 유전자 집합(founder set) 8,380개를 정제해 50개의 **Hallmark 유전자 집합**(Hallmark gene set) 시그니처(컬렉션 `H`)를 구축했습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 정제 파이프라인은 기반 유전자 집합 8,380개 전체의 쌍별 자카드 거리(Jaccard distance)를 계산하고 consensus clustering(k = 600)으로 군집을 나눈 뒤 명확하게 정의된 생물학적 상태를 나타내는 군집만 선별했습니다. 이어 여러 독립적인 Gene Expression Omnibus(GEO) 데이터셋을 메타분석(meta-analysis)해 구성 유전자들의 발현 패턴 일관성을 평가하고(FDR < 0.01 요건) 잡음이 많거나 일관되지 않은 구성 유전자를 제거했으며 최종 Hallmark 집합의 크기를 모두 15–200개 유전자로 균형 있게 제한했습니다(**그림13-4a**). 50개 Hallmark는 쌍별 겹침을 최소화하면서 균일한 집합 크기를 유지하므로 ORA와 순위 기반 enrichment(rank-based enrichment) 모두에서 이상적인 1차 선별 도구가 됩니다.
+
+MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬렉션을 제공합니다. `C1`(염색체 위치 밴드), `C2`(Reactome, KEGG, WikiPathways, BioCarta의 큐레이션된 정준 경로(canonical pathway)와 화학적 및 genetic perturbation), `C3`(전사인자 및 microRNA의 표적 유전자 집합), `C4`(전산 분석으로 도출한 암 관련 모듈), `C5`(Gene Ontology BP, CC, 분자 기능(Molecular Function, MF)과 Human Phenotype Ontology), `C6`(발암 관련 시그니처), `C7`(면역학 시그니처), `C8`(단일세포 연구에서 얻은 세포 유형 시그니처)이 이에 해당합니다. R에서는 `msigdbr` 패키지(버전 10 이상)가 이러한 컬렉션을 `TERM2GENE` 입력에 바로 쓸 수 있도록 정리된 tidy 형식의 표로 제공합니다. 이때 `collection`과 `subcollection` 인수를 사용하며(기존 스크립트에서 쓰던, 이제 사용이 권장되지 않는(deprecated) 인수 `category`와 `subcategory`를 대체) 인간 유전자를 생쥐의 직계상동유전자(ortholog)에 매핑하는 방식에만 의존하지 않고 생쥐 고유 MSigDB 컬렉션(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`)도 직접 제공합니다.
+
+**표13-2**는 분석가가 모든 데이터베이스를 무분별하게 한꺼번에 검정하지 않고 생물학적 질문에 맞춰 카탈로그의 세분성(granularity), 중복도(redundancy), 배경 정책을 고를 수 있도록 주요 유전자 집합 카탈로그 다섯 가지를 나란히 비교합니다(**그림13-4b**).
+
+**표 13-2. Over-representation analysis에 쓰이는 주요 유전자 집합 카탈로그 비교.**
+
+| 자원 또는 컬렉션 | 대략적인 집합 수 | 전형적인 집합 크기 | 큐레이션과 근거 기준 | 중복 수준 | 권장 배경 집합 |
 |---|---|---|---|---|---|
-| H | 없음 | 명확히 정의된 Hallmark 생물학적 상태와 과정 | 50개 집합; 15–200개 유전자 | 낮은 중복도; 검증된 일관성; 이상적인 1차 요약 | 넓은 상위 과정 위주; 세밀한 하위 경로 분기 부족 |
-| C2 | CP:REACTOME, CP:KEGG_MEDICUS, CP:KEGG_LEGACY, CP:WIKIPATHWAYS, CGP | 큐레이션된 정준 생화학 경로(canonical biochemical pathways)와 perturbation 시그니처 | 하위 컬렉션당 수백 개에서 약 3,000개 집합 | 기전적 생화학 세부 정보와 잘 알려진 신호전달 지도 | Reactome과 KEGG 경로 간 높은 계층적 겹침 |
-| C5 | GO:BP, GO:CC, GO:MF, HPO | Gene Ontology 계층과 Human Phenotype Ontology(HPO) | 온톨로지 전체에 걸쳐 10,000개 이상 집합 | HPO의 임상 표현형까지 포함하는 가장 넓은 기능적 범위 | 심한 상하위 중첩; 크기 제한과 축약 절차 필요 |
-| C7 | IMMUNESIGDB, VAX | 면역 perturbation 및 백신 접종 시그니처 | 수천 개의 실험 대비 집합 | 백혈구의 세부 아형과 사이토카인 상태를 세밀하게 구분 | 유사한 면역 실험들 사이에 중복도가 매우 높음 |
-| C8 | 없음 | 단일세포 아틀라스 세포 유형 표지자(cell-type marker) 시그니처 | 수백 개의 조직 특이적 세포 유형 집합 | 세포 유형 구성이나 세포 계통 정체성(lineage identity)의 변화 포착 | 세포 내재적 상태(cell-intrinsic state) 변화만큼 세포 비율 변화도 쉽게 반영 |
+| MSigDB Hallmark (`H`) | 50개 집합 | 15–200개 유전자 | 기반 유전자 집합 8,380개의 consensus clustering과 GEO 검증 | 매우 낮음 | 발현되거나 측정된 모든 유전자 |
+| SynGO 1.0 (CC + BP) | 398개 용어 (CC 142, BP 256) | 5–300개 유전자 (총 1,112개) | 15개 시냅스 연구실의 수작업 큐레이션과 3D ECO PMID 및 그림 연결 | 낮음에서 중간 | 뇌 또는 신경세포 발현 유전자 |
+| MSigDB Curated (`C2:CP`) | 약 3,000개 이상 경로 | 10–500개 유전자 | Reactome, KEGG, WikiPathways, BioCarta 큐레이션 경로 | 중간에서 높음 | 발현되거나 측정된 모든 유전자 |
+| MSigDB Ontology (`C5:GO`) | 약 10,000개 이상 용어 | 10–2,000개 이상 유전자 | 광범위한 GO Consortium 주석 (실험 + 전산 추론) | 매우 높음 (방향성 비순환 그래프(directed acyclic graph, DAG) 계층) | 조직 발현 유전자 (중복 제거 병행) |
+| 사용자 정의 `TERM2GENE` / GMT | 연구실 정의 (예: 5–50개) | 패널에 따라 다름 | 연구 특이적 큐레이션 패널 (SFARI, 약물 표적, 마커) | 분석가 통제 | 전체 측정 배경 (`enrichment_force_universe = TRUE`) |
 
-합리적인 크기 필터(`minSize`와 `maxSize`)를 고르는 일도 통계 검정 설계의 일부입니다. 원래 GSEA 프레임워크는 발현된 유전자 전체와 교집합을 구한 뒤 최소 집합 크기 15개를 권장했습니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)). 반면 `fgsea`는 사용자가 모르는 사이에 걸러지는 집합이 없도록 기본값을 `minSize = 1`과 `maxSize = length(stats) − 1`로 둡니다. 실제 분석에서는 `minSize = 15`와 `maxSize = 500`을 설정해 유전자 세 개짜리 작은 집합이 잡음이 많은 permutation 결과를 좌우하거나 유전자 2,000개짜리 거대한 범용 대사 온톨로지가 불필요한 다중가설검정 부담을 늘리는 일을 막습니다.
+![MSigDB Hallmark 정제 파이프라인과 컬렉션 규모 및 중복도 비교](../assets/figures/ch13_fig04_msigdb_hallmark_distill.png)
+
+**그림 13-4. MSigDB는 수천 개의 서로 겹치는 기반 시그니처를 50개의 간결한 Hallmark 집합으로 정제합니다.** (a) MSigDB C1–C6의 기반 유전자 집합 8,380개에서 쌍별 자카드 군집화(k = 600), 메타분석 GEO 검증(FDR < 0.01), 크기 제한(15–200개 유전자)을 거쳐 비중복 Hallmark 집합 50개로 이어지는 구축 파이프라인입니다. (b) MSigDB Hallmark(H), SynGO 1.0, MSigDB 정준 경로(C2:CP), Gene Ontology(C5:GO) 사이의 규모(log₁₀ 집합 수)와 주석 중복도 비교입니다.
 
 ---
 
-## Permutation null model과 유전자 간 상관관계
+## Enrichment 히트맵 설계와 해석
 
-**표13-1**에서 경로 P는 +0.7880의 enrichment score를, 경로 Q는 −0.8384를 냈습니다. 이 두 편차는 얼마나 이례적일까요? 누적합 통계량은 유전자 순위를 따라가는 종속적인 무작위 보행의 최댓값이나 최솟값이므로 그 null distribution은 순위 통계량의 정확한 분포와 여러 생물학적 시료에 걸쳐 유전자들의 발현이 서로 어떻게 공변동하는지에 달려 있습니다. 폐쇄형 수식에 기반한 정규 근사(closed-form normal approximation)를 가정하는 대신 순위 기반 enrichment는 경로와 생물학적 대비 사이의 연관성을 반복적으로 끊어 ES를 다시 계산하고 무작위 보행 중 관찰 크기 이상에 도달하는 비율을 묻는 **permutation test**를 구성합니다.
+막대그래프나 점 그래프(dot plot)는 약물 처리 대 대조 신경세포처럼 단일 대비(contrast)의 ORA 결과를 잘 요약합니다. 그러나 실제 오믹스 연구가 단일 대비에서 멈추는 경우는 드뭅니다. 연구자는 여러 약물, 유전자 녹아웃(genetic knockout), 기능 회복 조건(rescue condition), 발달 시점, 뇌 세포 유형을 나란히 비교합니다. 점 그래프 여섯 개를 따로 그리면 독자가 패널 사이를 오가며 눈으로 대조해야 하고 공통 반응 모듈과 조건 특이적 반응 모듈의 구분이 가려집니다.
 
-근본적으로 다른 두 가지 permutation 전략이 존재하며 둘을 혼동하는 것은 전사체학에서 가장 중대한 통계적 오류 가운데 하나입니다.
+Enrichment 히트맵(heatmap)은 경로를 행으로, 실험 조건을 열로, 정량적 enrichment 강도를 칸 색상으로 배치해 여러 조건을 한눈에 비교하게 합니다([Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). 임의의 알파벳순 나열 대신 일관된 반응 블록을 드러내기 위해 분석가는 **계층적 군집화**(hierarchical clustering)로 행과 열의 순서를 재배열합니다. 이는 유클리드 거리(Euclidean distance)나 상관 거리(correlation distance) 같은 쌍별 거리에 따라 가장 가까운 두 행(또는 열)을 반복적으로 병합하고 각 병합 높이를 **덴드로그램**(dendrogram)에 기록하는 병합형 군집화(agglomerative clustering) 절차입니다(멀티오믹스 군집화에서도 같은 병합 나무 표현을 사용합니다).
 
-- **표현형 permutation**(phenotype permutation)은 독립적인 생물학적 시료에 걸쳐 처리군과 대조군 라벨(label)을 뒤섞은 뒤 발현 행렬에서 모든 유전자의 검정 통계량(moderated t나 신호 대 잡음비 등)을 새로 계산해 유전체 전반의 순위를 다시 매기고 ES를 재계산합니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102), [Fang et al. 2023](https://doi.org/10.1093/bioinformatics/btac757)). 시료 열 전체가 함께 움직이므로 null model 아래에서도 경로 안의 자연스러운 유전자 간 상관관계(inter-gene correlation)가 그대로 유지됩니다. 한계는 표본 크기입니다. 처리군 3명과 대조군 3명으로 구성된 실험은 서로 다른 라벨 배정이 C(6, 3) = 20가지뿐이어서 p-value가 0.05보다 작아질 수 없습니다. 신뢰할 만한 표현형 permutation을 쓰려면 대개 집단당 최소 7개의 생물학적 반복 시료(biological replicate)가 필요합니다. 또한 귀무가설(null hypothesis) 아래에서 라벨을 서로 바꾸어도 자료의 분포가 같다는 교환가능성(exchangeability)이 성립해야 하므로 짝 설계나 블록 설계에서는 각 짝이나 블록 안에서만 라벨을 섞어야 합니다.
-- **유전자 라벨 permutation**(gene-label permutation)은 순위 유전자 목록을 고정해 두고 N개 순위 유전자 가운데 m개 위치를 무작위로 뽑습니다(고정된 지표 벡터 위에서 유전자 이름만 뒤섞는 것과 같습니다). 이 사전 순위화 방식(preranked formulation)은 집단당 반복 시료가 3개뿐이거나 요약 통계량(summary statistics)만 공개된 경우에도 작동하며 `fgsea`와 GSEApy `prerank`의 핵심 엔진입니다([Fang et al. 2023](https://doi.org/10.1093/bioinformatics/btac757)).
+좋은 enrichment 히트맵은 오독을 막는 네 가지 엄격한 시각 규칙을 따릅니다. 첫째, 나타낼 지표가 양수와 음수를 모두 가질 수 있는지에 맞춰 색상 척도를 고릅니다. −log₁₀(FDR)처럼 방향 정보가 없고 0 이상의 값만 갖는 유의성 지표에는 밝은 색에서 어두운 색으로 이어지는 순차형 색상 척도(sequential color scale, 예: 흰색에서 진한 군청색)를 써야 합니다. 반면 over-representation과 under-representation을 양수와 음수로 구분하는 log₂ odds ratio나 발현 증가와 감소 방향을 나타내는 z-점수(z-score)처럼 부호를 갖는 지표에는 정확히 0을 중심으로 한 발산형 색상 팔레트(diverging palette)를 써야 합니다. 둘째, 극단값에 명시적으로 상한을 둡니다(예: −log₁₀(FDR)을 8 또는 10에서 포화시키고 색상 막대(colorbar)에 상한을 표기). 이렇게 하지 않으면 p = 10⁻²⁵인 경로 하나 때문에 p = 10⁻⁴인 모든 경로가 구분할 수 없는 옅은 색 칸으로 눌려 버립니다. 셋째, 연속적인 효과 또는 유의성 칸 위에 유의성 표시(예: FDR < 0.05를 뜻하는 검은 점)를 명시적으로 겹쳐 그려 독자가 큰 효과 크기와 통계적 유의성을 한눈에 구분하게 합니다. 넷째, 변환하지 않은 p-value는 절대로 군집화하지 않습니다. 선형 [0, 1] 척도에서 p = 0.05와 p = 10⁻¹⁰은 겨우 0.05 차이로 붙어 있어 함께 묶이는 반면 p = 0.50은 멀리 떨어지기 때문입니다.
 
-**표13-1**의 유전자 20개 예시에서는 무작위 표집 없이 유전자 라벨 permutation을 전수로 열거할 수 있습니다. 경로 P(m = 6)에서는 가능한 6개 유전자 부분집합이 정확히 C(20, 6) = 38,760가지이며 그중 314개가 ES ≥ +0.7880에 도달해 정확한 단측(one-sided) 유전자 라벨 p-value는 314 / 38,760 = 0.0081(정확한 양측(two-sided) p = 0.0139)입니다. 경로 Q(m = 5)에서는 C(20, 5) = 15,504가지 5개 유전자 부분집합 가운데 86개가 ES ≤ −0.8384에 도달해 정확한 단측 p = 0.0055(양측 p = 0.0125)입니다.
+**그림13-5a**는 대뇌피질 신경세포의 네 가지 perturbation(`Drug A`, `Drug B`, `Knockout`, `Rescue`)과 enrichment를 보인 여섯 개 경로에서 이 설계 원칙을 보여 줍니다. 계층적 군집화는 두 약물 perturbation(`Drug A`, `Drug B`)과 genetic perturbation(`Knockout`, `Rescue`)이라는 두 열 무리를 깔끔하게 가르고 두 행 블록도 뚜렷이 분리합니다. 위쪽 시냅스 관련 경로 네 개는 `Drug A`, `Drug B`, `Knockout`에서 강한 enrichment를 보였으나 기능 회복 조건인 `Rescue`에서는 더 이상 유의하지 않았습니다(−log₁₀(FDR) = 0.2–0.5, 점 없음). 아래쪽 미토콘드리아 경로 두 개는 오직 `Knockout`과 `Rescue`에서만 enrichment를 보였습니다(−log₁₀(FDR) = 4.9–6.2). 하지만 **그림13-5a**만 읽으면 중요한 숨은 함정이 남습니다. 위쪽 시냅스 행 세 개는 서로 독립적인 세 가지 생물학적 기전일까요, 아니면 완전히 같은 유전자들에 붙은 세 가지 이름일까요? 이 질문에 답하려면 경로 대 조건 히트맵을 **그림13-5b**에서 각 유전자의 경로 소속을 0과 1로 표시한 유전자–경로 **소속 관계 행렬**(incidence matrix)과 짝지어 보아야 합니다.
 
-그런데 실제 생물학적 코호트에서 유전자 라벨 p-value가 불확실성을 과소평가하는 일이 흔한 이유는 무엇일까요? 같은 경로를 공유하는 유전자들은 통계적으로 독립인 경우가 드물기 때문입니다. 공유된 전사인자, 염색질 도메인(chromatin domain), 세포 유형 비율 때문에 처리 효과가 전혀 없을 때도 경로 구성원 사이에 양의 쌍별 상관관계(pairwise correlation) r이 생깁니다. 귀무가설 아래에서 모든 유전자 쌍의 상관계수가 r로 같을 때 표준화된 유전자별 값 m개 평균의 분산은 1/m이 아니라 (1/m) × [1 + (m − 1)r]입니다. 승수 VIF = 1 + (m − 1)r은 CAMERA 경쟁 검정(competitive test)에서 유도된 **분산 팽창 인자**(variance inflation factor)입니다([Wu & Smyth 2012](https://doi.org/10.1093/nar/gks461)).
+![군집화된 경로 대 조건 enrichment 히트맵과 유전자–경로 소속 관계 행렬의 결합](../assets/figures/ch13_fig05_enrichment_heatmaps.png)
 
-아주 작은 상관관계는 경로 크기를 곱하기 전까지는 영향이 없어 보입니다. 실제 Hallmark와 Reactome 경로에서 일상적으로 관찰되는 완만한 평균 쌍별 유전자 간 상관관계 r = 0.05만 되어도 50개 유전자 경로의 VIF는 1 + 49 × 0.05 = 3.45에 달해 null 분산을 세 배 넘게 키우고 유전자들이 서로 독립이라고 가정한 검정의 명목 위양성률(nominal false-positive rate) 5%를 29.1%로 높입니다(정규 근사와 양측 기준 ±1.96으로 계산한 값입니다). r = 0.05인 100개 유전자 경로에서는 VIF가 1 + 99 × 0.05 = 5.95까지 커져 null 표준편차가 1.0에서 2.44로 늘어나고 명목 5% 위양성률이 42.2%로 높아집니다. 이는 Wu와 Smyth가 보고한 37%–42% 수준까지 높아진 위양성률과 일치합니다([Wu & Smyth 2012](https://doi.org/10.1093/nar/gks461))(**그림13-3**).
+**그림 13-5. 군집화된 경로 대 조건 히트맵과 유전자–경로 소속 관계 행렬을 나란히 배치하면 조건 구조와 항목 중복이 모두 드러납니다.** (a) 경로 여섯 개와 perturbation 네 가지(`Drug A`, `Drug B`, `Knockout`, `Rescue`)에 걸쳐 −log₁₀(FDR)을 흰색에서 군청색으로 이어지는 순차형 색상 척도로 표시한 계층적 군집화 히트맵입니다. FDR < 0.05인 칸은 검은 테두리가 있는 흰 점으로 표시했습니다. (b) enrichment를 보인 각 경로 행을 이끄는 핵심 유전자를 보여 주는 정렬된 6 × 13 이진 유전자–경로 소속 관계 행렬입니다. 위쪽 시냅스 관련 항목 세 개는 정확히 같은 핵심 시냅스전 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`, 쌍별 자카드 지수(Jaccard index) 0.71–0.86)를 공유하는 반면 아래쪽 미토콘드리아 관련 항목 두 개는 산화적 인산화(oxidative phosphorylation) 유전자 세 개(`COX4I1`, `ATP5F1A`, `UQCRC1`, 자카드 지수 0.75)를 공유하며 시냅스 군집과는 겹침이 전혀 없습니다.
 
-![r = 0.05에서 좁은 독립 유전자 라벨 null 밀도와 넓은 상관 경로 null 밀도를 비교하고 경로 크기 m = 20, 50, 100에 따른 제1종 오류 증가를 나타낸 두 패널 그림](../assets/figures/ch13_fig03_permutation_correlation.png)
+### 기능 항목 중복과 겹치는 핵심 유전자
 
-**그림 13-3. 약한 유전자 간 상관관계도 단순 유전자 라벨 permutation에서 위양성률을 크게 높입니다.** (a) 귀무가설이 참인 조건 아래 100개 유전자 경로에서 쌍별 상관관계 r = 0.05를 무시하고 좁은 N(0, 1) 기준(±1.96)을 상관관계 때문에 분산이 VIF = 5.95배로 커진 null distribution에 적용하면 5%가 아니라 귀무가설이 참인 경로의 42.2%가 음영으로 표시한 꼬리 부분의 기각역에 들어갑니다. (b) 명목 α = 0.05에서 수식으로 계산한 제1종 오류(Type I error) 곡선은 평균 유전자 간 상관관계 r과 경로 크기 m이 커질수록 가파르게 올라 r = 0.05에서 16.2%(m = 20), 29.1%(m = 50), 42.2%(m = 100)에 이릅니다.
+**그림13-5b**의 위쪽 세 행을 자세히 살펴봅시다. `Synaptic vesicle exocytosis`(시냅스 소포의 세포외배출, 중첩 유전자 7개), `Neurotransmitter secretion`(신경전달물질 분비, 중첩 유전자 6개), `Presynaptic membrane fusion`(시냅스전 막 융합, 중첩 유전자 5개)이 나란히 놓여 있습니다. 세 행 모두 `Drug A`, `Drug B`, `Knockout`에서 10⁻⁴ 미만의 아주 작은 FDR 값을 보입니다. 그런데 이진 유전자–경로 소속 관계 행렬을 확인하면 핵심 SNARE(soluble NSF attachment protein receptor) 및 소포 방출 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`)가 세 행 모두에 등장한다는 사실이 즉시 드러납니다. 이 세 행을 "처리에 의해 변한 세 가지 서로 다른 생물학적 과정"이라고 부르면 완전히 같은 다섯 유전자 신호를 두 번 세 번 중복 계산하는 셈입니다.
 
-<iframe src="../assets/animations/ch13-permutation-null.html" title="유전자 간 상관관계가 경로 null distribution을 넓히는 원리" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+경로 이름만 보고 눈짐작하는 대신 유전자 집합의 겹침을 직접 수치화하려면 enrichment를 보인 두 항목 사이의 **자카드 지수**(Jaccard index)를 계산합니다. 여기서 A와 B는 각 항목의 전체 구성 유전자가 아니라 그 항목과 후보 목록에 함께 속하는 중첩 유전자의 집합입니다.
 
-![r = 0.05 조건에서 좁은 독립 유전자 라벨 permutation null distribution과 더 넓은 상관 경로 null distribution의 비교](../assets/animations/ch13-permutation-null.png)
+J(A, B) = |A ∩ B| / |A ∪ B|,
+
+여기서 |A ∩ B|는 두 집합의 교집합에 속하는 공유 중첩 유전자 수이고 |A ∪ B|는 두 집합의 합집합에 속하는 중첩 유전자를 중복 없이 센 수입니다. 자카드 지수는 두 행 중 적어도 한 행에서 색이 칠해진 유전자 열의 수를 분모로 하고 두 행 모두에서 색이 칠해진 유전자 열의 수를 분자로 하는 비율로 이해할 수 있습니다. J = 0은 완전히 분리된 유전자 목록을, J = 1은 완전히 동일한 목록을 뜻합니다. **그림13-5b**에서 `Synaptic vesicle exocytosis`(7개 유전자)와 `Neurotransmitter secretion`(6개 유전자)은 중복 없이 센 유전자 총 7개 중 6개를 공유해 J = 6 / 7 = 0.857입니다. `Neurotransmitter secretion`과 `Presynaptic membrane fusion`은 6개 중 5개를 공유하며(J = 5 / 6 = 0.833), `Synaptic vesicle exocytosis`와 `Presynaptic membrane fusion`은 7개 중 5개를 공유합니다(J = 5 / 7 = 0.714). 미토콘드리아 항목 두 개인 `Oxidative phosphorylation`(산화적 인산화, 4개 유전자)과 `ATP synthesis coupled transport`(ATP 합성과 연계된 수송, 3개 유전자) 역시 4개 중 3개(`COX4I1`, `ATP5F1A`, `UQCRC1`)를 공유해 J = 0.750인 반면 시냅스전 군집과는 겹치는 유전자가 하나도 없습니다(J = 0.000).
+
+<iframe src="../assets/animations/ch13-redundancy-collapse.html" title="유전자–경로 소속 관계 행렬로 중복된 여섯 개 경로를 축약하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![상위 여섯 개 enrichment 경로가 6 × 13 유전자–경로 소속 관계 행렬로 펼쳐져 공유된 다섯 개 SNARE 유전자 블록과 세 개 미토콘드리아 유전자 블록을 드러낸 뒤 유전자 중복을 기준으로 구분되는 세 가지 생물학적 신호로 군집화되는 과정](../assets/animations/ch13-redundancy-collapse.png)
 
 </iframe>
 
-유전자 라벨을 뒤섞으면 co-expression 유전자들이 공유하는 시료 패턴이 깨져 좁은 표준정규 null distribution이 만들어집니다. 시료 열을 유지하면 r = 0.05의 완만한 쌍별 상관관계가 남아 100개 유전자 null 분산이 5.95배로 늘어나고 명목 5% 위양성률이 42.2%로 높아집니다.
+Enrichment를 보인 경로 행 여섯 개가 그 바탕의 6 × 13 이진 유전자–경로 소속 관계 행렬로 펼쳐집니다. 공유된 다섯 유전자 시냅스전 군집(자카드 지수 0.71–0.86)과 세 유전자 미토콘드리아 군집(자카드 지수 0.75)을 강조하면 겹치는 여섯 행이 시냅스전 방출, 시냅스후 지지 구조 형성(postsynaptic scaffolding), 산화적 인산화라는 세 가지 서로 다른 생물학적 신호로 축약됩니다.
 
-연구에 생물학적 반복 시료가 충분하다면(대략 집단당 일곱 개 이상) 표현형 permutation이나 CAMERA 같은 분산 팽창 보정 경쟁 검정(variance-inflation-adjusted competitive test)으로 상관관계 때문에 생기는 위양성을 막을 수 있습니다. 작은 표본 크기나 요약 통계량만 주어진 상황 때문에 사전 순위화한 유전자 라벨 permutation을 써야 한다면 분석가는 명목 p-value(nominal p-value)를 공여자(donor) 수준의 생물학적 변이를 적절히 반영해 보정된 통계적 유의성으로 해석하지 말고 무작위 유전자 집합과 비교한 순위 집중도의 척도로 해석하며 상위 경로가 독립된 코호트나 서로 다른 측정 원리에 기반한 검증 실험(orthogonal assays)에서 재현되는지 확인해야 합니다.
-
-### 정규화 enrichment score와 다중 경로 위양성 발견율
-
-정규화하지 않은 enrichment score(raw ES)는 크기가 다른 경로끼리 직접 비교할 수 없습니다. 동전을 15번 던진 평균이 150번 던진 평균보다 50%에서 더 멀리 벗어나는 것처럼 무작위 유전자 배정 아래에서는 유전자 15개짜리 작은 경로가 150개짜리 큰 경로보다 훨씬 넓은 무작위 보행 변동을 보입니다. **그림13-4a**는 1,000개 유전자 순위 목록에서 이 크기 왜곡을 보여 줍니다. 정규화 전 관찰 점수 ES = +0.50은 15개 유전자 집합의 양의 null distribution에서 비교적 흔한 범위에 놓이지만 150개 유전자 집합에서는 오른쪽 꼬리 바깥으로 완전히 벗어납니다.
-
-모든 크기의 경로를 하나의 비교 가능한 척도에 놓기 위해 GSEA는 정규화 전의 각 ES를 부호가 같은 null permutation 점수(ESnull)의 평균 절댓값으로 나누어 **정규화 enrichment score**(normalized enrichment score, NES)로 변환합니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)).
-
-ES > 0일 때 NES = ES / mean(ESnull, 단 ESnull > 0), ES < 0일 때 NES = ES / mean(|ESnull|, 단 ESnull < 0).
-
-여기서 ESnull은 무작위 permutation에서 얻은 null enrichment score들을 뜻합니다. 양수와 음수 점수를 각각 부호가 같은 null 점수의 평균 절댓값(sign-specific null mean)으로 나누면 enrichment 방향을 유지하면서 순위 유전자 목록의 비대칭성도 반영할 수 있습니다. 어떤 perturbation이 발현이 감소한 유전자보다 증가한 유전자를 훨씬 많이 만들면 양의 null 점수의 평균 크기가 음의 null 점수의 평균 크기보다 자연히 조금 커집니다. 양쪽 꼬리를 하나의 통합 상수로 나누면 한 방향이 다른 방향에 비해 체계적으로 왜곡됩니다.
-
-**표13-1**에서 경로 P(m = 6)의 정확한 38,760개 부분집합 null distribution은 양수 평균 +0.4541, 음수 평균 크기 0.4367을 가져 ES = +0.7880을 NES = 0.7880 / 0.4541 = +1.735로 변환합니다. 경로 Q(m = 5)의 정확한 15,504개 부분집합 null distribution은 양수 평균 +0.4786, 음수 평균 크기 0.4609를 가져 ES = −0.8384를 NES = −0.8384 / 0.4609 = −1.819로 변환합니다. **그림13-4b**의 1,000개 유전자 비교에서는 정규화 전의 똑같은 점수 ES = +0.50을 각 집합에서 부호가 같은 null 점수의 평균 크기로 나누어 m = 15에서 NES = +1.44(흔한 수준), m = 150에서 NES = +2.36(강한 enrichment)을 얻고 두 null distribution을 하나의 공통 축에 정렬합니다.
-
-![부호별 NES 정규화 이후 작은 집합의 넓은 정규화 전 ES null distribution과 큰 집합의 좁은 정규화 전 ES null distribution이 하나의 공통 척도로 정렬되는 두 패널 밀도 비교](../assets/figures/ch13_fig04_nes_scaling.png)
-
-**그림 13-4. 부호별 정규화(sign-specific normalization)는 enrichment score에서 유전자 집합 크기에 따른 편향을 제거합니다.** (a) 1,000개 유전자 목록에서 무작위 유전자 라벨 추출 1,800회를 수행하면 15개 유전자 집합(호박색)이 150개 유전자 집합(군청색)보다 훨씬 넓은 정규화 전 ES 분포를 만들어 정규화 전의 똑같은 점수 ES = +0.50도 m = 15에서는 흔한 값이지만 m = 150에서는 극단적입니다. (b) 양의 ES는 양의 null ES 평균으로, 음의 ES는 음의 null ES 절댓값의 평균으로 나누면 두 null distribution이 공통 NES 축에 정렬되어 두 경로가 뚜렷이 구분됩니다(+1.44 대 +2.36).
-
-전형적인 MSigDB 탐색은 Hallmark 경로 50개나 Reactome 및 Gene Ontology 용어 수천 개를 한꺼번에 검정하므로 개별 경로 p-value에는 검정 컬렉션 전체에 걸친 **위양성 발견율**(false discovery rate, FDR, 유의하다고 판정한 경로 중 거짓 발견 비율의 기댓값) 제어가 필요합니다. 이는 앞서 살펴본 개별 귀무가설의 위양성률(false-positive rate)과 구별되는 척도입니다. 고전적 Broad Institute GSEA는 검정된 모든 경로와 permutation에서 얻은 정규화 null 점수 NES\*를 부호별로 한데 모은 뒤 주어진 양의 기준 NES₀에서의 FDR을 관찰된 양의 경로 중 NES ≥ NES₀인 비율 대비 양의 null 점수 중 NES\* ≥ NES₀인 비율로 추정합니다([Subramanian et al. 2005](https://doi.org/10.1073/pnas.0506580102)). 반면 현대의 `fgsea`는 개별 경로 p-value를 정밀하게 계산한 뒤 검정된 모든 집합에 Benjamini–Hochberg 보정(`padj = p.adjust(pval, method = "BH")`)을 적용합니다(3장에서 Storey q-value와 함께 수식으로 자세히 다룹니다). 두 전략 모두 정확한 꼬리 p-value를 필요로 합니다. 강하게 enrichment된 경로 수십 개가 같은 permutation 하한에서 동순위를 이루면 순위를 매길 수도 FDR을 제대로 제어할 수도 없습니다.
+실제 ORA 결과에서 이처럼 심한 겹침이 일상적으로 일어나는 이유는 무엇일까요? Gene Ontology 같은 방향성 비순환 그래프(DAG)는 구체적인 하위 항목의 주석을 더 넓은 상위 항목으로 전파하며 Reactome, KEGG, WikiPathways 같은 큐레이션 데이터베이스도 같은 핵심 효소 복합체에 조금씩 다른 경로 이름을 붙여 주석합니다. 편향을 줄이려는 해석 프레임워크인 GOREA는 enrichment 결과를 생물학적으로 잘못 해석하지 않도록 막는 두 가지 핵심 안전장치로 적절한 배경 선택과 중복 제거(redundancy pruning)를 강조합니다([Lee et al. 2025](https://doi.org/10.1016/j.mocell.2025.100283)). 실제 분석에서는 세 가지 간단한 방법으로 중복 계산을 막습니다. 탐색적 선별은 MSigDB Hallmark(`H`) 같은 비중복 카탈로그로 시작합니다. Enrichment를 보인 GO 및 경로 항목은 쌍별 자카드 유사도(Jaccard similarity)로 군집화해 약 J ≈ 0.5 수준의 유사도 기준을 넘는 중복 군집을 대표 항목 하나로 요약합니다. 생물학적 결론을 쓰기 전에는 반드시 유전자–경로 소속 관계 히트맵(또는 [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)의 `enrichplot::heatplot`과 `cnetplot`)을 확인합니다.
 
 ---
 
-## 고속 GSEA와 적응형 다단계 분할
+## 임계값 기반 over-representation analysis의 한계
 
-약물 perturbation이 Hallmark 경로 15개를 강하게 활성화해 실제 유전자 라벨 permutation p-value가 10⁻⁶에서 10⁻¹⁸ 사이에 놓인다고 합시다. 경로당 무작위 추출 B = 1,000회로 단순 permutation test를 돌리면 곧바로 추정 가능한 p-value의 한계에 도달합니다. 1,000번의 무작위 보행 가운데 관찰된 enrichment score를 넘는 경우가 0번이어도 경험적 p-value(empirical p-value)의 하한이 1 / (B + 1) = 1 / 1,001 ≈ 10⁻³에 고정되기 때문입니다. 15개 경로가 모두 p ≈ 0.001에서 동순위를 이루어 상대적으로 약한 신호와 강력한 전사 프로그램을 구분할 수 없고 Reactome 용어 1,500개에 걸쳐 Benjamini–Hochberg 보정을 적용해도 경로들을 명확히 구분할 수 없습니다. 단순 몬테카를로(Monte Carlo) 반복으로 10⁻⁸까지 내려가려면 경로마다 수억 번의 전체 누적합 계산이 필요해 몇 시간에서 며칠이 걸립니다.
+정확한 발현 유전자 배경, 큐레이션된 분야 특화 온톨로지, 자카드 중복 점검을 모두 갖추더라도 임계값 기반 over-representation analysis에는 2×2 분할표 자체에 내재된 세 가지 구조적 한계가 남습니다.
 
-`fgsea` 패키지는 두 가지 서로 다른 알고리즘으로 실행 시간 병목과 10⁻³ 해상도 한계를 함께 해결합니다([Korotkevich et al. 2016](https://doi.org/10.1101/060012)). 첫째, `fgseaSimple`은 크기가 다른 유전자 집합 사이의 중복 표집을 없앱니다. 경로마다 독립적인 무작위 유전자 부분집합을 새로 뽑는 대신 가장 큰 경로 크기 K까지 무작위 permutation을 뽑아 하나의 무작위 배열에서 처음 1부터 m까지의 원소로 이루어진 부분 배열(prefix)을 크기 m인 모든 경로에서 동시에 재사용합니다. 누적 보행을 √K개 블록으로 나누고 각 블록의 상부 볼록 포락선(upper convex hull)을 유지함으로써 질의마다 선형보다 낮은 연산량(sub-linear work)으로 여러 집합 크기의 prefix 구간 최대 편차를 계산합니다. 이로써 Reactome 경로 700개에서 약 420초 걸리던 계산을 약 4초로 줄이는 약 100배의 속도 향상을 얻습니다.
+첫째, 모든 ORA 검정은 임의의 유의성 임계값에 의존합니다. 대사 경로 하나에 속한 유전자 40개의 발현량이 모두 일관되게 25%씩 증가했다고 합시다(log₂ fold change +0.32, 개별 p = 0.07–0.12). 이분 임계값인 FDR < 0.05를 만족하는 유전자가 하나도 없으므로 ORA는 k = 0을 기록해 경로 전체에서 나타나는 일관된 발현 변화를 완전히 놓칩니다. 반대로 기준을 FDR < 0.05에서 FDR < 0.10으로 살짝만 늦춰도 K가 두 배로 늘고 표 최상단에 오르는 경로가 뒤바뀔 수 있습니다. 또한 선택된 목록 안에서 ORA는 발현량이 20배 변하고 p = 10⁻³⁰인 유전자와 경계선상의 p = 0.049 유전자를 똑같이 취급하므로 발현이 증가한 유전자와 감소한 유전자를 따로 검정하지 않는 한 정량적 효과 크기와 방향 정보를 버립니다.
 
-둘째, 대규모 반복 표집에 의존하지 않고 매우 작은 꼬리 확률(tail probability)을 정밀하게 추정하기 위해 기본 엔진 `fgseaMultilevel`은 단순 표집을 **적응형 다단계 분할**(adaptive multilevel splitting)로 대체합니다. 직관적으로 조건 없는 단 한 번의 도약으로 극단적 enrichment score에 도달하려는 것은 해수면에서 높이 4,000미터 산 정상까지 한 걸음에 뛰어오르려는 것과 같아 거의 모든 시도가 실패합니다. 대신 다단계 분할은 등반로를 따라 일련의 베이스캠프를 세웁니다. 각 캠프에서 가장 높이 오른 등반가 절반이 살아남아 자신을 복제하고 그 캠프부터 더 높은 지대를 탐색하는 한편 각 고도 관문을 통과한 비율(1/2)을 기록합니다. 캠프별 조건부 생존 비율(conditional survival fraction)을 차례로 곱하면 캠프당 등반가 몇백 명만으로도 정상 도달 확률을 정확하게 추정할 수 있습니다.
+둘째, hypergeometric null model은 고르게 섞인 항아리에서 구슬을 뽑듯 배경 집합에서 유전자 K개를 고른 모든 목록이 똑같은 확률로 나온다고 가정합니다. 그러나 실제 유전자들은 전사인자, 염색질 도메인(chromatin domain), 단백질 복합체를 공유하므로 함께 조절되는(co-regulated) 유전자들은 생물학적 반복 시료(biological replicate)에 걸쳐 같이 오르내리고 후보 목록에도 한꺼번에 들어오기 쉽습니다. 우연한 batch 변동이나 생물학적 공변량(biological covariate) 때문에 공동 조절 모듈 하나가 통째로 움직이면 그 구성 유전자들이 동시에 DEG 임계값을 통과합니다. 그 결과 여러 공여자(donor)의 독립적인 반복 시료가 실제로 뒷받침하는 수준보다 훨씬 작은 hypergeometric p-value가 나올 수 있습니다.
 
-`alserglab/fgsea` 구현에서 직접 확인되듯 `fgseaMultilevel`은 먼저 `nPermSimple = 1000`회의 단순 permutation 탐색으로 시작합니다(`denomProb = (modeFraction + 1) / (nPermSimple + 1)`을 기록하고 관측 ES와 부호가 같은 null ES가 10개 미만이어서 추정이 불안정한 경로(degenerate pathway)는 결측으로 표시). `sampleSize = 101`로부터 `floor(−log₂(pval) + 1)`개의 반감 단계(halving stage)에 걸친 trigamma 분산으로 해석적으로 계산한 기대 다단계 log₂ 오차가 단순 permutation의 베타 분포 기반 신뢰구간(Beta confidence interval, CI) 폭의 절반(half-width)보다 작아지면 `fgsea`가 다단계 분할로 전환합니다. 각 단계는 크기 m인 무작위 유전자 집합 `sampleSize = 101`개를 유지하고 순위가 51번째인 점수(정확한 표본 중앙값으로 단계당 조건부 생존 확률(conditional survival probability) 약 1/2, 따라서 i개 반감 단계를 거치면 꼬리 확률 P ≈ (1/2)ⁱ = 2⁻ⁱ 탐색)를 다음 기준 수준으로 삼습니다. 하위 50개 집합은 버리고 생존 집합을 복제한 뒤 ES가 현재 캠프 기준보다 높게 유지되는 유전자 교환(gene swap)만 수락하는 조건부 Metropolis–Hastings 단계로 각 생존 집합을 반복해서 갱신합니다. 반감 캠프 하나당 탐색 가능한 −log₁₀(p) 범위가 약 log₁₀(2) ≈ 0.301만큼 확장되므로 p = 10⁻⁹에 도달하는 데 단순 무작위 추출 100억 번 대신 캠프 약 30개만 필요합니다(**그림13-5a**). 극단적인 시그니처에서 계산이 끝없이 이어지지 않도록 `fgseaMultilevel`은 보고되는 p-value의 하한을 `eps = 1e-50`으로 둡니다(버전 1.19.2에서 기존 기본값 `1e-10`에서 갱신됐으며 `eps = 0`으로 설정하면 하한이 완전히 제거됩니다).
-
-![단순 B = 1,000 하한을 넘어서는 fgseaMultilevel의 로그 꼬리 해상도와 중복 하위 경로 R_red 및 독립 경로 R_ind를 구분하는 collapsePathways 조건부 p-value를 나타낸 두 패널 그림](../assets/figures/ch13_fig05_fgsea_multilevel_collapse.png)
-
-**그림 13-5. 적응형 다단계 분할은 단순 permutation의 하한보다 작은 p-value를 추정하고 조건부 검정(conditional testing)은 중복 유전자 집합을 축약합니다.** (a) B = 1,000인 단순 permutation은 −log₁₀(p) = 3.0에서 추정 해상도의 한계에 도달하지만(호박색 점선) 적응형 다단계 분할(`sampleSize = 101`)은 조건부 반감 단계(P ≈ 2⁻ⁱ, 군청 실선)를 거쳐 음영으로 표시한 희귀 사건의 꼬리 영역(rare-tail zone)까지 올라가 `eps = 10⁻⁵⁰` 수준의 매우 작은 p-value까지 추정할 수 있습니다. (b) 표 13-1의 상위 경로 P가 주어졌을 때 서로소 부분 배경 집합(disjoint sub-universes) U \ P와 P에서의 조건부 enrichment는 겹치는 하위 경로 `R_red`에서 p ≤ 0.05에 이르지 못하지만(바깥 p = 0.43, 안쪽 p = 0.067, 축약됨) 서로소 경로 `R_ind`는 U \ P에서 유의성을 유지합니다(p = 0.006, 유지됨).
-
-<iframe src="../assets/animations/ch13-multilevel-splitting.html" title="적응형 다단계 분할에서 단계별 중앙값 기준을 오르는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![적응형 다단계 분할이 무작위 유전자 집합 101개를 단계별 중앙값 기준 너머로 전진시켜 희귀 꼬리 확률을 추정하는 과정](../assets/animations/ch13-multilevel-splitting.png)
-
-</iframe>
-
-극단적인 enrichment score를 넘기기 위해 조건 없는 permutation 수백만 개를 뽑는 대신 적응형 다단계 분할은 후보 유전자 집합 101개를 중앙값 기준을 따라 단계적으로 전진시킵니다. 각 캠프가 남은 꼬리 확률을 1/2로 줄이는 동안 조건부 유전자 교환이 분포의 더 극단적인 꼬리 영역을 탐색합니다.
-
-### 중복되고 겹치는 경로 축약하기
-
-`fgseaMultilevel`을 MSigDB `C2` Reactome이나 `C5` Gene Ontology에 대해 실행하면 통계적으로 매우 유의한 경로가 흔히 20–30개씩 검출됩니다. 이 경로들은 생물학적 이름이 다양해 보이지만 leading-edge 유전자를 비교해 보면 똑같은 핵심 유전자 20개가 서로 겹치는 상위, 하위, 형제 경로 15개의 점수를 모두 이끄는 경우가 많습니다. 단순히 p-value 순으로만 나열하면 같은 생물학적 해석이 반복되어 결과 그림이 복잡해지고 쌍별 자카드 유사도(Jaccard similarity)만으로 걸러내면 넓은 상위 용어 안에 우연히 포함된 실제로 독립적인 작은 경로까지 버릴 위험이 있습니다.
-
-실제로 별개인 생물학적 신호와 다른 경로와 공유하는 유전자 때문에 중복 검출된 유의 경로(redundant shadow hits)를 구분하기 위해 `fgsea::collapsePathways`는 순위 목록 위에서 조건부 독립성(conditional independence)을 직접 검정합니다([Korotkevich et al. 2016](https://doi.org/10.1101/060012)). p-value 오름차순으로 정렬한 유의 경로들에서 시작해 알고리즘은 남은 가장 강한 경로 p를 독립 주요 경로로 채택하고 아직 배정되지 않은 나머지 모든 경로 q를 p에 조건부로 검정합니다. 이때 전체 유전자 배경 집합 U를 p의 유전자를 모두 뺀 차집합(u₁ = U \ p)과 p 안쪽 유전자만 모은 집합(u₂ = p)이라는 서로소 부분 배경 집합 둘로 분할합니다. 각 부분 배경 집합에서 q의 부호에 맞는 단측 `fgseaSimple` 검정(ES ≥ 0이면 `scoreType = "pos"`, ES < 0이면 `"neg"`, 기본값 `pval.threshold = 0.05` 및 `nperm = 10 / pval.threshold = 200`)을 따로 실행해 minPval(q) = min(U \ p에서의 pval, p에서의 pval)을 기록합니다.
-
-이 이분할 구조는 두 번째 경로 q가 상위 경로 p로 설명되지 않는 새로운 정보를 담을 수 있는 두 가지 방식을 모두 포착합니다. q가 p 바깥에 강하게 enrichment된 유전자를 포함한다면 U \ p에서 유의성을 유지합니다. 반대로 q가 넓은 상위 경로 p 안에 속한 특화된 하위 경로이면서 그 구성원들이 p 자체의 최상단에 집중적으로 몰려 있다면 u₂ = p에서 유의성을 유지합니다. 두 검정 모두 p ≤ 0.05에 이르지 못할 때, 즉 min(U \ p에서의 pval, p에서의 pval) > 0.05일 때만 설정한 기준에서 q가 상위 경로 p와 구별되는 추가적인 enrichment 신호를 보이지 않는다고 판단해 `parentPathways[q] = p`에 기록합니다. 끝까지 남은 경로 가운데 상위 경로가 없는 것은 모두 `mainPathways`로 반환됩니다.
-
-**표13-1**의 유전자 20개의 배경 집합으로 돌아오면 두 결과가 정확히 드러납니다(**그림13-5b**). 상위 경로 P = {G01, G02, G04, G05, G07, G14}가 이미 채택됐다고 합시다. P의 leading-edge 유전자 네 개에 P 바깥의 중립 유전자 G11 하나를 덧붙인 중복 집합 `R_red` = {G01, G02, G04, G05, G11}을 생각해 봅시다. U \ P(유전자 14개)로 제한하면 14개 중 6위에 놓인 단일 유전자 G11만 남고(정확한 조건부 단측 p = 0.4286), P(유전자 6개)로 제한하면 P 안에서 {G01, G02, G04, G05}를 검정합니다(정확한 단측 p = 0.0667). min(0.4286, 0.0667) = 0.0667이 0.05를 넘으므로 `R_red`는 상위 경로 P 아래로 축약됩니다. 반면 P와 겹치는 유전자가 하나도 없는 독립 다섯 유전자 경로 `R_ind` = {G03, G06, G08, G10, G12}는 U \ P로 제한했을 때 다섯 구성원 모두가 남은 14개 유전자의 상단 부근에 놓이므로(정확한 단측 p = 0.0060 ≤ 0.05) `R_ind`는 P와 나란히 독립적인 주요 경로로 유지됩니다.
-
----
-
-## 순위 기반 enrichment 분석의 적용 범위와 한계
-
-순위 기반 enrichment는 임의의 differential expression 임계값이 놓치는 작지만 일관된 경로 수준의 변화를 검출하며 고속 다단계 분할은 상위 경로들의 p-value가 같은 값에 묶이던 계산 한계를 없앱니다. 정확한 누적합 원리와 조건부 중복 축약을 갖추더라도 모든 GSEA 출력을 해석할 때는 네 가지 해석상의 한계를 고려해야 합니다.
-
-첫째, permutation 방식이 검정하는 귀무가설과 독립적인 공여자들에 걸친 생물학적 재현성(biological replication across donors)을 구별해야 합니다. 사전 순위화한 `fgseaMultilevel` p-value 10⁻¹²는 고정된 단일 순위 목록의 한쪽 끝에 경로 유전자들이 무작위 독립 유전자 추출 대비 얼마나 강하게 몰려 있는지를 측정할 뿐 유전자 간 co-expression 상관관계(r > 0)나 differential expression 표를 만들기 전 단계에서 실험 조건과 교락된(confounded) 배치 효과(batch effect, 2장)로 생기는 위양성 증가를 없애지 못합니다. 반복 시료 수가 허용하는 경우에는 표현형 permutation GSEA나 CAMERA 같은 분산 팽창 보정 경쟁 검정([Wu & Smyth 2012](https://doi.org/10.1093/nar/gks461))과의 일치를 반드시 확인해야 합니다.
-
-둘째, leading-edge 부분집합은 수치 점수를 이끈 유전자를 설명할 뿐 표현형의 원인이 된 유전자를 증명하지는 않습니다. 상위 핵심 조절인자(upstream master regulator)는 전사산물 양이 조금만 변하고 그 하위 표적(downstream target)들이 순위 목록 최상단을 차지하는 경우가 많습니다. 마찬가지로 벌크 조직(bulk tissue) 내부의 세포 유형 비율이 달라지면 세포 내재적 경로 활성화가 없어도 MSigDB C8의 세포 유형 표지자 집합이 두드러지게 enrichment됩니다.
-
-셋째, 부호를 유지하는 기본 enrichment 점수 산정 방식(`scoreType = "std"`)은 구성원들이 주로 한 방향으로 움직이는 경로에 맞춰 설계되었습니다. 활성화된 양의 효과인자(positive effector)와 억제된 음의 되먹임 억제인자(negative feedback inhibitor)가 함께 들어 있는 경로에서는 순위 목록의 상단에서 올라간 누적합이 하단에서도 다시 올라가 서로 반대 방향의 신호가 상쇄되므로 실제 양방향 반응이 점수에서 약해지거나 사라질 수 있습니다. 이런 경우에는 경로를 발현 변화 방향에 따른 하위 집합으로 나누거나 통계량의 절댓값으로 유전자 순위를 다시 매긴 뒤 `scoreType = "pos"`로 검정해야 합니다. 이 옵션만 설정한다고 해서 부호 있는 통계량이 부호 없는 값으로 바뀌지는 않습니다.
-
-넷째, 모든 경로 enrichment 분석 결과는 특정 시점의 기준 데이터베이스 스냅샷에 의존합니다. 정확한 순위 지표, 동순위 처리 규칙, MSigDB 배포판과 컬렉션(`msigdbr` 버전), `minSize`와 `maxSize` 한계, permutation 방식, `eps` 하한, `collapsePathways` 임계값을 모두 보고해야 다른 연구실이 보고된 모든 NES와 보정 p-value를 검증하고 재현할 수 있습니다. 임의의 임계값 없이 연속 순위로 큐레이션된 경로 전반의 약한 신호를 모으는 방법을 살펴보았으므로 14장과 15장에서는 미리 정의된 유전자 집합에서 상호작용 및 co-expression 네트워크로 시야를 넓혀 연결된 유전자 무리가 우연의 산물이 아니라 실제 community나 가중 모듈(weighted module)을 이루는지 따져 봅니다.
+셋째, ORA는 기존 유전자 집합 데이터베이스에 이미 주석된 내용만 발견할 수 있습니다. 연구가 많이 된 암, 면역, 대표적 시냅스 유전자는 수십 개 경로에 등재되어 enrichment 표를 차지하는 반면 특성이 규명되지 않은 개방 판독틀(open reading frame, ORF)과 비코딩 RNA(noncoding RNA)는 큐레이션된 유전자 집합에 거의 속하지 않아 실험에서 아무리 강하게 반응해도 ORA로는 찾을 수 없습니다. 앞의 두 한계를 보완하려면 이분적인 DEG 임계값을 없애 genome 전체 순위를 그대로 보존하고 반복 시료 수가 허용하는 경우 유전자 간 상관관계(gene–gene correlation) 구조를 유지하는 시료 수준 permutation(sample-level permutation)으로 유의성을 검정할 수 있습니다. 이러한 접근법은 순위 기반 Gene Set Enrichment Analysis(GSEA)로 이어집니다.

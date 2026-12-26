@@ -4,7 +4,7 @@ One sample has a genotype at only 60% of the sites in a study. A second sample s
 
 Each observation could signal a technical error. Each also has a biological or experimental explanation worth preserving. The first person may have been sequenced on a smaller panel. The second pair may be close relatives. The third person may represent a population poorly sampled by the study. A quality control decision can change both the reliability of an analysis and the people it describes.
 
-Chapter 6 followed a variant across people. We now turn that matrix in three ways. We read down one column to describe a specimen, compare two columns to investigate a relationship and study many columns together to identify directions of variation.
+Variant-level aggregation follows a variant across people. We now turn that matrix in three ways. We read down one column to describe a specimen, compare two columns to investigate a relationship and study many columns together to identify directions of variation.
 
 ---
 
@@ -20,7 +20,7 @@ The larger panel adds forty sites beyond the smaller design. Including those pos
 
 ### From VCF Fields to a Sample Summary
 
-In a multisample Variant Call Format (VCF) file, a sample column holds repeated measurements at different loci. The genotype field GT records a call, DP measures read depth and GQ summarizes confidence in the genotype. Chapter 5 explained how a single call acquired these values. Sample quality control (QC) asks how their distributions compare across people.
+In a multisample Variant Call Format (VCF) file, a sample column holds repeated measurements at different loci. The genotype field GT records a call, DP measures read depth and GQ summarizes confidence in the genotype. Genotype-likelihood calling assigns these values to each individual call. Sample quality control (QC) asks how their distributions compare across people.
 
 For a dense Hail MatrixTable, [sample QC](https://hail.is/docs/0.2/methods/genetics.html#hail.methods.sample_qc) aggregates entries down each column. A count of heterozygotes uses the genotype. A mean depth uses the available depth values. If a low-quality genotype is set to missing while its depth remains present, the two summaries can refer to different sets of observations. Removing an entire entry from aggregation changes which fields remain available (**Figure 7-2**).
 
@@ -341,7 +341,7 @@ How well can this procedure recognize a relative? Conomos and colleagues evaluat
 
 ### A Study With Related Participants
 
-The harmonization study from Chapter 6 provides a concrete example of how the two calculations can inform each other. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) evaluated relatedness among 4,117 samples using the KING estimator in Hail. After quality filtering and LD pruning, the study used 200,403 single-nucleotide variants. The authors used a kinship threshold of 0.05 in constructing an unrelated subset for PCA.
+Large-scale multi-study harmonization provides a concrete example of how the two calculations can inform each other. [Koenig et al. 2024, Genome Research](https://doi.org/10.1101/gr.278378.123) evaluated relatedness among 4,117 samples using the KING estimator in Hail. After quality filtering and LD pruning, the study used 200,403 single-nucleotide variants. The authors used a kinship threshold of 0.05 in constructing an unrelated subset for PCA.
 
 Imagine a graph in which each sample is a vertex and two vertices share an edge when their estimated kinship exceeds this threshold. An independent set contains no such pair. It is maximal when no additional vertex can be included without introducing an edge. Several maximal sets can exist. For a chain A to B to C, taking B alone or taking A and C both satisfy maximality. One choice retains more people.
 

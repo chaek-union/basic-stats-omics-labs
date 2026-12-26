@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repeating a constrained gene search from seven starting points</title>
+</head>
+<body>
+<noscript><img src="ch15-bio-greedy-search.png" alt="Repeating a constrained gene search from seven starting points" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "모의 가중치입니다. 구간마다 유전자를 하나씩 고릅니다. D에서 시작하면 A는 고를 수 없습니다.",
+      "Simulated weights. Selecting one gene from each interval begins with D, which rules out A."
+    ],
+    [
+      5,
+      "남은 다섯 유전자 중 E를 추가할 때 점수가 가장 많이 오릅니다. E를 고르면 B와 X는 제외됩니다.",
+      "Of the five remaining genes, E adds the most points. Selecting E rules out B and X."
+    ],
+    [
+      10,
+      "DE에 F를 더하면 7점이 오릅니다. C를 더하면 2점만 오릅니다. F를 고르면 총점은 11점입니다.",
+      "F adds seven points to the pair DE. C adds only two. Choosing F gives a total of eleven."
+    ],
+    [
+      16,
+      "각 유전자에서 다시 시작하고 동점이면 알파벳순으로 고릅니다. 시작점에 따라 고르는 순서가 달라질 수 있습니다.",
+      "Restarting from each gene with alphabetical tie-breaking can change the selection order."
+    ],
+    [
+      23,
+      "점수가 가장 높은 조합은 14점인 ABC입니다. 대조 탐색에서도 똑같이 여러 곳에서 다시 시작할 수 있어야 합니다.",
+      "The highest scoring triple is ABC with fourteen points. A control search needs the same freedom to restart."
+    ]
+  ],
+  "alt": [
+    "단순화한 탐욕 탐색에서 구간마다 유전자를 하나씩 고릅니다. D에서 시작하면 11점인 DEF가 나옵니다. 일곱 유전자에서 각각 시작하면 ABC가 최고점인 14점을 얻습니다.",
+    "A toy greedy search selects one gene per interval. Starting at D yields DEF with 11 points. Trying all seven starts gives ABC the highest score of 14."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    const weights={AB:5,AC:4,AE:2,AF:1,AX:2,BC:5,BD:2,BF:1,CD:1,CE:1,CX:3,DE:4,DF:3,DX:1,EF:4,FX:1}
+    const genes=[...'ADEBXFC'], interval=a=>['AD','EBX','FC'].findIndex(s=>s.includes(a))
+    const gain=(s,a)=>s.reduce((w,b)=>w+weights[[a,b].sort().join('')],0)
+    function search(a){
+      const s=[a],gains=[0]
+      while(s.length<3){
+        const available=genes.filter(b=>!s.some(c=>interval(b)===interval(c)))
+        const b=available.sort((x,y)=>gain(s,y)-gain(s,x)||x.localeCompare(y))[0]
+        gains.push(gain(s,b));s.push(b)
+      }
+      return {s,gains,score:gains[1]+gains[2]}
+    }
+    const results=genes.map(search),best=Math.max(...results.map(r=>r.score))
+    panel(0,'One gene per interval',()=>{
+      const stage=t<8?1:t<14?2:3
+      const {s,gains}=results[1],chosen=s.slice(0,stage)
+      const pos=[[122,97],[236,97],[111,155],[185,155],[259,155],[122,213],[236,213]]
+      text(39,61,'Interval',12,quiet)
+      text(179,61,stage===1?'Gain with D':stage===2?'Gain with DE':'Selected from start D',13,quiet)
+      for(let i=0;i<3;i++){
+        const y=97+i*58
+        text(39,y,i+1,14)
+        box(74,y-20,227,40,soft,8)
+      }
+      genes.forEach((a,j)=>{
+        const [x,y]=pos[j], k=chosen.indexOf(a)
+        const excluded=k<0 && chosen.some(c=>interval(c)===interval(a))
+        circle(x-20,y,14,k>=0?deep:white,excluded?rule:deep)
+        text(x-20,y,a,14,k>=0?white:excluded?quiet:ink)
+        if(k>=0)text(x+15,y,k===0?'Start':'+'+gains[k],13,deep)
+        else if(excluded)line(x-32,y+12,x-8,y-12,coral,2)
+        else{
+          const g=ease(stage===1?1+j*.5:9,stage===1?3+j*.5:11)
+          const value=gain(chosen,a)
+          opacity(g,()=>{
+            box(x+4,y+7,7*value*g,5,a===s[stage]?jade:quiet,2)
+            text(x+5,y-5,'+'+value,13,ink,'left')
+          })
+        }
+      })
+      footer(chosen.join('')+'   •   Score = '+gains.slice(0,stage).reduce((x,y)=>x+y,0))
+    })
+    panel(1,'Restart from each gene',()=>{
+      text(45,61,'Start',12,quiet)
+      text(130,61,'Order',12,quiet);text(276,61,'Score',12,quiet)
+      results.forEach(({s,score},i)=>{
+        const y=84+i*24,g=ease(14+1.2*i,16+1.2*i)
+        if(score===best)opacity(ease(23,25),()=>box(20,y-11,288,22,'#e0f3ea',6))
+        text(45,y,s[0],14)
+        opacity(g,()=>{
+          text(130,y,s.join(' → '),13)
+          box(185,y-4,score*4.7*g,8,score===best?jade:blue,3)
+          text(276,y,score,14)
+        })
+      })
+      footer(t<23?'Seven starts, three intervals':'ABC   •   Highest score = '+best)
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

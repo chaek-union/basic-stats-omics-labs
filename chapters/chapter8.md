@@ -10,7 +10,7 @@ In **Figure 8-1**, a child inherits both markers and a third allele that the stu
 
 **Figure 8-1. Two markers can travel together through a family.** (a) The circle and square mark the two measured sites on a chromosome segment. The blue diamond marks an unmeasured allele that could influence height. The child inherits the segment intact from one parent. Only the copy from that parent is shown. (b) At marker 1, the two chromosomes together carry zero, one or two copies of G.
 
-Chapter 7 used six people and two markers to find a direction of genetic variation. Giving those same people heights changes the question. We can now ask how much each marker tells us about a measured trait, both on its own and after we know the other genotype.
+Principal component analysis on six people and two markers finds a direction of genetic variation. Giving those same people heights changes the question. We can now ask how much each marker tells us about a measured trait, both on its own and after we know the other genotype.
 
 ---
 
@@ -24,7 +24,7 @@ If both analyses use exactly the same participants, a person’s height stays fi
 
 The **effect allele** is the allele whose copies the coefficient counts. At a biallelic autosomal site with alleles A and G, choosing G assigns counts 0, 1 and 2 to `A/A`, `A/G` and `G/G`. The chromosome pairs in **Figure 8-1b** show how to count the copies. The name says nothing about whether G is rare, harmful or functional. With imputed genotypes the predictor can be the expected count. The observed or expected count is called the **dosage**. Probabilities of 0.1, 0.6 and 0.3 for those genotypes give a dosage of 0 × 0.1 + 1 × 0.6 + 2 × 0.3 = 1.2.
 
-In **Table 8-1**, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the six people from the second table in Chapter 7. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
+In **Table 8-1**, G at marker 1 and T at marker 2 are the counted alleles. We assign simulated heights to the same six-person, two-marker genotype panel. The large differences make the arithmetic visible. Six observations would offer little evidence for a genome-wide discovery.
 
 **Table 8-1. The same six simulated heights can be grouped by either marker.**
 
@@ -125,7 +125,7 @@ For the twelve people recruited at two centers, the mean G counts are 2/3 and 4/
 
 **Figure 8-6. Centering both variables recovers the within-center slope.** (a) The pooled mean rises twice as fast as either center mean. (b) Removing center means from height alone leaves a genotype sum of squares of 8 and a slope of 5/6. (c) Centering both variables reduces that sum to 20/3 and gives a slope of 1 cm per copy. In panels b and c, larger symbols represent more people at the same coordinates.
 
-Chapter 7 showed how ancestry differences can create an association through recruitment. Principal component scores can enter as additional covariates ([Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847)). Their success depends on the structure they capture. If the genotype is completely determined by center, no residual genotype variation remains to estimate a separate slope. Related participants can also have correlated errors. A mixed model can account for a covariance pattern estimated from genome-wide relatedness.
+Ancestry differences can create a spurious association through recruitment. Principal component scores can enter as additional covariates ([Price et al. 2006, Nature Genetics](https://doi.org/10.1038/ng1847)). Their success depends on the structure they capture. If the genotype is completely determined by center, no residual genotype variation remains to estimate a separate slope. Related participants can also have correlated errors. A mixed model can account for a covariance pattern estimated from genome-wide relatedness.
 
 A GWAS can therefore adjust for many covariates and still report marginal effects with respect to other variants. The word “adjusted” is only informative when we know what the model included.
 
@@ -173,7 +173,7 @@ Each person in our example is homozygous at one or both markers. That makes the 
 
 Each counted allele occurs on 6/12 chromosomes. Under independence the expected frequency of GT is 0.5 × 0.5 = 0.25. We observe 4/12 = 1/3. The difference between the observed and expected frequencies, D = p(GT) − p(G)p(T), is 1/12. D is negative when G and T occur together less often than expected. The correlation r divides D by √[p(G)(1 − p(G))p(T)(1 − p(T))]. Here the denominator is 1/4, so r = 1/3 and r² = 1/9.
 
-A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Chapter 4 describes the additional information needed to infer phase in that situation.
+A double heterozygote would present a different problem. Both AC paired with GT and AT paired with GC give one G and one T. Inferring phase in that situation requires additional information such as spanning sequencing reads, family transmission, or reference panels.
 
 **Figure 8-9** shows both possible arrangements of the same four alleles.
 

@@ -1,184 +1,344 @@
-# Chapter 25. Data Lineage and Ablation Studies in Omics Pipelines and Models
+# Chapter 25. Copy Number Signatures and Whole-Genome Doubling in Cancer
 
-A classifier trained on single-cell RNA sequencing profiles from twelve donors predicts treatment response with an **area under the curve** (AUC) of 0.925 and an accuracy of 82.5% under six-fold cross-validation. A second pipeline screens 500 transcripts across twenty-four donors and reports a cross-validated AUC of 0.938. Both pipelines pass standard software checks, produce smooth receiver operating characteristic curves, and appear ready for clinical validation. Yet in both constructed datasets, the true biological response effect is exactly zero. Every gene was generated independently of treatment outcome.
+A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (**Figure 25-1**).
 
-High predictive accuracy on a benchmark table cannot reveal what an omics pipeline or deep learning model actually learned. A score summarizes how closely outputs match labels on one held-out split, not whether the model captured transcriptional regulation, recognized individual donor baselines, absorbed test-set statistics during preprocessing, or memorized curated gene annotations from the literature. Answering what a pipeline learned requires two complementary disciplines: tracing **data lineage**, the complete record of how biological specimens, reference assemblies, annotation snapshots, preprocessing fits, and splits flow into every reported score, and conducting an **ablation study**, a controlled perturbation that removes, shuffles, or replaces one pipeline component at a time while holding the split, training protocol, and metric fixed.
+![A common AB ancestor gives rise to AB or AA.](../assets/figures/ch25_fig01_origins_v2.png)
 
-Before introducing any single algorithm, it helps to contrast the four recurring failure modes that produce misleadingly high omics benchmarks (**Table 25-1**). Each failure occurs at a different boundary of the analysis, yet all four vanish only when lineage isolation and controlled ablations are enforced together.
+**Figure 25-1. Two histories end with two copies.** The upper lineage retains both parental intervals. In the lower lineage, loss of B leaves only A available for duplication.
 
-**Table 25-1. Four mechanisms that inflate omics model metrics without capturing new biology.**
-
-| Failure mode | Broken boundary in the pipeline | Illustrative or published magnitude | Audit that exposes the artifact |
-|---|---|---|---|
-| Cell-level splitting across donors | Biological donor unit crosses train and test folds | AUC 0.925 on zero-signal cohort drops to 0.435 | Donor-blocked cross-validation |
-| Pooled preprocessing before splitting | Scaling, imputation, or gene screening uses held-out donors | Mean null AUC 0.971 across 40 repeats drops to 0.485 | Fold-isolated parameter fitting |
-| Database-snapshot and identifier leakage | Pretraining text and benchmark labels share literature provenance | 64% to 72% identifier-only floor under union enrichment | Provenance-split channels and non-learned baselines |
-| Post-hoc modality slicing without retraining | Latent factors retain information from a dropped view | Clinical R² stays at 65.1% instead of falling to 35.2% | Retrained view-drop ablation from scratch |
-
-The same numbers recur across the sections that follow so that every shift in AUC or explained variance can be traced back to an explicit mathematical step. We begin by mapping an omics workflow as a formal dependency graph before moving to controlled perturbations of modalities, genomic context windows, preprocessing blocks, and statistical uncertainty.
+A record of DNA dosage can therefore conceal an important part of a tumor's history. Recovering that history requires measurements of allele balance, a model of the cells mixed into the specimen and a comparison with the rest of the genome. A change that appears ordinary on one chromosome can provide strong evidence of an earlier loss when viewed across all chromosomes.
 
 ---
 
-## Tracing an Omics Pipeline as a Lineage Graph
+## What Changes When We Count Intervals?
 
-An omics score never arises directly from a tube of cells. Between a patient biopsy and a published AUC stand reference genomes, transcript annotations, quality-control filters, normalization constants, missing-value imputers, feature selectors, model weights, and evaluation splits. In computational biology, we represent this chain of dependencies as a **directed acyclic graph** (DAG): a map of boxes (inputs, intermediate matrices, or fitted parameter sets) connected by one-way arrows showing which upstream artifacts determine each downstream result, with no arrow ever looping backward in time.
+In mutational signature analysis, a mutation is a change in a sequence. One entry of a catalog might count the number of cytosines replaced by thymine in a particular context. A copy number measurement asks how much DNA from an interval is represented in a specimen. Neither a gain nor a loss needs to alter the letters in the copies that remain.
 
-Think of a lineage DAG the way a molecular biologist reads a cloning history or a laboratory notebook. If two plasmid preps share an unlabeled parent glycerol stock, an unexpected mutation in the stock silently enters every downstream assay. In an omics pipeline, every box in the DAG inherits every hidden assumption, version mismatch, or sample overlap present in its ancestors. Three upstream inputs sit at the root of almost every genomic workflow: the biological specimen table (linking cells, technical replicates, biopsies, and relatives to unique donor identifiers), the reference genome build (such as GRCh38 versus T2T-CHM13, which changes read mapping and variant coordinates), and the dated annotation snapshot (such as a specific GENCODE transcript release, Gene Ontology version, or protein interaction database freeze).
+Begin with one interval from each parent. Call these parental intervals A and B. Copy the A interval without changing its sequence. B is still present once but now accounts for only one third of the DNA at this interval.
 
-For predictive modeling and statistical validation, one vertical barrier in the DAG governs whether held-out scores remain honest: the train/validation/test split boundary (**Figure 25-1**). Any transformation that computes summary statistics across observations—mean and variance scaling, **imputation**, **batch effect** correction, principal component analysis, differential feature screening, or hyperparameter selection—must sit strictly downstream of the split barrier on the training branch. Once those parameters are estimated on the training donors alone, the frozen transformation is applied to the held-out donors without re-estimating a single constant.
+### Two Chromosome Copies and Many Sequencing Reads
 
-![Auditable fold-isolated omics lineage DAG compared against a broken lineage DAG with three silent leakage paths](../assets/figures/ch25_fig01_lineage_dag.png)
+Here A and G denote DNA bases. Imagine an inherited site where one chromosome carries A and the other carries G. A normal cell of this individual has two copies of the interval but only one copy of the G allele. A tissue specimen contains DNA from many cells. The sequencing instrument examines fragments drawn from this pool. Thirty fragments overlapping the site provide thirty observations of the pool. They do not imply thirty chromosome copies in any one cell.
 
-**Figure 25-1. Auditable data lineage isolates training fits from held-out evaluation.** (a) In a clean lineage DAG, donor specimens, a locked reference genome build, and a dated annotation snapshot pass through quality control into a donor-blocked split boundary; scaling, imputation, feature screening, and model fitting run strictly on the training branch, and frozen parameters transfer downward to held-out donors under a recorded manifest. (b) In a broken lineage DAG, pooled preprocessing before splitting (Leak 1), random cell splitting across donors (Leak 2), and shared literature provenance between pretrained features and benchmark labels (Leak 3) create hidden bypass paths that inflate test AUC.
+If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (**Figure 25-2**).
 
-When any arrow crosses the split barrier in the wrong direction—from held-out test observations back into preprocessing, feature selection, or pretrained representations—the graph ceases to represent an independent test. Even if the final code cell computes AUC on a separate array named test, the upstream lineage has already blended training and evaluation information.
+![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch25_fig02_reads_v3.png)
 
-### How Broken Lineage Produces Silent Data Leakage
+**Figure 25-2. Thirty fragments can come from different numbers of copies.** (a) Each colored track represents one chromosome copy in a cell (AG, AAG and AAGG). (b) Stacked horizontal bars show the expected composition out of 30 sampled reads on a shared axis (15 A, 15 G for both AG and AAGG, versus 20 A, 10 G for AAG). Random samples vary around these expected counts.
 
-**Data leakage** occurs whenever information from held-out evaluation samples—their biological identity, their feature distribution, or their outcome labels—enters model training or feature transformation before testing. Leakage is dangerous precisely because software raises no error when it happens. Standard cross-validation loops finish cleanly and report narrow confidence intervals around a meaningless number.
+### Measuring Depth Against a Reference
 
-The first common route is splitting technical or cellular replicates rather than independent biological donors. In single-cell omics, hundreds or thousands of cells come from the same individual, and each person carries a stable transcriptional baseline shaped by germline genetics, age, sex, and tissue composition (Chapter 2). Consider the constructed twelve-donor cohort of six labeled responders (D01 through D06) and six labeled non-responders (D07 through D12), each contributing 10 cells (120 cells total) measured across six genes. By construction, the true response difference between responders and non-responders is zero; only random donor baseline offsets (standard deviation 1.45) and within-donor cell noise (standard deviation 0.95) generate variation.
+Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
 
-When a six-fold cross-validation splits the 120 cells at random into six folds of 20 cells, almost every donor contributes cells to both the training and held-out folds. A simple five-nearest-neighbor classifier trained on standardized expression matches each test cell to nearby training cells from the exact same donor and inherits that donor's label. Across all 120 cells, this leaky cell-level split yields an AUC of 0.925 and an accuracy of 82.5% (**Figure 25-2a**). Replacing random cell splitting with a **donor-blocked split**—holding out one entire responder donor and one entire non-responder donor per fold so no donor's cells ever appear on both sides—collapses the exact same classifier to AUC 0.435 and accuracy 45.8%, consistent with random guessing around 0.50. The identical principle applies to genetically related individuals in family cohorts, serial biopsies from one tumor, and spatial spots drawn from the same tissue section: the split unit must match the independent biological unit to which the study aims to generalize.
+If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (**Figure 25-3**).
 
-![ROC curves for cell-level versus donor-blocked splitting and cross-validated AUC distributions for pooled versus fold-isolated gene screening on pure-null cohorts](../assets/figures/ch25_fig02_leakage_inflation.png)
+![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch25_fig03_libraries_v2.png)
 
-**Figure 25-2. Broken lineage generates high cross-validated AUC on zero-signal data.** (a) On a twelve-donor, 120-cell null cohort with distinct donor baselines and zero treatment effect, random cell-level splitting reaches AUC 0.925 (blue) by memorizing donors, whereas donor-blocked splitting falls to AUC 0.435 (amber) near the 0.50 chance diagonal. (b) Across 40 null replicates of 24 donors and 500 independent noise genes, selecting the top five genes on the pooled dataset before six-fold cross-validation inflates mean AUC to 0.971 (blue), whereas repeating gene selection inside each training fold restores mean AUC to 0.485 (amber).
+**Figure 25-3. Library size explains part of the difference in depth.** (a) The tumor library contributes more fragments to both windows. (b) After division by library size, the two marks coincide in the first window. The second window retains an excess.
 
-<iframe src="../assets/animations/ch25-split-leakage.html" title="Cell-level versus donor-blocked splitting on null data" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Twelve donors each contribute multiple cells under a zero-signal response model; random cell splitting yields AUC 0.93 while donor-blocked splitting drops to AUC 0.44](../assets/animations/ch25-split-leakage.png)
-
-</iframe>
-
-Each of the twelve donors carries a distinct baseline profile but zero true treatment response. Splitting individual cells places cells from the same donor on both sides of the evaluation boundary, inflating cross-validated AUC to 0.93. Holding out whole donors removes that donor shortcut, and AUC returns to chance at 0.44.
-
-A second route is fitting preprocessing transformations on the pooled dataset before splitting. Even an unsupervised step such as z-score standardization leaks distributional information. Suppose four training donors have gene expression values 2, 4, 6, and 8 (mean 5.00, sample standard deviation 2.58), while two held-out test donors from a shifted clinical site have values 14 and 16. Under clean train-only scaling, the training donors standardize to −1.16, −0.39, +0.39, and +1.16, while the held-out test donors register at +3.49 and +4.26, flagging their departure from the training distribution. If the analyst instead standardizes all six donors together (pooled mean 8.33, pooled standard deviation 5.57), all four training values shift below zero (−1.14, −0.78, −0.42, and −0.06) and the two test donors compress to +1.02 and +1.38. Fitting k-nearest-neighbor imputation, batch correction, or principal component axes across the pooled matrix commits the same error at larger scale by allowing held-out observations to move the coordinates of training samples.
-
-Supervised pooling before splitting is far more destructive. Consider 24 donors (12 cases and 12 controls) measured across 500 completely independent random noise genes. If an analyst first ranks all 500 genes by the absolute two-sample t statistic across all 24 donors, selects the top five genes, and then evaluates a linear centroid classifier by six-fold donor-blocked cross-validation on those five genes, the primary replicate achieves AUC 0.938 despite zero true signal. Across 40 independent null replicates, pooled gene screening produces a mean AUC of 0.971 (standard deviation 0.025) because the screening step already inspected the held-out donors' labels to pick genes whose random fluctuations aligned across the entire cohort (**Figure 25-2b**). Moving the exact same top-five gene screen inside each training fold—so held-out donors never participate in selecting features—drops the primary replicate to AUC 0.493 and the 40-replicate mean to 0.485 (standard deviation 0.174).
-
-### Database Snapshots, Identifier Memorization, and Auditable Manifests
-
-Not all leakage lives inside a local training script. In modern computational genomics, models routinely combine measured omics matrices with pretrained language embeddings, curated pathway databases, or protein interaction networks. **Database-snapshot leakage** arises when the corpus used to pretrain a model or construct its feature graph shares the same curated literature provenance as the benchmark labels used to evaluate it.
-
-A striking demonstration comes from evaluating large language model gene embeddings on functional enrichment and disease-gene benchmarks ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)). When benchmark labels derive from curated databases built out of published biomedical text, a model pretrained on the same scientific literature can recover label membership from the gene symbol itself—its naming prefix, paralog family, or textual co-mentions—without learning biological signal from new experimental measurements. In systematic controls, an **identifier-only floor** relying solely on non-learned gene-identifier properties already reached 64% to 72% performance under union enrichment ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)). Reporting a headline score of 75% without measuring that identifier-only floor obscures how little new inference occurred beyond memorized nomenclature.
-
-Protein interaction networks expose the same provenance boundary. The STRING resource explicitly partitions interaction confidence into separate evidence channels, distinguishing physical and experimental assays from curated databases, coexpression, genomic context, and automated text mining ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). If a graph neural network ingests pooled STRING edges dominated by text-mining scores and is scored on recovering disease-associated genes drawn from curated literature reviews, the edges and labels were authored from overlapping abstracts. Auditing genuine generalization requires a **provenance split**: restricting training inputs to experimental-only channels, holding out entire gene families or paralog clusters rather than random gene nodes, or freezing training resources at a strict historical date prior to the experimental discoveries in the evaluation set.
-
-Preventing all three classes of leakage turns data lineage from an informal habit into an auditable artifact. A reproducible omics pipeline records an explicit manifest alongside every trained model and benchmark table: the exact donor-to-sample mapping table (including pedigree or cryptic relatedness flags from Chapter 7), the reference genome assembly and transcript annotation release date, the exact database channel filter and download date, the immutable train/validation/test split table, the random seed schedule, and cryptographic SHA-256 content hashes tying each output metric back to its exact input files and fitted preprocessor objects. With lineage locked and audited, we can ask the second decisive question: which parts of a clean pipeline actually drive its performance?
+A log₂ ratio of zero means equal relative representation under the chosen normalization. To translate that value into an absolute copy count we must also know the tumor's genome-wide dosage and the contribution of normal cells.
 
 ---
 
-## What an Ablation Study Tests
+## From Chromosome Counts to Allele-Specific Segments
 
-In experimental molecular biology, observing that a gene is expressed in developing neurons does not prove it is required for axon guidance. To test necessity, a geneticist performs a knockout or loss-of-function perturbation: deleting one coding sequence or scrambling one cis-regulatory enhancer while holding the genetic background, culture medium, developmental stage, and microscopy readout strictly identical. Any reproducible change in phenotype between wild-type and knockout isolates the causal contribution of that removed element under those experimental conditions.
+A chromosome count can reveal an extra chromosome. A sequence measurement can sometimes reveal which parental copy was gained and how far the gain extends.
 
-An **ablation study** applies that same controlled knockout logic to omics pipelines and models. Starting from an audited lineage DAG with a locked donor-blocked split, an ablation removes, shuffles, or replaces one part along the graph—an assay view, a flanking DNA window or motif, a normalization step, a prior graph, or the learned features themselves—while keeping every other input, training rule, random seed, and score metric fixed.
+At a heterozygous site in the matched normal specimen, call the parental alleles A and B. An extra copy changes the tumor dosage to three. A B fraction near one third supports gain of A under pure, unbiased sampling.
 
-The change between the intact pipeline and the ablated pipeline, such as ΔAUC = AUC(ablated) − AUC(full) or ΔR² = R²(ablated) − R²(full), measures how much the fitted model depends on that single part.
+### What Is Being Counted?
 
-Changing two things at once ruins an ablation just as changing both genotype and culture medium ruins a knockout. If an analyst drops an assay modality and simultaneously switches from logistic regression to a deeper neural network, changes the regularization grid, or draws a new cross-validation split, the resulting score difference confounds the missing modality with the altered modeling recipe. Likewise, swapping a component only at inference time without retraining when downstream representations were fit jointly can mask true reliance.
+A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (**Figure 25-4**).
 
-Four ablation designs answer four distinct scientific questions across omics studies (**Table 25-2**), replacing a single leaderboard number with an explicit breakdown of where predictive signal originates.
+![Two copy profiles rise from two to three over different spans.](../assets/figures/ch25_fig04_extent_v3.png)
 
-**Table 25-2. Four core ablation designs along an omics lineage DAG.**
+**Figure 25-4. A gain can cover part or all of a chromosome.** Both panels share a chromosome-position axis and a diploid baseline at two copies. (a) A focal gain creates two internal boundaries where copy number jumps from two to three and back. (b) A whole-chromosome gain elevates the entire chromosome to three copies with no internal boundaries.
 
-| Ablation design | Perturbed component | Held strictly fixed | Primary scientific question answered |
-|---|---|---|---|
-| Modality or view ablation | One assay matrix (RNA, ATAC, or proteomics) removed before retraining | Donor split, latent dimension, optimizer, and evaluation metric | Does each assay contribute unique predictive signal beyond remaining assays? |
-| Sequence-context and motif ablation | Flanking DNA window width or dinucleotide-shuffled cis-element | Genomic split, model weights or replicate schedule, and output tracks | Which genomic distances and sequence motifs drive predicted expression or splicing? |
-| Preprocessing and feature-block ablation | One upstream step (batch correction, scaling, imputation, or prior graph) | Raw inputs, donor split, classifier architecture, and metric | Do benchmark gains stem from the learned model or one upstream transformation? |
-| Identifier-only and non-learned floor | Entire learned feature representation replaced by gene symbols, batch, or length | Label set, provenance split, and evaluation metric | How much marginal lift does the model add above trivial non-learned cues? |
+Microscopy made it possible to recognize abnormal chromosome numbers and large rearrangements. Arrays of probes distributed across the genome brought smaller dosage changes into view. At inherited heterozygous sites, arrays and sequencing also distinguish the two alleles. The combination reveals events that leave total DNA abundance unchanged.
 
-Each of these four designs targets a specific failure mode seen in published multi-omics, sequence-modeling, and functional-genomics benchmarks.
+### The Two Numbers Behind a Segment
 
-### Modality Ablation in Multi-Omics Models
+A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (**Figure 25-5**).
 
-Multi-omics studies routinely combine bulk or single-cell RNA sequencing, chromatin accessibility (ATAC-seq), DNA methylation, and mass-spectrometry proteomics on the same cohort (Chapter 24). Collecting each extra assay is expensive, so investigators ask a practical question: how much predictive accuracy comes from each assay, and which assays carry unique biological signal?
+![AAB and ABB have opposite major alleles and B fractions of one third and two thirds.](../assets/figures/ch25_fig05_alleles_v2.png)
 
-**Modality ablation** (also called view-drop ablation) answers this question by training the multi-omics model once with all assays present and again with one assay—or a group of assays—omitted prior to training on the exact same donor-blocked folds. Multi-omics integration benchmarks and deep generative models rely on view-drop ablations to evaluate whether joint representations outperform single assays and to measure resilience to missing views ([Argelaguet et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-02015-1); [Sigurdsson et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkad373); [Hsu et al. 2025, Clinical and Experimental Medicine](https://doi.org/10.1007/s10238-025-01965-9); [Yang et al. 2025, Cell Genomics](https://doi.org/10.1016/j.xgen.2025.100950)).
+**Figure 25-5. The identity of the major allele can switch.** (a) A and B keep their parental labels. Both gains produce the same major and minor counts. (b) In a pure sample the B fraction falls below one half after a gain of A and rises above it after a gain of B.
 
-To see the algebra and the most common implementation mistake, consider a constructed cohort of 48 independent donors profiled across three views—RNA (24 genes), ATAC (24 peaks), and Proteomics (24 proteins)—alongside a continuous clinical response score. In this cohort, RNA and ATAC are strongly driven by the same latent transcriptional-chromatin program (Factor 1; correlation between RNA PC1 and ATAC PC1 equals 0.854), whereas Proteomics is driven by an orthogonal post-transcriptional program (Factor 2; correlation with RNA PC1 equals 0.054). Both latent programs contribute to the clinical outcome.
+**Loss of heterozygosity** (LOH) occurs when a tumor lineage loses one of the two distinguishable alleles at positions that were heterozygous in the normal tissue. At total copy number two, a state of (2, 0) represents copy-neutral LOH relative to a diploid baseline. The remaining allele is present twice. If that allele contains an inactivating mutation in a tumor suppressor, both remaining copies may carry the mutation.
 
-In Multi-Omics Factor Analysis v2 (MOFA2; [Argelaguet et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-02015-1)), a joint **latent component** model approximates each centered Gaussian data matrix Y(m, g) for view m and sample group g as the product of shared sample factor scores Z(g) and view-specific feature weights W(m). MOFA2 quantifies how much variance the full factor set or a single factor k explains in view m via the squared Frobenius norm ratio R²(m, g) = 100 × max(0, 1 − SSE(m, g) / SST(m, g)), where SSE(m, g) = ‖Y(m, g) − Z(g) W′(m)‖² is the residual sum of squared errors and SST(m, g) = ‖Y(m, g)‖² is the total centered sum of squares. Applying this exact formula to our 48-donor cohort shows that the two joint factors explain 34.9% of RNA variance (32.7% from Factor 1 and 2.2% from Factor 2), 29.5% of ATAC variance (27.4% from Factor 1 and 2.3% from Factor 2), and 36.9% of Proteomics variance (1.4% from Factor 1 and 35.3% from Factor 2), where slight sample correlation between the two estimated factors causes the per-factor values to differ from the joint total by about 0.2 percentage points (**Figure 25-3a**).
+**Table 25-1** shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
 
-![MOFA2 Gaussian variance explained per view and out-of-fold clinical R squared comparing retrained view-drop ablation against invalid post-hoc view slicing](../assets/figures/ch25_fig03_modality_ablation.png)
+**Table 25-1. Parental copy counts distinguish states with identical total dosage.**
 
-**Figure 25-3. Valid modality ablation requires retraining without the dropped view.** (a) Exact MOFA2 Gaussian variance explained across RNA, ATAC, and Proteomics decomposes total signal into Factor 1 (blue, shared by RNA and ATAC) and Factor 2 (amber, unique to Proteomics). (b) On six-fold donor-blocked clinical prediction, invalid post-hoc slicing retains the joint latent space and stays flat at 65.1% R² across every row (open diamonds), whereas retraining from scratch exposes the −29.0 percentage-point drop when Proteomics is omitted (35.2%) and the −39.1 percentage-point drop when both RNA and ATAC are omitted (25.2%).
+| State | A copies | B copies | Total | B fraction in pure tumor |
+|---|---:|---:|---:|---:|
+| Balanced diploid | 1 | 1 | 2 | 1/2 |
+| Loss of B | 1 | 0 | 1 | 0 |
+| Loss of B followed by duplication | 2 | 0 | 2 | 0 |
+| Gain of A | 2 | 1 | 3 | 1/3 |
+| Balanced doubling | 2 | 2 | 4 | 1/2 |
+| Unequal gain | 3 | 1 | 4 | 1/4 |
 
-Why is post-hoc slicing—calling a utility such as MOFA2's subset_views() on an already fitted model—invalid as an ablation? Because the latent sample scores Z were estimated jointly using all three assays. Deleting the Proteomics matrix slot after training does not remove Proteomics from Z; Factor 2 remains cached inside Z, quietly carrying proteomic information into downstream clinical prediction. On the 48-donor cohort, evaluating the clinical score from the cached joint Z keeps held-out R² frozen at 65.1% even after Proteomics is sliced out (**Figure 25-3b**). In fact, the MOFA2 source implementation itself warns against interpreting post-hoc view removal as a retrained fit.
+### Where a Segment Begins and Ends
 
-<iframe src="../assets/animations/ch25-view-ablation.html" title="Post-hoc view slicing versus retrained modality ablation" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the underlying copy number is constant, because sequence composition, alignment ambiguity and random sampling all add measurement noise. If an algorithm scored segmentations solely by how closely the fitted flat lines match the individual windows, placing a boundary between every pair of windows would give zero error while mistaking random noise for biology. A **change-point** model therefore adds a penalty, an entry fee charged for each new boundary, so a split is accepted only when the reduction in squared error exceeds that fee.
 
-![Removing Proteomics after joint training leaves latent factor Z2 unchanged at 65.1% clinical R squared, whereas retraining without Proteomics drops out-of-fold R squared to 35.2%](../assets/animations/ch25-view-ablation.png)
+Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 leaves residuals of −0.6, −0.4, +0.4 and +0.6, giving a sum of squared errors of 1.04. Splitting after the second window gives fitted means of 1.1 and 2.1, shrinking every residual to ±0.1 and lowering the total squared error to 0.04, an improvement of 1.00. With a penalty of 0.2 per boundary, the split costs 0.04 + 0.2 = 0.24, well below 1.04, so the algorithm keeps the boundary. At a penalty of 1.2 the split cost rises to 1.24, exceeding 1.04, so the single unbroken segment wins. This simple model shows how a statistical choice can change the number and lengths of the segments later counted as biological evidence.
+
+<iframe src="../assets/animations/ch25-moving-cut.html" title="Moving a boundary through four genomic windows" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Moving a boundary through four genomic windows](../assets/animations/ch25-moving-cut.png)
 
 </iframe>
 
-When Proteomics is hidden only after fitting the joint latent model, the cached latent scores still carry the proteomic signal learned during training, keeping clinical variance explained near 65.1%. Retraining the factor model from scratch without Proteomics removes that pathway completely, exposing a 29.0 percentage-point drop to 35.2%.
+The vertical bars mark the residuals between the four observations and the fitted segment means. As the penalty rises, the lowest penalized split cost approaches and then surpasses the unsplit cost of 1.04. The fitted line returns to the four-window mean of 1.6 once splitting costs more than keeping one segment.
 
-When each view-drop model is properly retrained from scratch inside six-fold donor-blocked cross-validation—fitting view centering, scaling, latent factors, and clinical regression weights exclusively on the active views of each training fold—a sharply different picture emerges. The full three-view model achieves 64.2% held-out clinical R². Retraining without Proteomics removes Factor 2 completely and drops clinical R² to 35.2% (ΔR² = −29.0 percentage points). Retraining without RNA alone (63.5%, ΔR² = −0.7) or ATAC alone (59.9%, ΔR² = −4.3) barely moves performance, while retraining without both RNA and ATAC crashes clinical R² to 25.2% (ΔR² = −39.1 from unrounded values). That dramatic non-additivity reveals why single-view drops alone cannot be read at face value.
+### Choosing a Boundary by Comparing All Possible Splits
 
-### Sequence Context and Regulatory Motif Ablation
+For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (**Figure 25-6**).
 
-In sequence-to-function deep learning, the input is not a gene-by-donor expression table but a long stretch of raw genomic DNA. When a convolutional or transformer neural network accurately predicts RNA-seq coverage, chromatin accessibility, or RNA splicing from DNA sequence alone, an analyst still faces a lineage and attribution question: does the network rely only on local promoter and splice-junction motifs within a few hundred bases, or has it learned long-range distal enhancer grammar spanning tens to hundreds of kilobases?
+![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch25_fig06_splits_v3.png)
 
-Sequence-context and motif ablation tests this directly by altering the input DNA while keeping the genomic test split and model architecture fixed. Two complementary perturbations operate at different spatial scales. First, context-window ablation systematically truncates or masks the flanking sequence around a target gene or splice site and re-evaluates held-out prediction accuracy. In splicing prediction, SpliceAI evaluates variants across a 10,000-nucleotide flanking window (5 kb upstream and 5 kb downstream) using an ensemble of five model replicates trained across genomic splits, and its original context-window ablations comparing 80 nt, 400 nt, 2,000 nt, and 10,000 nt flanks demonstrated how deep intronic branchpoints and distal splicing regulatory elements boost splice-site precision ([Jaganathan et al. 2019, Cell](https://doi.org/10.1016/j.cell.2018.12.015)). For cell-type-specific RNA-seq coverage, Borzoi ingests a 524,288-base-pair (524 kb) input sequence to predict 7,611 human functional tracks—spanning ChIP-seq, RNA-seq, CAGE, DNase, and ATAC-seq—at 32 bp bin resolution ([Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)).
+**Figure 25-6. The middle boundary gives the smallest error.** (a) The dashed line marks the single-segment mean (1.6), while the two fitted segment means (1.1 and 2.1) leave four residuals of magnitude 0.1 (sum of squared errors 0.04). (b) Unpenalized stems compare total squared error across the three candidate cuts (0.56, 0.04 and 0.56) against the unsplit dashed line (1.04); on the winning cut after window 2, adding a 0.2 penalty gives 0.24 (keeping the split) whereas adding a 1.2 penalty gives 1.24 (favoring one segment).
 
-Second, motif or cis-element ablation replaces a specific distal enhancer, transcription factor binding motif, or splice element with a dinucleotide-shuffled control sequence (preserving local GC content and dinucleotide frequencies while destroying the ordered motif syntax) and measures the predicted change in RNA coverage at the target gene's exons—directly analogous to an in-silico CRISPR perturbation ([Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)). In our constructed locus example modeled on this design, a three-exon gene near a transcription start site (TSS) receives distal activation from an enhancer located 85 kb downstream (**Figure 25-4a**). Under the intact 524 kb sequence, predicted exon coverage reaches peaks of 3.4 to 4.4 units. Dinucleotide-shuffling the 8 kb block around the +85 kb enhancer reduces predicted exon coverage by nearly half, closely matching the collapse seen when the model's context window is truncated to 8 kb around the TSS so the enhancer falls outside the receptive field.
+Why can one boundary explain so much variation? Writing each window's difference from the four-window mean as its residual from its own segment mean plus the shift between that segment mean and the four-window mean separates within-segment noise from between-segment jump. Squaring and summing makes the cross terms vanish because residuals around each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
 
-![Predicted RNA coverage track under distal enhancer motif shuffling and context-window truncation alongside four-replicate context scaling](../assets/figures/ch25_fig04_sequence_ablation.png)
+When a chromosome has thousands of windows rather than four, checking every possible set of boundaries one by one would require an astronomically large number of combinations. Instead, segmentation algorithms solve the chromosome from left to right and save the cheapest total cost already found for each shorter prefix, so earlier work is never repeated. Formally, let C(i, j) be the best constant-mean squared error for windows i through j, and let F(i) be the stored minimum penalized cost for the prefix ending at i. If the final segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Comparing all choices of i with the unbroken cost C(1, j) and saving the smallest value as F(j) guarantees the exact global optimum without testing every combination from scratch. This reuse of saved subproblem solutions is **dynamic programming**. The example assumes a common noise scale across windows, whereas real genomic windows can differ in reliability.
 
-**Figure 25-4. Sequence-context and motif ablation isolate distal regulatory reliance.** (a) Across a constructed locus spanning −40 kb to +100 kb around a transcription start site, dinucleotide-shuffling an enhancer at +85 kb (amber) reduces predicted exon RNA coverage to nearly the same baseline as truncating the input window to 8 kb around the promoter (dashed line), relative to the intact 524 kb sequence (blue). (b) Across increasing sequence context windows from 2 kb to 524 kb, held-out expression correlation rises from 0.44 to 0.81 for the four-replicate ensemble (filled blue circles), far exceeding run-to-run variation among individual replicates f0 through f3 trained on the identical genomic split (open circles; SD ≈ 0.008).
-
-Notice a subtle lineage safeguard built into modern sequence models: separating training-seed randomness from data-split variation. Borzoi releases four model replicates (f0 through f3) trained on the exact same genomic holdout split (for example, holding out test fold 3 and validation fold 4 across non-overlapping genomic regions; [Linder et al. 2025, Nature Genetics](https://doi.org/10.1038/s41588-024-02053-6)), and SpliceAI averages five independently initialized replicates across its inference pipeline ([Jaganathan et al. 2019, Cell](https://doi.org/10.1016/j.cell.2018.12.015)). Plotting all four replicates alongside the ensemble mean across context windows from 2 kb to 524 kb makes clear whether an architectural gain is real: here the replicate standard deviation at each window width is only 0.008 to 0.010, whereas expanding flanking context from 2 kb to 524 kb lifts ensemble correlation by +0.37 from 0.44 to 0.81 (**Figure 25-4b**). Recent sequence benchmarks apply the same disciplined ablation logic to compare supervised chromatin-trained models against unsupervised genomic language models across causal variant prioritization and multi-scale sequence tasks, revealing where pretraining helps and where supervised regulatory labels still carry unique signal ([Benegas et al. 2025, bioRxiv](https://doi.org/10.1101/2025.02.11.637758); [Robson et al. 2026, Bioinformatics](https://doi.org/10.1093/bioinformatics/btag427); [Brixi et al. 2026, Nature](https://doi.org/10.1038/s41586-026-10176-5)).
-
-### Preprocessing Blocks and Identifier-Only Floors
-
-Complex bioinformatics pipelines rarely consist of a single predictive layer. Between raw counts and test predictions sit log or variance-stabilizing transformations, batch correction algorithms, missing-value imputers, and biological graph priors such as a **prior knowledge network** (Chapter 21). Without ablating those upstream blocks one at a time, an investigator cannot tell whether a ten-point jump in AUC came from a new deep learning architecture, from a single normalization step, or from an unintended shortcut in the prior graph.
-
-Preprocessing and feature-block ablation removes or replaces one upstream node along the lineage DAG while holding the donor split and downstream classifier fixed. Removing batch correction tests whether biological variation persists without aggressive harmonization—and checks whether batch correction inadvertently removed genuine biological differences or introduced pooled leakage across folds. Replacing a curated biological interaction graph with a degree-matched randomized graph (preserving every gene's connection count while scrambling which genes connect; Chapter 14) tests whether a graph neural network actually uses true pathway topology or merely exploits the fact that well-studied hub genes have higher degree and higher annotation density. If replacing true biological edges with degree-matched random edges leaves AUC unchanged, the model relied on degree bias rather than pathway biology.
-
-Even more revealing is the fourth ablation class: replacing the entire learned omics representation with non-learned baseline floors. Before celebrating an AUC of 0.80 or a classification accuracy of 75%, an audit evaluates simple baselines on the exact same held-out donors or provenance-split genes:
-
-- A batch-or-center-only baseline predicting clinical outcome purely from processing batch, hospital site, or library depth (catching residual confounding; Chapter 2).
-- A sequence-composition or gene-property baseline using only gene length, GC content, exon count, or mean expression (catching technical detectability bias).
-- An identifier-only floor using only gene symbols, HGNC prefixes, or paralog family membership with zero molecular measurements, which already reached 64% to 72% under union enrichment on literature-derived gene benchmarks ([Cai et al. 2025, bioRxiv](https://doi.org/10.64898/2025.12.19.695582)).
-- A feature-permutation floor shuffling rows of the assay matrix relative to labels inside the training split, verifying that the entire training and evaluation code collapses cleanly to chance (AUC ≈ 0.50 or R² ≈ 0%).
-
-Measuring these floors reframes every benchmark comparison. A model that reaches 76% accuracy above a 70% identifier-only floor adds +6 percentage points of genuine predictive lift, not 76 percentage points. Conversely, a model that rises from a 50% shuffled baseline to 72% on an experimental-only STRING provenance split ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)) demonstrates +22 percentage points of real generalization despite carrying a lower headline number.
+One way to test the choice of penalty is to measure the same tumors twice. A pan-cancer evaluation compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). The investigators varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. Because the patients stayed the same within each comparison, a shift in the inferred signature could arise directly from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
 
 ---
 
-## Uncertainty, Collinear Redundancy, and Synergy in Ablations
+## Inferring Absolute Copies From Relative Measurements
 
-Reporting a single point drop such as ΔR² = −4.3 percentage points without an uncertainty interval invites two opposite mistakes: celebrating a noisy fluctuation as a real contribution, or discarding a biological modality whose effect was masked by correlation. Rigorous ablation analysis requires both paired donor-level uncertainty intervals and multi-component perturbation designs.
+A sequencer samples DNA molecules from the entire specimen. To turn a relative measurement into a number of copies per cancer cell, we need a scale and a model of the mixture of cells.
 
-Why must confidence intervals for ΔAUC or ΔR² be paired at the donor level? In any finite omics cohort, some held-out donors are intrinsically harder to predict than others regardless of which model is used. If an analyst computes one standalone **bootstrap** confidence interval for the full model's R² and a separate, independent bootstrap interval for the ablated model's R², random resampling draws different mixes of easy and hard donors for the two models, inflating the variance of their difference. A paired donor-blocked bootstrap instead resamples the exact same set of donor indices (with replacement across the 48 donors in our multi-omics cohort, repeated 2,000 times) for both models in each bootstrap draw and takes the difference ΔR²(b) = R²(ablated, b) − R²(full, b) within draw b.
+A useful first question is whether a cell that contributes twice as much DNA should have twice the weight. The answer depends on whether we are counting cells or sampling molecules.
 
-In our 48-donor cohort, omitting Proteomics lowers held-out clinical R² by ΔR² = −29.0 percentage points (from 64.2% to 35.2%). Under the paired donor-blocked bootstrap, the standard error is 7.8 percentage points and the 95% confidence interval spans −46.3 to −15.4 percentage points, cleanly excluding zero (**Figure 25-5a**). Ignoring donor pairing nearly doubles the standard error to 14.8 percentage points and stretches the 95% confidence interval to −60.7 through −2.9 percentage points—almost wide enough to obscure a nearly 30-point collapse. Plotting each donor's squared prediction error under the full model against its squared error without Proteomics explains why pairing is so efficient: 33 of the 48 donors sit above the y = x identity line, and donors that are difficult under one model tend to remain difficult under the other, so taking the within-donor difference cancels shared donor difficulty (**Figure 25-5b**).
+### A Mixture of Tumor and Normal Cells
 
-![Paired versus unpaired donor-blocked bootstrap confidence intervals for ablation drops and per-donor paired squared error scatter](../assets/figures/ch25_fig05_ablation_uncertainty.png)
+**Tumor purity** ρ is the proportion of cells in the specimen that belong to the tumor in a simple two-population model. Suppose all tumor cells carry C copies of a segment, including b copies of the B allele. Each normal cell is diploid with one B copy. Across the mixture the expected total per cell is ρC + 2(1 − ρ). The expected B count is ρb + (1 − ρ).
 
-**Figure 25-5. Paired donor-blocked intervals sharpen ablation inference and expose collinear redundancy.** (a) Paired donor-blocked bootstrap 95% confidence intervals (2,000 resamples across 48 donors) show negligible single-view drops for RNA (−0.7 pp) and ATAC (−4.3 pp), a decisive drop for Proteomics (−29.0 pp; paired SE 7.8 pp versus unpaired dashed CI SE 14.8 pp), and a −39.1 pp collapse when RNA and ATAC are dropped together—far beyond the −5.0 pp additive sum of their single drops (blue tick). (b) Per-donor squared prediction errors show 33 of 48 donors incurring higher error when Proteomics is removed, demonstrating why paired differencing cancels shared donor difficulty.
+The **B-allele frequency** (BAF) at an informative heterozygous site is the fraction of measured alleles assigned to B. With unbiased sampling, its expected value is the mixed B count divided by the mixed total. In symbols, E(BAF) = [ρb + (1 − ρ)] / [ρC + 2(1 − ρ)]. A tumor with complete loss of B can therefore show an appreciable B fraction in a tissue specimen.
 
-Even with tight paired confidence intervals, single-component ablations suffer from a classic **multicollinearity** trap called **collinear redundancy**. When two modalities or feature blocks measure overlapping biology—as RNA and ATAC do here, sharing Factor 1 with correlation r = 0.854—dropping RNA alone changes clinical R² by only −0.7 percentage points (95% CI −7.8 to +5.0), and dropping ATAC alone changes clinical R² by only −4.3 percentage points (95% CI −9.0 to +0.1). Both single-drop intervals span zero. An investigator who ran only leave-one-view-out ablations might mistakenly conclude that neither transcriptomics nor chromatin accessibility predicts clinical response.
+Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (**Figure 25-7**).
 
-<iframe src="../assets/animations/ch25-redundant-views.html" title="Collinear redundancy across correlated omics modalities" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch25_fig07_mixture_v3.png)
 
-![Dropping RNA alone or ATAC alone changes clinical R squared by minus 0.7 and minus 4.3 percentage points because the paired correlated view compensates, whereas dropping both lowers R squared by minus 39.1 percentage points](../assets/animations/ch25-redundant-views.png)
+**Figure 25-7. Normal cells supply every B copy in both mixtures.** The solid curve and sky circle track a single-copy deletion A (1, 0), while the dashed curve and amber diamond track two-copy LOH AA (2, 0). At 60% purity the vertical dotted guide separates their expected B fractions into 0.286 (2/7) and 0.20 because the two tumor states contribute different numbers of A copies to the denominator.
+
+### Evaluating the Mixture With Actual Cell Counts
+
+One hundred cells at 60% purity contain 60 tumor cells and 40 normal cells. If the tumor state is (2, 0), the tumor contributes 120 copies of A and none of B. Normal cells contribute 40 copies of each. The B fraction is 40/(120 + 80) = 0.2. If the tumor state is (1, 0), the same 40 B copies sit among 140 total copies. That is why a deletion can yield a higher measured B fraction than copy-neutral loss of heterozygosity.
+
+A tempting shortcut is to average the two cell populations' allele fractions with weights 0.6 and 0.4. For the deletion this gives 0.6 × 0 + 0.4 × 0.5 = 0.2. It fails because a normal cell contributes twice as many copies of the interval as a tumor cell. Sequencing samples DNA molecules. To calculate their proportions we must first count the molecules supplied by each population.
+
+<iframe src="../assets/animations/ch25-purity-copies.html" title="Counting B copies in a mixture of tumor and normal cells" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
+
+![Counting B copies in a mixture of tumor and normal cells](../assets/animations/ch25-purity-copies.png)
 
 </iframe>
 
-RNA and ATAC share the same underlying biological axis across the forty-eight donors, with correlation r = 0.85. Dropping RNA alone or ATAC alone produces only a small change in out-of-fold clinical R squared because the remaining view compensates. Dropping both views together removes the shared axis and causes a −39.1 percentage-point collapse, nearly eight times the additive sum of the single-view drops.
+In both specimens the forty normal cells provide the same forty B copies. The tumor contribution to the denominator changes. Deleting one copy per tumor cell raises the measured B fraction even though no tumor cell carries B.
 
-Testing group ablations—dropping correlated modalities together—immediately resolves the paradox. Omitting both RNA and ATAC simultaneously collapses held-out clinical R² by −39.1 percentage points (95% CI −64.2 to −18.0), which is 7.8 times larger in magnitude than the additive sum of the two individual drops (−0.7 + (−4.3) = −5.0 percentage points). When two views carry redundant predictive signal, single-view drops can underestimate their shared value, and the joint drop can exceed the sum of single drops (|Δ(A + B)| > |Δ(A)| + |Δ(B)|).
+### Why Sequencing Depth Can Miss a Doubling
 
-A distinct non-additive pattern arises under biological interaction or synergy, where an outcome depends on the product of two orthogonal pathways (for instance, a clinical score combining main effects of Factor 1 and Factor 2 with a multiplicative interaction Z₁ × Z₂). In our 48-donor synergistic outcome example, RNA alone achieves 16.8% held-out R² and Proteomics alone achieves 8.8% (25.5% combined before rounding), yet combining both assays with an interaction term reaches 33.0%—adding +7.5 percentage points of super-additive synergistic gain beyond the sum of the two single-view models. Under drop-from-full ablation on that synergistic outcome, dropping RNA alone destroys both RNA's main effect and the shared interaction (−24.2 pp) while dropping Proteomics alone also destroys the interaction (−16.2 pp), so the sum of single drops (−40.4 pp) double-counts the broken interaction relative to the −33.0 pp joint drop. Comparing both single-view additions and joint-view removals distinguishes unique signal (Proteomics), collinear redundancy (RNA with ATAC), and multiplicative synergy (RNA × Proteomics).
+If an entire genome doubles, a segment doubles along with it. In a sequencing library with a fixed number of reads, the segment can occupy exactly the same fraction of the library as before. At balanced sites the allele fraction also remains one half. Thus a fully balanced diploid genome and a fully balanced tetraploid genome can be indistinguishable from normalized depth and allele ratios alone.
 
-### Iterative Test-Set Overfitting and the Limits of Computational Ablation
+In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome copies per tumor cell across the whole genome (2 for a diploid genome and 4 for an intact tetraploid genome). If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
 
-A carefully engineered ablation table can still lose its integrity if the analyst uses it to tune the pipeline against the final test split. Suppose a research group evaluates 30 ablation variants—dropping different normalization steps, swapping prior graphs, adjusting sequence window lengths, and testing alternative feature blocks—on the same held-out test donors, keeps every variant that raises test AUC by 0.01, and publishes the final combination alongside its ablation table. Each decision transfers information from the test labels back into the model design. Over dozens of iterations, **overfitting** to the test cohort quietly turns the held-out evaluation split into a secondary training set, breaking the very lineage barrier the study set out to defend.
+R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
 
-The principled defense is **nested cross-validation** paired with a single-use locked external test set. In nested cross-validation, an outer donor-blocked loop holds out final evaluation donors that remain completely untouched during model design, while an inner donor-blocked loop runs feature selection, preprocessing comparisons, and design ablations exclusively on training and validation folds. Once the architecture, preprocessing graph, and hyperparameter rules are frozen and hashed into the pipeline manifest, the final intact model and its pre-registered confirmatory ablations are evaluated once on the locked outer test folds or an independent external cohort.
+For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (**Figure 25-8**).
 
-Even when data lineage is airtight, paired donor intervals exclude zero, and test sets remain uncontaminated, computational ablation obeys a fundamental epistemic boundary. Deleting a modality, shuffling a +85 kb enhancer motif, or removing a prior-graph edge demonstrates what the fitted model relied upon to make predictions on that cohort under that training objective. It does not prove physical biological causality. A model can depend heavily on an enhancer motif because that motif tracks an unmeasured nearby structural variant, or it can ignore a genuinely causal low-abundance transcription factor because measurement noise made a correlated downstream target easier to read. Computational lineage audits and ablation studies eliminate statistical artifacts and narrow biological hypotheses with precision; confirming physical mechanism in cells or organisms still requires experimental perturbation.
+![Doubling the segment together with the genome moves a point along the diagonal. Local loss moves it below the diagonal.](../assets/figures/ch25_fig08_depth_v2.png)
+
+**Figure 25-8. Balanced doubling leaves normalized depth unchanged.** Each point represents a pure tumor. The diagonal connects states whose local copy number equals the genome average. A segment with two copies falls below that line in a tetraploid genome.
+
+### What a Likelihood Contributes
+
+If n informative reads cover a heterozygous site and the predicted B fraction is q, a binomial model assigns an expected B count nq and variance nq(1 − q). With 100 reads and q = 0.2 the expected count is 20 and its standard deviation is 4. Twenty B reads strongly favor a fraction near 0.2 over 0.5. With five reads and one B observation, the observed fraction is also 0.2 but the evidence is much weaker.
+
+A segment combines information from many sites and windows. Systematic mapping bias or a mixture of tumor subclones can generate more variation than the binomial model predicts. A model that allows this extra variability gives less weight to isolated deviations. A fractional estimated copy number can reflect a mixture of integer states in different cells.
+
+### Quantifying Evidence for Two Copy States
+
+To quantify how much better one biological hypothesis explains the same sequencing reads than a rival hypothesis, analysts take the natural logarithm of the ratio of their two likelihoods, called the log likelihood ratio. A value of zero means the reads support both models equally, positive values favor the numerator model, and each additional independent read simply adds its own log contribution rather than multiplying tiny probabilities together. For 20 B reads among 100, comparing a balanced model with q = 0.5 against a loss model with q = 0.2 cancels the shared number of read orderings and gives
+
+20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
+
+With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (**Figure 25-9**).
+
+![The peak narrows at 100 reads, but two loss models remain much closer than loss and balance.](../assets/figures/ch25_fig09_likelihood_v2.png)
+
+**Figure 25-9. Read depth changes the strength of the evidence.** (a) Each likelihood is divided by its own maximum. Both peak at 0.2. (b) Holding the observed fraction at 0.2, each additional group of five reads adds more evidence against balance than against the deletion model.
+
+The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site, known as folding the allele frequency via min(f, 1 − f), avoids requiring parental labels but introduces a systematic downward bias. Even when a site is genuinely balanced at 0.5, random sampling fluctuations above 0.5 are reflected below 0.5 instead of averaging out with downward fluctuations, pulling the mean below one half. A fit to folded data should account for this transformation.
+
+<iframe src="../assets/animations/ch25-folded-reads.html" title="Folding five balanced reads at one half" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Folding five balanced reads at one half](../assets/animations/ch25-folded-reads.png)
+
+</iframe>
+
+With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Letting f denote the observed B fraction, replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the unfolded B fraction but only 0.2 to the folded fraction.
+
+### Fitting Purity and Ploidy Together
+
+Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectation is (1 − ρ)/2, giving ρ = 0.6. In a (1, 0) segment the expectation is (1 − ρ)/(2 − ρ). Equating this expression to 0.2 gives ρ = 0.75. Two different combinations of copy state and purity explain the same allele measurement exactly.
+
+Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (**Figure 25-10**).
+
+![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch25_fig10_joint_v3.png)
+
+**Figure 25-10. Depth can separate two solutions with the same B fraction.** (a) The horizontal dotted line at observed BAF = 0.20 intersects the AA (2, 0) curve at purity 0.60 (amber diamond) and the A (1, 0) deletion curve at purity 0.75 (sky circle), showing that BAF alone cannot separate them. (b) Assuming a mean tumor ploidy of ψ = 2, the two solutions predict distinct relative depths (R = 1.00 versus R = 0.625), allowing read depth to distinguish them under that assumption.
+
+In an idealized clonal analysis one can compare candidate values of purity and average ploidy across the whole specimen. At each candidate pair, predict relative depth and allele fractions for possible integer copy states. For each segment, assess the agreement between observations and those predictions. A candidate that explains one interval beautifully can fit the other chromosomes poorly because a common purity and a coherent genome-wide average must explain them together.
+
+If two solutions continue to fit, a sharper numerical optimizer will not create missing information. An independent measurement of DNA content or a credible external estimate of tumor fraction can help distinguish the solutions. Retaining both possibilities reveals which signature assignments depend on this choice.
+
+---
+
+## Whole-Genome Doubling as an Evolutionary Event
+
+A single division error can change the baseline against which every later gain and loss must be read. Subsequent losses can obscure the original doubling.
+
+Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (**Figure 25-11**).
+
+![AAB is reachable from AB and from AABB.](../assets/figures/ch25_fig11_baseline_v2.png)
+
+**Figure 25-11. Three copies can follow a gain or a loss.** The upper path gains an A copy from a diploid state. The lower path loses one B after doubling. Both end with two copies of A and one of B.
+
+### From a Diploid Cell to a Tetraploid Lineage
+
+**Whole-genome doubling** (WGD) duplicates the chromosome complement of a cell. A failure to complete cell division after DNA replication is one route to a lineage with twice the original complement. Ordinary DNA replication followed by successful division returns daughter cells to their original ploidy. A doubling event becomes visible in tumor evolution when the extra copies persist in descendants.
+
+A diploid region (1, 1) becomes (2, 2). A deletion that preceded doubling turns (1, 0) into (2, 0). A cell that subsequently loses one of four copies can end at (2, 1). Successive chromosome gains and losses produce **aneuploidy**, an imbalance in chromosome number. A descendant of a genome-doubled cell may have an average ploidy far below four.
+
+<iframe src="../assets/animations/ch25-copy-history.html" title="Allelic copies after loss and whole-genome doubling" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Allelic copies after loss and whole-genome doubling](../assets/animations/ch25-copy-history.png)
+
+</iframe>
+
+Both histories begin with one copy of each parental allele. Doubling a chromosome that has already lost its partner produces two copies of the surviving allele. A single loss after doubling leaves both parental alleles represented.
+
+### A Genome-Wide Criterion
+
+In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They used a cutoff of one half and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
+
+A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
+
+For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (**Figure 25-12**).
+
+![The qualifying segment spans 60 percent of the genome but represents 20 percent of the segments.](../assets/figures/ch25_fig12_length_v2.png)
+
+**Figure 25-12. The longest segment changes the majority.** The upper scale weights the five intervals by length. The lower scale gives each one equal weight. Only the amber segment has a major copy number of at least two. The dashed midpoint separates the two decisions.
+
+Independent gains can mimic the pattern. The investigators evaluated this alternative by constructing simulated genomes from sampled chromosomes. They also compared targeted sequencing with matched exome data and obtained concordant classifications in 147 of 149 cases. Concordance tests the reproducibility of inference across assays. It cannot directly observe the division in which doubling occurred.
+
+### The Order of Loss and Gain
+
+Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (**Figure 25-13**).
+
+![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch25_fig13_damage_v3.png)
+
+**Figure 25-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. (a) When the lesion arises before doubling, both descendant copies inherit the inactivation. (b) When doubling occurs first and the lesion arises later on one copy, the second copy retains intact function.
+
+---
+
+## Building a Copy Number Signature
+
+How can two tumors share a history of chromosomal instability when the affected chromosomes differ? One comparison describes each segment by its state and length, then counts segments of each kind.
+
+A single 60 Mb segment can dominate the length calculation above. In a catalog it contributes one entry, just as a 10 Mb segment does.
+
+### How Three Measurements Produce 48 Channels
+
+A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). **Table 25-2** shows how the possible combinations yield 48 channels.
+
+**Table 25-2. Allelic state restricts which total copy numbers are possible.**
+
+| Segment state | Allowed total copy groups | Length groups | Channels |
+|---|---|---:|---:|
+| Homozygous deletion | 0 | 3 | 3 |
+| LOH with copies remaining | 1, 2, 3–4, 5–8, 9 or more | 5 | 25 |
+| Both alleles present | 2, 3–4, 5–8, 9 or more | 5 | 20 |
+
+The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (**Figure 25-14**).
+
+![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch25_fig14_channels_v3.png)
+
+**Figure 25-14. Allele retention determines the available channels.** Each rectangular tile represents one channel across the three allelic-state blocks (3 homozygous deletion channels, 25 amber LOH channels and 20 sky both-retained channels, totaling 48). Dark outer frames highlight the two destinations of a 12 Mb segment with total copy number two: LOH (2, 0) and both retained (1, 1). For homozygous deletions the third length tile covers all lengths beyond 1 Mb.
+
+### From Repeated Patterns to a Reference
+
+Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
+
+The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (**Figure 25-15**).
+
+![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch25_fig15_poisson_v2.png)
+
+**Figure 25-15. Poisson variation depends on the scale of the count.** (a, b) Each point gives the probability of one resampled count. The horizontal scale changes between the two distributions. (c) The standard deviation as a fraction of the mean falls from 50% at four to 10% at 100.
+
+The final reference contained 21 pan-cancer signatures. During curation the investigators found components attributable to excessive segmentation and others that could be approximated by combinations of existing components. A recurrent artifact can survive repeated optimization because the same processing error recurs in many specimens.
+
+### Why Doubling Can Replace a Signature
+
+CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (**Figure 25-16**).
+
+![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch25_fig16_rebin_v3.png)
+
+**Figure 25-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double from AB to AABB. (b) In the matching both-retained channel tile grid, the highlighted 10–40 Mb tile shifts vertically from 2 copies (CN1-enriched) to 3–4 copies (CN2-enriched). Each genome contributes one segment.
+
+An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
+
+These comparisons address different questions. Doubling every allele count in a computer model holds the segment boundaries fixed. It asks how much of a change in the signature can follow from doubling alone. Separating cells from a sarcoma by DNA content gives a second test in cells that may also have acquired gains and losses. Agreement between the tests supports a proposed transition. A difference would prompt a search for changes beyond simple doubling ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)).
+
+---
+
+## Dating a Gain With Mutations on the Duplicated Copy
+
+A gain can leave a second record in the point mutations carried by the gained chromosome. A mutation already present on the copied stretch can be copied with it.
+
+Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (**Figure 25-17**).
+
+![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch25_fig17_multiplicity_v3.png)
+
+**Figure 25-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site labeled by its origin (Early on A, Early on B and Late on A). (a) Before the gain, Site 1 sits on A and Site 2 sits on B (copies 1, 1, 0). (b) After gaining a second A copy, Site 1 doubles to two copies while the older mutation on B (Site 2) and the newer mutation on one A copy (Site 3) both appear once (copies 2, 1, 1).
+
+### Multiplicity and the Fraction of Variant Reads
+
+A somatic mutation initially occurs on one copy. If that copy doubles, two copies can carry the mutation. The **mutation multiplicity** is the number of mutated copies per cancer cell carrying the event. For a clonal mutation absent from normal cells and present in m copies in every tumor cell, the expected variant allele fraction is ρm / [ρC + 2(1 − ρ)].
+
+In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (**Figure 25-18**).
+
+![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch25_fig18_dilution_v3.png)
+
+**Figure 25-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, the dashed curve with amber diamonds (m = 2 of 4 copies) has twice the expected variant fraction of the solid curve with sky circles (m = 1 of 4 copies) at every positive purity. The marked points show the mixture at 60% purity (0.375 and 0.1875) and the pure tumor (0.50 and 0.25).
+
+### A Clock With a Changing Number of Copies
+
+Consider an idealized diploid lineage that doubles once and retains all four copies. Suppose mutations arise at the same rate per copy per unit time throughout the history. A clonal mutation acquired on either original copy before doubling appears twice in the final cell. A later mutation appears once. Count each distinct mutated position once when classifying the events by multiplicity.
+
+Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (**Figure 25-19**).
+
+![Aligned lineages and cumulative mutation opportunities change slope at the same time.](../assets/figures/ch25_fig19_clock_v2.png)
+
+**Figure 25-19. Equal mutation counts can span unequal times.** (a) Two parental copies give rise to four at the vertical guide. (b) With a constant rate per copy, expected cumulative mutations increase twice as fast after doubling. Half the expected events have accrued by two thirds of the elapsed time.
+
+<iframe src="../assets/animations/ch25-copy-clock.html" title="Counting opportunities along chromosome lineages" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Counting opportunities along chromosome lineages](../assets/animations/ch25-copy-clock.png)
+
+</iframe>
+
+Each tick spans one third of the history, and the number of copies crossing each span sets its contribution to copy time. Four copies in the final span contribute as much copy time as two copies across the first two spans together.
+
+Subsequent losses can erase duplicated copies. Low tumor purity can make single-copy events difficult to detect. A late burst of mutation can produce many events in little calendar time. Each breaks a different step of the calculation. More elaborate timing models need to specify which copies could be observed in the final sample.
+
+### Molecular Time and Calendar Time
+
+A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As **Figure 25-17** illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
+
+Changing mutation rates make a fraction of mutations different from a fraction of elapsed years. The two-copy region introduced at the outset illustrates the value of combining evidence. Depth estimates dosage, allelic imbalance reveals a missing parental contribution, the rest of the genome supplies the ploidy context, and mutation multiplicity helps order the events. Together they can distinguish histories that a total copy number of two leaves unresolved.

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell-level versus donor-blocked splitting on null data</title>
+</head>
+<body>
+<noscript><img src="ch27-split-leakage.png" alt="Cell-level versus donor-blocked splitting on null data" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "열두 명의 공여자는 각각 여러 개의 세포를 제공하며 공여자별로 고유한 기준선이 존재하지만 실제 치료 반응 신호는 없습니다.",
+      "Twelve donors each contribute multiple cells with distinct donor baselines and zero true response signal."
+    ],
+    [
+      5,
+      "무작위 세포 단위 분할은 모든 공여자의 세포를 훈련 분할과 평가 분할 양쪽에 배정합니다.",
+      "A random cell-level split assigns cells from every donor to both training and test partitions."
+    ],
+    [
+      10,
+      "독립 평가용 각 세포는 훈련 집합 안에서 같은 공여자의 가까운 세포와 짝지어집니다.",
+      "Each held-out test cell matches nearby cells from its own donor inside the training set."
+    ],
+    [
+      15,
+      "치료 반응 레이블에 신호가 전혀 없는데도 공여자 암기 때문에 cross-validation AUC가 0.93으로 부풀어 오릅니다.",
+      "Donor memorization inflates cross-validated AUC to 0.93 even though treatment labels carry no signal."
+    ],
+    [
+      20,
+      "공여자 단위 분할은 평가용 공여자의 모든 세포를 훈련 분할 바깥에 엄격히 격리합니다.",
+      "A donor-blocked split keeps all cells from each held-out donor strictly outside the training partition."
+    ],
+    [
+      25,
+      "훈련 집합에 같은 공여자의 세포가 없으면 평가 예측이 무작위 수준인 AUC 0.44로 떨어집니다.",
+      "Without training cells from the same donor, test predictions fall to chance with AUC 0.44."
+    ]
+  ],
+  "alt": [
+    "반응자 여섯 명과 비반응자 여섯 명으로 이루어진 열두 명의 공여자가 신호가 없는 순수 귀무가설 모형에서 각각 네 개의 세포를 제공합니다. 무작위 세포 단위 분할에서는 모든 공여자가 훈련과 평가 분할에 모두 들어가므로 최근접 이웃 분류가 AUC 0.93에 도달하지만 공여자 단위 분할에서는 평가 공여자의 세포가 훈련에 전혀 포함되지 않아 AUC가 0.44로 떨어집니다.",
+    "Twelve donors, six labeled responders and six labeled non-responders, each contribute four visible cells under a pure-null response model. Under random cell-level splitting, every donor appears in both training and test sets, so nearest-neighbor matching reaches AUC 0.93. Under donor-blocked splitting, held-out test donors share no cells with training, and AUC drops to 0.44."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Contrast random cell-level splitting against donor-blocked splitting on 12 null donors.
+    box(8,8,W-16,H-16,white,10)
+    text(22,28,'Twelve null donors  ·  cell split vs donor block',narrow?14:16,deep,'left')
+    dotLabel(24,52,blue,'Responder label')
+    dotLabel(narrow?160:168,52,coral,'Non-responder label')
+
+    const pCell = ease(4,9)
+    const pLeak = ease(10,15)
+    const pBlock = ease(19,24)
+
+    // Partition regions (Train left/top, Test right/bottom)
+    const trainBox = narrow ? {x:20,y:76,w:310,h:216} : {x:22,y:76,w:322,h:192}
+    const testBox  = narrow ? {x:20,y:314,w:310,h:168} : {x:368,y:76,w:200,h:192}
+    const gaugeBox = narrow ? {x:20,y:500,w:310,h:64}  : {x:584,y:76,w:116,h:192}
+
+    box(trainBox.x,trainBox.y,trainBox.w,trainBox.h,'#f5f9fa',8)
+    box(testBox.x,testBox.y,testBox.w,testBox.h,'#fdf7ef',8)
+    box(gaugeBox.x,gaugeBox.y,gaugeBox.w,gaugeBox.h,'#f5f9fa',8)
+
+    text(trainBox.x+14,trainBox.y+18,'Training partition',13,deep,'left')
+    text(testBox.x+14,testBox.y+18,'Held-out test partition',13,coral,'left')
+
+    // 12 donors (6 responder, 6 non-responder), 4 visible cell squares each (representing 10 cells)
+    for(let d=0; d<12; d++){
+      const resp = d < 6
+      const col = resp ? blue : coral
+      const row = d % 6
+      const side = resp ? 0 : 1
+      const id = 'D' + (d+1<10?'0':'') + (d+1)
+      const isHeldDonor = (d===4 || d===10) // D05 and D11 held out in donor-blocked fold
+
+      // Donor anchor in Training grid
+      const tx0 = trainBox.x + (narrow ? (side?166:24) : (side?172:24))
+      const ty0 = trainBox.y + 44 + row * (narrow ? 28 : 24)
+      text(tx0, ty0, id, 11, (pBlock>0.5 && isHeldDonor)?rule:ink, 'left')
+
+      // Donor anchor in Test grid
+      const ex0 = testBox.x + (narrow ? (side?166:24) : (side?108:22))
+      const ey0 = testBox.y + 44 + row * (narrow ? 20 : 24)
+
+      for(let c=0; c<4; c++){
+        const bx = tx0 + 30 + c*18
+        const by = ty0
+        // Under cell split (pCell), cell c===3 moves to test for every donor
+        // Under donor block (pBlock), ALL 4 cells of D05/D11 move to test; other donors return all 4 cells to train
+        const cellInTest = (c===3)
+        const xCell = cellInTest ? ex0 + (narrow?36:26) : bx
+        const yCell = cellInTest ? ey0 : by
+        const xBlk  = isHeldDonor ? (testBox.x + 28 + c*22 + (resp?0:0)) : bx
+        const yBlk  = isHeldDonor ? (testBox.y + (resp?66:124)) : by
+
+        let cx = mix(bx, xCell, pCell)
+        let cy = mix(by, yCell, pCell)
+        if(pBlock > 0){
+          cx = mix(cx, xBlk, pBlock)
+          cy = mix(cy, yBlk, pBlock)
+        }
+        // Highlight donor-twin match links during leak phase
+        if(pLeak>0 && pBlock<0.95 && cellInTest){
+          opacity(pLeak*(1-pBlock)*0.55, ()=>{
+            line(bx-18, by, cx-5, cy, mark, 1.4, [3,2])
+          })
+        }
+        box(cx-5, cy-5, 10, 10, col, 2)
+      }
+      if(pBlock>0.35 && isHeldDonor){
+        opacity((pBlock-0.35)/0.65, ()=>{
+          text(testBox.x+16, testBox.y+(resp?48:106), id+' (all cells held out)', 11, col, 'left')
+        })
+      }
+    }
+
+    // AUC meter
+    const aucVal = pBlock>0 ? mix(0.93, 0.44, pBlock) : mix(0.50, 0.93, pLeak)
+    if(narrow){
+      text(gaugeBox.x+14, gaugeBox.y+22, 'Cross-validated AUC', 13, deep, 'left')
+      text(gaugeBox.x+gaugeBox.w-14, gaugeBox.y+22, aucVal.toFixed(2), 16, aucVal>0.7?coral:deep, 'right')
+      const bx0=gaugeBox.x+14, bw=gaugeBox.w-28, by0=gaugeBox.y+42
+      box(bx0, by0, bw, 12, rule, 5)
+      box(bx0, by0, bw*aucVal, 12, aucVal>0.7?coral:jade, 5)
+      line(bx0+bw*0.5, by0-3, bx0+bw*0.5, by0+15, ink, 1.2, [2,2])
+    } else {
+      const gx = gaugeBox.x + gaugeBox.w/2
+      text(gx, gaugeBox.y+22, 'CV AUC', 13, deep)
+      const byTop = gaugeBox.y+44, byBot = gaugeBox.y+154, bh = byBot-byTop
+      box(gx-16, byTop, 32, bh, rule, 5)
+      const fillH = bh * aucVal
+      box(gx-16, byBot-fillH, 32, fillH, aucVal>0.7?coral:jade, 5)
+      line(gx-24, byBot-bh*0.5, gx+24, byBot-bh*0.5, ink, 1.2, [2,2])
+      text(gx+34, byBot-bh*0.5, '0.5', 11, quiet)
+      text(gx, gaugeBox.y+174, aucVal.toFixed(2), 16, aucVal>0.7?coral:deep)
+    }
+
+    // Status footer
+    box(18, H-46, W-36, 30, '#edf6f4', 7)
+    const msg = narrow
+      ? (t<5 ? 'Zero true signal across 12 donors'
+        : t<19 ? 'Cell split: donor twins leak (AUC 0.93)'
+        : 'Donor block: chance score (AUC 0.44)')
+      : (t<5 ? 'Zero true response signal across twelve donors'
+        : t<19 ? 'Cell-level split: donor twins leak across train and test (AUC 0.93)'
+        : 'Donor-blocked split: unseen donors restore chance AUC (0.44)')
+    text(W/2, H-31, msg, narrow?12:14, deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

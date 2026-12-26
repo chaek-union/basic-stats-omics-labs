@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walking the ranked list to build an enrichment score</title>
+</head>
+<body>
+<noscript><img src="ch14-running-sum.png" alt="Walking the ranked list to build an enrichment score" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "Twenty ranked genes align across the bottom track, with six Pathway P members marked in blue and the running sum at zero.",
+      "Twenty ranked genes align across the bottom track, with six Pathway P members marked in blue and the running sum at zero."
+    ],
+    [
+      5,
+      "Each Pathway P hit lifts the curve by its weighted share |t| / 10.85, while each non-member lowers the curve by 1/14.",
+      "Each Pathway P hit lifts the curve by its weighted share |t| / 10.85, while each non-member lowers the curve by 1/14."
+    ],
+    [
+      11,
+      "At rank 7, five Pathway P genes have appeared and the running sum peaks at ES = +0.788.",
+      "At rank 7, five Pathway P genes have appeared and the running sum peaks at ES = +0.788."
+    ],
+    [
+      16,
+      "The five hits up to rank 7 form the leading-edge subset; subsequent misses pull the curve downward.",
+      "The five hits up to rank 7 form the leading-edge subset; subsequent misses pull the curve downward."
+    ],
+    [
+      21,
+      "Straggler G14 adds a small upward step at rank 14, well past the peak and outside the leading edge.",
+      "Straggler G14 adds a small upward step at rank 14, well past the peak and outside the leading edge."
+    ],
+    [
+      26,
+      "Remaining misses bring the walk back to 0.000 at rank 20 while the dashed marker holds ES = +0.788.",
+      "Remaining misses bring the walk back to 0.000 at rank 20 while the dashed marker holds ES = +0.788."
+    ]
+  ],
+  "alt": [
+    "A running-sum curve starts at zero across twenty ranked genes, rises at Pathway P hits in ranks 1, 2, 4, 5, and 7 to a peak enrichment score of +0.788, falls across intervening misses and the rank-14 straggler G14, and returns to zero at rank 20.",
+    "A running-sum curve starts at zero across twenty ranked genes, rises at Pathway P hits in ranks 1, 2, 4, 5, and 7 to a peak enrichment score of +0.788, falls across intervening misses and the rank-14 straggler G14, and returns to zero at rank 20."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Running-sum enrichment score walk across 20 ranked genes for Pathway P (p = 1).
+    const tvals=[2.60,2.35,2.10,1.95,1.80,1.55,1.40,1.15,0.85,0.50,0.20,-0.15,-0.45,-0.75,-1.05,-1.35,-1.65,-1.95,-2.25,-2.55]
+    const hits=new Set([1,2,4,5,7,14])
+    const NR=10.85, miss=1/14
+    const mf=v=>String(v).replace('-','\u2212')
+    const pts=[{r:0,y:0,hit:false}]
+    let cur=0
+    for(let r=1;r<=20;r++){
+      if(hits.has(r)){
+        const prev=cur
+        cur+=Math.abs(tvals[r-1])/NR
+        pts.push({r,y:cur,prev,hit:true})
+      } else {
+        cur-=miss
+        pts.push({r,y:cur,prev:cur+miss,hit:false})
+      }
+    }
+    // Timeline: 0-4 intro, 4-11 climb to rank 7, 11-16 hold at peak 7, 16-26 finish 7->20, 26-30 hold
+    const pos=t<4?0:t<11?mix(0,7,ease(4,11)):t<16?7:t<26?mix(7,20,ease(16,26)):20
+    const leAlpha=ease(11,13)
+    const peakAlpha=ease(10.5,12)
+
+    box(8,8,W-16,H-16,white,10)
+    text(22,28,narrow?'Running sum \u00b7 Pathway P':'Running-sum walk   \u00b7   Pathway P (p = 1)',narrow?14:15,deep,'left')
+    dotLabel(narrow?22:455,narrow?50:28,blue,'Pathway P hit (6)')
+    dotLabel(narrow?168:585,narrow?50:28,quiet,'Miss (\u22121/14)')
+
+    const x0=narrow?48:58, x1=W-22
+    const y0=narrow?84:58, y1=narrow?360:202
+    const rx=r=>x0+(r/20)*(x1-x0)
+    const ry=v=>y1-(v-(-0.15))/1.05*(y1-y0)
+
+    // Leading-edge shaded band (ranks 0..7)
+    opacity(leAlpha,()=>box(rx(0),y0,rx(7)-rx(0),y1-y0,'#e8f3f7',4))
+
+    for(const v of [0,0.2,0.4,0.6,0.8]){
+      line(x0,ry(v),x1,ry(v),v===0?'#94a8ac':soft,v===0?1.2:1,v===0?[4,3]:[])
+      text(x0-8,ry(v),v.toFixed(1),11,quiet,'right')
+    }
+    line(x0,y0,x0,y1,ink,1.4)
+    line(x0,y1,x1,y1,ink,1.4)
+
+    // Draw walk up to continuous rank pos
+    p.beginPath()
+    p.moveTo(rx(0),ry(0))
+    const full=Math.floor(pos)
+    for(let i=1;i<=full;i++){
+      if(pts[i].hit){
+        p.lineTo(rx(i),ry(pts[i].prev))
+        p.lineTo(rx(i),ry(pts[i].y))
+      } else {
+        p.lineTo(rx(i),ry(pts[i].y))
+      }
+    }
+    let curY=pts[full].y
+    if(full<20&&pos>full){
+      const frac=pos-full
+      const nxt=pts[full+1]
+      if(nxt.hit){
+        const xm=mix(full,full+1,Math.min(1,frac*2))
+        const ym=frac<0.5?nxt.prev:mix(nxt.prev,nxt.y,(frac-0.5)*2)
+        p.lineTo(rx(xm),ry(nxt.prev))
+        if(frac>=0.5)p.lineTo(rx(full+1),ry(ym))
+        curY=ym
+      } else {
+        curY=mix(pts[full].y,nxt.y,frac)
+        p.lineTo(rx(pos),ry(curY))
+      }
+    }
+    p.strokeStyle=blue;p.lineWidth=2.6;p.stroke()
+
+    // Hit markers reached so far
+    for(let i=1;i<=full;i++){
+      if(pts[i].hit){
+        const inLE=i<=7
+        circle(rx(i),ry(pts[i].y),4.5,inLE?blue:coral,white,1.2)
+      }
+    }
+    // Active cursor dot
+    if(pos>0){
+      circle(rx(pos),ry(curY),6,mark,ink,1.5)
+    }
+
+    // Peak ES reference line & callout
+    opacity(peakAlpha,()=>{
+      line(x0,ry(0.788),rx(7),ry(0.788),deep,1.3,[4,3])
+      line(rx(7),ry(0),rx(7),ry(0.788),deep,1.3,[3,3])
+      text(rx(7)+(narrow?6:10),ry(0.788)-2,'ES = +0.788',12,deep,'left')
+    })
+    opacity(leAlpha,()=>{
+      text(rx(3.5),ry(0.86),'Leading edge (5)',12,deep)
+    })
+    if(full>=14){
+      text(rx(14)+(narrow?4:8),ry(pts[14].y)-12,'G14 straggler',11,coral,'left')
+    }
+
+    // Barcode track aligned beneath plot
+    const by=narrow?414:238, bh=narrow?34:24
+    box(x0,by,x1-x0,bh,'#f4f8fa',4)
+    line(x0,by,x1,by,rule,1); line(x0,by+bh,x1,by+bh,rule,1)
+    for(let r=1;r<=20;r++){
+      const x=rx(r)
+      if(hits.has(r)){
+        const reached=r<=full+0.01
+        const c=r<=7?blue:coral
+        line(x,by+2,x,by+bh-2,reached?c:'#b5c9dc',reached?3:1.8)
+      } else {
+        line(x,by+bh-6,x,by+bh-2,rule,1)
+      }
+    }
+    for(const r of [1,5,10,15,20]){
+      text(rx(r),by+bh+14,String(r),11,quiet)
+    }
+    text(x0-8,by+bh/2,'Hits',11,quiet,'right')
+    text((x0+x1)/2,by+bh+30,'Ranked genes (G01 highest t to G20 lowest t)',11,quiet)
+
+    // Summary readout footer
+    const rankShown=Math.min(20,Math.round(pos))
+    const hitsSoFar=[...hits].filter(r=>r<=full).length
+    const foot=t<4?(narrow?'Rank 0 \u00b7 Sum 0.000 \u00b7 0/6 hits':'Rank 0   \u00b7   Running sum 0.000   \u00b7   Hits 0 of 6')
+      :t<16&&pos>=6.99?(narrow?'Peak rank 7 \u00b7 ES +0.788 \u00b7 LE 5/6':'Peak at rank 7   \u00b7   ES = +0.788   \u00b7   Leading edge 5 of 6')
+      :pos>=19.99?(narrow?'Rank 20 \u00b7 Sum 0.000 \u00b7 Peak +0.788':'Rank 20   \u00b7   Walk returns to 0.000   \u00b7   Peak ES = +0.788')
+      :'Rank '+rankShown+' \u00b7 Sum '+mf((curY>=0?'+':'')+curY.toFixed(3))+' \u00b7 '+hitsSoFar+'/6 hits'
+    box(16,H-48,W-32,30,'#edf6f4',7)
+    text(W/2,H-33,foot,narrow?11.5:14,deep)
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

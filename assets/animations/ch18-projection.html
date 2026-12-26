@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The part of a regulatory profile that distinguishes two factors</title>
+</head>
+<body>
+<noscript><img src="ch18-projection.png" alt="The part of a regulatory profile that distinguishes two factors" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "평균 중심화한 두 조절 프로파일의 길이는 1입니다. 두 벡터가 직각을 이루면 B는 A의 변동을 전혀 설명하지 않습니다.",
+      "The two centered regulatory profiles have unit length. At a right angle, B explains none of the variation in A."
+    ],
+    [
+      3,
+      "점선 선분은 B에 수직인 A의 성분입니다. 이 길이를 제곱하면 B로 설명되지 않는 고유 변동 비율이 됩니다.",
+      "The dashed segment is the part of A perpendicular to B. Squaring its length gives the unexplained fraction."
+    ],
+    [
+      10,
+      "원래 변동의 절반만 남으면 잡음이 같을 때 표준오차가 약 1.41배로 커집니다.",
+      "At half the original variation, the standard error grows by a factor of about 1.41 at fixed noise."
+    ],
+    [
+      14,
+      "두 조절 프로파일이 나란해질수록 같은 크기의 변동 손실이 정밀도를 더 크게 떨어뜨립니다.",
+      "As the profiles align, the same loss of variation costs more precision."
+    ],
+    [
+      25,
+      "고유 변동이 10%만 남습니다. 표준오차는 직교할 때보다 약 3.16배로 커집니다.",
+      "Only 10% of the variation remains. The standard error is about 3.16 times its value with orthogonal profiles."
+    ]
+  ],
+  "alt": [
+    "A가 B에 가까워질수록 B에 수직인 A의 성분이 줄어들고 A 회귀계수의 표준오차가 커집니다.",
+    "As A approaches B, the perpendicular component of A shrinks and the standard error of its coefficient rises."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // The angle is determined by explained variation, not the other way around.
+const r2=.5*ease(3,10)+.4*ease(14,25), q=Math.sqrt(1-r2)
+const x=narrow?46:64,y=narrow?315:279,R=narrow?239:214
+const tx=x+R*Math.sqrt(r2),ty=y-R*q
+box(10,10,W-20,H-20,white,12)
+p.beginPath();p.arc(x,y,R,-Math.PI/2,0);p.strokeStyle=rule;p.lineWidth=2;p.stroke()
+line(x,y,x+R,y,ink,2)
+line(x,y,tx,ty,blue,4)
+line(tx,y,tx,ty,coral,3,[5,4])
+if(r2>.01){line(tx-12,y,tx-12,y-12,quiet);line(tx-12,y-12,tx,y-12,quiet)}
+circle(tx,ty,5,blue);circle(x,y,4,ink)
+text(tx,ty-18,'A',16,blue);text(x+R+13,y,'B',16)
+text(x+R/2,y+23,'Projection onto B',14)
+const ox=narrow?40:388,oy=narrow?552:260,wide=narrow?260:282,high=narrow?146:176
+const X=v=>ox+wide*v/.9,Y=v=>oy-high*v/3.5
+line(ox,oy,ox+wide,oy,quiet);line(ox,oy,ox,oy-high,quiet)
+for(const u of [0,.5,.9])text(X(u),oy+15,Math.round(u*100)+'%',12)
+for(const u of [1,2,3])text(ox-12,Y(u),u,12)
+text(ox+wide/2,oy+40,'Variation in A explained by B',13)
+text(ox+wide/2,oy-high-21,'SE multiplier   ×'+round(1/q,2),16,deep)
+p.beginPath()
+for(let i=0;i<=150;i++){const u=r2*i/150;p.lineTo(X(u),Y(1/Math.sqrt(1-u)))}
+p.strokeStyle=deep;p.lineWidth=3;p.stroke()
+circle(X(r2),Y(1/q),6,mark,ink)
+dotLabel(x,narrow?41:33,coral,'Unique length   '+round(q,3))
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

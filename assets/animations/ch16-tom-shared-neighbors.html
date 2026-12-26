@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How shared neighbors raise topological overlap and suppress spurious links</title>
+</head>
+<body>
+<noscript><img src="ch16-tom-shared-neighbors.png" alt="How shared neighbors raise topological overlap and suppress spurious links" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "부호 있는 직접 인접 가중치로는 G1, G2, G3가 강하게 연결되고 G4와 G8 사이에 잡음 연결이 남습니다.",
+      "Direct signed adjacencies link core genes G1, G2, and G3 strongly while leaving a noisy bridge from G4 to G8."
+    ],
+    [
+      5,
+      "핵심 쌍 G2–G3에서는 공통 이웃 G1을 거치는 두 연결의 가중치 곱 a(2,1)a(1,3) = 0.77이 크게 더해집니다.",
+      "For core pair G2–G3, shared neighbor G1 adds a large two-step product a(2,1)a(1,3) = 0.77."
+    ],
+    [
+      10,
+      "공통 이웃을 거치는 경로를 더하면 주변부 쌍 G1–G4의 값이 직접 인접 가중치 0.29에서 부호 있는 TOM 0.39로 높아집니다.",
+      "Summing shared paths raises peripheral pair G1–G4 from direct adjacency 0.29 to a signed TOM of 0.39."
+    ],
+    [
+      16,
+      "이상치 때문에 연결된 G4–G8 쌍은 직접 인접 가중치가 0.20이지만 공통 이웃의 뒷받침이 거의 없습니다(l = 0.001).",
+      "The outlier-driven pair G4–G8 has direct adjacency 0.20 but almost zero shared-neighbor support (l = 0.001)."
+    ],
+    [
+      21,
+      "공통 이웃이 없으므로 위상적 겹침은 가짜 연결 고리 G4–G8의 값을 0.20에서 0.15로 낮춥니다.",
+      "Without shared neighbors, topological overlap pushes the spurious G4–G8 bridge down from 0.20 to 0.15."
+    ],
+    [
+      25,
+      "공통 이웃 겹침은 군집화에 앞서 응집력 있는 모듈을 강화하고 고립된 쌍의 잡음을 약화합니다.",
+      "Shared-neighbor overlap reinforces coherent modules and weakens isolated pairwise noise before clustering."
+    ]
+  ],
+  "alt": [
+    "왼쪽 패널은 모듈 1의 유전자 G1부터 G4와 잡음 유전자 G8을 보여 줍니다. G1과 G4를 거치는 G2–G3 쌍의 공통 이웃 경로(l = 0.80)와 고립된 연결 고리 G4–G8(l = 0.001)을 강조합니다. 오른쪽 패널은 G2–G3(0.93에서 0.89), G1–G4(0.29에서 0.39), G4–G8(0.20에서 0.15)의 부호 있는 직접 인접 가중치와 부호 있는 TOM을 막대로 비교합니다.",
+    "Left panel displays Module 1 genes G1 through G4 and noise gene G8, highlighting shared-neighbor paths through G1 and G4 for pair G2–G3 (l = 0.80) versus the isolated bridge G4–G8 (l = 0.001). Right panel compares direct signed adjacency bars against signed TOM bars for G2–G3 (0.93 to 0.89), G1–G4 (0.29 to 0.39), and G4–G8 (0.20 to 0.15)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Topological Overlap Measure (TOM): shared neighbors reinforce intramodular pairs and suppress isolated bridges.
+const pos = {
+  G1: [110, 88, blue], G2: [68, 160, blue], G3: [152, 160, blue],
+  G4: [204, 118, jade], G8: [274, 178, coral]
+}
+const edges = [
+  ['G1','G2',0.95], ['G1','G3',0.81], ['G2','G3',0.93],
+  ['G1','G4',0.29], ['G2','G4',0.23], ['G3','G4',0.13], ['G4','G8',0.20]
+]
+const kTri1 = ease(4, 9), kTri2 = ease(9, 13), kBridge = ease(16, 22), kSummary = ease(23, 27)
+
+panel(0, 'Shared-neighbor paths l = Σ aᵢᵤ aᵤⱼ', () => {
+  // Base edges
+  edges.forEach(([u, v, w]) => {
+    const a = pos[u], b = pos[v]
+    line(a[0], a[1], b[0], b[1], rule, 1 + 2.5 * w)
+  })
+
+  // Phase 1: Highlight G2--G3 direct link and shared neighbors G1 and G4
+  const fadeM1 = 1 - ease(14.5, 16)
+  opacity(kTri1 * fadeM1, () => {
+    line(pos.G2[0], pos.G2[1], pos.G1[0], pos.G1[1], blue, 3.6)
+    line(pos.G1[0], pos.G1[1], pos.G3[0], pos.G3[1], blue, 3.6)
+    line(pos.G2[0], pos.G2[1], pos.G3[0], pos.G3[1], deep, 3.6)
+    text(110, 62, 'Shared hub G1 (+0.77)', 11, blue)
+  })
+  opacity(kTri2 * fadeM1, () => {
+    line(pos.G2[0], pos.G2[1], pos.G4[0], pos.G4[1], jade, 2.2, [4, 3])
+    line(pos.G4[0], pos.G4[1], pos.G3[0], pos.G3[1], jade, 2.2, [4, 3])
+    text(110, 206, 'l(G2, G3) = 0.80', 12, deep)
+  })
+
+  // Phase 2: Highlight isolated bridge G4--G8 with zero shared neighbors
+  opacity(kBridge, () => {
+    line(pos.G4[0], pos.G4[1], pos.G8[0], pos.G8[1], coral, 3.4, [5, 3])
+    circle(pos.G8[0], pos.G8[1], 19, mark)
+    text(226, 212, 'l(G4, G8) = 0.001', 12, coral)
+  })
+
+  Object.entries(pos).forEach(([id, [x, y, col]]) => {
+    circle(x, y, 14, col, white, 1.8)
+    text(x, y, id, 11, white)
+  })
+
+  const foot = t < 15 ? 'G2–G3 shares hubs G1 and G4 (l = 0.80)'
+    : 'G4–G8 shares no neighbors (l = 0.001)'
+  footer(foot, t < 15 ? deep : coral)
+})
+
+panel(1, 'Direct adjacency vs signed TOM', () => {
+  const x0 = 44, x1 = 304, y0 = 76, y1 = 216
+  const gy = v => y1 - v * (y1 - y0)
+  line(x0, y1, x1, y1, rule, 1.2); line(x0, y0, x0, y1, rule, 1.2)
+  for (const v of [0, 0.5, 1]) {
+    line(x0, gy(v), x1, gy(v), soft, 1)
+    text(x0 - 8, gy(v), v.toFixed(1), 11, quiet, 'right')
+  }
+  const items = [
+    ['G2–G3', 0.93, 0.89, ease(5, 12), deep],
+    ['G1–G4', 0.29, 0.39, ease(10, 15), jade],
+    ['G4–G8', 0.20, 0.15, ease(17, 23), coral]
+  ]
+  const xs = [94, 174, 254]
+  items.forEach(([lbl, aVal, tomVal, kOn, col], i) => {
+    const cx = xs[i]
+    // Direct adjacency bar (left)
+    box(cx - 24, gy(aVal), 20, y1 - gy(aVal), '#c8dce8', 3)
+    text(cx - 14, gy(aVal) - 8, aVal.toFixed(2), 10, quiet)
+    // TOM bar (right, rises with kOn)
+    const curT = mix(0, tomVal, kOn)
+    box(cx + 4, gy(curT), 20, y1 - gy(curT), col, 3)
+    if (kOn > 0.6) text(cx + 14, gy(curT) - 8, tomVal.toFixed(2), 10, col)
+    text(cx, y1 + 14, lbl, 11, ink)
+  })
+  dotLabel(56, 54, '#c8dce8', 'Adjacency a')
+  dotLabel(172, 54, deep, 'Signed TOM')
+
+  const fmsg = kSummary > 0.3 ? 'TOM boosts G1–G4 and lowers G4–G8'
+    : t < 15 ? 'Shared paths reinforce M1 overlap'
+    : 'Isolated bridge drops from 0.20 to 0.15'
+  footer(fmsg, t >= 15 && kSummary < 0.3 ? coral : deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
