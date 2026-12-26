@@ -103,6 +103,11 @@ panel(0, L('서울 트리에서 이동하기', 'Moving Through the Tree'), () =>
   box(74, 54, 180, 26, '#192d47', 5)
   text(164, 67, L('홈 디렉터리 ~ (폴더 15,874개)', 'Home ~ (15,874 folders)'), 11, white, 'center', 600)
 
+  // The root sits above home; the folders between them are left out.
+  box(16, 54, 40, 26, '#192d47', 5)
+  text(36, 67, '/', 12, white, 'center', 600)
+  line(56, 67, 74, 67, ink, 1.4)
+
   // Three landmark branches
   line(164, 80, 164, 92, ink, 1.5)
   line(58, 92, 270, 92, ink, 1.5)
@@ -130,8 +135,8 @@ panel(0, L('서울 트리에서 이동하기', 'Moving Through the Tree'), () =>
     text(164, 203, 'cd ../../../gwanghwamun/...', 11, ink, 'center', 600)
     text(164, 222, L('..으로 세 단계 올라간 뒤 내려감', 'Climbs three levels (..), then descends'), 11, quiet, 'center', 500)
   } else if (pAbs > 0) {
-    const ax = mix(164, 270, pAbs)
-    const ay = mix(67, 177, pAbs)
+    const ax = pAbs < 0.4 ? mix(36, 164, pAbs / 0.4) : mix(164, 270, (pAbs - 0.4) / 0.6)
+    const ay = pAbs < 0.4 ? 67 : mix(67, 177, (pAbs - 0.4) / 0.6)
     circle(ax, ay, 7, deep, ink, 1.5)
     box(16, 188, 296, 48, '#e6f2f2', 6)
     text(164, 203, 'cd /home/explorer/seoulHunt/hangangPark/...', 11, deep, 'center', 600)

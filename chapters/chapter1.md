@@ -20,9 +20,9 @@ A shell always stands in one folder, called the **working directory**, and `pwd`
 
 The Seoul treasure hunt uses a larger tree (**Figure 1-1a**). Its home directory, `/home/explorer/seoulHunt`, holds 33 landmarks such as `namsanTower` and `hangangPark`. Each landmark has 20 folders named for a direction and a number of steps, and each of those holds 23 more. Counting the home directory itself, the total is `1 + 33 + 660 + 15,180 = 15,874` folders. Opening them one window at a time would take days. With an address, you can reach any of them in one line.
 
-![Tree of the Seoul treasure hunt with a relative route, an absolute route and typing counts with and without Tab](../assets/figures/ch01_fig01_seoul_tree_and_paths_v2.png)
+![Tree of the Seoul treasure hunt with a relative route, an absolute route and typing counts with and without Tab](../assets/figures/ch01_fig01_seoul_tree_and_paths_v3.png)
 
-**Figure 1-1. Paths through the 15,874 folders of the Seoul treasure hunt.** (a) The home directory (`~`) branches into 33 landmarks, 20 first steps, and 23 second steps. The amber dashed route is relative. It climbs three levels from a folder inside Namsan Tower to the home directory and descends to Gwanghwamun. The blue solid route is absolute. Its address is written from the root (`/`), so it leads to Hangang Park from any working directory. The folders above the home directory are not drawn. (b) Three long paths need 96, 89, and 90 characters when typed in full (amber) and 18, 14, and 14 keystrokes with `Tab` (blue).
+**Figure 1-1. Paths through the 15,874 folders of the Seoul treasure hunt.** (a) The home directory (`~`) branches into 33 landmarks, 20 first steps, and 23 second steps. The amber dashed route is relative. It climbs three levels from a folder inside Namsan Tower to the home directory and descends to Gwanghwamun. The blue solid route is absolute. It starts at the root (`/`) and passes through the home directory, so it leads to Hangang Park from any working directory. The folders between the root and the home directory are not drawn. (b) Three long paths need 96, 89, and 90 characters when typed in full (amber) and 18, 14, and 14 keystrokes with `Tab` (blue).
 
 A **relative path** starts from the working directory. One dot (`.`) means the present folder, and two dots (`..`) mean the folder one level up. From `namsanTower/westThreeSteps/southFiveSteps`, the command `cd ../../../gwanghwamun/northTwoSteps/westFourSteps` climbs three levels to the home directory and then goes down three levels. Relative paths written inside a project still work after the whole project folder moves to another computer. They fail when the command is run from the wrong place.
 
@@ -129,7 +129,7 @@ Each stage practices one or two operations that return in omics work (**Table 1-
 | 13 | Seongsu | `tail` | Reading the end of a log |
 | 14 | Named by the clues | `less`, `grep`, `nano` | Finding one record in a long table |
 
-The [standalone version](https://joonan30.github.io/treasurehunt-web/) of the hunt opens in its own window.
+The [original version](https://joonan30.github.io/treasurehunt-web/) of the hunt opens in its own window. It predates the permission practice of stage 11, so it has no `chmod` or `sudo`.
 
 ---
 
