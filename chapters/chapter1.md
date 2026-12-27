@@ -103,7 +103,7 @@ A read-only mark is a weaker limit than it appears. It stops `cp` and `>` from o
 
 ## The Seoul Unix Treasure Hunt
 
-The hunt starts with one file in the home directory. Read it with `cat Clue01_G.txt`, and it tells you where to go next. There are 13 clues and a locked box. Make a folder called `toteBag` in the home directory and collect each clue there, because the names of the clues matter at the end. The terminal is a pretend computer inside the page. Nothing you delete there touches your own files. The Reset button erases your progress and starts the hunt again.
+The hunt starts with one file in the home directory, a letter from a mapmaker. Read it with `cat Clue01_G.txt`, and it tells you where to go next. There are 13 clues and a locked box. Make a folder called `toteBag` in the home directory and collect each clue there, because the names of the clues matter at the end. The terminal is a pretend computer inside the page. Nothing you delete there touches your own files. The Reset button erases your progress and starts the hunt again.
 
 <iframe src="../assets/interactive/ch01-seoul-unix-treasure-hunt.html" title="Seoul Unix Treasure Hunt: a practice terminal with 15,874 folders" loading="lazy" style="display:block;width:100%;height:610px;margin:1.5em 0 1em;border:0">
 
@@ -117,7 +117,7 @@ Each stage practices one or two operations that return in omics work (**Table 1-
 
 | Stage | Place | Practice | In omics work |
 |---:|---|---|---|
-| 1 | Library | `cat`, `mkdir`, `cp` | Setting up a project folder |
+| 1 | Jongno map shop | `cat`, `mkdir`, `cp` | Setting up a project folder |
 | 2 | Namsan Tower | `pwd`, `cd`, `..` | Finding the agent's working directory |
 | 3 | Gwanghwamun | `gunzip` | Opening a compressed `.gz` file |
 | 4 | Insadong | `ls -la`, `ls -lS` | Spotting empty results |
@@ -129,7 +129,7 @@ Each stage practices one or two operations that return in omics work (**Table 1-
 | 13 | Seongsu | `tail` | Reading the end of a log |
 | 14 | Named by the clues | `less`, `grep`, `nano` | Finding one record in a long table |
 
-The [original version](https://joonan30.github.io/treasurehunt-web/) of the hunt opens in its own window. It predates the permission practice of stage 11, so it has no `chmod` or `sudo`.
+A [full-page version](https://joonan30.github.io/treasurehunt-web/) of the hunt opens in its own window. It has the same story and the same route, but no locked folder at stage 11, so it does not use `chmod` or `sudo`.
 
 ---
 
@@ -170,7 +170,7 @@ Sequencing files are usually compressed, and their names end in `.gz`. `gunzip s
 
 ### Saving and Connecting Output
 
-Text printed on the screen is not saved anywhere. At Banpo Bridge, `perl Clue06.pl` runs a small program written in the language Perl and shows the next clue, and `perl Clue06.pl > Clue06_J.txt` puts it in a file instead. This is **stream redirection**. `>` starts the file afresh, and `>>` adds to its end. Error messages travel separately and still appear on the screen, so a file made with `>` can be empty while the reason is printed in front of you.
+Text printed on the screen is not saved anywhere. At Banpo Bridge, `python Clue06.py` runs a small program written in the language Python and shows the next clue, and `python Clue06.py > Clue06_J.txt` puts it in a file instead. This is **stream redirection**. `>` starts the file afresh, and `>>` adds to its end. Error messages travel separately and still appear on the screen, so a file made with `>` can be empty while the reason is printed in front of you.
 
 A **Unix pipe**, written `|`, sends the output of one command into the next. The line `gzip -dc sample.fastq.gz | head -n 4` decompresses a file, shows the first read, and stops, without writing a large file to disk. Agents write long pipes with ease. Read one from left to right, and run it piece by piece when the result looks strange.
 
@@ -184,6 +184,6 @@ An agent can run forty commands in a few minutes, and a week later nobody rememb
 
 A steady folder layout helps both of you. One common arrangement keeps raw files in `data`, scripts in `src`, and output in `results` ([Noble 2009, PLoS Computational Biology](https://doi.org/10.1371/journal.pcbi.1000424)). Tell the agent the layout at the start: read from `data` and never write there, put every script in `src`, and give the full path of each file it creates in `results`. The collected clues in the treasure hunt followed the same idea, away from the 15,874 folders they came from.
 
-The scroll in the treasure box names the 2003 Fort Lauderdale Agreement, in which genome researchers agreed to release large sequence data sets before publication. A later meeting in Toronto extended the principle to other kinds of large biological data ([Toronto International Data Release Workshop Authors 2009, Nature](https://doi.org/10.1038/461168a)). The **FAIR principles** describe what shared data need in order to be used by others. They should be findable, accessible, interoperable, and reusable ([Wilkinson et al. 2016, Scientific Data](https://doi.org/10.1038/sdata.2016.18)). A clear path, an honest file name, and a saved script are a modest beginning.
+The mapmaker's last letter, in the treasure box, asks for a clear record of each step and for sharing what you learn. Genome researchers made a similar promise about data in the 2003 Fort Lauderdale Agreement, when they agreed to release large sequence data sets before publication. A later meeting in Toronto extended the principle to other kinds of large biological data ([Toronto International Data Release Workshop Authors 2009, Nature](https://doi.org/10.1038/461168a)). The **FAIR principles** describe what shared data need in order to be used by others. They should be findable, accessible, interoperable, and reusable ([Wilkinson et al. 2016, Scientific Data](https://doi.org/10.1038/sdata.2016.18)). A clear path, an honest file name, and a saved script are a modest beginning.
 
 Unix can tell you where a file is, who may change it, and whether a command ended with an error. It cannot tell you that two samples were swapped before sequencing, or that every treated sample was processed on a Monday. A command can succeed on the wrong data. Those questions belong to the experiment and to statistics, and they begin with how a sequencer turns a molecule into a letter.
