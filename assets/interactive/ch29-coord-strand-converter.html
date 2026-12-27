@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genomic Coordinate, Strand, and Promoter Converter</title>
+<style>
+:root{
+  --cw-bg:#ffffff;--cw-panel:#f4f7f7;--cw-surface:#e9eeee;--cw-border:#d8e2e2;
+  --cw-ink:#26383a;--cw-muted:#5a6f72;--cw-primary:#2d6a6a;--cw-marine:#3669a4;
+  --cw-amber:#d69614;--cw-amber-bg:#fff5db;--cw-coral:#d66a54;--cw-coral-bg:#fdece8;
+  --cw-sky:#a9dce3;--cw-green:#3a8e80;--cw-green-bg:#e6f4f1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ffffff;color:var(--cw-ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45;padding:2px}
+.cw-card{background:var(--cw-bg);border:1px solid var(--cw-border);border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(25,45,71,.06)}
+.cw-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 14px;background:var(--cw-panel);border-bottom:1px solid var(--cw-border)}
+.cw-title{font-size:14.5px;font-weight:700;color:var(--cw-primary);line-height:1.25}
+.cw-subtitle{font-size:11.5px;color:var(--cw-muted);margin-top:2px}
+.cw-controls-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.preset-bar{display:flex;gap:6px;flex-wrap:wrap;padding:9px 14px;background:#fafcfc;border-bottom:1px solid var(--cw-border);align-items:center}
+.preset-lbl{font-size:11.5px;font-weight:600;color:var(--cw-muted);margin-right:2px}
+.btn{background:#fff;border:1px solid var(--cw-border);color:var(--cw-ink);font:600 11.5px/1 system-ui;padding:6px 10px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--cw-primary);color:var(--cw-primary)}
+.btn.active{background:var(--cw-primary);border-color:var(--cw-primary);color:#fff}
+.lang-group{display:inline-flex;border:1px solid var(--cw-border);border-radius:6px;overflow:hidden;background:#fff}
+.lang-btn{background:transparent;border:0;color:var(--cw-muted);font:600 11px/1 system-ui;padding:5px 9px;cursor:pointer}
+.lang-btn.active{background:var(--cw-primary);color:#fff}
+
+.grid-main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 14px}
+@media(max-width:600px){.grid-main{grid-template-columns:1fr}}
+.box{background:var(--cw-panel);border:1px solid var(--cw-border);border-radius:8px;padding:10px 12px}
+.box-title{font-size:11.5px;font-weight:700;color:var(--cw-primary);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--cw-muted);margin-bottom:3px}
+.field input[type="number"]{width:100%;padding:6px 8px;border:1px solid var(--cw-border);border-radius:6px;background:#fff;color:var(--cw-ink);font:600 12.5px/1.2 'Menlo','Consolas',monospace}
+.field select{width:100%;padding:6px 6px;border:1px solid var(--cw-border);border-radius:6px;background:#fff;color:var(--cw-ink);font:600 11.5px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid var(--cw-border);border-radius:6px;background:#fff;margin-top:4px;font-size:12px}
+.toggle-row.bug-on{background:var(--cw-coral-bg);border-color:var(--cw-coral)}
+.toggle-row input{accent-color:var(--cw-coral);width:15px;height:15px;cursor:pointer}
+.mono-card{background:#fff;border:1px solid var(--cw-border);border-radius:6px;padding:8px 10px;margin-bottom:7px;font-family:'Menlo','Consolas',monospace;font-size:12px}
+.mono-row{display:flex;justify-content:space-between;gap:8px;padding:2.5px 0;border-bottom:1px dashed #e6eded}
+.mono-row:last-child{border-bottom:0}
+.mono-k{color:var(--cw-muted);font-family:system-ui;font-size:11.5px}
+.mono-v{color:var(--cw-ink);font-weight:700;text-align:right;word-break:break-word}
+.mono-v.hit{color:var(--cw-green)}
+.mono-v.miss{color:var(--cw-coral)}
+
+.viz-wrap{padding:0 14px 12px}
+.viz-box{background:#fff;border:1px solid var(--cw-border);border-radius:8px;padding:10px 12px}
+.viz-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--cw-ink)}
+.status-pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid transparent}
+.status-pill.ok{background:var(--cw-green-bg);color:var(--cw-green);border-color:#a9d8cf}
+.status-pill.warn{background:var(--cw-coral-bg);color:var(--cw-coral);border-color:#eeb6aa}
+.status-pill.info{background:var(--cw-amber-bg);color:#8c5d00;border-color:#ebd08e}
+canvas{display:block;width:100%;height:112px;border:1px solid #e4ecec;border-radius:6px;background:#fafcfd}
+.cmd-strip{margin-top:8px;padding:7px 10px;background:#f4f7f7;border:1px solid var(--cw-border);border-radius:6px;font-family:'Menlo','Consolas',monospace;font-size:11.5px;color:var(--cw-ink);overflow-x:auto;white-space:nowrap}
+.cw-footer{padding:7px 14px;background:var(--cw-panel);border-top:1px solid var(--cw-border);font-size:11px;color:var(--cw-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+</style>
+</head>
+<body>
+<div class="cw-card" id="app-card">
+  <div class="cw-header">
+    <div>
+      <div class="cw-title" id="ui-title">Genomic Coordinate &amp; Strand Converter (chrT)</div>
+      <div class="cw-subtitle" id="ui-sub">Bijective GTF/VCF (1-based closed) ↔ BED (0-based half-open) and strand-aware promoters</div>
+    </div>
+    <div class="cw-controls-top">
+      <div class="lang-group" id="lang-group">
+        <button class="lang-btn active" id="btn-en" type="button">EN</button>
+        <button class="lang-btn" id="btn-ko" type="button">KO</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preset-bar">
+    <span class="preset-lbl" id="ui-preset-lbl">chrT Presets:</span>
+    <button class="btn" id="pre-atg" type="button">ATG codon [10,201–10,203]</button>
+    <button class="btn" id="pre-voff1" type="button">V_off1 donor [10,601]</button>
+    <button class="btn active" id="pre-gminus" type="button">GENE_MINUS (−) [25,001–30,000]</button>
+    <button class="btn" id="pre-gplus" type="button">GENE_PLUS (+) [10,001–14,500]</button>
+  </div>
+
+  <div class="grid-main">
+    <div class="box">
+      <div class="box-title" id="ui-in-title">1-Based Closed Input (GTF / VCF)</div>
+      <div class="field-row">
+        <div class="field">
+          <label for="in-start" id="lbl-start">Start (S₁, 1-based)</label>
+          <input id="in-start" type="number" min="1" max="100000" value="25001">
+        </div>
+        <div class="field">
+          <label for="in-end" id="lbl-end">End (E₁, 1-based)</label>
+          <input id="in-end" type="number" min="1" max="100000" value="30000">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="in-strand" id="lbl-strand">Strand</label>
+          <select id="in-strand">
+            <option value="+" id="opt-plus">+ (plus, 5′ → 3′)</option>
+            <option value="-" id="opt-minus" selected>− (minus, 3′ ← 5′)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="in-flank" id="lbl-flank">Promoter width W (bp)</label>
+          <input id="in-flank" type="number" min="100" max="10000" step="100" value="2000">
+        </div>
+      </div>
+      <label class="toggle-row" id="bug-wrap">
+        <span id="lbl-bug">Simulate bug: omit start − 1 (off-by-one)</span>
+        <input id="chk-bug" type="checkbox">
+      </label>
+      <label class="toggle-row" id="naive-wrap">
+        <span id="lbl-naive">Simulate bug: strand-naive promoter (start − W)</span>
+        <input id="chk-naive" type="checkbox">
+      </label>
+    </div>
+
+    <div class="box">
+      <div class="box-title" id="ui-out-title">Converted BED &amp; chrT Overlap Output</div>
+      <div class="mono-card">
+        <div class="mono-row"><span class="mono-k" id="k-bed">0-based BED [s₀, e₀)</span><span class="mono-v" id="out-bed">[25,000, 30,000)</span></div>
+        <div class="mono-row"><span class="mono-k" id="k-len">Interval length</span><span class="mono-v" id="out-len">5,000 bp</span></div>
+        <div class="mono-row"><span class="mono-k" id="k-tss">Transcription start site (TSS)</span><span class="mono-v" id="out-tss">30,000 (1-based)</span></div>
+        <div class="mono-row"><span class="mono-k" id="k-prom">Upstream promoter BED</span><span class="mono-v" id="out-prom">[30,000, 32,000)</span></div>
+        <div class="mono-row"><span class="mono-k" id="k-ov-donor">Overlap w/ GT donor [10,599, 10,601)</span><span class="mono-v" id="out-ov-donor">0 bp</span></div>
+        <div class="mono-row"><span class="mono-k" id="k-ov-peak">Promoter overlap w/ H3K27ac [30,200, 30,800)</span><span class="mono-v hit" id="out-ov-peak">600 / 600 bp (100%)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-box">
+      <div class="viz-head">
+        <span id="viz-title">Local chrT coordinate diagram</span>
+        <span class="status-pill ok" id="status-pill">Exact coordinate &amp; strand match</span>
+      </div>
+      <canvas id="viz-canvas" width="700" height="112"></canvas>
+      <div class="cmd-strip" id="cmd-out">bedtools flank -s -l 2000 -r 0 -i gene.bed -g chrT.genome  # → chrT	30000	32000</div>
+    </div>
+  </div>
+
+  <div class="cw-footer">
+    <span id="ui-foot-l">chrT length: 100,000 bp · GT donor [10,599, 10,601) · H3K27ac [30,200, 30,800)</span>
+    <span id="ui-foot-r">Zero-dependency inline textbook widget</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const isStill = params.get('still') === '1';
+  const isEmbedded = (window.parent && window.parent !== window);
+
+  function detectLang() {
+    const q = params.get('lang');
+    if (q === 'ko' || q === 'en') return q;
+    try {
+      const h1 = window.parent && window.parent.document && window.parent.document.querySelector('.book-content h1, h1');
+      if (h1 && /[\uAC00-\uD7A3]/.test(h1.textContent || '')) return 'ko';
+    } catch (_) {}
+    return 'en';
+  }
+  let lang = detectLang();
+  const L = (ko, en) => lang === 'ko' ? ko : en;
+
+  const CHR_LEN = 100000;
+  const DONOR = [10599, 10601];
+  const PEAK  = [30200, 30800];
+  const VPROM = [30449, 30450];
+
+  const PRESETS = {
+    atg:    { s1: 10201, e1: 10203, strand: '+', flank: 2000, bug: false, naive: false },
+    voff1:  { s1: 10601, e1: 10601, strand: '+', flank: 2000, bug: false, naive: false },
+    gminus: { s1: 25001, e1: 30000, strand: '-', flank: 2000, bug: false, naive: false },
+    gplus:  { s1: 10001, e1: 14500, strand: '+', flank: 2000, bug: false, naive: false }
+  };
+
+  const $ = id => document.getElementById(id);
+  const elS = $('in-start'), elE = $('in-end'), elStr = $('in-strand'), elW = $('in-flank');
+  const elBug = $('chk-bug'), elNaive = $('chk-naive');
+
+  if (isEmbedded || isStill) {
+    const lg = $('lang-group');
+    if (lg) lg.style.display = 'none';
+  }
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function ov(a0, a1, b0, b1) { return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)); }
+
+  function compute(state) {
+    const s1 = Math.max(1, Math.min(CHR_LEN, Math.floor(Number(state.s1) || 1)));
+    const e1 = Math.max(s1, Math.min(CHR_LEN, Math.floor(Number(state.e1) || s1)));
+    const strand = state.strand === '-' ? '-' : '+';
+    const W = Math.max(1, Math.min(20000, Math.floor(Number(state.flank) || 2000)));
+    const bug = !!state.bug;
+    const naive = !!state.naive;
+
+    const s0 = bug ? s1 : (s1 - 1);
+    const e0 = bug ? (e1 + 1) : e1;
+    const len = e0 - s0;
+    const tss1 = strand === '+' ? s1 : e1;
+
+    let p0, p1;
+    if (naive || strand === '+') {
+      p0 = Math.max(0, s0 - W);
+      p1 = s0;
+    } else {
+      p0 = e0;
+      p1 = Math.min(CHR_LEN, e0 + W);
+    }
+
+    const ovDonor = ov(s0, e0, DONOR[0], DONOR[1]);
+    const ovPeak  = ov(p0, p1, PEAK[0], PEAK[1]);
+    const ovVprom = ov(p0, p1, VPROM[0], VPROM[1]);
+
+    return { s1, e1, strand, W, bug, naive, s0, e0, len, tss1, p0, p1, ovDonor, ovPeak, ovVprom };
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    $('ui-title').textContent = L('유전체 좌표 및 가닥 변환기 (chrT)', 'Genomic Coordinate & Strand Converter (chrT)');
+    $('ui-sub').textContent = L('1-based 닫힌 구간(GTF/VCF) ↔ 0-based 반열린 구간(BED)과 가닥 인식 프로모터', 'Bijective GTF/VCF (1-based closed) ↔ BED (0-based half-open) and strand-aware promoters');
+    $('ui-preset-lbl').textContent = L('chrT 프리셋:', 'chrT Presets:');
+    $('ui-in-title').textContent = L('1-based 닫힌 구간 입력 (GTF / VCF)', '1-Based Closed Input (GTF / VCF)');
+    $('ui-out-title').textContent = L('변환된 BED 및 chrT 겹침 결과', 'Converted BED & chrT Overlap Output');
+    $('lbl-start').textContent = L('시작 (S₁, 1-based)', 'Start (S₁, 1-based)');
+    $('lbl-end').textContent = L('끝 (E₁, 1-based)', 'End (E₁, 1-based)');
+    $('lbl-strand').textContent = L('DNA 가닥', 'Strand');
+    $('opt-plus').textContent = L('+ (양의 가닥, 5′ → 3′)', '+ (plus, 5′ → 3′)');
+    $('opt-minus').textContent = L('− (음의 가닥, 3′ ← 5′)', '− (minus, 3′ ← 5′)');
+    $('lbl-flank').textContent = L('프로모터 폭 W (bp)', 'Promoter width W (bp)');
+    $('lbl-bug').textContent = L('오류 실험: start − 1 누락 (1염기 오차)', 'Simulate bug: omit start − 1 (off-by-one)');
+    $('lbl-naive').textContent = L('오류 실험: 가닥 무시 프로모터 (start − W)', 'Simulate bug: strand-naive promoter (start − W)');
+    $('k-bed').textContent = L('0-based BED [s₀, e₀)', '0-based BED [s₀, e₀)');
+    $('k-len').textContent = L('구간 길이', 'Interval length');
+    $('k-tss').textContent = L('전사 시작점 (TSS)', 'Transcription start site (TSS)');
+    $('k-prom').textContent = L('상류 프로모터 BED', 'Upstream promoter BED');
+    $('k-ov-donor').textContent = L('GT 공여 [10,599, 10,601) 겹침', 'Overlap w/ GT donor [10,599, 10,601)');
+    $('k-ov-peak').textContent = L('프로모터 × H3K27ac [30,200, 30,800)', 'Promoter overlap w/ H3K27ac [30,200, 30,800)');
+    $('viz-title').textContent = L('chrT 국소 좌표 다이어그램', 'Local chrT coordinate diagram');
+    $('ui-foot-l').textContent = L('chrT 길이 100,000 bp · GT 공여 [10,599, 10,601) · H3K27ac [30,200, 30,800)', 'chrT length: 100,000 bp · GT donor [10,599, 10,601) · H3K27ac [30,200, 30,800)');
+    $('ui-foot-r').textContent = L('외부 의존성 없는 교과서 인라인 위젯', 'Zero-dependency inline textbook widget');
+    $('btn-en').classList.toggle('active', lang === 'en');
+    $('btn-ko').classList.toggle('active', lang === 'ko');
+  }
+
+  function drawCanvas(r) {
+    const cv = $('viz-canvas');
+    if (!cv || !cv.getContext) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const Wc = cv.width, Hc = cv.height;
+    ctx.clearRect(0, 0, Wc, Hc);
+    ctx.fillStyle = '#fafcfd';
+    ctx.fillRect(0, 0, Wc, Hc);
+
+    // Choose zoom window around either splice donor (if near 10.6kb and short) or gene + promoter
+    let winL, winR;
+    if (r.len <= 10 && Math.abs(r.s0 - 10600) <= 50) {
+      winL = 10596; winR = 10604;
+    } else {
+      const lo = Math.min(r.s0, r.p0, (r.strand === '-' && r.e0 >= 25000) ? 22500 : r.p0);
+      const hi = Math.max(r.e0, r.p1, (r.strand === '-' && r.e0 >= 25000) ? 32500 : r.p1);
+      const pad = Math.max(500, Math.round((hi - lo) * 0.12));
+      winL = Math.max(0, lo - pad);
+      winR = Math.min(CHR_LEN, hi + pad);
+    }
+    const sx = x => 28 + ((x - winL) / Math.max(1, winR - winL)) * (Wc - 56);
+
+    // Axis line
+    ctx.strokeStyle = '#26383a'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(28, 86); ctx.lineTo(Wc - 28, 86); ctx.stroke();
+    ctx.fillStyle = '#5a6f72'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+    for (let i = 0; i <= 4; i++) {
+      const pos = Math.round(winL + (winR - winL) * i / 4);
+      const x = sx(pos);
+      ctx.beginPath(); ctx.moveTo(x, 82); ctx.lineTo(x, 90); ctx.stroke();
+      ctx.fillText(fmt(pos), x, 104);
+    }
+
+    if (winR - winL <= 20) {
+      // Base-level splice donor view
+      const dX = sx(DONOR[0]), dW = sx(DONOR[1]) - dX;
+      ctx.fillStyle = '#192d47'; ctx.fillRect(dX, 20, dW, 24);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px Menlo, monospace';
+      ctx.fillText('GT donor', dX + dW / 2, 36);
+
+      const qX = sx(r.s0), qW = Math.max(6, sx(r.e0) - qX);
+      ctx.fillStyle = r.ovDonor > 0 ? '#3669a4' : '#d66a54';
+      ctx.fillRect(qX, 52, qW, 24);
+      ctx.strokeStyle = '#192d47'; ctx.strokeRect(qX, 52, qW, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(r.ovDonor > 0 ? 'HIT (1 bp)' : 'MISS (0 bp)', qX + qW / 2, 68);
+    } else {
+      // Gene + promoter + H3K27ac peak view
+      const gX = sx(r.s0), gW = Math.max(10, sx(r.e0) - gX);
+      ctx.fillStyle = '#3669a4'; ctx.fillRect(gX, 42, gW, 24);
+      ctx.strokeStyle = '#192d47'; ctx.strokeRect(gX, 42, gW, 24);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px system-ui';
+      ctx.fillText((r.strand === '+' ? 'Feature (+)' : 'Feature (−)'), gX + gW / 2, 58);
+
+      const pX = sx(r.p0), pW = Math.max(8, sx(r.p1) - pX);
+      ctx.fillStyle = (r.naive && r.strand === '-') ? '#fdece8' : '#a9dce3';
+      ctx.fillRect(pX, 42, pW, 24);
+      ctx.strokeStyle = (r.naive && r.strand === '-') ? '#d66a54' : '#2d6a6a';
+      ctx.strokeRect(pX, 42, pW, 24);
+      ctx.fillStyle = '#192d47'; ctx.font = 'bold 10.5px system-ui';
+      ctx.fillText(L('프로모터', 'Promoter'), pX + pW / 2, 58);
+
+      // Draw H3K27ac peak if inside window
+      if (PEAK[1] >= winL && PEAK[0] <= winR) {
+        const kX = sx(PEAK[0]), kW = Math.max(8, sx(PEAK[1]) - kX);
+        ctx.fillStyle = '#f0b64c'; ctx.fillRect(kX, 22, kW, 14);
+        ctx.strokeStyle = '#192d47'; ctx.strokeRect(kX, 22, kW, 14);
+        ctx.fillStyle = '#192d47'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('H3K27ac [30.2–30.8 kb]', kX + kW / 2, 14);
+      }
+    }
+  }
+
+  function render() {
+    const r = compute({
+      s1: elS.value, e1: elE.value, strand: elStr.value,
+      flank: elW.value, bug: elBug.checked, naive: elNaive.checked
+    });
+
+    $('bug-wrap').classList.toggle('bug-on', r.bug);
+    $('naive-wrap').classList.toggle('bug-on', r.naive && r.strand === '-');
+
+    $('out-bed').textContent = '[' + fmt(r.s0) + ', ' + fmt(r.e0) + ')';
+    $('out-len').textContent = fmt(r.len) + ' bp';
+    $('out-tss').textContent = fmt(r.tss1) + (lang === 'ko' ? ' (1-based)' : ' (1-based)');
+    $('out-prom').textContent = '[' + fmt(r.p0) + ', ' + fmt(r.p1) + ')';
+
+    const elD = $('out-ov-donor');
+    elD.textContent = r.ovDonor > 0 ? (r.ovDonor + ' bp (' + L('공여 적중', 'donor HIT') + ')') : '0 bp';
+    elD.className = 'mono-v ' + (r.ovDonor > 0 ? 'hit' : (r.s1 === 10601 && r.bug ? 'miss' : ''));
+
+    const elP = $('out-ov-peak');
+    const pct = Math.round((r.ovPeak / 600) * 100);
+    elP.textContent = fmt(r.ovPeak) + ' / 600 bp (' + pct + '%)';
+    elP.className = 'mono-v ' + (r.ovPeak > 0 ? 'hit' : (r.naive && r.strand === '-' ? 'miss' : ''));
+
+    const pill = $('status-pill');
+    if (r.bug) {
+      pill.className = 'status-pill warn';
+      pill.textContent = L('1염기 오차 활성: 모든 좌표가 +1 bp 밀림', 'Off-by-one active: shifted +1 bp right');
+    } else if (r.naive && r.strand === '-') {
+      pill.className = 'status-pill warn';
+      pill.textContent = L('가닥 무시 오류: 3′ 하류 구간 추출 (0 bp)', 'Strand-naive error: 3′ downstream desert (0 bp)');
+    } else {
+      pill.className = 'status-pill ok';
+      pill.textContent = L('정확한 좌표 변환 및 가닥 일치', 'Exact coordinate & strand match');
+    }
+
+    const flag = r.naive ? '' : '-s ';
+    $('cmd-out').textContent = 'bedtools flank ' + flag + '-l ' + r.W + ' -r 0 -i feature.bed -g chrT.genome  # → chrT\t' + r.p0 + '\t' + r.p1;
+    drawCanvas(r);
+    syncHeight();
+    return r;
+  }
+
+  function syncHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil($('app-card').getBoundingClientRect().height) + 8;
+        window.frameElement.style.height = h + 'px';
+      }
+    } catch (_) {}
+  }
+
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    elS.value = p.s1; elE.value = p.e1; elStr.value = p.strand;
+    elW.value = p.flank; elBug.checked = p.bug; elNaive.checked = p.naive;
+    for (const k of Object.keys(PRESETS)) {
+      const b = $('pre-' + k);
+      if (b) b.classList.toggle('active', k === key);
+    }
+    return render();
+  }
+
+  for (const k of Object.keys(PRESETS)) {
+    const b = $('pre-' + k);
+    if (b) b.addEventListener('click', () => loadPreset(k));
+  }
+  [elS, elE, elStr, elW, elBug, elNaive].forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+  $('btn-en').addEventListener('click', () => { lang = 'en'; applyLang(); render(); });
+  $('btn-ko').addEventListener('click', () => { lang = 'ko'; applyLang(); render(); });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncHeight).observe($('app-card'));
+  }
+
+  applyLang();
+  loadPreset('gminus');
+  window.__coordWidget = { compute, loadPreset, render, setLang: l => { lang = l; applyLang(); render(); } };
+})();
+</script>
+</body>
+</html>

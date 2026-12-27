@@ -29,4 +29,7 @@
 * [Chapter 26. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter26.md)
 * [Chapter 27. Molecular Subtypes and Multi-Omics Integration](chapters/chapter27.md)
 * [Chapter 28. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter28.md)
+* [Chapter 29. Genomic Coordinate Systems, GENCODE Transcript Hierarchies, and Interval Algebra](chapters/chapter29.md)
+* [Chapter 30. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter30.md)
+* [Chapter 31. Case-Control Rare-Variant Collapsing, Qualifying Variant Masks, External Control Calibration, and Oligogenic Inheritance](chapters/chapter31.md)
 * [Glossary](glossary.md)
