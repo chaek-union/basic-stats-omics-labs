@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-vs-rest sigmoid probabilities and lineage-aware AnnQ state assignment</title>
+</head>
+<body>
+<noscript><img src="ch28-annq-threshold-states.png" alt="One-vs-rest sigmoid probabilities and lineage-aware AnnQ state assignment" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "5개 대뇌피질 부류에 대해 독립 시그모이드 점수를 계산하는 상황을 가정해 보자. 정상 세포 Q1은 SCPN 하나만 0.92로 T_h = 0.50을 넘어 합계 1.08과 G0 판정을 받는다.",
+      "Suppose five cortical classes are scored with independent sigmoids. Canonical cell Q1 crosses T_h = 0.50 on SCPN alone (0.92, sum 1.08), yielding G0."
+    ],
+    [
+      6,
+      "확산 perturbation 세포 Q2는 다섯 부류 점수가 모두 0.14에서 0.24 사이에 머물러 T_s = 0.30조차 넘지 못하며 엔트로피 H = 0.989로 G1 참조 밖 상태로 분류된다.",
+      "Diffuse perturbed cell Q2 stays between 0.14 and 0.24 across all five classes, clearing neither threshold (H = 0.989) and entering out-of-reference state G1."
+    ],
+    [
+      12,
+      "계통 내 전환 세포 Q3는 같은 Excitatory 계통의 SCPN(0.64)과 CThPN(0.58) 두 부류가 동시에 T_h를 넘어 합계 1.31이 되며 G2로 분리된다.",
+      "Within-lineage cell Q3 clears T_h on two Excitatory siblings, SCPN (0.64) and CThPN (0.58, sum 1.31), resolving into transition state G2."
+    ],
+    [
+      17,
+      "연성 중간 세포 Q4는 SCPN(0.42)과 CThPN(0.36)이 T_s와 T_h 사이에 함께 놓여 표준 모드에서는 G1이지만 연성 모드에서는 G2s로 계통 내 전환을 보존한다.",
+      "Soft intermediate cell Q4 places SCPN (0.42) and CThPN (0.36) between T_s and T_h, falling to G1 in standard mode but resolving to G2s in soft mode."
+    ],
+    [
+      22,
+      "교차 계통 doublet Q5는 Excitatory의 SCPN(0.62)과 Glia의 Astrocyte(0.56)가 동시에 T_h를 넘어 서로 다른 계통 충돌로 G3 경고를 받는다.",
+      "Cross-lineage doublet Q5 crosses T_h on both Excitatory SCPN (0.62) and Glia Astrocyte (0.56), triggering a cross-lineage G3 alert."
+    ],
+    [
+      26,
+      "독립 시그모이드와 계통 트리를 결합하면 단일 최댓값으로는 구별되지 않는 G0, G1, G2, G2s, G3 다섯 상태가 서로 분리된다.",
+      "Combining independent sigmoids with lineage structure separates G0, G1, G2, G2s, and G3 states that a single argmax collapses."
+    ]
+  ],
+  "alt": [
+    "독립 1-vs-rest 시그모이드 확률 벡터에 강임계값 T_h = 0.50, 연임계값 T_s = 0.30, 대뇌피질 계통 트리를 적용해 질의 세포 Q1부터 Q5를 정상 G0, 확산 참조 밖 G1, 계통 내 전환 G2와 G2s, 교차 계통 doublet G3로 구분하는 과정을 보여 준다.",
+    "Independent one-vs-rest sigmoid probabilities paired with hard threshold T_h = 0.50, soft threshold T_s = 0.30, and a cortical lineage tree classify query cells Q1 through Q5 into canonical G0, diffuse out-of-reference G1, within-lineage transition G2 and G2s, and cross-lineage doublet G3."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // One-vs-rest sigmoid probabilities and lineage-aware AnnQ state assignment (Q1-Q5).
+const qCells = [
+  {
+    id: 'Q1', probs: [0.92, 0.08, 0.05, 0.02, 0.01], sum: 1.08, delta: 0.84, H: 0.366,
+    std: 'G0', soft: 'G0', note: '1 class >= Th (Canonical)', col: '#3669a4', hi: [0]
+  },
+  {
+    id: 'Q2', probs: [0.24, 0.21, 0.18, 0.16, 0.14], sum: 0.93, delta: 0.03, H: 0.989,
+    std: 'G1', soft: 'G1', note: '0 classes >= Ts (Diffuse OOR)', col: '#669bc3', hi: []
+  },
+  {
+    id: 'Q3', probs: [0.64, 0.58, 0.06, 0.02, 0.01], sum: 1.31, delta: 0.06, H: 0.592,
+    std: 'G2', soft: 'G2', note: '2 same-lineage >= Th', col: '#192d47', hi: [0, 1]
+  },
+  {
+    id: 'Q4', probs: [0.42, 0.36, 0.08, 0.02, 0.01], sum: 0.89, delta: 0.06, H: 0.667,
+    std: 'G1', soft: 'G2s', note: '2 same-lineage in [Ts, Th)', col: '#3669a4', hi: [0, 1]
+  },
+  {
+    id: 'Q5', probs: [0.62, 0.04, 0.03, 0.02, 0.56], sum: 1.27, delta: 0.06, H: 0.605,
+    std: 'G3', soft: 'G3', note: 'Exc + Glia >= Th (Doublet)', col: '#b57900', hi: [0, 4]
+  }
+]
+const clsNames = ['SCPN', 'CThPN', 'UL_CPN', 'IN_SST', 'Astro']
+const clsCols  = ['#3669a4', '#669bc3', '#a9dce3', '#192d47', '#f0b64c']
+
+const isSummary = t >= 26
+const activeIdx = t < 6 ? 0 : t < 12 ? 1 : t < 17 ? 2 : t < 22 ? 3 : 4
+const cur = qCells[activeIdx]
+
+panel(0, 'One-vs-rest probabilities (sum != 1)', () => {
+  text(18, 50, cur.id + '  |  sum = ' + cur.sum.toFixed(2) + '  |  H = ' + cur.H.toFixed(3), 11, ink, 'left')
+
+  const x0 = 72, bw = 196
+  const xTs = x0 + 0.30 * bw
+  const xTh = x0 + 0.50 * bw
+
+  // Threshold vertical guides
+  p.save()
+  p.strokeStyle = '#7f7f7f'; p.lineWidth = 1.1; p.setLineDash([2, 3])
+  p.beginPath(); p.moveTo(xTs, 64); p.lineTo(xTs, 210); p.stroke()
+  p.strokeStyle = '#192d47'; p.lineWidth = 1.2; p.setLineDash([5, 3])
+  p.beginPath(); p.moveTo(xTh, 64); p.lineTo(xTh, 210); p.stroke()
+  p.restore()
+
+  for (let i = 0; i < 5; i++) {
+    const yy = 68 + i * 28
+    text(18, yy + 10, clsNames[i], 11, ink, 'left')
+    box(x0, yy, bw, 18, '#eef3f7', 3)
+    const w = bw * cur.probs[i]
+    p.fillStyle = clsCols[i]
+    p.fillRect(x0, yy, w, 18)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.8
+    p.strokeRect(x0, yy, w, 18)
+    text(x0 + bw + 8, yy + 10, cur.probs[i].toFixed(2), 11, ink, 'left')
+  }
+
+  text(xTs - 4, 224, 'Ts 0.30', 11, quiet)
+  text(xTh + 6, 224, 'Th 0.50', 11, deep)
+
+  footer('Delta = ' + cur.delta.toFixed(2) + '  |  ' + cur.note, cur.col)
+})
+
+panel(1, isSummary ? 'All 5 AnnQ query states' : 'Lineage tree & AnnQ state', () => {
+  if (!isSummary) {
+    // Draw compact cortical lineage tree
+    const exc = [110, 74], inh = [222, 74], gli = [284, 74]
+    const scpn = [52, 134], cth = [114, 134], ul = [176, 134]
+    const sst = [228, 134], ast = [284, 134]
+
+    line(exc[0], exc[1] + 12, scpn[0], scpn[1] - 12, rule, 1.4)
+    line(exc[0], exc[1] + 12, cth[0], cth[1] - 12, rule, 1.4)
+    line(exc[0], exc[1] + 12, ul[0], ul[1] - 12, rule, 1.4)
+    line(inh[0], inh[1] + 12, sst[0], sst[1] - 12, rule, 1.4)
+    line(gli[0], gli[1] + 12, ast[0], ast[1] - 12, rule, 1.4)
+
+    const drawNode = (pt, w, lbl, active, fillCol) => {
+      box(pt[0] - w / 2, pt[1] - 12, w, 24, active ? fillCol : '#f3f5f7', 5)
+      p.strokeStyle = active ? '#192d47' : rule; p.lineWidth = active ? 1.8 : 1.0
+      p.beginPath(); p.roundRect(pt[0] - w / 2, pt[1] - 12, w, 24, 5); p.stroke()
+      const dark = active && (fillCol === '#3669a4' || fillCol === '#192d47')
+      text(pt[0], pt[1] + 1, lbl, 11, dark ? white : ink)
+    }
+
+    const excAct = cur.hi.includes(0) || cur.hi.includes(1) || cur.hi.includes(2)
+    const inhAct = cur.hi.includes(3)
+    const gliAct = cur.hi.includes(4)
+    drawNode(exc, 88, 'Excitatory', excAct, '#3669a4')
+    drawNode(inh, 58, 'Inhib.', inhAct, '#a9dce3')
+    drawNode(gli, 52, 'Glia', gliAct, '#f0b64c')
+
+    drawNode(scpn, 54, 'SCPN', cur.hi.includes(0), '#3669a4')
+    drawNode(cth, 58, 'CThPN', cur.hi.includes(1), '#669bc3')
+    drawNode(ul, 56, 'UL', cur.hi.includes(2), '#a9dce3')
+    drawNode(sst, 44, 'SST', cur.hi.includes(3), '#192d47')
+    drawNode(ast, 54, 'Astro', cur.hi.includes(4), '#f0b64c')
+
+    // Decision callout card
+    const bg = cur.soft === 'G3' ? '#fff2d1' : (cur.soft === 'G1' ? '#eef3f7' : '#e8f1f8')
+    box(20, 168, 288, 64, bg, 6)
+    p.strokeStyle = cur.col; p.lineWidth = 1.6
+    p.beginPath(); p.roundRect(20, 168, 288, 64, 6); p.stroke()
+    text(164, 188, cur.id + ': std = ' + cur.std + '  |  soft = ' + cur.soft, 12, deep)
+    text(164, 212, cur.note, 11, ink)
+
+    footer('Soft mode rescues Q4 (G1 -> G2s)', cur.col)
+  } else {
+    const rows = [
+      ['Q1', 'G0', 'G0', 'Single SCPN (0.92)', '#3669a4'],
+      ['Q2', 'G1', 'G1', 'Flat OOR (H = 0.989)', '#669bc3'],
+      ['Q3', 'G2', 'G2', 'SCPN + CThPN >= Th', '#192d47'],
+      ['Q4', 'G1', 'G2s', 'Same lineage [Ts, Th)', '#3669a4'],
+      ['Q5', 'G3', 'G3', 'SCPN + Astro doublet', '#b57900']
+    ]
+    rows.forEach((r, idx) => {
+      const yy = 54 + idx * 36
+      box(18, yy, 292, 28, '#f7f9fb', 5)
+      p.strokeStyle = r[4]; p.lineWidth = 1.2
+      p.beginPath(); p.roundRect(18, yy, 292, 28, 5); p.stroke()
+      text(32, yy + 15, r[0], 11, ink, 'left')
+      box(62, yy + 4, 46, 20, r[4], 4)
+      text(85, yy + 15, r[2], 11, white)
+      text(118, yy + 15, r[3], 11, ink, 'left')
+    })
+    footer('Five distinct states from one matrix', deep)
+  }
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

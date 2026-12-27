@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circular cluster testing versus same-cell count splitting and sc-SHC error control</title>
+</head>
+<body>
+<noscript><img src="ch28-double-dipping-null-split.png" alt="Circular cluster testing versus same-cell count splitting and sc-SHC error control" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "실제 아형이 하나뿐인 500개 세포와 실제 효과가 없는 독립 유전자 200개로 이루어진 단일 균질 집단을 가정해 보자. 모든 유전자의 참 평균 차이는 0이다.",
+      "Suppose one homogeneous population of 500 cells and 200 independent null genes has no true subtypes, so every true mean difference is zero."
+    ],
+    [
+      5,
+      "Split 1 발현 행렬에 군집화를 강제로 적용해 첫 번째 주성분(PC1) 중앙값으로 좌우 250개 세포씩 A와 B로 가른다.",
+      "Forcing a partition on Split 1 expression along the first principal component median divides the single cloud into halves A and B of 250 cells each."
+    ],
+    [
+      11,
+      "같은 Split 1 행렬로 검정하면 48/200(24.0%, 최소 P = 4.40e−09)이 BH FDR < 0.05로 폭증하고, 보류 세포에 PC1 로딩을 투영해 양분해도 17/200(8.5%)의 거짓 FDR이 남는다.",
+      "Testing on Split 1 inflates BH FDR < 0.05 hits to 48/200 (24.0%, min P = 4.40e−09), and projecting unseen cells onto PC1 loadings still leaks 17/200 (8.5%) false FDR hits."
+    ],
+    [
+      17,
+      "이번에는 같은 500개 세포의 카운트를 독립적인 두 행렬로 나누는 카운트 분할을 적용해 Split 1에서 정한 A와 B 라벨을 독립된 Split 2 행렬로 옮긴다.",
+      "Applying same-cell count splitting carries the Split 1 cluster labels A and B onto an independent Split 2 count matrix of the same 500 cells."
+    ],
+    [
+      21,
+      "독립 Split 2 행렬에서는 가짜 차이가 사라져 명목 FPR이 3.0%(6/200)로 보정되고 BH FDR < 0.05 거짓 발견은 0/200(0.0%)이 된다.",
+      "On independent Split 2 counts, the spurious contrast disappears: nominal FPR settles at 3.0% (6/200) and BH FDR < 0.05 false discoveries drop to 0/200 (0.0%)."
+    ],
+    [
+      25,
+      "여기에 sc-SHC 계층 FWER 임계값(N_k = 500에서 0.050, N_k = 60에서 0.0059)을 적용하면 균질 집단의 과분할 자체가 통계적으로 기각된다.",
+      "Applying sc-SHC hierarchical FWER thresholds (0.050 at N_k = 500 down to 0.0059 at N_k = 60) rejects over-splitting before marker testing begins."
+    ]
+  ],
+  "alt": [
+    "실제 아형이 없는 단일 균질 집단(500개 세포, 실제 효과가 없는 독립 유전자 200개)을 PC1 중앙값으로 양분하면 이중 사용 윌콕슨 검정이 48/200(24.0%, 최소 P = 4.40e−09)과 단순 PC1 투영이 17/200(8.5%)의 허위 FDR을 만들지만 같은 세포의 독립 카운트 분할(Split 2)에서는 허위 FDR이 0.0%(명목 3.0%)로 사라지고 sc-SHC 계층 FWER이 가짜 분할을 기각하는 과정을 보여 준다.",
+    "Splitting one homogeneous 500-cell null cloud along PC1 causes double-dipped Wilcoxon tests to manufacture 48/200 (24.0%) and naive PC1 projection to manufacture 17/200 (8.5%) Benjamini-Hochberg false markers, whereas same-cell independent count splitting drops FDR hits to 0.0% (nominal 3.0%) and sc-SHC hierarchical FWER rejects the spurious split."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Double-dipping & naive PC1 projection vs same-cell count splitting and sc-SHC FWER control.
+// Deterministic 32-point isotropic null cloud in [-1, 1]^2
+const cloud = [
+  [-0.78, 0.22], [-0.64, -0.35], [-0.55, 0.48], [-0.48, -0.10], [-0.40, 0.65], [-0.36, -0.58],
+  [-0.28, 0.12], [-0.22, -0.32], [-0.18, 0.42], [-0.14, -0.72], [-0.10, -0.05], [-0.06, 0.28],
+  [-0.68, 0.02], [-0.32, -0.45], [-0.20, 0.60], [-0.08, -0.22],
+  [0.06, -0.18], [0.10, 0.36], [0.14, -0.52], [0.18, 0.08], [0.22, 0.62], [0.28, -0.28],
+  [0.34, 0.22], [0.38, -0.64], [0.44, 0.44], [0.50, -0.08], [0.58, 0.30], [0.66, -0.38],
+  [0.76, 0.14], [0.12, -0.02], [0.26, 0.46], [0.52, -0.46]
+]
+// Independent Split 2 coordinates for the same 32 cells (labels A/B from Split 1 now mix cleanly)
+const cloudSplit2 = [
+  [0.42, -0.18], [-0.20, 0.54], [0.18, 0.30], [-0.62, -0.28], [0.55, 0.12], [-0.14, -0.60],
+  [0.68, 0.34], [-0.45, 0.15], [0.06, -0.42], [-0.30, -0.12], [0.28, 0.58], [-0.72, 0.24],
+  [-0.08, 0.38], [0.50, -0.48], [-0.52, -0.40], [0.22, -0.08],
+  [-0.36, 0.46], [0.34, -0.24], [-0.66, 0.06], [0.12, 0.64], [-0.18, -0.34], [0.60, 0.22],
+  [-0.48, -0.16], [0.46, 0.42], [-0.04, -0.58], [0.74, -0.14], [-0.26, 0.20], [0.30, 0.04],
+  [-0.58, 0.32], [0.08, 0.14], [-0.12, -0.04], [0.38, -0.52]
+]
+
+const splitOn = t >= 5
+const csOn = t >= 17
+const shcOn = t >= 25
+const moveEase = t < 17 ? 0 : (t < 20.5 ? ease(17, 20.5) : 1)
+const ddEase = t < 11 ? 0 : (t < 15.5 ? ease(11, 15.5) : 1)
+const csEase = t < 20.5 ? 0 : (t < 24 ? ease(20.5, 24) : 1)
+
+panel(0, csOn ? 'Split 2 counts (same 500 cells)' : 'Split 1 null cloud (500 cells)', () => {
+  const cx = 158, cy = 148, rx = 96, ry = 56
+  if (splitOn && !csOn) {
+    text(cx - 58, 56, 'Cluster A (250)', 11, '#8c5500')
+    text(cx + 58, 56, 'Cluster B (250)', 11, deep)
+  } else if (csOn) {
+    text(164, 56, 'Split 1 A/B labels mix in Split 2', 11, deep)
+  } else {
+    text(164, 56, '1 true cluster (all 200 genes null)', 11, quiet)
+  }
+
+  // Axes
+  line(cx - rx - 14, cy, cx + rx + 36, cy, '#d5dde5', 1.0)
+  line(cx, cy - ry - 6, cx, cy + ry + 6, '#d5dde5', 1.0)
+  text(cx + rx + 36, cy + 14, csOn ? 'S2-PC1' : 'PC1', 11, quiet, 'right')
+  text(cx + 10, cy - ry - 2, csOn ? 'S2-PC2' : 'PC2', 11, quiet, 'left')
+
+  // Split 1 boundary only shown during Split 1 clustering phase
+  if (splitOn && !csOn) {
+    p.save(); p.strokeStyle = '#b57900'; p.lineWidth = 1.8; p.setLineDash([5, 3])
+    p.beginPath(); p.moveTo(cx, cy - ry - 6); p.lineTo(cx, cy + ry + 6); p.stroke()
+    p.restore()
+  }
+
+  cloud.forEach((pt, i) => {
+    const tPt = cloudSplit2[i]
+    const ux = mix(pt[0], tPt[0], moveEase)
+    const uy = mix(pt[1], tPt[1], moveEase)
+    const px = cx + ux * rx
+    const py = cy - uy * ry
+    const col = !splitOn ? '#669bc3' : (pt[0] < 0 ? '#f0b64c' : '#3669a4')
+    circle(px, py, 4.6, col, '#192d47', 1.0)
+  })
+
+  footer(csOn ? 'Split 1 labels tested on Split 2 counts' : (splitOn ? 'Forced PC1 cut creates fake contrast' : 'Null truth: zero differential genes'), csOn ? deep : '#8c5500')
+})
+
+panel(1, 'Null marker calls (200 genes)', () => {
+  const ox = 46, oy = 186, pw = 258, ph = 122
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sy = v => oy - (v / 32) * ph
+  for (const yv of [0, 10, 20, 30]) text(ox - 8, sy(yv), yv + '%', 11, quiet, 'right')
+
+  // 5% nominal reference line
+  p.save(); p.strokeStyle = '#192d47'; p.lineWidth = 1.2; p.setLineDash([4, 3])
+  p.beginPath(); p.moveTo(ox, sy(5)); p.lineTo(ox + pw, sy(5)); p.stroke(); p.restore()
+  text(ox + pw - 2, sy(28.5), 'Nominal 5% line', 11, quiet, 'right')
+
+  const bars = [
+    { lbl: 'DD FDR',   val: 24.0 * ddEase, target: 24.0, show: ddEase > 0.7, col: '#f0b64c' },
+    { lbl: 'Proj FDR', val: 8.5  * ddEase, target: 8.5,  show: ddEase > 0.7, col: '#669bc3' },
+    { lbl: 'CS P',     val: 3.0  * csEase, target: 3.0,  show: csEase > 0.7, col: '#3669a4' },
+    { lbl: 'CS FDR',   val: 0.0,           target: 0.0,  show: csEase > 0.7, col: '#3669a4' }
+  ]
+
+  const step = pw / 4
+  bars.forEach((b, i) => {
+    const cx = ox + step * (i + 0.5)
+    const bh = oy - sy(b.val)
+    p.fillStyle = b.col
+    p.fillRect(cx - 17, sy(b.val), 34, bh)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.9
+    p.strokeRect(cx - 17, sy(b.val), 34, bh)
+    text(cx, oy + 14, b.lbl, 11, ink)
+    if (b.show) {
+      const ty = b.target < 5.5 ? sy(7.4) : sy(b.target) - 9
+      text(cx, ty, b.target.toFixed(1) + '%', 11, ink)
+    }
+  })
+
+  if (ddEase > 0.8 && !shcOn) {
+    text(ox + pw - 2, sy(19.5), 'DD min P = 4.40e\u221209', 11, '#8c5500', 'right')
+  }
+  if (shcOn) {
+    box(20, 208, 288, 30, '#e8f1f8', 5)
+    p.strokeStyle = '#3669a4'; p.lineWidth = 1.3
+    p.beginPath(); p.roundRect(20, 208, 288, 30, 5); p.stroke()
+    text(164, 223, 'sc-SHC: Nk 500->0.050 | Nk 60->0.0059', 11, deep)
+  }
+
+  footer(shcOn ? 'sc-SHC blocks spurious splits' : (csOn ? 'Count-split FDR = 0/200 (0.0%)' : 'DD 24.0% & PC1-proj 8.5% false FDR'), shcOn || csOn ? deep : '#8c5500')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

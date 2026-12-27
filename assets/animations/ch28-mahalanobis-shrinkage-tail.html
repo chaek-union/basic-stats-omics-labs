@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covariance shrinkage stabilization and wild-type q90 tail enrichment</title>
+</head>
+<body>
+<noscript><img src="ch28-mahalanobis-shrinkage-tail.png" alt="Covariance shrinkage stabilization and wild-type q90 tail enrichment" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "네 요약 특징 [P1, P2, Delta, H]로 마할라노비스 거리를 구하는 상황을 가정해 보자. Delta = P1 − P2 선형 종속 때문에 수축 계수 lambda = 0에서 최소 고윳값이 4.95e−18로 떨어져 행렬이 특이해진다.",
+      "Suppose Mahalanobis distance is computed on [P1, P2, Delta, H]. Because Delta = P1 − P2 is collinear, lambda = 0 yields minimum eigenvalue 4.95e−18 and a singular covariance matrix."
+    ],
+    [
+      6,
+      "작은 대각 수축 lambda = 0.01만 넣어도 역행렬이 존재하며 조건수가 447.3으로 내려온다.",
+      "Adding small diagonal shrinkage lambda = 0.01 makes the covariance invertible with condition number 447.3."
+    ],
+    [
+      11,
+      "권장 수축 값 lambda = 0.10에서 조건수가 117.5로 안정화되어 수치 폭발 없이 정상군 q90 마할라노비스 기준을 추정할 수 있다.",
+      "At lambda = 0.10, the condition number stabilizes to 117.5, enabling numerically stable wild-type q90 Mahalanobis thresholds."
+    ],
+    [
+      16,
+      "5개 피질 군집에 정상군 q90 기준(10.0% 귀무선)을 적용하면 심층 흥분성 SCPN은 결실군 60.8%(73/120, BH FDR = 2.2e−41), CThPN은 43.3%(BH FDR = 7.5e−21)로 강하게 이탈한다.",
+      "Applying each cluster's 10.0% wild-type q90 threshold flags deep-layer SCPN at 60.8% (73/120, BH FDR = 2.2e−41) and CThPN at 43.3% (BH FDR = 7.5e−21)."
+    ],
+    [
+      22,
+      "상층 UL_CPN은 20.0%(BH FDR = 1.3e−3)로 완만한 변화를 보이고 억제성 IN_SST(13.3%, FDR = 0.18)와 Astrocyte(4.2%, FDR = 0.99)는 귀무 수준에 머문다.",
+      "Upper-layer UL_CPN shows a mild shift at 20.0% (BH FDR = 1.3e−3), whereas IN_SST (13.3%, FDR = 0.18) and Astrocyte (4.2%, FDR = 0.99) stay at baseline."
+    ],
+    [
+      26,
+      "대각 수축과 군집별 정상군 꼬리 검정을 결합하면 특이 행렬 붕괴 없이 perturbation이 일어난 계통만 특이적으로 분리한다.",
+      "Combining diagonal shrinkage with cluster-matched wild-type tail testing isolates perturbed lineages without matrix singularity."
+    ]
+  ],
+  "alt": [
+    "상위 확률 차 Delta = P1 − P2의 선형 종속 때문에 lambda = 0에서 특이 행렬이 되는 4특징 공분산에 대각 수축 lambda = 0.10을 더해 조건수를 117.5로 안정화한 뒤, 5개 대뇌피질 군집의 정상군 q90(10%) 대비 결실군 꼬리 이탈과 BH FDR(SCPN 60.8%, Astrocyte 4.2%)을 비교하는 과정을 보여 준다.",
+    "Diagonal shrinkage lambda = 0.10 rescues the singular four-feature covariance caused by collinear Delta = P1 − P2 (condition number 117.5), enabling wild-type q90 tail tests that pinpoint perturbed SCPN (60.8%, BH FDR = 2.2e−41) and CThPN (43.3%) while keeping IN_SST and Astrocyte unflagged."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Diagonal shrinkage stabilization and WT q90 OOR tail enrichment across 5 cortical clusters.
+const curvePts = [
+  { l: 0.01, c: 447.3, lc: 2.651 },
+  { l: 0.02, c: 281.0, lc: 2.449 },
+  { l: 0.05, c: 168.5, lc: 2.227 },
+  { l: 0.10, c: 117.5, lc: 2.070 },
+  { l: 0.20, c: 78.6,  lc: 1.895 },
+  { l: 0.35, c: 54.4,  lc: 1.736 },
+  { l: 0.50, c: 41.3,  lc: 1.616 },
+  { l: 0.75, c: 28.0,  lc: 1.447 },
+  { l: 1.00, c: 20.2,  lc: 1.305 }
+]
+const clusters = [
+  { name: 'SCPN',  ko: 60.8, fdr: '2.2e\u221241', sig: true },
+  { name: 'CThPN', ko: 43.3, fdr: '7.5e\u221221', sig: true },
+  { name: 'UL',    ko: 20.0, fdr: '1.3e\u22123',  sig: true },
+  { name: 'SST',   ko: 13.3, fdr: '0.18',         sig: false },
+  { name: 'Astro', ko: 4.2,  fdr: '0.99',         sig: false }
+]
+
+const lamStage = t < 6 ? 0 : t < 11 ? 1 : 2
+const barEase = t < 15 ? 0 : (t < 24 ? ease(15, 24) : 1)
+
+panel(0, 'Covariance shrinkage (lambda)', () => {
+  const ox = 44, oy = 188, pw = 258, ph = 114
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sx = v => ox + (v / 1.04) * pw
+  const sy = v => oy - ((v - 1.0) / 2.2) * ph
+
+  for (const xv of [0, 0.25, 0.5, 0.75, 1.0]) text(sx(xv), oy + 14, xv.toFixed(2).replace('.00', ''), 11, quiet)
+  for (const yv of [1, 2, 3]) text(ox - 8, sy(yv), String(yv), 11, quiet, 'right')
+  text(ox + pw / 2, oy + 29, 'Shrinkage lambda', 11, quiet)
+  text(ox - 6, oy - ph - 12, 'log10 condition number', 11, quiet, 'left')
+
+  // Draw shrinkage curve
+  p.strokeStyle = '#3669a4'; p.lineWidth = 2.2
+  p.beginPath()
+  curvePts.forEach((pt, i) => {
+    const cx = sx(pt.l), cy = sy(pt.lc)
+    if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy)
+  })
+  p.stroke()
+  curvePts.forEach(pt => circle(sx(pt.l), sy(pt.lc), 3.6, '#a9dce3', '#192d47', 1.0))
+
+  // Highlight active lambda marker
+  if (lamStage === 0) {
+    box(82, 66, 214, 40, '#fff2d1', 5)
+    p.strokeStyle = '#b57900'; p.lineWidth = 1.4
+    p.beginPath(); p.roundRect(82, 66, 214, 40, 5); p.stroke()
+    text(189, 80, 'lambda = 0: SINGULAR', 11, '#8c5500')
+    text(189, 96, 'min eig = 4.95e\u221218 (cond = Inf)', 11, ink)
+  } else if (lamStage === 1) {
+    const pt = curvePts[0]
+    circle(sx(pt.l), sy(pt.lc), 6.0, '#f0b64c', '#192d47', 1.4)
+    box(116, 68, 176, 38, '#e8f1f8', 5)
+    p.strokeStyle = '#3669a4'; p.lineWidth = 1.3
+    p.beginPath(); p.roundRect(116, 68, 176, 38, 5); p.stroke()
+    text(204, 82, 'lambda = 0.01', 11, deep)
+    text(204, 97, 'cond = 447.3 (invertible)', 11, ink)
+  } else {
+    const pt = curvePts[3]
+    p.save(); p.strokeStyle = '#b57900'; p.lineWidth = 1.2; p.setLineDash([4, 3])
+    p.beginPath(); p.moveTo(sx(0.10), oy - ph); p.lineTo(sx(0.10), oy); p.stroke(); p.restore()
+    circle(sx(pt.l), sy(pt.lc), 6.2, '#f0b64c', '#192d47', 1.5)
+    box(116, 68, 176, 38, '#e8f1f8', 5)
+    p.strokeStyle = '#3669a4'; p.lineWidth = 1.4
+    p.beginPath(); p.roundRect(116, 68, 176, 38, 5); p.stroke()
+    text(204, 82, 'lambda = 0.10 (default)', 11, deep)
+    text(204, 97, 'cond = 117.5 (stable)', 11, ink)
+  }
+
+  footer(lamStage === 0 ? 'Delta = P1 \u2212 P2 makes Sigma singular' : 'Diagonal shrinkage restores inversion', deep)
+})
+
+panel(1, 'KO cells above WT q90 (%)', () => {
+  const ox = 46, oy = 200, pw = 260, ph = 132
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sy = v => oy - (v / 72) * ph
+  for (const yv of [0, 20, 40, 60]) text(ox - 8, sy(yv), String(yv), 11, quiet, 'right')
+
+  // WT q90 = 10% null line
+  p.save(); p.strokeStyle = '#192d47'; p.lineWidth = 1.3; p.setLineDash([5, 3])
+  p.beginPath(); p.moveTo(ox, sy(10)); p.lineTo(ox + pw, sy(10)); p.stroke(); p.restore()
+  text(ox + pw - 4, sy(66), 'WT q90 null = 10%', 11, deep, 'right')
+
+  const step = pw / 5
+  clusters.forEach((c, i) => {
+    const cx = ox + step * (i + 0.5)
+    // WT baseline thin bar (10%)
+    const wH = oy - sy(10)
+    p.fillStyle = '#a9dce3'
+    p.fillRect(cx - 18, sy(10), 14, wH)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.8
+    p.strokeRect(cx - 18, sy(10), 14, wH)
+
+    // KO bar animating upward
+    const curVal = c.ko * barEase
+    const kH = oy - sy(curVal)
+    p.fillStyle = c.sig ? '#f0b64c' : '#669bc3'
+    p.fillRect(cx - 2, sy(curVal), 18, kH)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.9
+    p.strokeRect(cx - 2, sy(curVal), 18, kH)
+
+    text(cx, oy + 14, c.name, 11, ink)
+    if (barEase > 0.85) {
+      const lblY = Math.min(sy(c.ko) - 10, sy(10) - 10)
+      text(cx + 2, lblY, c.ko.toFixed(1) + '%', 11, ink)
+    }
+  })
+
+  if (t >= 22) {
+    text(ox + pw - 4, sy(52), 'SCPN FDR 2.2e\u221241', 11, '#8c5500', 'right')
+    text(ox + pw - 4, sy(38), 'Astro FDR 0.99 (ns)', 11, quiet, 'right')
+  }
+
+  footer(t >= 16 ? 'Deep excitatory layers enriched' : 'Waiting for stabilized Sigma', t >= 16 ? '#8c5500' : quiet)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

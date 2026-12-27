@@ -36,17 +36,18 @@
 
 ## Part 4. Single-Cell and Spatial Transcriptomics
 * [Chapter 27. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter27.md)
-* [Chapter 28. Single-Cell Lineage and Trajectory Inference](chapters/chapter28.md)
-* [Chapter 29. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter29.md)
+* [Chapter 28. Cell-Type Annotation Inference, Out-of-Reference Uncertainty, and Ontology-Guided Consensus](chapters/chapter28.md)
+* [Chapter 29. Single-Cell Lineage and Trajectory Inference](chapters/chapter29.md)
+* [Chapter 30. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter30.md)
 
 ## Part 5. Proteomics, Cancer Genomics, Multi-Omics, Clinical Models, and Pipeline Audits
-* [Chapter 30. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter30.md)
-* [Chapter 31. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter31.md)
-* [Chapter 32. Mutational Signatures in Cancer](chapters/chapter32.md)
-* [Chapter 33. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter33.md)
-* [Chapter 34. Molecular Subtypes and Multi-Omics Integration](chapters/chapter34.md)
-* [Chapter 35. Longitudinal, Survival, and Joint Models in Clinical Omics: Mixed-Effects Models, Nonlinear Trajectories, Attrition Bias, and Multidimensional Phenotypes](chapters/chapter35.md)
-* [Chapter 36. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter36.md)
+* [Chapter 31. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter31.md)
+* [Chapter 32. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter32.md)
+* [Chapter 33. Mutational Signatures in Cancer](chapters/chapter33.md)
+* [Chapter 34. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter34.md)
+* [Chapter 35. Molecular Subtypes and Multi-Omics Integration](chapters/chapter35.md)
+* [Chapter 36. Longitudinal, Survival, and Joint Models in Clinical Omics: Mixed-Effects Models, Nonlinear Trajectories, Attrition Bias, and Multidimensional Phenotypes](chapters/chapter36.md)
+* [Chapter 37. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter37.md)
 
 ## Back Matter
 * [Glossary](glossary.md)

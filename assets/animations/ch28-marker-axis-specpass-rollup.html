@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marker-axis descent, specificity passing, and IS_A ontology consensus</title>
+</head>
+<body>
+<noscript><img src="ch28-marker-axis-specpass-rollup.png" alt="Marker-axis descent, specificity passing, and IS_A ontology consensus" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "공통 흥분성 마커 NEUROD6가 높게 켜진 혼합 군집 CL3을 분석하는 상황을 가정해 보자. 전체 유전자 공간에서는 SCPN과 CThPN 세포들이 한 덩어리로 섞여 있다.",
+      "Suppose mixed excitatory cluster CL3 shares pan-excitatory NEUROD6, leaving SCPN and CThPN cells overlapping in full expression space."
+    ],
+    [
+      6,
+      "부모 공통 마커 NEUROD6를 제거하고 변별 마커 FEZF2(p90 = 3.40)와 FOXP2(p90 = 3.75)를 각 90백분위수로 척도화하면 두 아형이 두 갈래로 벌어진다.",
+      "Stripping parent marker NEUROD6 and scaling defining markers FEZF2 (p90 = 3.40) and FOXP2 (p90 = 3.75) by their 90th percentiles separates the two subtypes."
+    ],
+    [
+      12,
+      "마커 축 세분화로 40개 세포 중 39개(97.5%)가 정확히 분리되며 CL1에서는 FEZF2와 BCL11B가 3경로 모두 통과해 spec_pass = 2/2를 달성한다.",
+      "Marker-axis splitting recovers 39/40 (97.5%) cells cleanly, while FEZF2 and BCL11B clear all three paths in CL1 for spec_pass = 2/2."
+    ],
+    [
+      17,
+      "하우스키핑 ACTB는 편재 발현(fon = 0.10, lf = 0.06)으로 기각되고 패널 미측정 PROX1은 결측(NA)으로 표시되어 negative 근거인 GAD1 = 0과 구분된다.",
+      "Housekeeping ACTB fails specificity (fon = 0.10, lf = 0.06), and unmeasured PROX1 stays NA rather than negative evidence like GAD1 = 0."
+    ],
+    [
+      21,
+      "3인 다수결 합의에서 CL1은 3/3 만장일치 SCPN으로 확정되고 perturbation 군집 CL4는 형제 이견이 IS_A 간선을 따라 올라가 상위 Excitatory 합의로 회귀한다.",
+      "Under three-judge voting, CL1 locks at unanimous 3/3 SCPN, while sibling disagreement in perturbed CL4 rolls up along IS_A to parent Excitatory."
+    ],
+    [
+      26,
+      "Doublet 군집 CL5처럼 서로 다른 계통(SCPN, Astro, IN_SST)으로 표가 갈려 과반수(2/3)에 못 미치면 Unknown으로 남아 거짓 잎 배정을 차단한다.",
+      "Cross-lineage disagreement in doublet cluster CL5 (SCPN, Astro, IN_SST) falls below the 2/3 quorum and remains Unknown."
+    ]
+  ],
+  "alt": [
+    "혼합 흥분성 군집 CL3에서 공통 마커 NEUROD6를 제거하고 90백분위수로 척도화한 FEZF2와 FOXP2 축으로 세포 97.5%(39/40)를 SCPN과 CThPN으로 분리한 뒤 3경로 활성 판정(spec_pass = 2/2, 미측정 PROX1 = NA 제외)과 3인 다수결 합의(잎 확정 CL1, IS_A 상위 회귀 CL4, Unknown CL5)로 이어지는 과정을 보여 준다.",
+    "Stripping shared marker NEUROD6 and scaling FEZF2 and FOXP2 by their 90th percentiles separates 97.5% (39/40) of mixed excitatory cluster CL3 into SCPN and CThPN lobes, followed by three-path marker scoring (spec_pass = 2/2, skipping unmeasured PROX1 = NA) and three-judge IS_A consensus across CL1, CL4, and CL5."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Marker-axis splitting (drop NEUROD6), 3-path spec_pass scoring, and 3-judge IS_A consensus.
+const kSplit = ease(5.5, 11.5)
+const phase2 = t >= 18
+const cStage = t < 21 ? 0 : t < 25 ? 1 : 2
+
+panel(0, phase2 ? 'Cortical IS_A consensus tree' : 'Marker-axis split (drop NEUROD6)', () => {
+  if (!phase2) {
+    const x0 = 46, x1 = 304, y0 = 60, y1 = 204
+    line(x0, y1, x1, y1, rule, 1.3)
+    line(x0, y0, x0, y1, rule, 1.3)
+    text(175, y1 + 17, 'Scaled FEZF2 / 3.40 (SCPN)', 11, blue)
+    text(20, 132, 'FOXP2', 11, jade)
+
+    const s0 = [[0.45, 0.50], [0.49, 0.48], [0.47, 0.54], [0.52, 0.51], [0.46, 0.46], [0.51, 0.55], [0.48, 0.49]]
+    const s1 = [[0.78, 0.14], [0.85, 0.19], [0.82, 0.12], [0.90, 0.22], [0.74, 0.20], [0.87, 0.15], [0.80, 0.24]]
+    const c0 = [[0.50, 0.49], [0.53, 0.53], [0.46, 0.52], [0.54, 0.47], [0.48, 0.45], [0.51, 0.56], [0.49, 0.51]]
+    const c1 = [[0.14, 0.78], [0.20, 0.85], [0.16, 0.73], [0.24, 0.81], [0.12, 0.87], [0.22, 0.75], [0.18, 0.82]]
+
+    for (let i = 0; i < 7; i++) {
+      const xs = x0 + mix(s0[i][0], s1[i][0], kSplit) * (x1 - x0)
+      const ys = y1 - mix(s0[i][1], s1[i][1], kSplit) * (y1 - y0)
+      circle(xs, ys, 5.0, blue, white, 1.2)
+      const xc = x0 + mix(c0[i][0], c1[i][0], kSplit) * (x1 - x0)
+      const yc = y1 - mix(c0[i][1], c1[i][1], kSplit) * (y1 - y0)
+      circle(xc, yc, 5.0, '#f0b64c', '#192d47', 1.1)
+    }
+
+    if (kSplit > 0.75) {
+      line(x0 + 20, y0 + 16, x1 - 14, y1 - 14, quiet, 1.3, [4, 3])
+      text(x1 - 58, y1 - 66, 'SCPN (FEZF2+)', 11, blue)
+      text(x0 + 110, y0 + 22, 'CThPN (FOXP2+)', 11, '#8c5500')
+    } else {
+      text(175, 82, 'CL3 mixed (NEUROD6 shared)', 11, quiet)
+    }
+    footer(kSplit > 0.75 ? '97.5% (39/40) subtype split' : 'Drop NEUROD6, scale by p90', deep)
+  } else {
+    const root = [164, 58]
+    const exc = [100, 114], inh = [204, 114], gli = [280, 114]
+    const scpn = [58, 174], cth = [142, 174]
+
+    const edge = (a, b, col = rule, w = 1.5) => line(a[0], a[1] + 13, b[0], b[1] - 13, col, w)
+    edge(root, exc, cStage <= 1 ? deep : rule, cStage <= 1 ? 2.2 : 1.5)
+    edge(root, inh, cStage === 2 ? coral : rule, cStage === 2 ? 2.0 : 1.5)
+    edge(root, gli, cStage === 2 ? coral : rule, cStage === 2 ? 2.0 : 1.5)
+    edge(exc, scpn, cStage <= 1 ? blue : rule, cStage <= 1 ? 2.2 : 1.5)
+    edge(exc, cth, cStage === 1 ? '#b57900' : rule, cStage === 1 ? 2.2 : 1.5)
+
+    if (cStage === 1) {
+      line(scpn[0] + 12, scpn[1] - 16, exc[0] - 8, exc[1] + 16, '#b57900', 2.6)
+      line(cth[0] - 12, cth[1] - 16, exc[0] + 8, exc[1] + 16, '#b57900', 2.6)
+    }
+
+    const node = (pt, w, lbl, fill, sc, tc = ink) => {
+      box(pt[0] - w / 2, pt[1] - 13, w, 26, fill, 5)
+      p.strokeStyle = sc; p.lineWidth = 1.4
+      p.beginPath(); p.roundRect(pt[0] - w / 2, pt[1] - 13, w, 26, 5); p.stroke()
+      text(pt[0], pt[1] + 1, lbl, 11, tc)
+    }
+
+    node(root, 72, 'Cortex', soft, quiet)
+    node(exc, 88, 'Excitatory', cStage === 1 ? '#fff2d1' : '#e8f1f8', deep)
+    node(inh, 64, 'Inhib.', cStage === 2 ? '#fbeae6' : soft, cStage === 2 ? coral : quiet)
+    node(gli, 56, 'Glia', cStage === 2 ? '#fbeae6' : soft, cStage === 2 ? coral : quiet)
+    node(scpn, 68, 'SCPN', cStage === 0 ? '#3669a4' : '#dceaf7', blue, cStage === 0 ? white : ink)
+    node(cth, 68, 'CThPN', cStage === 1 ? '#fff2d1' : soft, '#669bc3')
+
+    box(18, 206, 292, 30, '#f7f9fb', 5)
+    text(164, 222, 'GAD1 = 0 (neg.)  |  PROX1 = NA (skip)', 11, quiet)
+    footer(cStage === 0 ? 'CL1: 3/3 leaf SCPN' : cStage === 1 ? 'CL4: IS_A rollup -> Excitatory' : 'CL5: cross-lineage Unknown', cStage === 2 ? coral : deep)
+  }
+})
+
+panel(1, phase2 ? 'Three-judge consensus (>= 2/3)' : 'CL1 3-path gate & spec_pass', () => {
+  if (!phase2) {
+    const genes = [
+      { g: 'FEZF2',  fon: 0.88, lf: 2.48, auc: 0.89, st: 'PASS', col: '#3669a4' },
+      { g: 'BCL11B', fon: 0.88, lf: 2.42, auc: 0.89, st: 'PASS', col: '#3669a4' },
+      { g: 'NEUROD6',fon: 0.25, lf: 0.74, auc: 0.76, st: 'Broad', col: '#669bc3' },
+      { g: 'ACTB',   fon: 0.10, lf: 0.06, auc: 0.55, st: 'Fail',  col: '#7f7f7f' },
+      { g: 'PROX1',  fon: null, lf: null, auc: null, st: 'NA',    col: '#b57900' }
+    ]
+    text(20, 54, 'Gene', 11, quiet, 'left')
+    text(94, 54, 'fon', 11, quiet)
+    text(146, 54, 'lf', 11, quiet)
+    text(198, 54, 'AUC', 11, quiet)
+    text(266, 54, 'Gate', 11, quiet)
+    line(18, 63, 308, 63, rule, 1.0)
+
+    genes.forEach((r, idx) => {
+      const yy = 74 + idx * 30
+      text(20, yy + 10, r.g, 11, ink, 'left')
+      text(94, yy + 10, r.fon === null ? 'NA' : r.fon.toFixed(2), 11, ink)
+      text(146, yy + 10, r.lf === null ? 'NA' : r.lf.toFixed(2), 11, ink)
+      text(198, yy + 10, r.auc === null ? 'NA' : r.auc.toFixed(2), 11, ink)
+      box(236, yy - 1, 64, 21, r.st === 'PASS' ? '#3669a4' : (r.st === 'NA' ? '#fff2d1' : '#eef3f7'), 4)
+      text(268, yy + 10, r.st, 11, r.st === 'PASS' ? white : ink)
+    })
+    footer('CL1 SCPN defining: spec_pass = 2/2', deep)
+  } else {
+    const cards = [
+      { y: 56,  title: 'CL1 (Canonical)',  votes: ['SCPN', 'SCPN', 'SCPN'],  out: 'SCPN (3/3)',      col: '#3669a4', active: cStage === 0 },
+      { y: 120, title: 'CL4 (Perturbed)',  votes: ['SCPN', 'CThPN', 'Exc'],  out: 'Excitatory (3/3)',col: '#192d47', active: cStage === 1 },
+      { y: 184, title: 'CL5 (Doublet)',    votes: ['SCPN', 'Astro', 'SST'],  out: 'Unknown (<2/3)',  col: '#b57900', active: cStage === 2 }
+    ]
+    cards.forEach((c, idx) => {
+      const vis = cStage >= idx ? 1 : 0.25
+      opacity(vis, () => {
+        box(18, c.y, 292, 52, c.active ? '#fff8df' : '#f7f9fb', 6)
+        p.strokeStyle = c.active ? '#b57900' : rule; p.lineWidth = c.active ? 1.8 : 1.0
+        p.beginPath(); p.roundRect(18, c.y, 292, 52, 6); p.stroke()
+        text(28, c.y + 15, c.title, 11, quiet, 'left')
+        c.votes.forEach((v, j) => {
+          const vx = 26 + j * 48
+          box(vx, c.y + 25, 44, 20, white, 4)
+          p.strokeStyle = rule; p.lineWidth = 1
+          p.beginPath(); p.roundRect(vx, c.y + 25, 44, 20, 4); p.stroke()
+          text(vx + 22, c.y + 35, v, 11, ink)
+        })
+        text(177, c.y + 35, '->', 11, quiet)
+        box(190, c.y + 23, 112, 24, c.col, 5)
+        text(246, c.y + 35, c.out, 11, white)
+      })
+    })
+    footer('Quorum: >= 2 of 3 independent judges', cStage === 2 ? '#8c5500' : deep)
+  }
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -115,7 +115,7 @@ Trace three cortical query cells scored by a four-class reference classifier (`E
 
 </iframe>
 
-Projecting Cells A, B, and C from raw softmax bars onto the control `(P1, H)` covariance ellipse reveals why probability cutoffs alone are fragile: normalizing a query cell against the empirical control cluster's spread distinguishes normal reference noise from genuine biological novelty. Across held-out lineage benchmarks, Mahalanobis out-of-reference scoring captured `94.9%`–`99.9%` of unseen cell types as primary uncertainty flags, and in `Fezf2` knockout cortex it uncovered a massive shift toward out-of-reference neuronal states (`46.9%` in homozygotes versus `11.1%` in heterozygotes, `OR = 7.05`, `P = 1.14 × 10⁻¹⁰¹`) that standard clustering missed completely ([Lee et al. 2026, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbag278)).
+Projecting Cells A, B, and C from raw softmax bars onto the control `(P1, H)` covariance ellipse reveals why probability cutoffs alone are fragile: normalizing a query cell against the empirical control cluster's spread distinguishes normal reference noise from genuine biological novelty. Across held-out lineage and cortical knockout benchmarks, Mahalanobis out-of-reference scoring reliably separates unseen or perturbed neuronal states that closed-set clustering overlooks ([Lee et al. 2026, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbag278)). Expanding this single-stage alarm into lineage-aware one-vs-rest sigmoid states, covariance shrinkage diagnostics, ontology-guided cluster consensus, and circularity-free cluster validation turns reference mapping into a full cell-type annotation inference framework.
 
 ---
 

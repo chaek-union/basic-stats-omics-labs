@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing survival hazards masked by a pooled Cox ratio and exposed by Schoenfeld residuals</title>
+</head>
+<body>
+<noscript><img src="ch36-crossing-hazards-schoenfeld.png" alt="Crossing survival hazards masked by a pooled Cox ratio and exposed by Schoenfeld residuals" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "초기 6개월 안에 H* 군에서 사건 3건(2, 4, 6개월)이 집중적으로 발생해 생존율이 50%로 급락하는 동안 L* 군은 100% 생존을 유지한다.",
+      "Within the first six months, three early events strike subgroup H* (months 2, 4, 6), dropping H* survival to 50% while L* remains at 100%."
+    ],
+    [
+      6,
+      "초기 사건 세 건의 Schoenfeld 잔차는 모두 강한 양수(+0.578, +0.622, +0.672)로, 관측된 H* 위험이 풀링 평균보다 훨씬 높음을 기록한다.",
+      "The first three Schoenfeld residuals are strongly positive (+0.578, +0.622, +0.672), recording far higher early H* hazard than the pooled average."
+    ],
+    [
+      12,
+      "10개월부터 14개월 사이에 L* 군에서 사건이 잇따르면서 두 생존 곡선이 50% 지점에서 교차하고 위험 방향이 정반대로 뒤집힌다.",
+      "Between months 10 and 14, late events arrive in subgroup L*, crossing the survival curves at 50% and reversing the direction of relative hazard."
+    ],
+    [
+      18,
+      "16개월과 18개월에도 L* 사건이 이어지며 Schoenfeld 잔차가 −0.268에서 −0.523까지 내려가 시간축을 따라 가파른 음의 추세를 이룬다.",
+      "Continued L* events through months 16 and 18 push Schoenfeld residuals from −0.268 down to −0.523, tracing a steep negative slope over time."
+    ],
+    [
+      24,
+      "풀링 Cox 모형은 이 상반된 두 구간을 평균해 허위 보호비 HR = 0.73을 내지만, Schoenfeld 추세(r = −0.932, P = 0.0008)가 비례위험 위반을 즉시 적발한다.",
+      "Pooled Cox averages both opposing regimes into a misleading HR = 0.73, whereas the Schoenfeld trend (r = −0.932, P = 0.0008) flags the violation immediately."
+    ]
+  ],
+  "alt": [
+    "초기 사건이 집중된 고위험 부분군 H*(2, 4, 6개월)와 후기 사건이 몰린 대조군 L*(10~18개월)의 생존 곡선이 교차할 때 단일 풀링 Cox 모형은 허위 보호 효과(HR = 0.73)를 보고하지만, 사건 시점별 Schoenfeld 잔차가 +0.672에서 −0.523으로 급락(r = −0.932, P = 0.0008)하며 비례위험 위반을 즉시 드러내는 과정을 보여 준다.",
+    "When early acute events in subgroup H* (months 2, 4, 6) cross delayed events in subgroup L* (months 10–18), a pooled Cox model reports a misleadingly protective HR = 0.73 while Schoenfeld residuals plunge from +0.672 to −0.523 (r = −0.932, P = 0.0008), exposing the proportional-hazards violation."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Crossing survival hazards (H* early events at 2,4,6 vs L* late events at 10,12,14,16,18):
+// Pooled Cox HR = 0.731 masks the reversal; Schoenfeld residuals drop +0.672 -> −0.523 (r = −0.932, P = 0.0008).
+const curT = mix(0, 24, ease(0, 22))
+const fitF = ease(21, 26)
+
+// Exact KM steps
+const hSteps = [[0,1],[2,5/6],[4,4/6],[6,3/6],[24,3/6]]
+const lSteps = [[0,1],[10,5/6],[12,4/6],[14,3/6],[16,2/6],[18,1/6],[24,1/6]]
+
+// Exact Schoenfeld residuals from coxph(Surv(time, status) ~ carrier)
+const events = [
+  { t: 2,  r:  0.578, g: 'H' },
+  { t: 4,  r:  0.622, g: 'H' },
+  { t: 6,  r:  0.672, g: 'H' },
+  { t: 10, r: -0.268, g: 'L' },
+  { t: 12, r: -0.305, g: 'L' },
+  { t: 14, r: -0.354, g: 'L' },
+  { t: 16, r: -0.422, g: 'L' },
+  { t: 18, r: -0.523, g: 'L' },
+]
+
+function drawStep(steps, tMax, sx, sy, col, w, dash = []) {
+  p.save()
+  p.strokeStyle = col; p.lineWidth = w; p.setLineDash(dash)
+  p.beginPath()
+  p.moveTo(sx(0), sy(1))
+  let prevY = 1
+  for (let i = 1; i < steps.length; i++) {
+    const [tx, ty] = steps[i]
+    if (tMax < tx) {
+      p.lineTo(sx(tMax), sy(prevY))
+      break
+    }
+    p.lineTo(sx(tx), sy(prevY))
+    p.lineTo(sx(tx), sy(ty))
+    prevY = ty
+  }
+  p.stroke()
+  p.restore()
+}
+
+panel(0, 'Crossing survival curves (H* vs L*)', () => {
+  const ox = 46, oy = 208, pw = 258, ph = 136
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = m => ox + (m / 24) * pw
+  const sy = s => oy - s * ph
+
+  // Legend placed strictly ABOVE the plot area (y = 58), completely clear of t = 2 and t = 10..12 step drops
+  dotLabel(ox + 12, 58, '#f0b64c', 'H* (early)')
+  dotLabel(ox + 132, 58, '#3669a4', 'L* (late)')
+
+  for (const m of [0, 6, 12, 18, 24]) text(sx(m), oy + 13, String(m), 10.5, quiet)
+  for (const s of [0, 0.5, 1.0]) text(ox - 8, sy(s), s.toFixed(1), 10.5, quiet, 'right')
+  text(ox + pw / 2, oy + 27, 'Follow-up (months)', 10.5, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Survival S(t)', 10.5, quiet); p.restore()
+
+  // Time sweep vertical cursor
+  if (curT < 23.8) line(sx(curT), oy - ph, sx(curT), oy, '#a9dce3', 1.2, [3, 3])
+
+  drawStep(lSteps, curT, sx, sy, '#3669a4', 2.4, [6, 3])
+  drawStep(hSteps, curT, sx, sy, '#f0b64c', 2.6)
+
+  // Highlight crossing point at (14, 0.5)
+  if (curT >= 14) {
+    circle(sx(14), sy(0.5), 5.0, '#ffffff', '#192d47', 1.6)
+    text(sx(14) + 10, sy(0.5) - 10, 'Cross', 10.5, '#192d47', 'left')
+  }
+
+  if (fitF > 0.1) {
+    opacity(fitF, () => {
+      box(ox + 8, oy - 44, 128, 34, 'rgba(240,182,76,0.24)', 5)
+      text(ox + 72, oy - 32, 'Pooled Cox HR', 10.5, '#192d47')
+      text(ox + 72, oy - 18, '0.73 (misleading)', 10.5, '#192d47')
+    })
+  }
+
+  footer(curT >= 14 ? 'Curves cross: hazard reverses sign' : 'Early phase: H* hazard exceeds L*', curT >= 14 ? '#192d47' : '#3669a4')
+})
+
+panel(1, 'Schoenfeld residual diagnostic', () => {
+  const ox = 48, oy = 208, pw = 254, ph = 136
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = m => ox + (m / 20) * pw
+  const sy = r => oy - ((r + 0.82) / 1.64) * ph
+
+  for (const m of [0, 5, 10, 15, 20]) text(sx(m), oy + 13, String(m), 10.5, quiet)
+  for (const r of [-0.5, 0, 0.5]) {
+    const lbl = r < 0 ? ('−' + Math.abs(r).toFixed(1)) : r.toFixed(1)
+    text(ox - 8, sy(r), lbl, 10.5, quiet, 'right')
+  }
+  text(ox + pw / 2, oy + 27, 'Event time (months)', 10.5, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Schoenfeld res.', 10.5, quiet); p.restore()
+
+  // Zero reference line
+  line(ox, sy(0), ox + pw, sy(0), '#192d47', 1.1, [4, 4])
+
+  // Exact OLS diagnostic trend line (r(t) = 0.8611 − 0.0840*t: +0.735 at t=1.5, −0.735 at t=19.0)
+  if (fitF > 0.05) {
+    opacity(fitF, () => {
+      line(sx(1.5), sy(0.735), sx(19.0), sy(-0.735), '#f0b64c', 2.4)
+    })
+  }
+
+  // Reveal Schoenfeld dots as curT passes each event
+  let seen = 0
+  for (const ev of events) {
+    if (curT >= ev.t) {
+      seen++
+      circle(sx(ev.t), sy(ev.r), 4.6, ev.g === 'H' ? '#f0b64c' : '#3669a4', '#192d47', 1.1)
+    }
+  }
+
+  // Status readout in upper-right quadrant
+  box(ox + 126, oy - ph + 4, 124, 34, fitF > 0.5 ? 'rgba(240,182,76,0.24)' : 'rgba(169,220,227,0.30)', 5)
+  if (fitF > 0.5) {
+    text(ox + 188, oy - ph + 15, 'r = −0.932', 11, '#192d47')
+    text(ox + 188, oy - ph + 29, 'P = 0.0008 (PH fails)', 10.2, '#192d47')
+  } else {
+    text(ox + 188, oy - ph + 15, 'Events seen: ' + seen + '/8', 11, '#192d47')
+    text(ox + 188, oy - ph + 29, seen <= 3 ? 'Early res. > 0' : 'Late res. < 0', 10.2, '#3669a4')
+  }
+
+  footer(fitF > 0.5 ? 'Strong negative slope rejects PH' : 'Tracking residual sign over time', fitF > 0.5 ? '#192d47' : '#3669a4')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
