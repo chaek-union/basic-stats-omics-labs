@@ -20,7 +20,7 @@ A shell always stands in one folder, called the **working directory**, and `pwd`
 
 The Seoul treasure hunt uses a larger tree (**Figure 1-1a**). Its home directory, `/home/explorer/seoulHunt`, holds 33 landmarks such as `namsanTower` and `hangangPark`. Each landmark has 20 folders named for a direction and a number of steps, and each of those holds 23 more. Counting the home directory itself, the total is `1 + 33 + 660 + 15,180 = 15,874` folders. Opening them one window at a time would take days. With an address, you can reach any of them in one line.
 
-![Tree of the Seoul treasure hunt with a relative route, an absolute route and typing counts with and without Tab](../assets/figures/ch01_fig01_seoul_tree_and_paths_v3.png)
+![Tree of the Seoul treasure hunt with a relative route, an absolute route and typing counts with and without Tab](../assets/figures/ch01_fig01_seoul_tree_and_paths_v4.png)
 
 **Figure 1-1. Paths through the 15,874 folders of the Seoul treasure hunt.** (a) The home directory (`~`) branches into 33 landmarks, 20 first steps, and 23 second steps. The amber dashed route is relative. It climbs three levels from a folder inside Namsan Tower to the home directory and descends to Gwanghwamun. The blue solid route is absolute. It starts at the root (`/`) and passes through the home directory, so it leads to Hangang Park from any working directory. The folders between the root and the home directory are not drawn. (b) Three long paths need 96, 89, and 90 characters when typed in full (amber) and 18, 14, and 14 keystrokes with `Tab` (blue).
 
@@ -79,7 +79,7 @@ Several people can use one Unix computer, and programs use it on their behalf. U
 
 `ls -l` shows the answer for each file (**Figure 1-2a**). The first character is `d` for a folder and `-` for an ordinary file. The next nine are the **file permission bits**, three each for the owner, the group, and everyone else. In every set of three, `r` allows reading, `w` allows writing, `x` allows execution, and `-` marks a permission that is absent. A file marked `-rw-r--r--` can be changed by its owner and only read by the others.
 
-![Fields of one ls -l line beside the folders that an agent can reach with the account mina](../assets/figures/ch01_fig02_accounts_and_permissions.png)
+![Fields of one ls -l line beside the folders that an agent can reach with the account mina](../assets/figures/ch01_fig02_accounts_and_permissions_v2.png)
 
 **Figure 1-2. File permissions and the reach of an account.** (a) One line of `ls -l` gives the type, permissions, number of links, owner, group, size in bytes, time of last change, and name. The nine permission letters are read in threes, and the sum of each set gives one digit of 644. (b) You and an agent started in your terminal both act as the account `mina`. The arrow marks a folder where the account can write, and the bars mark folders that refuse changes. The owner of `raw` can remove the bar with `chmod u+w`. The folder `/etc` belongs to `root`, and a command run with `sudo` passes the bar.
 

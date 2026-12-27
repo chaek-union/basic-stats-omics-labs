@@ -1,177 +1,344 @@
-# Chapter 29. Genomic Coordinate Systems, GENCODE Transcript Hierarchies, and Interval Algebra
+# Chapter 29. Copy Number Signatures and Whole-Genome Doubling in Cancer
 
-A variant-calling pipeline reports a single-base substitution at position `10,601`, yet the downstream annotation table labels it a benign intronic change rather than a splice-destroying mutation. Ten kilobases away, an epigenomics script searches upstream of a second gene for active regulatory marks and returns zero signal, even though chromatin immunoprecipitation clearly detects a 600-base-pair H3K27ac peak right beside the transcription start site. In the same analysis, an overlap test between two independent regulatory tracks declares a 2.50-fold enrichment at `P = 6.48 × 10⁻⁴`, pointing toward shared biology that never existed.
+A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (**Figure 29-1**).
 
-Nothing in the DNA sequence failed. Every one of those three reversals arises from the bookkeeping rules that translate biological molecules into numeric intervals. Genomics relies on text files built by different communities over two decades—UCSC browser tracks ([Kent et al. 2002, Genome Research](https://doi.org/10.1101/gr.229102)), gene annotation tables, variant call files, and Bioconductor interval objects ([Lawrence et al. 2013, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1003118))—that do not even agree on whether the first base of a chromosome is numbered `0` or `1`. Add two antiparallel DNA strands, an average of nearly eight alternative isoforms per protein-coding gene, and a genome where large stretches cannot be uniquely aligned, and minor coordinate slips quietly reverse biological conclusions.
+![A common AB ancestor gives rise to AB or AA.](../assets/figures/ch29_fig01_origins_v2.png)
 
-Two competing explanations therefore confront every interval-based result. Either a mutation truly disrupts a functional boundary and two tracks truly colocalize through shared regulation, or an invisible indexing shift, strand inversion, transcript tie-breaking rule, or uncalibrated genomic background manufactured the pattern. Separating biology from coordinate artifacts requires exact control over four layers: index arithmetic, strand polarity, transcript hierarchies, and constrained null models.
+**Figure 29-1. Two histories end with two copies.** The upper lineage retains both parental intervals. In the lower lineage, loss of B leaves only A available for duplication.
 
-To trace every calculation by hand without blurring constructed numbers and published studies, all worked examples run on a single constructed 100 kb twin-strand teaching chromosome named `chrT` (**Figure 29-1**). The chromosome splits into 100 contiguous 1 kb bins: 40 callable open-euchromatin bins where reads align uniquely and chromatin assays operate, and 60 closed or repetitive bins where peaks never land. On `chrT`, a plus-strand gene `GENE_PLUS` spans 1-based positions `10,001` through `14,500` and expresses two isoforms (`T1` at 85% of total mRNA and an alternative cassette isoform `T2` at 15%), while a minus-strand gene `GENE_MINUS` spans 1-based positions `25,001` through `30,000` beside an active H3K27ac peak. Three diagnostic variants—`V_off1` at `10,601`, `V_iso` at `12,540`, and `V_prom` at `30,450`—follow the calculations from raw file coordinates through statistical overlap testing.
-
-![Dual one-based and zero-based coordinate rulers across a six-base ATG span paired with the 100 kb chrT chromosome track map](../assets/figures/ch29_fig01_coordinate_rulers_and_chrT.png)
-
-**Figure 29-1. Dual coordinate rulers and the 100 kb teaching chromosome `chrT` ground genomic interval analysis.** (a) Six nucleotides spanning the `ATG` start codon (`10,201`–`10,203`) indexed by one-based closed nucleotide centers above and zero-based half-open inter-base boundaries below, both yielding length `3 bp`. (b) Scaled 100 kb layout of `chrT` showing the 40 callable euchromatin bins, plus-strand `GENE_PLUS` (`T1` and `T2`), minus-strand `GENE_MINUS`, the H3K27ac peak at `[30,200, 30,800)`, and diagnostic variants `V_off1`, `V_iso`, and `V_prom`.
-
-Before comparing tools or statistical models, an analyst must inspect which coordinate convention each input file obeys (**Table 29-1**). Formats built around interval streaming and binary indexing favor zero-based half-open coordinates, whereas formats built around nucleotide listings and human-readable variant tables favor one-based closed coordinates ([Kent et al. 2002, Genome Research](https://doi.org/10.1101/gr.229102); [Quinlan & Hall 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq033); [Lawrence et al. 2013, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1003118)). Mixing files across those two rows without explicit conversion guarantees silent errors.
-
-**Table 29-1. Coordinate conventions, length formulas, and boundary semantics across standard omics file formats.**
-
-| File format | Coordinate base | Interval closure | Length formula | Single-base SNV at 1-based pos `p` | Zero-length insertion anchor | Strand column and primary role |
-|---|---|---|---|---|---|---|
-| BED (`BED3`/`BED6`/`BED12`) | Zero-based | Half-open `[s₀, e₀)` | `e₀ − s₀` | `[p − 1, p)` | `[p, p)` between bases `p` and `p + 1` | Column 6 (`+`/`−`/`.`); genomic intervals and peaks |
-| GTF (GENCODE v2.2) | One-based | Closed `[S₁, E₁]` | `E₁ − S₁ + 1` | `[p, p]` | Not represented directly | Column 7 (`+`/`−`); genes, transcripts, exons, CDS |
-| GFF3 | One-based | Closed `[S₁, E₁]` | `E₁ − S₁ + 1` | `[p, p]` | Not represented directly | Column 7 (`+`/`−`); hierarchical sequence features |
-| VCF 4.2 / 4.3 | One-based | Closed at `POS` | `len(REF)` | `POS = p` | Left-anchored preceding reference base | None (always reference `+` strand); variants |
-| SAM (text) vs. BAM (binary) | One-based (SAM) / zero-based (BAM) | Closed (SAM) / half-open (BAM) | Derived from CIGAR | `POS = p` (SAM) / `p − 1` (BAM) | CIGAR `I` consumes query only | Bitwise `FLAG` bit `0x10`; read alignments |
-| Bioconductor `GRanges` | One-based | Closed `[S₁, E₁]` | `E₁ − S₁ + 1` | `[p, p]` | Width-0 range `[p, p − 1]` | `strand` (`+`/`−`/`*`); R interval statistics |
+A record of DNA dosage can therefore conceal an important part of a tumor's history. Recovering that history requires measurements of allele balance, a model of the cells mixed into the specimen and a comparison with the rest of the genome. A change that appears ordinary on one chromosome can provide strong evidence of an earlier loss when viewed across all chromosomes.
 
 ---
 
-## Zero-Based Half-Open Versus One-Based Closed Coordinate Systems
+## What Changes When We Count Intervals?
 
-Picture a wooden garden fence built from square planks standing between vertical fenceposts. If you want to specify a three-plank section, you can either number the planks themselves (`1, 2, 3`) and cite the first and last plank, or number the fenceposts between planks (`0, 1, 2, 3`) and cite the left and right posts that enclose the span. Both descriptions identify the exact same wood. Yet one counts objects while the other marks boundaries.
+In mutational signature analysis, a mutation is a change in a sequence. One entry of a catalog might count the number of cytosines replaced by thymine in a particular context. A copy number measurement asks how much DNA from an interval is represented in a specimen. Neither a gain nor a loss needs to alter the letters in the copies that remain.
 
-Genomic file formats split along that exact distinction. A **one-based closed interval** (`[S₁, E₁]`) numbers nucleotides directly starting at `1` and includes both endpoints. In GTF, GFF3, VCF, text SAM, and Bioconductor `GRanges`, the `ATG` start codon of `GENE_PLUS` covers nucleotides `10,201`, `10,202`, and `10,203`, written `[10,201, 10,203]` (**Figure 29-1a**). Its length requires adding one back after subtraction: `L = E₁ − S₁ + 1 = 10,203 − 10,201 + 1 = 3 bp`. By contrast, a **zero-based half-open interval** (`[s₀, e₀)`) numbers the inter-base positions starting at `0` before the first nucleotide, includes the start boundary `s₀`, and excludes the end boundary `e₀` ([Kent et al. 2002, Genome Research](https://doi.org/10.1101/gr.229102)). That same `ATG` codon lies between post `10,200` and post `10,203`, written `[10,200, 10,203)` in BED and internal BAM records. Subtraction gives length directly without an extra constant: `L = e₀ − s₀ = 10,203 − 10,200 = 3 bp`.
+Begin with one interval from each parent. Call these parental intervals A and B. Copy the A interval without changing its sequence. B is still present once but now accounts for only one third of the DNA at this interval.
 
-Converting between the two coordinate systems follows one exact bijection: `s₀ = S₁ − 1` and `e₀ = E₁`, with inverse `S₁ = s₀ + 1` and `E₁ = e₀`. Notice the asymmetry. Only the start coordinate shifts by one; the end coordinate stays numerically identical because the right fencepost of the `k`-th nucleotide carries index `k`. For the full `GENE_PLUS` locus, GTF `[10,001, 14,500]` converts to BED `[10,000, 14,500)`, and both formulas agree on `4,500 bp`.
+### Two Chromosome Copies and Many Sequencing Reads
 
-Half-open boundaries solve two practical engineering problems that closed coordinates handle clumsily. Adjacent intervals meet cleanly at a single shared boundary without repeating a nucleotide: Exon 1 `[10,000, 10,599)` and Intron 1 `[10,599, 11,400)` share post `10,599` while covering disjoint bases (`10,001`–`10,599` and `10,600`–`11,400`). Even better, a zero-length insertion between nucleotides `p` and `p + 1` has a natural BED representation `[p, p)` with length `p − p = 0`, whereas one-based closed files must borrow an adjacent reference base as an anchor. VCF handles insertions by prepending the preceding reference nucleotide (left-aligning in 5′ genomic coordinates), while clinical HGVS transcript nomenclature shifts indels within homopolymer runs to the 3′ end of the transcript ([McLaren et al. 2016, Genome Biology](https://doi.org/10.1186/s13059-016-0974-4)). Two pipelines can describe the identical DNA insertion using coordinates that sit several bases apart simply because one left-aligned in genomic space and the other right-aligned along the transcript.
+Here A and G denote DNA bases. Imagine an inherited site where one chromosome carries A and the other carries G. A normal cell of this individual has two copies of the interval but only one copy of the G allele. A tissue specimen contains DNA from many cells. The sequencing instrument examines fragments drawn from this pool. Thirty fragments overlapping the site provide thirty observations of the pool. They do not imply thirty chromosome copies in any one cell.
 
-<iframe src="../assets/interactive/ch29-coord-strand-converter.html" title="Interactive genomic coordinate, strand, and promoter converter on chrT" loading="lazy" style="display:block;width:100%;height:650px;margin:1.5em 0 1em;border:0">
+If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (**Figure 29-2**).
 
-![Interactive genomic coordinate and strand converter displaying the GENE_MINUS promoter flip and V_off1 single-base conversion on chrT](../assets/interactive/ch29-coord-strand-converter.png)
+![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch29_fig02_reads_v3.png)
+
+**Figure 29-2. Thirty fragments can come from different numbers of copies.** (a) Each colored track represents one chromosome copy in a cell (AG, AAG and AAGG). (b) Stacked horizontal bars show the expected composition out of 30 sampled reads on a shared axis (15 A, 15 G for both AG and AAGG, versus 20 A, 10 G for AAG). Random samples vary around these expected counts.
+
+### Measuring Depth Against a Reference
+
+Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
+
+If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (**Figure 29-3**).
+
+![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch29_fig03_libraries_v2.png)
+
+**Figure 29-3. Library size explains part of the difference in depth.** (a) The tumor library contributes more fragments to both windows. (b) After division by library size, the two marks coincide in the first window. The second window retains an excess.
+
+A log₂ ratio of zero means equal relative representation under the chosen normalization. To translate that value into an absolute copy count we must also know the tumor's genome-wide dosage and the contribution of normal cells.
+
+---
+
+## From Chromosome Counts to Allele-Specific Segments
+
+A chromosome count can reveal an extra chromosome. A sequence measurement can sometimes reveal which parental copy was gained and how far the gain extends.
+
+At a heterozygous site in the matched normal specimen, call the parental alleles A and B. An extra copy changes the tumor dosage to three. A B fraction near one third supports gain of A under pure, unbiased sampling.
+
+### What Is Being Counted?
+
+A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (**Figure 29-4**).
+
+![Two copy profiles rise from two to three over different spans.](../assets/figures/ch29_fig04_extent_v3.png)
+
+**Figure 29-4. A gain can cover part or all of a chromosome.** Both panels share a chromosome-position axis and a diploid baseline at two copies. (a) A focal gain creates two internal boundaries where copy number jumps from two to three and back. (b) A whole-chromosome gain elevates the entire chromosome to three copies with no internal boundaries.
+
+Microscopy made it possible to recognize abnormal chromosome numbers and large rearrangements. Arrays of probes distributed across the genome brought smaller dosage changes into view. At inherited heterozygous sites, arrays and sequencing also distinguish the two alleles. The combination reveals events that leave total DNA abundance unchanged.
+
+### The Two Numbers Behind a Segment
+
+A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (**Figure 29-5**).
+
+![AAB and ABB have opposite major alleles and B fractions of one third and two thirds.](../assets/figures/ch29_fig05_alleles_v2.png)
+
+**Figure 29-5. The identity of the major allele can switch.** (a) A and B keep their parental labels. Both gains produce the same major and minor counts. (b) In a pure sample the B fraction falls below one half after a gain of A and rises above it after a gain of B.
+
+**Loss of heterozygosity** (LOH) occurs when a tumor lineage loses one of the two distinguishable alleles at positions that were heterozygous in the normal tissue. At total copy number two, a state of (2, 0) represents copy-neutral LOH relative to a diploid baseline. The remaining allele is present twice. If that allele contains an inactivating mutation in a tumor suppressor, both remaining copies may carry the mutation.
+
+**Table 29-1** shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
+
+**Table 29-1. Parental copy counts distinguish states with identical total dosage.**
+
+| State | A copies | B copies | Total | B fraction in pure tumor |
+|---|---:|---:|---:|---:|
+| Balanced diploid | 1 | 1 | 2 | 1/2 |
+| Loss of B | 1 | 0 | 1 | 0 |
+| Loss of B followed by duplication | 2 | 0 | 2 | 0 |
+| Gain of A | 2 | 1 | 3 | 1/3 |
+| Balanced doubling | 2 | 2 | 4 | 1/2 |
+| Unequal gain | 3 | 1 | 4 | 1/4 |
+
+### Where a Segment Begins and Ends
+
+A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the underlying copy number is constant, because sequence composition, alignment ambiguity and random sampling all add measurement noise. If an algorithm scored segmentations solely by how closely the fitted flat lines match the individual windows, placing a boundary between every pair of windows would give zero error while mistaking random noise for biology. A **change-point** model therefore adds a penalty, an entry fee charged for each new boundary, so a split is accepted only when the reduction in squared error exceeds that fee.
+
+Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 leaves residuals of −0.6, −0.4, +0.4 and +0.6, giving a sum of squared errors of 1.04. Splitting after the second window gives fitted means of 1.1 and 2.1, shrinking every residual to ±0.1 and lowering the total squared error to 0.04, an improvement of 1.00. With a penalty of 0.2 per boundary, the split costs 0.04 + 0.2 = 0.24, well below 1.04, so the algorithm keeps the boundary. At a penalty of 1.2 the split cost rises to 1.24, exceeding 1.04, so the single unbroken segment wins. This simple model shows how a statistical choice can change the number and lengths of the segments later counted as biological evidence.
+
+<iframe src="../assets/animations/ch29-moving-cut.html" title="Moving a boundary through four genomic windows" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Moving a boundary through four genomic windows](../assets/animations/ch29-moving-cut.png)
 
 </iframe>
 
-Converting a single-base substitution or an exon boundary between GTF, VCF, and BED reveals immediately why start coordinates move while end coordinates stay fixed, and how flipping DNA polarity sends upstream promoters to opposite sides of a gene body. Any interval script that reads a 1-based table (**Table 29-1**) and writes BED columns without decrementing the start coordinate breaks the bijection silently: the file still parses cleanly, yet every feature shifts right by one nucleotide or stretches by an extra base.
+The vertical bars mark the residuals between the four observations and the fitted segment means. As the penalty rises, the lowest penalized split cost approaches and then surpasses the unsplit cost of 1.04. The fitted line returns to the four-window mean of 1.6 once splitting costs more than keeping one segment.
 
-### Off-by-One Boundary Failures at Splice Sites and Codons
+### Choosing a Boundary by Comparing All Possible Splits
 
-A 1 bp shift looks trivial across a 50 kb gene body. Across a 2 bp canonical splice donor, it is fatal. Mammalian pre-mRNA splicing depends on two nearly invariant nucleotides—`GT` at the 5′ intronic donor and `AG` at the 3′ intronic acceptor—so mutating either base routinely triggers exon skipping or frameshift truncation. An **off-by-one error** occurs whenever a script omits `− 1` or `+ 1` during format conversion and displaces a query by a single base pair across one of those sharp molecular borders.
+For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (**Figure 29-6**).
 
-Trace variant `V_off1` on `chrT` (**Figure 29-2a**). Exon 1 of `GENE_PLUS` ends at 1-based position `10,599`, and Intron 1 opens with the canonical `GT` dinucleotide at 1-based positions `10,600` (`G`) and `10,601` (`T`). Converting `[10,600, 10,601]` into zero-based BED gives the 2 bp donor interval `[10,599, 10,601)`. Now suppose a VCF file reports `V_off1` (`c.399+2T>C`) at 1-based `POS = 10,601`, mutating the second base of the `GT` dinucleotide. Applying the correct conversion `[POS − 1, POS)` yields BED interval `[10,600, 10,601)`. Intersecting `[10,600, 10,601)` with `[10,599, 10,601)` returns `min(10,601, 10,601) − max(10,600, 10,599) = 1 bp`, flagging a high-impact `splice_donor_variant`.
+![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch29_fig06_splits_v3.png)
 
-Now drop the `− 1` step. A quick script that writes `POS` and `POS + 1` produces BED interval `[10,601, 10,602)`. In genomic coordinates, `[10,601, 10,602)` actually points to 1-based nucleotide `10,602`—the third base of Intron 1 (`+3A`). Intersecting `[10,601, 10,602)` with `[10,599, 10,601)` yields `min(10,601, 10,602) − max(10,599, 10,601) = 10,601 − 10,601 = 0 bp`. The canonical splice-donor hit vanishes. No warning fires, no exit code fails, and the variant silently drops into an intronic `splice_region_variant` bucket where rare-variant burden masks discard it.
+**Figure 29-6. The middle boundary gives the smallest error.** (a) The dashed line marks the single-segment mean (1.6), while the two fitted segment means (1.1 and 2.1) leave four residuals of magnitude 0.1 (sum of squared errors 0.04). (b) Unpenalized stems compare total squared error across the three candidate cuts (0.56, 0.04 and 0.56) against the unsplit dashed line (1.04); on the winning cut after window 2, adding a 0.2 penalty gives 0.24 (keeping the split) whereas adding a 1.2 penalty gives 1.24 (favoring one segment).
 
-![Base-resolution splice-donor off-by-one miss on V_off1 paired with bedtools interval algebra strips across peaks E1 to E3](../assets/figures/ch29_fig02_off_by_one_splice_algebra.png)
+Why can one boundary explain so much variation? Writing each window's difference from the four-window mean as its residual from its own segment mean plus the shift between that segment mean and the four-window mean separates within-segment noise from between-segment jump. Squaring and summing makes the cross terms vanish because residuals around each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
 
-**Figure 29-2. An omitted single-base offset erases a canonical splice donor while interval operators reshape regulatory tracks.** (a) Nucleotide-level view of the Exon 1–Intron 1 boundary on `GENE_PLUS` (`10,597`–`10,604`): correct BED conversion `[10,600, 10,601)` overlaps the canonical `GT` donor `[10,599, 10,601)` by `1 bp`, whereas the off-by-one interval `[10,601, 10,602)` lands on `+3A` with `0 bp` overlap. (b) Interval algebra operations on peaks `E1` (`[8,100, 8,600)`), `E2` (`[8,450, 9,100)`), and `E3` (`[9,200, 9,600)`), contrasting raw inputs, `merge -d 0`, `merge -d 150`, `slop -b 250` on `E1`, and `E1 ∩ E2` (`150 bp`).
+When a chromosome has thousands of windows rather than four, checking every possible set of boundaries one by one would require an astronomically large number of combinations. Instead, segmentation algorithms solve the chromosome from left to right and save the cheapest total cost already found for each shorter prefix, so earlier work is never repeated. Formally, let C(i, j) be the best constant-mean squared error for windows i through j, and let F(i) be the stored minimum penalized cost for the prefix ending at i. If the final segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Comparing all choices of i with the unbroken cost C(1, j) and saving the smallest value as F(j) guarantees the exact global optimum without testing every combination from scratch. This reuse of saved subproblem solutions is **dynamic programming**. The example assumes a common noise scale across windows, whereas real genomic windows can differ in reliability.
 
-The same arithmetic slip corrupts codon lengths and book-ended boundaries. Converting GTF `[10,201, 10,203]` to BED as `[10,201, 10,203)` trims the `A` of `ATG` and shrinks a 3 bp codon to `2 bp`; conversely, writing `[10,200, 10,204)` adds a fourth base and shifts downstream reading frames out of register. Even when start and end positions are converted accurately, `bedtools` treats two half-open intervals whose boundaries touch (`e_A = s_B`) as book-ended—overlapping by `0 bp`, yet merged by default when `merge -d 0` joins touching regions ([Quinlan & Hall 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq033)). Auditing boundary counts on a single known splice site or start codon catches both errors before a cohort-wide pipeline runs.
-
----
-
-## Strand-Aware Transcription Start Sites and Promoter Definitions
-
-Genomic coordinate numbers always climb from left to right along the reference `+` strand. RNA polymerase does not. Double-stranded DNA is antiparallel: genes encoded on the `+` strand are transcribed left-to-right toward increasing coordinates (`5′ → 3′`), whereas genes encoded on the `−` strand are transcribed right-to-left toward decreasing coordinates (`5′ → 3′`). In biological terms, "upstream" means ahead of where RNA polymerase binds to initiate transcription—the **promoter** region immediately `5′` of the transcription start site (TSS). On a two-way highway, the stretch of road ahead of an eastbound car lies to the east, while the stretch ahead of a westbound car lies to the west.
-
-That polarity reversal completely swaps which endpoint of a gene record holds its TSS (**Figure 29-3a**). For plus-strand `GENE_PLUS` spanning BED `[10,000, 14,500)` (GTF `[10,001, 14,500]`), transcription begins at the smaller coordinate (`TSS = 10,001` in 1-based space, boundary `s₀ = 10,000` in BED). Extending a 2 kb upstream promoter moves left into smaller coordinates: `[max(0, s₀ − W), s₀) = [8,000, 10,000)`. For minus-strand `GENE_MINUS` spanning BED `[25,000, 30,000)` (GTF `[25,001, 30,000]`), transcription begins at the larger coordinate (`TSS = 30,000`, boundary `e₀ = 30,000`) and ends at `25,001`. Its 2 kb upstream promoter therefore extends right into larger coordinates: `[e₀, min(L_chr, e₀ + W)) = [30,000, 32,000)`.
-
-Defining intervals relative to transcription direction rather than raw ascending coordinates is called **strand-aware flanking**. In `bedtools`, the command `bedtools flank -s -l 2000 -r 0` reads column 6 of the BED file, subtracts `2,000 bp` from `s₀` when the strand is `+`, and adds `2,000 bp` to `e₀` when the strand is `−` ([Quinlan & Hall 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq033)). Omitting `-s`—or writing a custom `start − 2000` rule in an awk or Python script—treats every gene as plus-strand.
-
-![Antiparallel plus-strand and minus-strand gene architectures contrasted with H3K27ac signal recovery across strand-aware and strand-naive promoter windows](../assets/figures/ch29_fig03_strand_promoter_inversion.png)
-
-**Figure 29-3. Antiparallel DNA polarity flips the upstream promoter window of a minus-strand gene across its transcription start site.** (a) Plus-strand `GENE_PLUS` (`[10,000, 14,500)`) places its 2 kb upstream promoter left at `[8,000, 10,000)`, whereas minus-strand `GENE_MINUS` (`[25,000, 30,000)`) places its true 2 kb promoter right at `[30,000, 32,000)` and turns the strand-naive `[23,000, 25,000)` box into a 3′ downstream desert. (b) H3K27ac coverage across `22`–`33 kb` showing the active peak `[30,200, 30,800)` and variant `V_prom` (`30,450`), paired with peak recovery bars (`600 bp` / `100%` strand-aware versus `0 bp` / `0%` strand-naive).
-
-On `chrT`, the consequence is total loss of biological signal (**Figure 29-3b**). The active H3K27ac promoter peak for `GENE_MINUS` occupies BED `[30,200, 30,800)` (`600 bp`) and contains variant `V_prom` at 1-based position `30,450` (BED `[30,449, 30,450)`). Strand-aware flanking `[30,000, 32,000)` captures all `600 / 600 bp` (100%) of the chromatin peak and assigns `V_prom` to the promoter of `GENE_MINUS`. A strand-naive `start − 2000` script slices `[23,000, 25,000)`, which lies 2 kb downstream of the 3′ polyadenylation site, recovering `0 bp` (0%) of the peak and erasing `V_prom`. Because roughly half of human protein-coding genes sit on the minus strand, forgetting strand polarity silently discards half of all promoter biology in a genome-wide scan while leaving plus-strand positive controls completely intact—a dangerous asymmetry that passes casual spot-checks unless minus-strand controls are tested explicitly.
+One way to test the choice of penalty is to measure the same tumors twice. A pan-cancer evaluation compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). The investigators varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. Because the patients stayed the same within each comparison, a shift in the inferred signature could arise directly from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
 
 ---
 
-## The GENCODE Gene, Transcript, Exon, CDS, and UTR Hierarchy
+## Inferring Absolute Copies From Relative Measurements
 
-A single genomic locus is rarely one rectangular box. Even a simple human gene contains nested layers of structure—alternative transcription start sites, constitutive and cassette exons, spliced introns, untranslated leaders and trailers, and a protein reading frame that must stay intact across exon junctions. The **GENCODE annotation** consortium curates this layered reference catalog for the human and mouse genomes by combining manual HAVANA curation with automated Ensembl transcript models and long-read experimental evidence ([Frankish et al. 2021, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaa1087); [Frankish et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1071); [Mudge et al. 2025, Nucleic Acids Research](https://doi.org/10.1093/nar/gkae1078)).
+A sequencer samples DNA molecules from the entire specimen. To turn a relative measurement into a number of copies per cancer cell, we need a scale and a model of the mixture of cells.
 
-In a GENCODE GTF file, every row records one typed feature linked upward by `gene_id` and `transcript_id` attributes (**Figure 29-4a**). A parent `gene` row spans the union of all its annotated isoforms (`[10,001, 14,500]` for `GENE_PLUS`). Underneath the gene sit individual `transcript` rows (`T1` and `T2`), each owning ordered `exon` rows. Inside protein-coding exons, the **coding sequence** (`CDS`) marks only the spliced nucleotides translated by the ribosome from the initiation codon (`ATG`) through the termination codon, flanked upstream by the 5′ untranslated region (`5′ UTR`) and downstream by the 3′ untranslated region (`3′ UTR`). On `GENE_PLUS` transcript `T1`, Exon 1 (`[10,001, 10,599]`, `599 bp`) divides into a 200 bp `5′ UTR` (`[10,001, 10,200]`) and `CDS 1` (`[10,201, 10,599]`, `399 bp`), Exon 2 (`[11,401, 12,000]`, `600 bp`) is entirely `CDS 2`, and Exon 3 (`[13,501, 14,500]`, `1,000 bp`) splits into `CDS 3` (`[13,501, 13,800]`, `300 bp` including the stop codon `[13,798, 13,800]`) and a 700 bp `3′ UTR` (`[13,801, 14,500]`).
+A useful first question is whether a cell that contributes twice as much DNA should have twice the weight. The answer depends on whether we are counting cells or sampling molecules.
 
-Notice what is missing from a standard GENCODE GTF file: there are no `intron` rows. Introns exist implicitly as the set complement of ordered exons inside each transcript span (`Intron 1 [10,600, 11,400]`, `801 bp`, and `Intron 2 [12,001, 13,500]`, `1,500 bp` on `T1`). Extracting intronic regions or splice junctions therefore requires subtracting merged or per-transcript exons from their parent transcript intervals rather than filtering column 3 for an `intron` label.
+### A Mixture of Tumor and Normal Cells
 
-![Nested GENCODE parent-child feature decomposition of GENE_PLUS paired with published GENCODE v35 gene and transcript counts across biotypes](../assets/figures/ch29_fig04_gencode_hierarchy_and_frame.png)
+**Tumor purity** ρ is the proportion of cells in the specimen that belong to the tumor in a simple two-population model. Suppose all tumor cells carry C copies of a segment, including b copies of the B allele. Each normal cell is diploid with one B copy. Across the mixture the expected total per cell is ρC + 2(1 − ρ). The expected B count is ρb + (1 − ρ).
 
-**Figure 29-4. GENCODE parent–child feature hierarchies expand coding genes into multi-isoform exon, CDS, and UTR structures.** (a) Hierarchical structure of `GENE_PLUS` decomposing the gene span into isoforms `T1` and `T2`, `5′ UTR`, `CDS 1`–`3` with GTF reading-frame phase badges (`0`, `0`, `0`), `3′ UTR`, implicit exon-complement introns, and cassette Exon 2b (`90 bp`) unique to `T2`. (b) Published GENCODE v35 human gene and transcript counts across protein-coding (`19,954` genes / `154,580` transcripts, `7.75` isoforms per gene), lncRNA (`17,957` / `48,684`, `2.71`), and pseudogene (`14,767` / `18,664`, `1.26`) biotypes ([Frankish et al. 2021, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaa1087)).
+The **B-allele frequency** (BAF) at an informative heterozygous site is the fraction of measured alleles assigned to B. With unbiased sampling, its expected value is the mixed B count divided by the mixed total. In symbols, E(BAF) = [ρb + (1 − ρ)] / [ρC + 2(1 − ρ)]. A tumor with complete loss of B can therefore show an appreciable B fraction in a tissue specimen.
 
-Translating spliced `CDS` rows back into amino acids also requires tracking GTF column 8, the reading-frame phase (`0`, `1`, or `2`). A ribosome reads contiguous triplets across glued-together exons. If `CDS` exon `k` begins at `phase_k` (the number of bases that must be skipped at the start of exon `k` to complete the split codon carried over from exon `k − 1`) and has length `L_{CDS,k}`, then the next coding exon inherits `phase_{k+1} = (3 − ((L_{CDS,k} − phase_k) mod 3)) mod 3`. On `T1`, all three coding exons have exact multiples of three (`399`, `600`, and `300 bp`, encoding `133 + 200 + 100 = 433` codons), so every phase stays `0`. Were `CDS 1` lengthened by a single nucleotide to `400 bp`, one leftover base would spill across the splice junction and force `phase_2 = (3 − (400 mod 3)) mod 3 = 2`, telling the translator that two bases at the start of Exon 2 finish the split codon before the next full triplet begins.
+Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (**Figure 29-7**).
 
-Scale magnifies this hierarchy into an annotation bottleneck. In GENCODE release v35, `19,954` human protein-coding genes expand into `154,580` annotated transcripts—an average of `7.75` isoforms per coding gene—compared with `2.71` isoforms per long noncoding RNA gene (`48,684` across `17,957` loci) and `1.26` per pseudogene (`18,664` across `14,767` loci) (**Figure 29-4b**; [Frankish et al. 2021, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaa1087)). On `GENE_PLUS`, adding just one alternative cassette exon (`Exon 2b`, `[12,501, 12,590]`, `90 bp`) inside Intron 2 of `T1` creates isoform `T2` and immediately makes the functional consequence of any variant inside `[12,501, 12,590]` depend on which transcript row an analyst chooses to believe.
+![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch29_fig07_mixture_v3.png)
 
-### Representative Transcript Standards Across MANE Select, Canonical, APPRIS, and TSL
+**Figure 29-7. Normal cells supply every B copy in both mixtures.** The solid curve and sky circle track a single-copy deletion A (1, 0), while the dashed curve and amber diamond track two-copy LOH AA (2, 0). At 60% purity the vertical dotted guide separates their expected B fractions into 0.286 (2/7) and 0.20 because the two tumor states contribute different numbers of A copies to the denominator.
 
-With nearly eight annotated transcripts per human protein-coding gene, reporting every possible isoform consequence for every variant produces unmanageable redundancy in cohort tables and clinical reports. Analysts therefore collapse multi-isoform output onto one representative transcript per gene—or weight consequences by tissue expression. Yet prior to 2019, the two flagship human gene catalogs disagreed almost everywhere: NCBI RefSeq and Ensembl/GENCODE matched identically on only 14% of human protein-coding genes, differed in untranslated regions on 73%, and diverged inside the coding sequence itself on 11% ([Morales et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04558-8)). In that same comparison, gnomAD v3.1.1 canonical calls and ClinVar clinical records disagreed with standardized transcripts across 37.7% (`1,779 / 4,724`) of disease genes.
+### Evaluating the Mixture With Actual Cell Counts
 
-That fragmentation motivated the **MANE Select** collaboration between NCBI and EMBL-EBI. For every human protein-coding gene on GRCh38, the joint curation pipeline selects a single transcript whose exons, coding sequence, and UTRs match 100% base-for-base between RefSeq and Ensembl/GENCODE, balancing evolutionary conservation, clinical reporting conventions, and adult tissue expression ([Morales et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04558-8)). By MANE v1.0, coverage reached 99.1% of human protein-coding genes and 99.8% of clinical disease genes, supplemented by 58 MANE Plus Clinical transcripts for loci where pathogenic variants fall in a second biologically indispensable isoform ([Frankish et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1071)).
+One hundred cells at 60% purity contain 60 tumor cells and 40 normal cells. If the tumor state is (2, 0), the tumor contributes 120 copies of A and none of B. Normal cells contribute 40 copies of each. The B fraction is 40/(120 + 80) = 0.2. If the tumor state is (1, 0), the same 40 B copies sit among 140 total copies. That is why a deletion can yield a higher measured B fraction than copy-neutral loss of heterozygosity.
 
-Three algorithmic and experimental standards complement MANE Select across non-clinical genes, noncoding loci, and historical assemblies (**Table 29-2**). An **Ensembl canonical transcript** designates one default transcript per gene (defaulting to MANE Select on GRCh38 when present and falling back to coding length, conservation, and experimental support otherwise). An **APPRIS principal isoform** ranks transcripts by conserved protein domains, 3D structural integrity, and cross-species residue conservation, agreeing with MANE Select across more than 94% to 97.2% of human protein-coding genes and matching proteomics-defined principal isoforms in over 98.2% of concordant loci ([Rodriguez et al. 2022, Nucleic Acids Research](https://doi.org/10.1093/nar/gkab1058)). **Transcript Support Level** (`TSL1` through `TSL5`) grades how well full-length mRNA and expressed sequence tag alignments validate every splice junction of a transcript model, separating well-supported transcripts (`TSL1`) from single-EST predictions (`TSL5`).
+A tempting shortcut is to average the two cell populations' allele fractions with weights 0.6 and 0.4. For the deletion this gives 0.6 × 0 + 0.4 × 0.5 = 0.2. It fails because a normal cell contributes twice as many copies of the interval as a tumor cell. Sequencing samples DNA molecules. To calculate their proportions we must first count the molecules supplied by each population.
 
-Expression offers a complementary continuous lens. Imagine a gene that synthesizes 85 mRNA molecules of transcript `T1` and 15 molecules of cassette isoform `T2` inside the relevant tissue. A nonsense mutation landing inside an exon unique to `T2` truncates just 15% of the gene's transcript pool while leaving 85% intact. The **proportion expressed across transcripts** (`pext`) formalizes this ratio by summing tissue expression (typically GTEx TPM) over all isoforms carrying a given variant consequence and dividing by total gene expression: `pext(v, c, t) = sum_{i in T(v,c)} TPM_{i,t} / sum_{j in T_gene} TPM_{j,t}`. Manual curation of 401 high-confidence putative loss-of-function variants across 61 haploinsufficient genes showed that 306 were unlikely to represent true loss of function, and removing variants with `pext < 0.1` eliminated 22.8% of population gnomAD loss-of-function calls while removing only 3.8% of ClinVar pathogenic variants (`P = 4.7 × 10⁻³⁵`) ([Cummings et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2329-2)).
+<iframe src="../assets/animations/ch29-purity-copies.html" title="Counting B copies in a mixture of tumor and normal cells" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
 
-**Table 29-2. Representative transcript standards, tie-breaking criteria, and empirical sensitivity trade-offs.**
-
-| Transcript standard or rule | Primary selection criteria | Human gene coverage or concordance | Consequence assigned to `V_iso` (`12,540 C>T`) | Empirical benchmark trade-off | Recommended analytical role |
-|---|---|---|---|---|---|
-| MANE Select | Exact RefSeq and Ensembl/GENCODE exon, CDS, and UTR match on GRCh38 | `99.1%` protein-coding; `99.8%` clinical genes | `intron_variant` on `T1` (`pext = 0.85`) | Eliminates cross-database discordance (`37.7%` pre-MANE disease genes) | Default single-transcript clinical and cross-cohort reporting |
-| MANE Plus Clinical | Curated second clinical isoform where one transcript misses pathogenic alleles | `58` multi-isoform clinical genes in v1.0 | Not invoked unless `T2` holds clinical pathogenicity | Recovers tissue-restricted pathogenic exons without scanning all isoforms | Clinical diagnostics in multi-isoform disease genes |
-| Ensembl canonical transcript | MANE Select where present; otherwise algorithmic APPRIS, TSL, and length | `100%` of annotated genes (one per locus) | `intron_variant` on `T1` (`pext = 0.85`) | Recovers `80%` of UK Biobank burden discoveries relative to worst-consequence | Fast default when noncoding genes also need one representative |
-| APPRIS and TSL evidence priority | Structural conservation (`APPRIS P1`) and splice-junction support (`TSL1`) | `> 94%–97.2%` agreement with MANE Select | `intron_variant` on `T1` (`APPRIS P1`, `TSL1`) | Recovers `96%` of UK Biobank burden discoveries while filtering weak models | Rare-variant burden masking balancing yield and specificity |
-| Most severe across all transcripts | Highest Sequence Ontology impact across every overlapping isoform | Covers all `154,580` coding transcripts | `stop_gained` on `T2` (`TSL4`, `pext = 0.15`) | Highest UK Biobank discovery ceiling (`4,654` signals = `100%`) with false-positive risk | Exploratory discovery paired with `pext` or LOFTEE filtering |
-| Expression-weighted `pext` (`≥ 0.1`) | Fraction of GTEx tissue TPM carried by transcripts bearing the consequence | Continuous tissue-specific filter per variant | Retains `T1` (`0.85`), flags `T2` (`0.15`) as low-share | Removes `22.8%` of gnomAD pLoFs versus `3.8%` of ClinVar pathogenic (`P = 4.7 × 10⁻³⁵`) | Pruning weakly expressed rescue or artifactual LoF exons |
-
-### Variant Effect Predictor Consequence Hierarchies and Tie-Breaking Rules
-
-Every variant annotation engine maps DNA changes onto controlled terms defined by the Sequence Ontology—a structured vocabulary ordering consequences from severe truncations (`transcript_ablation`, `splice_donor_variant`, `stop_gained`, `frameshift_variant`) down through `missense_variant`, `synonymous_variant`, `intron_variant`, and `intergenic_variant` ([Eilbeck et al. 2005, Genome Biology](https://doi.org/10.1186/gb-2005-6-5-r44)). When Ensembl VEP annotates a variant overlapping multiple transcripts, its `--pick` or `--flag_pick` option breaks ties using an ordered list called `--pick_order` ([McLaren et al. 2016, Genome Biology](https://doi.org/10.1186/s13059-016-0974-4)). Reversing just two criteria in that list—whether **Sequence Ontology consequence rank** comes before or after `mane_select`—can transform a benign intronic SNP into a high-impact nonsense call.
-
-Variant `V_iso` on `chrT` (`12,540 C>T`) makes that fork concrete (**Figure 29-5a**). Position `12,540` lies inside Intron 2 of `T1` (`MANE Select`, `APPRIS P1`, `TSL1`, `pext = 0.85`) and simultaneously inside cassette Exon 2b of `T2` (`APPRIS alt`, `TSL4`, `pext = 0.15`), where `C>T` converts a `CAG` glutamine codon into a `TAG` stop codon. Under a severity-first rule (`--pick_order rank,mane_select,canonical`), `stop_gained` outranks `intron_variant`, so `V_iso` enters downstream burden masks as a high-impact protein-truncating variant even though 85% of the gene's mRNA splices out Exon 2b completely. Under a transcript-first rule (`--pick_order mane_select,canonical,appris,tsl,rank`), `T1` wins before severity is compared, and `V_iso` is labeled `intron_variant`.
-
-![VEP tie-breaking decision flow on V_iso paired with published pre-MANE agreement, UK Biobank discovery yield, and pext filtering benchmarks](../assets/figures/ch29_fig05_mane_pext_vep_tiebreak.png)
-
-**Figure 29-5. Transcript tie-breaking order shifts variant severity and drives measurable trade-offs across population cohorts.** (a) Decision split for variant `V_iso` (`12,540 C>T`) comparing severity-first (`rank` before `mane_select`, selecting `T2` `stop_gained`) against MANE-first (`mane_select` before `rank`, selecting `T1` `intron_variant`), paired with `T1` (`85%`) and `T2` (`15%`) expression shares. (b) Published empirical benchmarks showing pre-MANE RefSeq–Ensembl transcript concordance (`14%` exact, `73%` UTR-only difference, `11%` CDS difference; [Morales et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04558-8)), relative UK Biobank 54-trait rare-variant discovery yield across transcript rules (`100%` most severe, `96%` TSL/APPRIS, `80%` canonical-only; [Nguyen et al. 2026, Nature Genetics](https://doi.org/10.1038/s41588-026-02597-9)), and `pext < 0.1` removal rates in gnomAD (`22.8%`) versus ClinVar (`3.8%`; [Cummings et al. 2020, Nature](https://doi.org/10.1038/s41586-020-2329-2)).
-
-Neither rule dominates in every study, which is why empirical cohort benchmarks expose a genuine sensitivity–specificity trade-off (**Figure 29-5b**). Across 54 quantitative and binary traits in the UK Biobank, taking the most severe consequence across all transcripts discovered 4,654 gene-level burden associations (`100%`), prioritizing well-supported isoforms (`--pick_order tsl,biotype,appris,...`) recovered 96% of those signals, and restricting strictly to canonical transcripts recovered only 80% ([Nguyen et al. 2026, Nature Genetics](https://doi.org/10.1038/s41588-026-02597-9)). Yet severity-first annotation without expression pruning inflates false positives on unexpressed exons—exactly the artifacts `pext < 0.1` filters out. Worse, mixing transcript versions across companion predictors creates silent mismatches: precomputed SpliceAI files built on older GENCODE v24lift37 APPRIS transcripts diverged from MANE v1.0 boundaries in 35.4% (`6,754`) of human protein-coding genes (`8.5%` missing entirely), and recomputing splice scores directly on MANE v1.0 changed the maximum delta score for 6.2% (`952 / 15,244`) of evaluated variants ([Martin-Geary et al. 2026, Genome Medicine](https://doi.org/10.1186/s13073-026-01797-6)). The pick order and transcript version are statistical modeling choices, not harmless defaults.
-
----
-
-## Genomic Interval Algebra Across Intersect, Flank, Slop, Merge, and Closest
-
-Once coordinates share a common zero-based half-open representation and strand polarity is locked, genomic annotation reduces to set algebra over sorted intervals. Given two half-open intervals `A = [s_A, e_A)` and `B = [s_B, e_B)` on the same chromosome, their base-pair overlap is `ov(A, B) = max(0, min(e_A, e_B) − max(s_A, s_B))`. Their base-pair Jaccard similarity scales that overlap by their union: `J_bp(A, B) = |A ∩ B| / |A ∪ B|`. Tools such as `bedtools` and Bioconductor `GenomicRanges` evaluate those set operators in linear time across pre-sorted chromosome tracks ([Quinlan & Hall 2010, Bioinformatics](https://doi.org/10.1093/bioinformatics/btq033); [Lawrence et al. 2013, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1003118)).
-
-Five operators cover nearly every routine omics workflow, illustrated across four regulatory peaks on `chrT`—`E1 = [8,100, 8,600)`, `E2 = [8,450, 9,100)`, `E3 = [9,200, 9,600)`, and `E4 = [30,200, 30,800)` (**Figure 29-2b**):
-
-- `intersect`: retains overlapping bases between track A and track B. Between `E1` (`500 bp`) and `E2` (`650 bp`), `ov(E1, E2) = min(8,600, 9,100) − max(8,100, 8,450) = 150 bp`, while their union spans `[8,100, 9,100)` (`1,000 bp`), giving `J_bp(E1, E2) = 150 / 1,000 = 0.15`.
-- `merge -d`: collapses overlapping or nearby intervals within distance tolerance `d` into disjoint spans. Running `bedtools merge -d 0` fuses `E1` and `E2` into `[8,100, 9,100)` (`1,000 bp`) while leaving `E3` (`400 bp`, separated by a `100 bp` gap) and `E4` (`600 bp`) separate, yielding three merged regions. Raising tolerance to `merge -d 150` bridges the `100 bp` gap (`100 ≤ 150`) and collapses `E1`, `E2`, and `E3` into a single `1,500 bp` super-region `[8,100, 9,600)`.
-- `flank -s` and `slop -s`: `flank` creates new intervals strictly adjacent to feature boundaries without including the feature itself—generating the 2 kb promoter windows `[8,000, 10,000)` and `[30,000, 32,000)` (**Figure 29-3a**). By contrast, `slop` expands an existing interval outward while keeping the original interior: `bedtools slop -b 250` widens `E1` symmetrically to `[7,850, 8,850)` (`1,000 bp`), clipping strictly against chromosome bounds `[0, 100,000)` supplied by a `.genome` file so coordinates never go negative or overshoot chromosome ends.
-- `subtract` and `complement`: remove track B bases from track A (or invert track A across the chromosome), which is how implicit introns are carved out from transcript spans minus merged exons.
-- `closest -d`: pairs every query feature with its nearest target feature and records signed or unsigned distance, with `-D a` orienting sign relative to the query strand.
-
-Two structural traps routinely corrupt downstream statistics even when coordinates are spotless. First, `bedtools intersect -wa -wb` performs a relational inner join: if one variant overlaps seven alternative transcript exons of the same gene, the output emits seven rows for that single variant. Counting lines with `wc -l` or feeding the joined table into a burden test multiplies that variant's weight sevenfold unless the analyst first collapses intervals with `merge`, uses `-u` (unique query reporting), or deduplicates on variant key. Second, `merge -d 0` merges book-ended intervals whose endpoints merely touch (`e_A = s_B`, `0 bp` overlap), whereas `intersect` reports zero base-pair intersection unless `-f` or default book-ended reporting rules are checked. Sorting both files in identical lexicographic chromosome order (`LC_ALL=C sort -k1,1 -k2,2n`) and verifying unique query row counts after every join keeps interval algebra exact.
-
----
-
-## Statistical Pitfalls of Naive Interval Overlap Tests and Constrained Genomic Nulls
-
-Suppose two dart players throw darts only onto the lit half of a wall while the other half sits in pitch darkness. Even if both players aim completely independently of one another, their darts will land in the same lit squares twice as often as if they had thrown across the entire dark wall. Comparing their overlap against the whole wall mistakes shared illumination for shared aim.
-
-Genomic overlap tests fall into that exact trap whenever an analyst runs unconstrained whole-genome shuffling. Real chromosomes are wildly non-uniform: centromeres, satellite repeats, assembly gaps, closed heterochromatin, and non-uniquely mappable regions occupy huge blocks where sequencing reads cannot align and chromatin assays produce zero signal. In the human reference genome, 18.7% of all 24-mers do not map uniquely (`33.5%` after bisulfite conversion), and 15,776 unmodified CpG annotations lack unique 100 bp mappability ([Karimzadeh et al. 2018, Nucleic Acids Research](https://doi.org/10.1093/nar/gky677)). Standardized stratification catalogs from the Genome in a Bottle consortium map those low-mappability, segmental-duplication, and extreme-GC regions explicitly as BED tracks ([Dwarshuis et al. 2024, Nature Communications](https://doi.org/10.1038/s41467-024-53260-y)).
-
-Watch what happens on `chrT` when two completely independent tracks are tested against the wrong background (**Figure 29-6**). Of the 100 1 kb bins on `chrT`, 40 bins are callable open euchromatin and 60 bins are closed or unmappable heterochromatin. Track A (`n_A = 20` bins) and Track B (`n_B = 20` bins) are placed independently inside the 40 callable euchromatin bins and overlap on exactly `k = 10` bins—precisely what random independent placement inside 40 callable bins predicts (`20 × 20 / 40 = 10.00`).
-
-![Four-track 100-bin tile matrix of chrT paired with exact hypergeometric and permutation null distributions under naive versus workspace-constrained shuffling](../assets/figures/ch29_fig06_interval_overlap_null_confounding.png)
-
-**Figure 29-6. Unconstrained whole-chromosome shuffling manufactures spurious enrichment that vanishes inside a mappable workspace.** (a) The 100 1 kb bins of `chrT` displaying the 40 callable euchromatin bins (top), independent Tracks A and B (`20` bins each, sharing `10` bins), a single naive whole-chromosome shuffle draw (dropping Track B into unmappable grey bins for `4` overlaps), and a workspace-constrained `-incl` shuffle draw (`10` overlaps). (b) Exact hypergeometric probability mass curves and 10,000-draw Monte Carlo histograms contrasting the naive whole-chromosome null (mean `4.00`, apparent `2.50×`, `P = 6.48 × 10⁻⁴`) against the workspace-matched null (mean `10.00`, `1.00×`, `P = 0.624`) at fixed observed overlap `k = 10`.
-
-To compute the chance probability of seeing at least `k` shared bins when picking `n_B` bins without replacement from a pool of `N_ws` eligible bins containing `n_A` bins of Track A, we sum the exact hypergeometric tail probability `P(X ≥ k | N_ws, n_A, n_B) = sum_{x = k .. min(n_A, n_B)} C(n_A, x) C(N_ws − n_A, n_B − x) / C(N_ws, n_B)`, where `C(a, b)` counts the ways to choose `b` bins from `a`. Equivalently, drawing `B` random placements yields the empirical permutation p-value `p_perm = (1 + sum_{b=1..B} I(T_b ≥ T_obs)) / (B + 1)`, where adding `1` to numerator and denominator accounts for the observed arrangement itself and prevents an impossible `p = 0`.
-
-Setting `N_ws = 100` (unconstrained `bedtools shuffle` across all of `chrT`) drops expected overlap to `20 × 20 / 100 = 4.00` bins. Observed `k = 10` suddenly looks `2.50×` enriched with exact hypergeometric `P = 6.48 × 10⁻⁴` (10,000-draw Monte Carlo mean `3.99 ± 1.62`, empirical `P = 8.00 × 10⁻⁴`). Restricting the shuffle to the **genomic workspace** of callable euchromatin (`N_ws = 40`, `bedtools shuffle -incl callable.bed`) shifts the null expectation right back to `10.00` bins, collapsing fold enrichment to `1.00×` and restoring exact hypergeometric `P = 0.624` (Monte Carlo mean `10.02 ± 1.60`, empirical `P = 0.626`).
-
-<iframe src="../assets/animations/ch29-interval-null-shuffle.html" title="Comparing unconstrained and workspace-constrained interval permutations on chrT" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation contrasting unconstrained whole-chromosome shuffling (mean 4.00, 2.50x enrichment, P = 6.48e-4) against callable-workspace shuffling (mean 10.00, 1.00x, P = 0.624) on chrT](../assets/animations/ch29-interval-null-shuffle.png)
+![Counting B copies in a mixture of tumor and normal cells](../assets/animations/ch29-purity-copies.png)
 
 </iframe>
 
-Switching the permutation denominator from all 100 bins of `chrT` to the 40 callable euchromatin bins illustrates why background specification controls statistical significance more strongly than the overlap count itself: under unconstrained shuffling, random intervals scatter into unmappable grey blocks and pin the null distribution around `4.00`, whereas constraining permutations inside the callable workspace slides the null curve directly beneath `k = 10`.
+In both specimens the forty normal cells provide the same forty B copies. The tumor contribution to the denominator changes. Deleting one copy per tumor cell raises the measured B fraction even though no tumor cell carries B.
 
-Real genomic tracks also cluster locally along chromosomes—enhancers sit in clusters, exons sit in gene bodies—so breaking tracks into independent uniform pieces can still understate null variance. Two mature frameworks guard against both background and spatial-structure distortion: the Genomic Association Tester (GAT) stratifies simulations simultaneously across genomic workspaces, GC isochores, and chromosome identity ([Heger et al. 2013, Bioinformatics](https://doi.org/10.1093/bioinformatics/btt343)), while `regioneR` applies circular chromosome shifts (`circularRandomizeRegions`) that rotate an entire track rigidly around each chromosome to preserve internal spacing and peak widths ([Gel et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv562)). Systematic benchmarks across genomic colocalization methods confirm that changing the null model alters p-values by orders of magnitude far more often than changing the overlap test statistic itself ([Kanduri et al. 2019, Bioinformatics](https://doi.org/10.1093/bioinformatics/bty835)).
+### Why Sequencing Depth Can Miss a Doubling
 
-### Reference Releases, Assembly Lift-Over, and Limits of Interval Annotation
+If an entire genome doubles, a segment doubles along with it. In a sequencing library with a fixed number of reads, the segment can occupy exactly the same fraction of the library as before. At balanced sites the allele fraction also remains one half. Thus a fully balanced diploid genome and a fully balanced tetraploid genome can be indistinguishable from normalized depth and allele ratios alone.
 
-Even a bug-free coordinate pipeline operates against a moving biological model. Every GENCODE release revises exon boundaries, adds newly validated long-read isoforms, and retires low-evidence predictions—spanning v35 through v47 and v48 with continuously updated primary GRCh38 subsets ([Frankish et al. 2021, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaa1087); [Frankish et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1071); [Mudge et al. 2025, Nucleic Acids Research](https://doi.org/10.1093/nar/gkae1078)). When an analysis lifts coordinates back and forth between GRCh37 and GRCh38 rather than aligning directly to the target build, structural discrepancies accumulate: 5% of MANE Select genes exhibit reference sequence differences when mapped onto GRCh37 ([Morales et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04558-8)), and precomputed variant scores anchored to legacy caches diverge silently from current transcript models across more than one-third of coding genes ([Martin-Geary et al. 2026, Genome Medicine](https://doi.org/10.1186/s13073-026-01797-6)). Reproducible pipelines therefore pin exact reference FASTA builds, GENCODE release numbers, VEP cache versions, and workspace BED files together inside one provenance record.
+In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome copies per tumor cell across the whole genome (2 for a diploid genome and 4 for an intact tetraploid genome). If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
 
-Four structural limits remain even after every coordinate, strand, and version is pinned. First, no single representative transcript captures tissue-specific alternative splicing across every developmental stage; brain-specific microexons and disease-relevant secondary isoforms can sit outside MANE Select and require tissue-matched RNA-seq expression or MANE Plus Clinical curation. Second, short-read mappability voids and segmental duplications exclude genuinely functional loci from standard callable workspaces, meaning an absence of overlap inside a mappable workspace is not evidence of biological inactivity in repetitive regions ([Karimzadeh et al. 2018, Nucleic Acids Research](https://doi.org/10.1093/nar/gky677); [Dwarshuis et al. 2024, Nature Communications](https://doi.org/10.1038/s41467-024-53260-y)). Third, linear genomic proximity (`bedtools closest`) assigns distal enhancers to the nearest TSS even though three-dimensional chromatin loops frequently skip the closest gene to regulate a target tens or hundreds of kilobases away. Fourth, a workspace-constrained permutation test controls only for covariates explicitly encoded in the workspace and stratification tracks; unmeasured biochemical gradients such as replication timing or local mutation-rate hot spots can still create residual colocalization that only experimental perturbation or direct functional assays can settle.
+R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
+
+For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (**Figure 29-8**).
+
+![Doubling the segment together with the genome moves a point along the diagonal. Local loss moves it below the diagonal.](../assets/figures/ch29_fig08_depth_v2.png)
+
+**Figure 29-8. Balanced doubling leaves normalized depth unchanged.** Each point represents a pure tumor. The diagonal connects states whose local copy number equals the genome average. A segment with two copies falls below that line in a tetraploid genome.
+
+### What a Likelihood Contributes
+
+If n informative reads cover a heterozygous site and the predicted B fraction is q, a binomial model assigns an expected B count nq and variance nq(1 − q). With 100 reads and q = 0.2 the expected count is 20 and its standard deviation is 4. Twenty B reads strongly favor a fraction near 0.2 over 0.5. With five reads and one B observation, the observed fraction is also 0.2 but the evidence is much weaker.
+
+A segment combines information from many sites and windows. Systematic mapping bias or a mixture of tumor subclones can generate more variation than the binomial model predicts. A model that allows this extra variability gives less weight to isolated deviations. A fractional estimated copy number can reflect a mixture of integer states in different cells.
+
+### Quantifying Evidence for Two Copy States
+
+To quantify how much better one biological hypothesis explains the same sequencing reads than a rival hypothesis, analysts take the natural logarithm of the ratio of their two likelihoods, called the log likelihood ratio. A value of zero means the reads support both models equally, positive values favor the numerator model, and each additional independent read simply adds its own log contribution rather than multiplying tiny probabilities together. For 20 B reads among 100, comparing a balanced model with q = 0.5 against a loss model with q = 0.2 cancels the shared number of read orderings and gives
+
+20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
+
+With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (**Figure 29-9**).
+
+![The peak narrows at 100 reads, but two loss models remain much closer than loss and balance.](../assets/figures/ch29_fig09_likelihood_v2.png)
+
+**Figure 29-9. Read depth changes the strength of the evidence.** (a) Each likelihood is divided by its own maximum. Both peak at 0.2. (b) Holding the observed fraction at 0.2, each additional group of five reads adds more evidence against balance than against the deletion model.
+
+The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site, known as folding the allele frequency via min(f, 1 − f), avoids requiring parental labels but introduces a systematic downward bias. Even when a site is genuinely balanced at 0.5, random sampling fluctuations above 0.5 are reflected below 0.5 instead of averaging out with downward fluctuations, pulling the mean below one half. A fit to folded data should account for this transformation.
+
+<iframe src="../assets/animations/ch29-folded-reads.html" title="Folding five balanced reads at one half" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Folding five balanced reads at one half](../assets/animations/ch29-folded-reads.png)
+
+</iframe>
+
+With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Letting f denote the observed B fraction, replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the unfolded B fraction but only 0.2 to the folded fraction.
+
+### Fitting Purity and Ploidy Together
+
+Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectation is (1 − ρ)/2, giving ρ = 0.6. In a (1, 0) segment the expectation is (1 − ρ)/(2 − ρ). Equating this expression to 0.2 gives ρ = 0.75. Two different combinations of copy state and purity explain the same allele measurement exactly.
+
+Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (**Figure 29-10**).
+
+![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch29_fig10_joint_v3.png)
+
+**Figure 29-10. Depth can separate two solutions with the same B fraction.** (a) The horizontal dotted line at observed BAF = 0.20 intersects the AA (2, 0) curve at purity 0.60 (amber diamond) and the A (1, 0) deletion curve at purity 0.75 (sky circle), showing that BAF alone cannot separate them. (b) Assuming a mean tumor ploidy of ψ = 2, the two solutions predict distinct relative depths (R = 1.00 versus R = 0.625), allowing read depth to distinguish them under that assumption.
+
+In an idealized clonal analysis one can compare candidate values of purity and average ploidy across the whole specimen. At each candidate pair, predict relative depth and allele fractions for possible integer copy states. For each segment, assess the agreement between observations and those predictions. A candidate that explains one interval beautifully can fit the other chromosomes poorly because a common purity and a coherent genome-wide average must explain them together.
+
+If two solutions continue to fit, a sharper numerical optimizer will not create missing information. An independent measurement of DNA content or a credible external estimate of tumor fraction can help distinguish the solutions. Retaining both possibilities reveals which signature assignments depend on this choice.
+
+---
+
+## Whole-Genome Doubling as an Evolutionary Event
+
+A single division error can change the baseline against which every later gain and loss must be read. Subsequent losses can obscure the original doubling.
+
+Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (**Figure 29-11**).
+
+![AAB is reachable from AB and from AABB.](../assets/figures/ch29_fig11_baseline_v2.png)
+
+**Figure 29-11. Three copies can follow a gain or a loss.** The upper path gains an A copy from a diploid state. The lower path loses one B after doubling. Both end with two copies of A and one of B.
+
+### From a Diploid Cell to a Tetraploid Lineage
+
+**Whole-genome doubling** (WGD) duplicates the chromosome complement of a cell. A failure to complete cell division after DNA replication is one route to a lineage with twice the original complement. Ordinary DNA replication followed by successful division returns daughter cells to their original ploidy. A doubling event becomes visible in tumor evolution when the extra copies persist in descendants.
+
+A diploid region (1, 1) becomes (2, 2). A deletion that preceded doubling turns (1, 0) into (2, 0). A cell that subsequently loses one of four copies can end at (2, 1). Successive chromosome gains and losses produce **aneuploidy**, an imbalance in chromosome number. A descendant of a genome-doubled cell may have an average ploidy far below four.
+
+<iframe src="../assets/animations/ch29-copy-history.html" title="Allelic copies after loss and whole-genome doubling" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Allelic copies after loss and whole-genome doubling](../assets/animations/ch29-copy-history.png)
+
+</iframe>
+
+Both histories begin with one copy of each parental allele. Doubling a chromosome that has already lost its partner produces two copies of the surviving allele. A single loss after doubling leaves both parental alleles represented.
+
+### A Genome-Wide Criterion
+
+In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They used a cutoff of one half and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
+
+A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
+
+For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (**Figure 29-12**).
+
+![The qualifying segment spans 60 percent of the genome but represents 20 percent of the segments.](../assets/figures/ch29_fig12_length_v2.png)
+
+**Figure 29-12. The longest segment changes the majority.** The upper scale weights the five intervals by length. The lower scale gives each one equal weight. Only the amber segment has a major copy number of at least two. The dashed midpoint separates the two decisions.
+
+Independent gains can mimic the pattern. The investigators evaluated this alternative by constructing simulated genomes from sampled chromosomes. They also compared targeted sequencing with matched exome data and obtained concordant classifications in 147 of 149 cases. Concordance tests the reproducibility of inference across assays. It cannot directly observe the division in which doubling occurred.
+
+### The Order of Loss and Gain
+
+Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (**Figure 29-13**).
+
+![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch29_fig13_damage_v3.png)
+
+**Figure 29-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. (a) When the lesion arises before doubling, both descendant copies inherit the inactivation. (b) When doubling occurs first and the lesion arises later on one copy, the second copy retains intact function.
+
+---
+
+## Building a Copy Number Signature
+
+How can two tumors share a history of chromosomal instability when the affected chromosomes differ? One comparison describes each segment by its state and length, then counts segments of each kind.
+
+A single 60 Mb segment can dominate the length calculation above. In a catalog it contributes one entry, just as a 10 Mb segment does.
+
+### How Three Measurements Produce 48 Channels
+
+A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). **Table 29-2** shows how the possible combinations yield 48 channels.
+
+**Table 29-2. Allelic state restricts which total copy numbers are possible.**
+
+| Segment state | Allowed total copy groups | Length groups | Channels |
+|---|---|---:|---:|
+| Homozygous deletion | 0 | 3 | 3 |
+| LOH with copies remaining | 1, 2, 3–4, 5–8, 9 or more | 5 | 25 |
+| Both alleles present | 2, 3–4, 5–8, 9 or more | 5 | 20 |
+
+The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (**Figure 29-14**).
+
+![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch29_fig14_channels_v3.png)
+
+**Figure 29-14. Allele retention determines the available channels.** Each rectangular tile represents one channel across the three allelic-state blocks (3 homozygous deletion channels, 25 amber LOH channels and 20 sky both-retained channels, totaling 48). Dark outer frames highlight the two destinations of a 12 Mb segment with total copy number two: LOH (2, 0) and both retained (1, 1). For homozygous deletions the third length tile covers all lengths beyond 1 Mb.
+
+### From Repeated Patterns to a Reference
+
+Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
+
+The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (**Figure 29-15**).
+
+![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch29_fig15_poisson_v2.png)
+
+**Figure 29-15. Poisson variation depends on the scale of the count.** (a, b) Each point gives the probability of one resampled count. The horizontal scale changes between the two distributions. (c) The standard deviation as a fraction of the mean falls from 50% at four to 10% at 100.
+
+The final reference contained 21 pan-cancer signatures. During curation the investigators found components attributable to excessive segmentation and others that could be approximated by combinations of existing components. A recurrent artifact can survive repeated optimization because the same processing error recurs in many specimens.
+
+### Why Doubling Can Replace a Signature
+
+CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (**Figure 29-16**).
+
+![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch29_fig16_rebin_v3.png)
+
+**Figure 29-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double from AB to AABB. (b) In the matching both-retained channel tile grid, the highlighted 10–40 Mb tile shifts vertically from 2 copies (CN1-enriched) to 3–4 copies (CN2-enriched). Each genome contributes one segment.
+
+An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
+
+These comparisons address different questions. Doubling every allele count in a computer model holds the segment boundaries fixed. It asks how much of a change in the signature can follow from doubling alone. Separating cells from a sarcoma by DNA content gives a second test in cells that may also have acquired gains and losses. Agreement between the tests supports a proposed transition. A difference would prompt a search for changes beyond simple doubling ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)).
+
+---
+
+## Dating a Gain With Mutations on the Duplicated Copy
+
+A gain can leave a second record in the point mutations carried by the gained chromosome. A mutation already present on the copied stretch can be copied with it.
+
+Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (**Figure 29-17**).
+
+![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch29_fig17_multiplicity_v3.png)
+
+**Figure 29-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site labeled by its origin (Early on A, Early on B and Late on A). (a) Before the gain, Site 1 sits on A and Site 2 sits on B (copies 1, 1, 0). (b) After gaining a second A copy, Site 1 doubles to two copies while the older mutation on B (Site 2) and the newer mutation on one A copy (Site 3) both appear once (copies 2, 1, 1).
+
+### Multiplicity and the Fraction of Variant Reads
+
+A somatic mutation initially occurs on one copy. If that copy doubles, two copies can carry the mutation. The **mutation multiplicity** is the number of mutated copies per cancer cell carrying the event. For a clonal mutation absent from normal cells and present in m copies in every tumor cell, the expected variant allele fraction is ρm / [ρC + 2(1 − ρ)].
+
+In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (**Figure 29-18**).
+
+![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch29_fig18_dilution_v3.png)
+
+**Figure 29-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, the dashed curve with amber diamonds (m = 2 of 4 copies) has twice the expected variant fraction of the solid curve with sky circles (m = 1 of 4 copies) at every positive purity. The marked points show the mixture at 60% purity (0.375 and 0.1875) and the pure tumor (0.50 and 0.25).
+
+### A Clock With a Changing Number of Copies
+
+Consider an idealized diploid lineage that doubles once and retains all four copies. Suppose mutations arise at the same rate per copy per unit time throughout the history. A clonal mutation acquired on either original copy before doubling appears twice in the final cell. A later mutation appears once. Count each distinct mutated position once when classifying the events by multiplicity.
+
+Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (**Figure 29-19**).
+
+![Aligned lineages and cumulative mutation opportunities change slope at the same time.](../assets/figures/ch29_fig19_clock_v2.png)
+
+**Figure 29-19. Equal mutation counts can span unequal times.** (a) Two parental copies give rise to four at the vertical guide. (b) With a constant rate per copy, expected cumulative mutations increase twice as fast after doubling. Half the expected events have accrued by two thirds of the elapsed time.
+
+<iframe src="../assets/animations/ch29-copy-clock.html" title="Counting opportunities along chromosome lineages" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
+
+![Counting opportunities along chromosome lineages](../assets/animations/ch29-copy-clock.png)
+
+</iframe>
+
+Each tick spans one third of the history, and the number of copies crossing each span sets its contribution to copy time. Four copies in the final span contribute as much copy time as two copies across the first two spans together.
+
+Subsequent losses can erase duplicated copies. Low tumor purity can make single-copy events difficult to detect. A late burst of mutation can produce many events in little calendar time. Each breaks a different step of the calculation. More elaborate timing models need to specify which copies could be observed in the final sample.
+
+### Molecular Time and Calendar Time
+
+A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As **Figure 29-17** illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
+
+Changing mutation rates make a fraction of mutations different from a fraction of elapsed years. The two-copy region introduced at the outset illustrates the value of combining evidence. Depth estimates dosage, allelic imbalance reveals a missing parental contribution, the rest of the genome supplies the ploidy context, and mutation multiplicity helps order the events. Together they can distinguish histories that a total copy number of two leaves unresolved.

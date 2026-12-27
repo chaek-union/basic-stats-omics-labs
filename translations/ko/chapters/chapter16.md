@@ -1,623 +1,187 @@
-# 16장. 유전자 네트워크의 커뮤니티(community)와 통계적 근거
+# 16장. 유전자 집합 over-representation analysis(ORA), 배경 유전자 집합 설정과 enrichment 히트맵
 
-세 가족이 서로 다른 희귀 결실(rare deletion)을 하나씩 가지고 있습니다. 한 유전학자가 데이터베이스를 열기 전에 각 결실 구간(deletion interval)에서 유전자를 하나씩 후보로 골랐습니다. 이 유전자들이 만드는 단백질을 조회하니 어느 두 단백질을 짝지어도 상호작용 기록이 있었습니다. 단백질 세 개가 삼각형을 이룹니다. 세 결실이 같은 분자 과정에 영향을 줄 수 있을까요?
+인간 대뇌피질 신경세포(cortical neuron)로 수행한 벌크 RNA 시퀀싱(bulk RNA sequencing) 실험에서 약물 처리 뒤 differential expression을 보인 단백질 코딩 유전자(protein-coding gene) 200개가 검출됐습니다. 이 200개 가운데 24개는 신경세포 돌기(neuronal projection)와 관련된 유전자 1,200개로 구성된 포괄적인 유전자 집합(gene set)에 속합니다. 분석가가 인간 genome의 단백질 코딩 유전자 20,000개를 배경으로 표준 enrichment 도구를 실행하면 이 신경세포 유전자 집합은 매우 유의한 p-value 9.44 × 10⁻⁴와 두 배의 enrichment를 보입니다. 그러나 똑같은 differentially expressed gene(DEG) 200개를 대뇌피질 신경세포에서 실제로 발현되는 유전자 10,000개를 배경으로 검정하면 fold enrichment는 정확히 1.00으로 떨어지고 p-value는 0.533으로 올라갑니다. 실험도 DEG 목록도 경로(pathway)도 전혀 바뀌지 않았습니다. 바뀐 것은 목록에 오를 수 있다고 본 유전자의 범위뿐입니다.
 
-다른 유전학자는 상호작용 데이터베이스부터 열었습니다. 세 구간의 유전자를 이리저리 조합하다가 삼각형을 찾았습니다. 연구실 회의에서 그가 보여 준 그림은 앞의 그림과 같습니다. 하지만 그림에는 두 결과의 가장 중요한 차이가 드러나지 않습니다. 두 연구자에게 연결 세 개를 찾을 기회가 각각 몇 번 있었을까요? **그림16-1**의 삼각형은 가능한 조합 중 하나에서 나온 결과입니다.
+DESeq2 같은 differential expression 파이프라인은 측정된 유전자마다 연속적인 fold change와 보정 p-value(adjusted p-value)를 부여합니다. 처리에 반응한 유전자들이 어떤 생물학적 과정에 특히 많이 속하는지 알아보기 위해 분석가는 흔히 명확한 유의성 임계값(hard cutoff)을 적용합니다. 예를 들어 위양성 발견율(false discovery rate, FDR) 0.05 미만, 로그 배수 변화량(log₂ fold change) 절댓값 1 초과라는 기준을 적용해 유전자를 선택 여부에 따라 이분하면 genome 전체의 연속적인 결과표가 유전자 K개의 후보 목록으로 바뀝니다. 유전자 N개로 이뤄진 배경 유전자 집합(background universe, 이하 배경 집합)을 기준으로, 미리 정한 유전자 M개짜리 경로에 후보 유전자(k개)가 우연히 기대되는 것보다 많이 들어 있는지 검정하는 방법을 **over-representation analysis**(ORA)라고 합니다.
 
-![점선으로 표시한 결실 구간 세 곳에 유전자가 각각 두 개, 세 개, 두 개 있습니다. A, B, C의 산물이 삼각형을 이룹니다.](../assets/figures/ch16_fig01_deletion_choices.png)
-
-**그림 16-1. 각 결실에서 유전자 하나씩 고르기.** (a) 점선은 각 가족에서 결실된 유전자들을 둘러쌉니다. 유전학자가 고른 후보는 황갈색입니다. (b) 기록된 상호작용 세 개가 이 유전자들의 산물(gene product)을 잇습니다. 각 구간에서 하나씩 고르면 유전자 세 개의 조합이 12가지 나옵니다.
-
-<iframe src="../assets/animations/ch16-bio-candidate-search.html" title="네트워크를 보기 전과 본 뒤에 후보 고르기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![네트워크를 보기 전과 본 뒤에 후보 고르기](../assets/animations/ch16-bio-candidate-search.png)
-
-</iframe>
-
-세 결실에 유전자가 각각 두 개, 세 개, 두 개 있어 가능한 조합은 2 × 3 × 2 = 12가지입니다. 구간마다 유전자를 미리 하나씩 정하면 검정은 한 번입니다. 여러 유전자를 시도하면 탐색 과정에서 불완전한 삼각형을 버릴 수 있습니다. 공정하게 비교하려면 대조 집합(control set)에서도 같은 방식으로 탐색할 수 있어야 합니다.
-
-두 이야기 모두 가상의 사례입니다. 실제 결실은 많은 유전자에 걸칠 수 있고 데이터베이스의 정보 수록 범위(coverage)도 유전자 산물마다 다릅니다. 탐색을 시작하기 전부터 어떤 유전자에는 다른 유전자보다 삼각형을 완성할 방법이 훨씬 많습니다.
+임계값을 적용하면 유전자 상태(선택됨 또는 선택되지 않음)와 경로 소속 여부(pathway membership, 경로 안 또는 경로 밖)가 모두 이진 레이블(binary label)로 바뀌므로 모든 ORA 검정은 2×2 분할표(contingency table) 하나로 나타낼 수 있습니다. 이러한 단순함 덕분에 ORA는 빠르고 이해하기 쉽습니다. 그러나 분석 결과가 실제 생물학적 변화를 반영하는지, 아니면 조직 특이적 유전자 발현에서 비롯된 가짜 신호를 반영하는지는 세 가지 분석 결정에 달려 있습니다. 배경 집합을 어떻게 정의하는지, 전문가가 선별하고 검증한 큐레이션(curation) 카탈로그와 사용자 정의 카탈로그 중 어떤 유전자 집합 카탈로그를 쓰는지, 그리고 결과를 이끄는 소수의 핵심 유전자(leading gene)를 중복해서 세지 않으면서 서로 겹치는 enrichment 항목(enriched terms)을 어떻게 시각적으로 요약하는지입니다.
 
 ---
 
-## 두 유전자를 잇는 선은 무엇을 뜻할까요?
+## Hypergeometric distribution과 단측 Fisher exact test
 
-정제된 같은 단백질 복합체(protein complex)에 들어 있는 두 단백질을 질량분석기(mass spectrometer)로 동정(identification)할 수 있습니다. 시퀀싱 실험으로 같은 조직에서 두 유전자의 전사 산물(transcript)을 검출할 수도 있습니다. 어느 쪽을 관찰해도 종이 위의 같은 두 이름 사이에 선을 그을 수 있습니다. 선의 의미는 어떤 실험을 했느냐에 따라 달라집니다. **그림16-2**에서 A와 B 사이의 선을 먼저 단백질 측정 결과로, 이어서 RNA 측정 결과로 읽어 봅시다.
+작은 genome에서 측정한 모든 유전자를 대표하는 구슬 N = 20개가 든 항아리를 떠올려 봅시다. 그중 다섯 개(M = 5)는 시냅스전 신호전달 경로(presynaptic signaling pathway)에 속해 파란색으로 칠해져 있고 나머지 열다섯 개(N − M = 15)는 흰색입니다. 이제 눈을 가리고 항아리에 손을 넣어 구슬 K = 4개를 되돌려 넣지 않고 뽑아 봅시다. 이는 경로 소속 여부가 처리 반응과 무관하다는 **귀무가설**(null hypothesis) 아래 순전히 무작위로 뽑힌 네 개 유전자의 DEG 목록(differential expression list)을 모형화한 것입니다. 각 유전자는 목록에 최대 한 번만 나올 수 있으므로 뽑힌 파란 구슬의 개수 X는 유한 모집단(finite population)에서 비복원 추출(sampling without replacement)할 때의 정확한 확률 법칙인 **hypergeometric distribution**을 따릅니다.
 
-![단백질이 함께 정제된 경우와 같은 시료에서 두 RNA를 모두 검출한 경우에 A와 B가 연결된 노드로 나타납니다.](../assets/figures/ch16_fig02_molecular_evidence.png)
+동일한 확률을 갖는 네 개 유전자 조합을 모두 세면 선택된 K개 유전자 가운데 정확히 x개의 경로 유전자를 관찰할 확률을 얻습니다.
 
-**그림 16-2. 서로 다른 두 관찰에서 같은 그림을 얻을 수 있습니다.** (a) 정제한 한 복합체에 단백질 A와 B가 있습니다. (b) 조직 시료 하나에 두 전사 산물이 모두 있습니다. 시료 하나만으로는 조직 공여자(donor)에 따라 두 전사 산물의 양이 함께 늘거나 줄어드는지 알 수 없습니다.
+P(X = x) = C(M, x) × C(N − M, K − x) / C(N, K),
 
-<iframe src="../assets/animations/ch16-bio-two-assays.html" title="단백질 쌍과 전사 산물 쌍을 각각 어떤 실험에서 얻었는지 추적하기" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+여기서 C(a, b) = a! / (b! (a − b)!)는 a개 항목 가운데 순서 없이 b개를 고르는 경우의 수로, 분자의 C(M, x)는 경로 유전자 M개 중 x개를 뽑는 경우의 수이고 C(N − M, K − x)는 비경로 유전자 N − M개 중 나머지 K − x개를 뽑는 경우의 수이며 분모의 C(N, K)는 전체 N개에서 K개를 뽑는 모든 경우의 수입니다. 유전자 20개짜리 항아리에서는 C(20, 4) = 4,845가지의 네 개 유전자 목록이 가능합니다. 관찰된 후보 목록에 경로 유전자가 k = 3개 들어 있다고 합시다. 그러면 선택된 유전자 1개는 경로 밖에 놓이고 경로 유전자 2개는 선택되지 않으며 14개 유전자는 어느 쪽에도 속하지 않아 **그림16-1a**의 2×2 분할표 네 칸이 모두 채워집니다. 정확히 C(5, 3) × C(15, 1) = 10 × 15 = 150가지 추출이 x = 3을 만들며(확률 150 / 4,845 = 0.03096), C(5, 4) × C(15, 0) = 5 × 1 = 5가지 추출이 x = 4를 만듭니다(확률 5 / 4,845 = 0.00103).
 
-![단백질 쌍과 전사 산물 쌍을 각각 어떤 실험에서 얻었는지 추적하기](../assets/animations/ch16-bio-two-assays.png)
+Enrichment **p-value**는 귀무가설 아래 배경 집합에서 K개 유전자를 무작위로 뽑았을 때 경로 유전자를 k개 이상 관찰할 확률입니다. 관찰된 개수 k부터 가능한 최댓값 min(M, K), 곧 경로 크기 M과 후보 수 K 중 작은 값까지의 확률을 모두 더해 구합니다. 여기서는 P(X ≥ 3) = P(X = 3) + P(X = 4) = (150 + 5) / 4,845 = 155 / 4,845 = 0.03199입니다(**그림16-1b**). 고정된 행 합계(선택된 유전자 K개, 선택되지 않은 유전자 N − K개)와 고정된 열 합계(경로 유전자 M개, 비경로 유전자 N − M개)를 조건으로 두면 이 hypergeometric distribution의 우측 꼬리(upper tail) 확률 합은 2×2 분할표에서 양의 연관성(positive association)을 검정하는 단측 **Fisher exact test**와 대수적으로 완전히 같습니다.
 
-</iframe>
+R과 `enrichit` C++ 백엔드(`clusterProfiler` 4.0이 사용, [Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z))에서는 이 정확한 우측 꼬리 확률 합을 `phyper(k − 1, M, N − M, K, lower.tail = FALSE)`로 계산합니다. `k − 1`을 `k` 대신 전달하는 것이 필수입니다. `phyper(q, ..., lower.tail = FALSE)`가 엄격한 부등호 확률 P(X > q)를 계산하기 때문입니다. 따라서 q = k − 1로 두어야 P(X > k − 1) = P(X ≥ k)를 구할 수 있습니다. 실수로 `k`를 넣으면 관찰된 개수 P(X = k) 자체가 빠져 유전자 스무 개 예시의 p-value가 0.03199에서 0.00103으로 잘못 줄어듭니다.
 
-단백질을 동정하는 근거는 준비한 시료의 펩타이드(peptide)에서 얻습니다. 전사 산물을 검출하는 근거는 시료의 시퀀싱 read에서 얻습니다. 한 조직에서 두 전사 산물을 모두 검출해도 두 단백질이 한 복합체에 있는지는 여전히 알 수 없습니다.
+![유전자 스무 개를 네 칸으로 나눈 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리](../assets/figures/ch16_fig01_hypergeometric_ora.png)
 
-### 측정 결과를 연결로 나타내기
+**그림 16-1. Over-representation analysis는 임계값을 적용한 유전자 목록을 2×2 분할표와 이산 hypergeometric distribution의 우측 꼬리에 대응시킵니다.** (a) 측정된 유전자 N = 20개를 경로 소속 여부(M = 5)와 선택 여부(K = 4)에 따라 교차 분류했습니다. 두 집단에 함께 속하는 중첩 유전자는 k = 3개이며 네 칸의 개수는 (3, 1, 2, 14)입니다. (b) 중첩 유전자 수 X = 0부터 4까지의 전체 hypergeometric 확률질량함수(probability mass function, PMF)입니다. 음영으로 표시한 우측 꼬리 X ≥ 3에서 P(X = 3) = 0.03096과 P(X = 4) = 0.00103을 더하면 단측 Fisher exact test의 p = 0.03199가 나옵니다.
 
-**노드**(node)는 대상 하나를 나타냅니다. **연결**(edge)은 두 대상 사이에 정해 둔 특정 관계를 기록합니다. 단백질 간 상호작용(protein–protein interaction, PPI) 네트워크에서 노드는 단백질입니다. 각 단백질을 그 단백질을 암호화하는 유전자에 대응시키면 실험으로 관찰한 상호작용을 시퀀싱 연구의 유전자 목록과 비교할 수 있습니다. 이때 같은 유전자에서 유래한 두 단백질 isoform(같은 유전자에서 만들어지는 서로 다른 단백질 형태)이 하나의 유전자 노드로 매핑될 수 있습니다. 두 isoform 사이의 연결은 한 노드에서 나와 같은 노드로 돌아오는 자기 루프(self-loop)가 되고 두 isoform이 각각 세 번째 단백질과 이루던 연결은 유전자 수준에서 중복 연결이 될 수 있습니다.
+<iframe src="../assets/animations/ch16-ora-urn-tail.html" title="비복원 추출로 유전자 네 개를 뽑고 hypergeometric distribution의 우측 꼬리를 칠하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-태그가 부착된 단백질(tagged protein)을 상호작용 상대를 찾기 위한 기준 단백질인 bait로 사용하는 경우를 생각해 봅시다. 친화성 정제(affinity purification)로 bait와 그에 연관된 분자를 함께 모읍니다. 질량분석(mass spectrometry)으로 이 시료에 있는 단백질에서 유래한 펩타이드를 동정합니다. 서로 관련이 없는 여러 bait에서 매번 회수되는 단백질은 정제에 쓰는 지지체인 정제 매트릭스(purification matrix)에 달라붙는 것일 수 있습니다. BioPlex에서는 여러 정제 실험에 걸쳐 나타나는 양상을 이용해 상호작용 상대일 가능성이 높은 단백질과 배경 단백질(background protein)을 구별했습니다([Huttlin et al. 2015](https://doi.org/10.1016/j.cell.2015.06.043)). Bait와의 연관성이 재현성 있게 관찰되는 단백질이라도 다른 소단위체(subunit)를 거쳐 bait에 연결될 수 있습니다. **그림16-3**은 bait와 함께 회수되는 상호작용 후보 단백질인 prey와 배경 단백질이 서로 다른 경로로 같은 시료에 들어오는 예입니다.
-
-![비드(bead)가 태그가 부착된 A를 붙잡습니다. A는 L과, L은 B와 접촉합니다. 단백질 X는 bait가 있든 없든 비드에 결합합니다.](../assets/figures/ch16_fig03_bait_partners.png)
-
-**그림 16-3. Prey 단백질은 중간 연결 단백질(linker)을 거쳐 bait와 연결될 수 있습니다.** (a) 가능한 배치 중 하나로 bait A와 prey B 사이에 L이 있습니다. 단백질 X는 정제 매트릭스에 붙습니다. (b) Bait를 넣은 시료의 질량분석에서 A, L, B, X가 검출됩니다. 비드만 넣은 비드 대조군(bead control)에서도 X가 나옵니다. 두 단백질 목록만으로는 소단위체의 배열 순서를 확정할 수 없습니다.
-
-<iframe src="../assets/animations/ch16-bio-bait-capture.html" title="태그가 부착된 bait로 간접적으로 연결된 단백질 회수하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![태그가 부착된 bait로 간접적으로 연결된 단백질 회수하기](../assets/animations/ch16-bio-bait-capture.png)
+![경로 유전자 다섯 개가 포함된 스무 개 배경 유전자에서 네 개를 차례로 비복원 추출하며 2×2 분할표 개수를 갱신하고 hypergeometric 막대그래프에서 X가 3 이상인 구간을 음영으로 표시한 그림](../assets/animations/ch16-ora-urn-tail.png)
 
 </iframe>
 
-중간 소단위체에 접촉하는 단백질은 정제 과정 내내 태그가 부착된 bait와 함께 이동할 수 있습니다. 두 단백질이 직접 닿지 않아도 함께 회수되면 둘 사이에 연관성이 있다는 근거가 됩니다.
+경로 유전자 다섯 개를 포함한 배경 유전자 스무 개에서 유전자 네 개가 하나씩 비복원 추출되어 후보 목록에 들어옵니다. 경로 유전자가 세 개 뽑히면 2×2 분할표(3, 1, 2, 14)가 채워지고 음영으로 표시한 우측 꼬리 X ≥ 3이 구분되며 그 확률의 합은 0.0320입니다.
 
-실험에는 bait에서 회수한 단백질로 향하는 방향이 있습니다. 같은 복합체에 속하는지를 나타내는 그래프에서는 이 쌍에 순서를 두지 않아도 됩니다. 반면 전사 조절(transcriptional regulation) 그래프에서는 어느 유전자가 조절 인자(regulator)를 암호화하고 어느 유전자가 표적(target)인지 구별해야 합니다.
+### GeneRatio, BgRatio, Fold Enrichment와 Odds Ratio
 
-### 조직 공여자 간 차이로 구하는 상관관계
+작은 p-value 하나만으로는 무작위 추출에서 이런 중첩이 드물다는 사실만 알 수 있을 뿐 생물학적 enrichment가 얼마나 큰지는 알 수 없습니다. 따라서 `clusterProfiler`와 `enrichit`([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141))가 반환하는 표를 비롯한 현대의 ORA 결과표는 모든 p-value 옆에 네 개의 개수(k, K, M, N)로 직접 계산한 네 가지 상보적 효과 크기(effect size) 비율을 함께 제시합니다.
 
-여러 시료에 걸쳐 두 유전자의 발현량이 함께 변하는 양상인 **co-expression**을 분석할 때는 각 시료에서 짝지어 측정한 두 RNA의 양을 관찰값으로 사용합니다. 공여자 네 명에서 두 유전자의 정규화한 값(normalized value)이 각각 (1, 2, 3, 4)와 (2, 4, 3, 5)라고 합시다. 각각의 평균을 빼면 (−1.5, −0.5, 0.5, 1.5)와 (−1.5, 0.5, −0.5, 1.5)입니다. 대응하는 원소끼리 곱한 네 값의 합은 4입니다. 각 벡터의 제곱합(sum of squares)은 5입니다. 따라서 피어슨 상관계수(Pearson correlation coefficient)는 4/√(5 × 5) = 0.8입니다.
+**Gene ratio**(`GeneRatio`로 표시됨)는 k / K로, 분석할 후보 유전자 목록 가운데 검정한 유전자 집합에 속하는 비율입니다. **배경 비율**(background ratio, `BgRatio`)은 M / N으로, 전체 배경 집합 가운데 같은 유전자 집합에 속하는 비율입니다. 후보 목록에서 관찰된 비율을 배경 비율로 나누면 **fold enrichment**가 됩니다.
 
-상관계수가 0.75 이상인 쌍을 남기면 이 쌍이 포함됩니다. 임계값(threshold)을 0.85로 올리면 빠집니다. 상관계수의 절댓값을 기준으로 삼으면 낮은 임계값에서는 r = −0.8인 쌍도 들어갑니다. 반대 방향으로 변하는 유전자가 이웃 노드(neighbor)가 될 수 있는지는 이 선택에 달려 있습니다. **그림16-4**는 네 명의 측정값과 함께 여러 세포가 섞인 벌크 조직(bulk tissue)에서 두 RNA의 양에 상관관계가 나타날 수 있는 이유를 한 가지 보여 줍니다.
+FoldEnrichment = (k / K) / (M / N) = k / (K × M / N).
 
-![RNA 측정값 네 쌍의 상관계수는 0.8입니다. 별도의 예에서 신경세포 수가 한 개에서 세 개로 늘면 두 RNA의 총량이 각각 세 배가 됩니다.](../assets/figures/ch16_fig04_donor_expression.png)
+분모 K × (M / N)은 무작위 표집(random sampling)에서 기대되는 중첩 유전자 수이므로 fold enrichment는 관찰값 / 기댓값(expected value)과 같습니다. Fold enrichment가 1.00이면 후보 목록에 든 경로 유전자의 비율이 배경 비율과 정확히 같다는 뜻입니다. Fold enrichment가 10.0이면 경로 유전자가 배경 집합보다 후보 목록에서 열 배 더 높은 비율로 나타난다는 뜻입니다.
 
-**그림 16-4. 세포 구성(cell composition)이 바뀌면 두 RNA의 측정값이 함께 달라질 수 있습니다.** (a) 점마다 한 공여자의 두 측정값을 짝지었습니다. (b) 별도의 예에서 각 신경세포에는 두 RNA가 한 분자씩 있고 다른 세포에는 두 RNA가 모두 없다고 가정합니다. 신경세포가 세 개인 시료에는 한 개인 시료보다 두 RNA가 각각 세 배씩 있습니다.
+Fold enrichment와 함께 두 가지 요약 지표가 자주 제시됩니다. Rich factor(`RichFactor = k / M`)는 경로 전체 유전자 가운데 DEG 목록과 겹치는 비율입니다. 이 지표는 20개 유전자 경로에서 16개가 변한 경우(rich factor 0.80)와 500개 유전자 경로에서 16개가 변한 경우(rich factor 0.032)를 구분하는 데 유용합니다. **Odds ratio**는 후보 유전자가 해당 경로에 속할 오즈(odds)를 후보로 선택되지 않은 유전자가 해당 경로에 속할 오즈로 나눈 비율입니다.
 
-<iframe src="../assets/animations/ch16-bio-expression-cutoff.html" title="상관계수를 연결로 바꾸기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+OddsRatio = (k × (N − M − K + k)) / ((K − k) × (M − k)).
 
-![상관계수를 연결로 바꾸기](../assets/animations/ch16-bio-expression-cutoff.png)
+여기서 k는 경로 안이면서 후보인 유전자 수, N − M − K + k는 경로와 후보 목록 어느 쪽에도 속하지 않는 유전자 수, K − k는 경로 밖의 후보 유전자 수, M − k는 후보에서 빠진 경로 유전자 수입니다. 경로 비율 M / N과 후보 비율 K / N이 모두 작을 때 odds ratio는 fold enrichment와 거의 같습니다. 둘 중 하나라도 커지면 odds ratio는 나머지 유전자 집단이 그만큼 줄어드는 효과까지 반영하므로 fold enrichment보다 더 가파르게 커집니다. 대뇌피질 신경세포 예시에서 DEG K = 200개, 중첩 유전자 k = 24개, 시냅스전 소포(presynaptic vesicle) 유전자 M = 120개, 뇌 발현 유전자 N = 10,000개일 때 GeneRatio는 24 / 200 = 0.120이고 BgRatio는 120 / 10,000 = 0.012이며 기대 중첩은 2.4개, FoldEnrichment는 10.0, RichFactor는 24 / 120 = 0.200, OddsRatio는 (24 × 9,704) / (176 × 96) = 13.78입니다.
 
-</iframe>
-
-한 공여자의 두 발현량에서 각각 평균을 뺀 값의 부호가 다를 수 있습니다. 이 경우 두 값의 곱이 전체 곱의 합을 줄입니다. 공여자별 측정값이 모두 그대로여도 임계값을 최종 상관계수보다 낮게 잡느냐 높게 잡느냐에 따라 연결이 생기거나 사라져 그래프가 달라집니다.
-
-네 명으로 추정한 값은 불안정합니다. 대뇌피질의 벌크 조직을 측정하면 시료의 신경세포 비율에 따라 두 전사 산물의 양이 함께 늘어날 수 있습니다. 공여자 간 차이로 구한 상관관계가 강해도 신경세포 안에서는 연관성이 거의 없을 수 있습니다. 한 세포 유형(cell type) 안에서의 측정은 다른 질문에 답합니다.
-
-### 함께 나타나는 횟수 세기
-
-두 가지 값만 갖는 이진 관찰값(binary observation)에서 **동시 출현**(co-occurrence)을 셀 때는 두 특성이 모두 나타나는 단위를 셉니다. 검체 열 개 중 여섯 개에서 A를, 다섯 개에서 B를 검출했다고 합시다. 네 개에서는 두 유전자가 모두 검출됐습니다. 교집합의 크기는 4이고 합집합의 크기는 6 + 5 − 4 = 7입니다. 자카드 유사도(Jaccard similarity)는 4/7입니다. **그림16-5**의 검체 8부터 10까지에서는 두 유전자가 모두 검출되지 않았습니다. 전체 검체 열 개에는 포함되지만 자카드 유사도 계산에서는 빠집니다.
-
-![검체 네 개에서는 A와 B가 모두 검출됐고 두 개에서는 A만, 한 개에서는 B만 검출됐습니다. 세 개에서는 둘 다 검출되지 않았습니다.](../assets/figures/ch16_fig05_joint_detections.png)
-
-**그림 16-5. 자카드 유사도의 분모에는 검체 일곱 개가 들어갑니다.** (a) 열 하나가 검체 하나입니다. 더하기 기호는 검출을 뜻합니다. (b) 진하게 겹친 영역에 검체 네 개가 있습니다. 양쪽 바깥 영역까지 더하면 하나 이상 검출된 검체가 일곱 개입니다.
-
-<iframe src="../assets/animations/ch16-bio-joint-detections.html" title="자카드 유사도에서 각 검체를 한 번씩 세기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![자카드 유사도에서 각 검체를 한 번씩 세기](../assets/animations/ch16-bio-joint-detections.png)
-
-</iframe>
-
-검체 1에서는 두 유전자가 모두 검출되어 분자와 분모에 한 번씩 들어갑니다. 검체 5에서는 A만 검출되어 분모에만 들어갑니다. 검체 8에서는 어느 쪽도 검출되지 않아 둘 다에 들어가지 않습니다.
-
-두 유전자의 주변 빈도(marginal frequency)가 위와 같고 검출이 서로 독립이면 평균 10 × 0.6 × 0.5 = 3건의 동시 검출을 기대합니다. 네 건을 관찰했다면 표본추출 변동(sampling variation)으로 이 차이를 설명할 수 있는지 따로 물어야 합니다. 두 유전자가 기대보다 훨씬 자주 함께 검출돼도 시퀀싱 깊이(sequencing depth)의 차이 때문일 수 있습니다.
-
-비교유전체학(comparative genomics)에서는 종이 관찰 단위일 수 있습니다. 여러 종에서 함께 유지되거나 함께 소실되는 경향이 있는 두 유전자 패밀리(gene family)는 같은 과정에 관여할 수 있습니다. 가까운 종은 보유한 유전자의 상당 부분을 공통 조상에게서 물려받습니다. 유전체(genome)마다 독립적인 진화 실험을 한 것으로 세면 근거의 강도를 과대평가합니다.
-
-### 상호작용 기록 읽기
-
-**배경 네트워크**(background network)는 특정 후보 집합을 살펴보기 전에 이용할 수 있는 노드와 관계를 제공합니다. 이 네트워크를 구성하는 방법은 후보 목록만큼이나 답에 영향을 줄 수 있습니다. **표16-1**은 연구자가 조회할 수 있는 기록에 따라 자료원을 구별합니다.
-
-**표 16-1. 두 유전자 산물 사이의 연결을 뒷받침하는 자료원.**
-
-| 자료원 | 확인할 근거 | 연결을 세기 전에 할 질문 |
-|---|---|---|
-| [BioGRID](https://thebiogrid.org/) | 전문가가 정리한 물리적 상호작용(physical interaction)과 유전적 상호작용(genetic interaction) | 두 유전자에 기능을 변화시키는 실험적 조작(perturbation)을 함께 가했을 때 표현형(phenotype)이 바뀌었습니까? 아니면 실험에서 두 단백질을 함께 회수했습니까? |
-| [IntAct](https://www.ebi.ac.uk/intact/) | 실험 방법과 참여 분자를 기록한 분자 상호작용(molecular interaction) | 실험은 직접 접촉을 뒷받침합니까? 더 큰 복합체에 함께 속한다는 근거입니까? |
-| [BioPlex](https://bioplex.hms.harvard.edu/) | 친화성 정제에서 얻은 bait와 prey의 연관성 | 어느 세포주(cell line)에서 태그가 부착된 bait를 발현했습니까? |
-| [STRING](https://string-db.org/) | 여러 근거 유형(evidence channel)에서 얻은 점수 | 실험, 발현, 유전체 맥락(genomic context), 문헌 중 무엇이 연결을 뒷받침합니까? |
-
-STRING의 기본 설정인 기능적 연관성(functional association)은 한 경로의 서로 다른 단계에서 작용하는 단백질도 연결할 수 있습니다. Genomic co-occurrence 근거는 여러 종의 유전체에 걸쳐 유전자들이 함께 존재하는 양상을 봅니다. 텍스트 마이닝(text mining)은 두 이름이 논문에 함께 나오는 경우를 찾을 수 있습니다. STRING은 기능적 연관성 네트워크와는 연결의 정의 및 포함 범위가 다른 물리적 상호작용 네트워크도 제공합니다([Szklarczyk et al. 2023](https://doi.org/10.1093/nar/gkac1000)). 높은 신뢰도 점수(confidence score)는 정해진 연관성을 뒷받침하는 근거가 강하다는 뜻입니다. 결합 친화도(binding affinity)는 알 수 없습니다. **그림16-6**은 한 경로에 함께 참여하는 데서 기능적 연관성이 생기는 예입니다.
-
-![효소 A, X, B가 반응 중간체(intermediate) M1과 M2를 거치는 연속 반응을 촉매합니다. 기능적 연결이 A와 B를 잇습니다.](../assets/figures/ch16_fig06_pathway_partners.png)
-
-**그림 16-6. 서로 다른 단계에 작용하는 효소가 같은 기능에 기여할 수 있습니다.** (a) 효소 A가 M1을 만듭니다. 효소 X가 M1을 효소 B의 기질(substrate)인 M2로 바꿉니다. (b) A와 B가 직접 닿지 않아도 경로 주석(pathway annotation)이 두 효소의 기능적 연관성을 뒷받침할 수 있습니다.
-
-<iframe src="../assets/animations/ch16-bio-evidence-channels.html" title="유전체에 함께 존재하는 경우와 문헌에 함께 언급된 경우 구별하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![유전체에 함께 존재하는 경우와 문헌에 함께 언급된 경우 구별하기](../assets/animations/ch16-bio-evidence-channels.png)
-
-</iframe>
-
-비교유전체 분석에서는 같은 종에서 두 유전자 패밀리를 찾을 수 있습니다. 텍스트 마이닝에서는 한 논문에서 두 이름을 찾을 수 있습니다. 두 관찰 모두 기능적 연결을 조사할 이유가 됩니다. 직접 결합을 밝히려면 다른 근거가 필요합니다.
-
-같은 자료를 다시 추출할 수 있도록 종, 데이터베이스 버전, 근거 유형, 신뢰도 점수의 임계값, 식별자 매핑(identifier mapping) 방식을 명시합니다. 경로 주석을 이용해 그래프를 만들었다면 이웃에 같은 주석이 몰려 있다는 사실은 독립적인 검증 근거로서 가치가 작습니다.
+ORA는 수백 개에서 수천 개의 유전자 집합을 동시에 검정하므로 보정 전 hypergeometric p-value에 다중가설검정 보정(multiple testing correction)을 적용해야 합니다. 대개 Benjamini–Hochberg **위양성 발견율**(FDR)이나 Storey q-value를 사용합니다. `enrichit` 소스 코드(`R/ora_gson.R`, `clusterProfiler`의 기반)에서 확인된 중요한 구현 세부 사항이 하나 있습니다. 이 패키지는 `p.adjust(method = "BH")`를 실행하기 전에 `Count > 0`인 유전자 집합(후보 유전자와 1개 이상 겹치는 집합)만 남기므로 겹치는 유전자가 하나도 없는 집합은 보정 대상 가설의 수에 들어가지 않습니다. 이 관행 때문에 짧은 유전자 목록으로 큰 온톨로지(ontology)를 검정하면 보정 p-value가 전체 카탈로그를 기준으로 보정할 때보다 약간 작아집니다. 그러므로 ORA 결과를 보고하는 분석가는 정확한 카탈로그 크기와 최소 및 최대 집합 크기 필터(기본값 `minGSSize = 10`, `maxGSSize = 500`)를 모두 기록해야 합니다.
 
 ---
 
-## 어떤 단백질이 두 집단을 연결할까요?
+## 배경 집합이 enrichment 결과를 좌우하는 이유
 
-A, B, C, X, D, E, F로 표시한 단백질 일곱 개의 기준 네트워크(reference map)를 생각해 봅시다. 직접 만든 이 예를 실측 네트워크와 구별하려고 계속 알파벳을 씁니다. 순서를 구별하지 않는 쌍, 곧 비순서쌍(unordered pair)은 AB, AC, BC, CX, XD, DE, DF, EF로 여덟 개입니다. 각 쌍을 한 번씩 셉니다. 자기 루프는 없습니다. 첫 번째 유전학자가 고른 세 후보는 A, B, C입니다. **그림16-7**은 세 후보만 남길 때 어떤 상호작용이 남는지 보여 줍니다.
+**배경 집합**(background universe)은 실험 결과가 달라졌더라면 후보 목록에 들어올 현실적인 기회가 있었던 유전자들의 정확한 명단이라고 생각할 수 있습니다. 대뇌피질 신경세포의 벌크 RNA-seq 실험에서는 단백질 코딩 유전자 약 10,000개가 최소 발현 필터를 통과해 DESeq2 검정에 들어갑니다. 나머지 단백질 코딩 유전자 10,000개(후각 수용체, 간 사이토크롬 효소, 고환 특이 구조 단백질, 발현이 억제된 발달 관련 인자 등)는 read count가 거의 0이어서 differential expression으로 판정될 가능성이 아예 없었습니다. 뇌에서 발현되지 않는 유전자 10,000개를 hypergeometric 분모 N에 포함하면 뇌에서 발현되는 모든 경로의 BgRatio = M / N이 인위적으로 절반으로 줄어들어 신경세포 발현 유전자 200개를 완전히 무작위로 뽑아도 enrichment가 강한 것처럼 보입니다.
 
-![전체 지도에서 두 삼각형 ABC와 DEF가 X를 통해 이어집니다. 후보 그래프에는 ABC만 남습니다.](../assets/figures/ch16_fig07_candidate_map.png)
+**표16-1**은 후보 목록과의 중첩이 똑같은(대뇌피질 신경세포 DEG K = 200개 중 k = 24개, GeneRatio = 0.120) 두 경로를 나란히 놓고 조직 발현이 만드는 이 함정을 수치로 보여 줍니다. 집합 A는 모두 대뇌피질 신경세포에서 발현되는 M = 1,200개 유전자로 이뤄진 광범위한 신경세포 발현 기준 유전자 집합입니다. 인간 단백질 코딩 유전자 전체(N = 20,000)를 배경으로 삼으면 집합 A의 배경 비율은 1,200 / 20,000 = 0.060(기대 중첩 12.0개)에 불과해 fold enrichment가 2.00으로, odds ratio가 2.16으로 부풀고 hypergeometric p = 9.44 × 10⁻⁴가 나옵니다. 배경 집합을 발현된 대뇌피질 신경세포 유전자 N = 10,000개로 제한하면 BgRatio가 1,200 / 10,000 = 0.120으로 두 배가 되어 GeneRatio와 정확히 일치합니다. 그 결과 기대 중첩은 24.0개로 올라가고 fold enrichment는 1.00으로, odds ratio도 1.00으로 떨어지며 p는 0.533으로 올라갑니다. 집합 A에서는 약물 처리에 특이적인 enrichment가 나타나지 않았으며 전체 genome 배경에서의 신호는 단지 뇌세포가 뇌 유전자를 발현한다는 사실을 반영했을 뿐입니다.
 
-**그림 16-7. 기준 네트워크에서 찾은 후보 삼각형.** (a) 여덟 상호작용 중 CX와 XD가 두 삼각형을 연결합니다. (b) 세 후보 사이의 연결만 남기면 C와 X 사이의 연결이 사라집니다.
+반면 신경세포에서 발현되는 M = 120개 유전자로 구성된 특이적인 시냅스전 소포 순환 경로(presynaptic vesicle-cycle pathway)인 집합 B는 전혀 다른 결과를 보입니다. 전체 genome(N = 20,000)에서 뇌 발현 배경 집합(N = 10,000)으로 바꾸면 fold enrichment가 절반으로 줄고(20.0에서 10.0으로) p가 1.16 × 10⁻²⁴에서 8.60 × 10⁻¹⁸로 올라가지만 관찰된 중첩 유전자 24개는 여전히 뇌 발현 유전자를 배경으로 계산한 기댓값 2.4개의 10배입니다(**그림16-2**). 배경을 올바르게 설정해도 진정한 생물학적 발견은 지워지지 않습니다. 오히려 perturbation에 특이적인 실제 enrichment를 그 조직 고유의 유전자 발현 특성에서 비롯된 배경 신호와 구분할 수 있습니다.
 
-<iframe src="../assets/animations/ch16-constructing.html" title="상호작용 목록에서 네트워크 만들기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**표 16-1. 배경 집합을 바꾸면 조직 편향 위양성(false positive)은 사라지고 실제 경로 enrichment는 유지됩니다.**
 
-![상호작용 목록에서 네트워크 만들기](../assets/animations/ch16-constructing.png)
+| 경로와 배경 집합 | 중첩 (k / K) | 배경 (M / N) | GeneRatio | BgRatio | 기댓값 | FoldEnrichment | OddsRatio | 단측 p-value |
+|---|---|---|---|---|---|---|---|---|
+| 광범위 신경세포 집합 (전체 genome) | 24 / 200 | 1,200 / 20,000 | 0.120 | 0.060 | 12.0 | 2.00 | 2.16 | 9.44 × 10⁻⁴ |
+| 광범위 신경세포 집합 (뇌 발현) | 24 / 200 | 1,200 / 10,000 | 0.120 | 0.120 | 24.0 | 1.00 | 1.00 | 0.533 |
+| 시냅스전 소포 (전체 genome) | 24 / 200 | 120 / 20,000 | 0.120 | 0.006 | 1.2 | 20.00 | 27.99 | 1.16 × 10⁻²⁴ |
+| 시냅스전 소포 (뇌 발현, 지정 배경 강제 적용) | 24 / 200 | 120 / 10,000 | 0.120 | 0.012 | 2.4 | 10.00 | 13.78 | 8.60 × 10⁻¹⁸ |
+| 시냅스전 소포 (SynGO 주석 한정) | 24 / 35 | 120 / 1,050 | 0.686 | 0.114 | 4.0 | 6.00 | 20.89 | 4.02 × 10⁻¹⁶ |
 
-</iframe>
+소프트웨어 기본값은 덜 알려졌지만 중요한 두 번째 배경 집합 함정을 낳습니다. `clusterProfiler`(`enricher`, `enrichGO`)와 `enrichit` 백엔드(`ora_gson.R`)에서 `universe = NULL`로 두면 배경은 전체 genome이 아니라 검정에 쓴 주석 데이터베이스(annotation database)에 들어 있는, 중복을 제외한 유전자(`unique(TERM2GENE[, 2])`)로 설정됩니다. 분석가가 뇌 발현 유전자 10,000개를 `universe` 벡터로 직접 지정해도 `enrichit`은 기본적으로 그 벡터와 주석 데이터베이스 유전자의 교집합을 배경으로 씁니다(`extID <- intersect(extID, universe)`). 단 `options(enrichment_force_universe = TRUE)`를 설정하면 지정한 벡터를 그대로 씁니다. **표16-1**의 마지막 행은 SynGO 같은 전문 데이터베이스를 쓸 때 이 동작이 어떤 결과를 내는지 보여 줍니다. 뇌 발현 유전자 10,000개 가운데 1,050개만 SynGO 주석을 갖고 DEG 200개 중 35개만 SynGO에 속할 때 배경을 주석이 있는 유전자로 좁히면 생물학적 질문이 달라집니다. "모든 뇌 발현 DEG 가운데 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 0.120, FoldEnrichment = 10.0)라는 질문이 "이미 시냅스와 관련된 DEG 가운데 다른 시냅스 구획에 비해 시냅스전 소포 유전자의 enrichment가 있는가?"(GeneRatio = 24 / 35 = 0.686, FoldEnrichment = 6.0)로 바뀌는 것입니다. 두 질문 모두 타당하지만 둘을 혼동하면 분모와 생물학적 주장을 모두 잘못 진술하게 됩니다.
 
-비순서쌍 여덟 개에는 각 연결의 양 끝을 따로 센 연결 끝(edge end)이 열여섯 개 있습니다. 두 단백질이 모두 지도에 이미 있어도 상호작용을 하나 추가할 때마다 모든 노드의 이웃 수를 더한 값이 2씩 늘어납니다.
+![배경 집합 크기 N에 따른 ORA 유의성과 배경 비율의 민감도](../assets/figures/ch16_fig02_universe_shift.png)
 
-### 이웃 수 세기
+**그림 16-2. 배경 집합 크기는 조직 발현 유전자 집합의 fold enrichment와 p-value를 모두 결정합니다.** (a) 대뇌피질 신경세포 DEG K = 200개 중 중첩 유전자 k = 24개일 때 배경 크기 N을 4,000개에서 20,000개까지 변화시키며 hypergeometric 검정으로 계산한 −log₁₀(p) 곡선입니다. 뇌 발현 유전자 N = 10,000개를 배경으로 삼으면 광범위 신경세포 집합(M = 1,200)은 점선으로 표시한 p = 0.05 기준보다 훨씬 아래에 있지만(FoldEnrichment = 1.00, p = 0.533) 특이적인 시냅스전 소포 집합(M = 120)은 여전히 −log₁₀(p) = 17.1에 이릅니다. (b) 광범위 집합은 전체 genome과 뇌 발현 배경에서, 소포 집합은 뇌 발현과 SynGO 주석 한정 배경에서 GeneRatio와 BgRatio를 직접 비교한 결과입니다. GeneRatio는 앞의 세 비교에서 0.120이고 SynGO 주석 한정 배경에서는 0.686입니다.
 
-이 단순 무방향 그래프(simple undirected graph)에서 노드의 **degree**는 직접 연결된 서로 다른 이웃 수입니다. C의 이웃은 A, B, X이므로 degree는 3입니다. D도 3이고 다른 단백질은 모두 2입니다. 연결이 하나 생길 때마다 노드 두 개에 연결 끝이 하나씩 생기므로 degree의 합은 16입니다. 평균 degree는 16/7입니다.
+<iframe src="../assets/animations/ch16-universe-shrink.html" title="배경 집합을 전체 genome에서 뇌 발현 유전자로 축소하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-대칭인 **인접행렬**(adjacency matrix)은 네트워크를 단백질 쌍의 격자로 옮겨 i행 j열에 연결이 있으면 1, 없으면 0을 적습니다. 앞의 순서로 C행을 쓰면 (1, 1, 0, 1, 0, 0, 0)입니다. 이 행의 합이 degree입니다. AC, BC, CX에 각각 가중치(weight) 0.9, 0.8, 0.4를 주면 행의 합은 2.1입니다. 이 연결 가중치의 합이 C의 **strength**입니다. 가중치를 쓰지 않는 degree는 연결을 제거하기 전까지 3으로 유지됩니다. **그림16-8**은 행렬의 C행과 막대 합계를 나란히 보여 주어 두 합이 어떻게 다른지 나타냅니다.
-
-![인접행렬의 C행에서 A, B, X 열의 값이 1입니다. 세 연결이 degree에 기여하는 합은 3이고 strength에 기여하는 합은 2.1입니다.](../assets/figures/ch16_fig08_degree_strength.png)
-
-**그림 16-8. 같은 이웃에서 구한 두 가지 합.** (a) 채운 사각형은 1, 빈 사각형은 0입니다. C행의 황갈색 타일이 세 개이므로 degree는 3입니다. (b) 각 이웃은 degree에 1씩 기여합니다. Strength에는 해당 연결의 가중치만큼 기여합니다. 마지막 막대 한 쌍이 합계입니다.
-
-<iframe src="../assets/animations/ch16-row.html" title="인접행렬의 C행 읽기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![인접행렬의 C행 읽기](../assets/animations/ch16-row.png)
+![뇌에서 발현되지 않는 유전자 만 개를 제거해 N을 20,000에서 10,000으로 줄이면 광범위 신경세포 유전자의 BgRatio가 두 배로 커져 FoldEnrichment가 2.0에서 1.0으로 떨어지는 반면 시냅스전 소포 enrichment는 유지되는 과정](../assets/animations/ch16-universe-shrink.png)
 
 </iframe>
 
-이진 행렬(binary matrix)에서는 남은 이웃을 모두 1씩 셉니다. 가중치를 적용한 행에서는 같은 세 이웃이 합에 기여하는 정도가 서로 다릅니다.
-
-유방향 그래프(directed graph)에서는 들어오는 연결과 나가는 연결을 따로 셉니다. A가 B와 C를 조절하고 X에서 신호를 받는다면 이 세 연결로 이루어진 그래프에서 A의 out-degree는 2, in-degree는 1입니다. 무방향 그래프에서도 기준 집합이 중요합니다. A, B, C만 남기면 CX가 사라지고 C의 degree가 2로 줄어듭니다. 이렇게 줄어든 degree를 기준으로 대조 집합을 매칭하면 탐색 결과가 매칭 변수(matching variable)를 결정하게 됩니다.
-
-### 한 단백질을 지나는 짧은 경로
-
-**중심성**(centrality)은 노드의 위치에 따라 점수를 부여하는 지표입니다. Degree centrality는 degree를 가능한 이웃 수로 나눕니다. C의 점수는 3/6, X의 점수는 2/6입니다. 두 삼각형 사이를 이동할 때 어느 노드가 중요한지 물으면 순위가 달라집니다.
-
-비가중 그래프(unweighted graph)에서는 경로를 이루는 연결 수가 경로의 길이입니다. X에서 C와 D까지 거리는 각각 1이고 A, B, E, F까지는 각각 2입니다. 합은 10입니다. 모든 노드가 경로로 이어진 연결 그래프(connected graph)에서 **근접 중심성**(closeness centrality)은 다른 노드들까지의 평균 거리의 역수입니다. X의 점수는 6/10입니다. C에서 A, B, X, D, E, F까지의 거리를 더하면 1 + 1 + 1 + 2 + 3 + 3 = 11입니다. C의 점수는 6/11입니다.
-
-**매개 중심성**(betweenness centrality)은 다른 단백질들 사이의 최단 경로(shortest path)가 한 단백질을 얼마나 자주 지나는지 측정합니다. 이를 구할 때는 관심 노드를 경로 양 끝에 놓을 후보에서 제외합니다. 나머지 노드를 순서 없이 두 개씩 짝짓습니다. 각 쌍의 최단 경로 중 관심 노드를 지나는 경로 수를 그 쌍의 전체 최단 경로 수로 나눕니다. 이렇게 구한 비율을 더합니다. 길이가 같은 최단 경로 둘 중 하나만 X를 지나면 그 쌍의 기여분은 절반입니다. 여기서는 서로 도달할 수 없는 쌍의 기여분을 0으로 둡니다.
-
-왼쪽 삼각형에서 오른쪽 삼각형으로 가는 모든 경로가 X를 지납니다. 양쪽에서 각각 세 가지를 고를 수 있어 3 × 3 = 9쌍입니다. C를 사이에 두고 A, B와 X, D, E, F가 갈리므로 2 × 4 = 8쌍입니다. 각 관심 단백질에서 양 끝에 놓을 수 있는 쌍은 6 × 5/2 = 15개입니다. 15로 나누면 **그림16-9**의 정규화한 점수를 얻습니다.
-
-![X를 통해 이어진 두 단백질 삼각형과 단백질 일곱 개의 degree centrality 및 정규화한 매개 중심성](../assets/figures/ch16_fig09_protein_paths.png)
-
-**그림 16-9. 경로 중간에 가장 자주 놓이는 단백질의 이웃은 둘뿐입니다.** (a) 연결 여덟 개가 단백질 일곱 개를 잇습니다. 강조한 단백질 X가 두 삼각형을 잇습니다. (b) Degree centrality는 이웃 수를 가능한 이웃 수인 6으로 나눈 값입니다. 정규화한 매개 중심성은 최단 경로에 대한 기여분의 합을 가능한 쌍의 수인 15로 나눈 값입니다. A, B, E, F의 매개 중심성은 0입니다.
-
-<iframe src="../assets/animations/ch16-paths.html" title="X를 지나는 경로 세기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![X를 지나는 경로 세기](../assets/animations/ch16-paths.png)
-
-</iframe>
-
-한 쌍이 매개 중심성에 기여하는 값은 최대 1입니다. 각 삼각형 안에 세 쌍씩 있으므로 나머지 아홉 쌍은 X를 거쳐야 합니다.
-
-이 계산은 모든 연결을 똑같이 통과할 수 있다고 가정합니다. 신뢰도 점수가 높으면 근거가 강하다는 뜻입니다. 이 점수를 경로 길이로 그대로 쓰면 근거가 가장 강한 연결이 오히려 불리해집니다. 점수를 거리로 바꾸려면 그 거리를 더한 값에 생물학적 의미가 있다고 볼 근거가 필요합니다.
-
-### 빠진 상호작용 하나
-
-새 실험에서 CD를 검출했다고 합시다. 이제 A에서 E까지 가장 짧은 경로는 C와 D를 거쳐 세 단계입니다. X를 지나던 기존 경로는 네 단계입니다. X를 지나던 모든 쌍에 같은 지름길이 생깁니다. X의 degree는 2로 그대로인데 매개 중심성은 0으로 떨어집니다. **그림16-10**에서는 단백질 일곱 개의 위치를 고정한 채 두 경로를 따라갑니다.
-
-![A에서 E로 가는 강조된 경로가 지름길이 생기기 전에는 X를 거쳐 네 단계이고 그 뒤에는 CD를 거쳐 세 단계입니다.](../assets/figures/ch16_fig10_shortcut.png)
-
-**그림 16-10. 단백질의 연결 두 개를 모두 남겨 두어도 지름길이 생기면 그 단백질을 지나지 않습니다.** (a) A에서 E까지의 최단 경로는 AC, CX, XD, DE를 따릅니다. (b) CD를 추가하면 한 단계 짧아집니다. 굵은 선이 각 지도에서 최단 경로를 표시합니다.
-
-<iframe src="../assets/animations/ch16-shortcut.html" title="C와 D 사이에 지름길 추가하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![C와 D 사이에 지름길 추가하기](../assets/animations/ch16-shortcut.png)
-
-</iframe>
-
-새 연결의 양 끝에 점수를 매길 단백질이 없어도 중심성 순위가 달라질 수 있습니다. 이전에 최단 경로가 그 단백질을 지나던 모든 쌍이 영향을 받습니다.
+뇌에서 발현되지 않는 유전자 10,000개를 제외하면 DEG 200개는 그대로 둔 채 배경 집합 N이 20,000에서 10,000으로 줄어듭니다. 광범위 신경세포 배경 비율이 0.060에서 0.120으로 두 배 커지면서 그 enrichment는 사라지지만(FoldEnrichment 1.00, p = 0.533) 시냅스전 소포 유전자는 여전히 열 배의 enrichment를 유지합니다.
 
 ---
 
-## Community의 경계는 어디일까요?
+## 전문가가 큐레이션한 분야 특화 온톨로지와 SynGO
 
-원래 연결 여덟 개를 보면 X를 사이에 두고 두 집단이 있는 듯합니다. 어느 단백질에서나 다른 모든 단백질에 도달할 수 있으므로 그래프 전체는 하나의 연결 성분(connected component)입니다. **Community**는 정해 둔 기준에 비해 서로 연결이 유난히 많은 노드를 묶은 집단입니다. 별개의 community라도 두 집단을 잇는 경로가 있을 수 있습니다. **그림16-11**에서 색을 다르게 칠한 두 그래프에는 같은 연결 여덟 개가 있습니다.
+ORA의 통계적 정확도는 hypergeometric 공식만큼이나 유전자 집합 카탈로그의 품질에 달려 있습니다. 범용 Gene Ontology(GO) 데이터베이스는 수십 종의 생물에서 얻은 주석과 자동 계산 파이프라인이 만든 주석을 한데 모읍니다. 직접적인 실험 확인 없이 서열 상동성(sequence homology)만으로 추론한 전산 추론 기반 주석(electronic annotation)이 그 예입니다. 포유류 뇌 같은 특수 조직에서는 범용 GO 카탈로그가 상반된 두 가지 결함을 자주 보입니다. "신경계 발달"이나 "시냅스" 같은 상위 항목에는 기능적으로 세분되지 않은 유전자 수천 개가 포괄적으로 주석되어 있어 세부 기능을 구분하기 어려운 한편 미세한 시냅스 세부 구획은 주석이 드물거나 일관성이 떨어집니다.
 
-![노드 일곱 개의 연결 그래프를 먼저 한 가지 색으로 칠하고 이어서 ABC, X, DEF 세 집단으로 나눕니다.](../assets/figures/ch16_fig11_component_partition.png)
+신경과학에서 이러한 한계를 극복하기 위해 국제 시냅스 연구실 열다섯 곳이 Gene Ontology Consortium과 협력해 분야 특화 온톨로지(domain ontology)인 **SynGO**(Synaptic Gene Ontologies, 버전 1.0)를 구축했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)). 시냅스 분야 전문가들은 전문가 검토 없이 자동으로 전이된 주석(automated annotation transfer)을 단순 수집하는 대신 중복을 제외한 인간 시냅스 관련 유전자 1,112개에 대해 주석 2,922건을 수작업으로 큐레이션했습니다. 이를 세포 구성 요소(Cellular Component, CC) 용어 142개와 생물학적 과정(Biological Process, BP) 용어 256개로 이뤄진 전용 계층 구조에 배치했습니다. CC 용어는 시냅스전 활성대(presynaptic active zone), 시냅스 소포막(synaptic vesicle membrane), 시냅스후 치밀질(postsynaptic density, PSD), 시냅스 틈(synaptic cleft) 같은 구획을 구분하고 BP 용어는 시냅스 소포의 세포외배출(synaptic vesicle exocytosis), 신경전달물질 재흡수(neurotransmitter reuptake), 시냅스에서 일어나는 단백질 번역(synaptic translation) 같은 과정을 다룹니다(**그림16-3a**).
 
-**그림 16-11. 한 연결 성분에 여러 community가 있을 수 있습니다.** (a) 모든 단백질이 다른 모든 단백질에 도달할 수 있습니다. (b) 각 삼각형을 한 집단으로 유지하고 X만 별도 집단에 넣는 분할(partition)이 가능합니다. X에 붙은 두 연결 모두 집단의 경계를 넘습니다.
+모든 SynGO 주석에는 Evidence and Conclusion Ontology(ECO)에 따라 세 가지 차원으로 정리한 근거의 출처 정보(provenance)가 붙어 있어 각 주장을 원천 PubMed 논문, 실험 분석법(예: 면역전자현미경법(immunoelectron microscopy) 또는 직접적 기능 perturbation), 출판된 그림과 패널까지 추적할 수 있습니다. 통계적 관점에서도 마찬가지로 중요한 점은 SynGO 포털이 전체 genome 대신 조직에 맞춘 뇌 발현 배경 집합을 명시적으로 기본 설정하고 권장한다는 것입니다. 신경정신질환의 genome-wide association study(GWAS) locus와 자폐 신생 변이(de novo variant) 코호트에서 평가했을 때 SynGO는 기존의 범용 GO 시냅스 용어보다 훨씬 높은 생물학적 특이성(biological specificity)과 statistical power를 달성했습니다([Koopmans et al. 2019](https://doi.org/10.1016/j.neuron.2019.05.002)).
 
-<iframe src="../assets/animations/ch16-component.html" title="하나의 연결 성분과 연결이 촘촘한 두 집단 찾기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+최근 세포 신경생물학 연구들은 SynGO와 발현 유전자 배경의 결합이 실제 분석에서 어떻게 작동하는지 잘 보여 줍니다. 케타민을 처리한 인간 유도만능줄기세포(induced pluripotent stem cell, iPSC) 유래 신경세포의 전사체 분석(transcriptomic analysis)에서는 배경을 뇌 발현 유전자로 명시했을 때 단백질 코딩 DEG 225개 중 15개가 큐레이션된 SynGO 항목에 대응됐고 그중 14개는 발현이 감소한 유전자(down-regulated)였습니다. 신경세포의 일반적 특성을 나타내는 포괄적 용어의 enrichment를 부풀리지 않으면서도 일관된 시냅스전 및 시냅스후 재구성(presynaptic and postsynaptic remodeling)을 짚어 낸 것입니다([Pagano et al. 2026](https://doi.org/10.1038/s41398-026-04525-1)). **그림16-3b**는 이 책의 대뇌피질 신경세포 자료에서 SynGO 용어 다섯 개와 광범위 GO 용어 하나로 바로 이 대조를 보여 줍니다. 전체 genome 배경을 뇌 발현 배경으로 바꾸면 광범위 신경세포 돌기 용어의 허위 신호(artifact)는 사라지지만(FDR = 0.533) 큐레이션된 시냅스전 및 시냅스후 SynGO enrichment 다섯 개는 모두 유지됩니다(FDR 4.3 × 10⁻⁴부터 5.2 × 10⁻¹⁷까지).
 
-![하나의 연결 성분과 연결이 촘촘한 두 집단 찾기](../assets/animations/ch16-component.png)
+![SynGO 큐레이션 구획 계층 구조와 뇌 발현 배경 대비 전체 genome 배경 enrichment 비교](../assets/figures/ch16_fig03_syngo_hierarchy.png)
 
-</iframe>
+**그림 16-3. 큐레이션된 분야 특화 온톨로지는 세밀한 구획 분류를 원천 실험 근거 및 조직 맞춤형 배경과 결합합니다.** (a) 큐레이션된 시냅스 유전자 1,112개와 근거가 추적되는 주석 2,922건을 세포 구성 요소(CC) 142개와 생물학적 과정(BP) 256개 용어에 걸쳐 배치하고 원천 PubMed ID, 그림, 패널로 이어지는 3D ECO 연결을 갖춘 SynGO 1.0 계층 구조입니다. (b) 전체 genome(N = 20,000) 배경과 뇌 발현(N = 10,000) 배경에서 큐레이션된 SynGO 용어 다섯 개와 광범위 GO 용어 하나의 Benjamini–Hochberg 보정 −log₁₀(FDR) 비교입니다. 시냅스 구획 다섯 개는 모두 유의하게 남는 반면 광범위 신경세포 용어는 점선 FDR = 0.05 아래로 떨어집니다.
 
-도달 가능성(reachability)을 기준으로 보면 단백질 일곱 개가 한 연결 성분에 속합니다. 두 삼각형 사이에 연결을 허용하면서도 각각을 별도 집단으로 유지하는 분할이 가능합니다.
+### 사용자 정의 유전자 목록, TERM2GENE과 GMT 형식
 
-### 국소적인 삼각형과 전체 밀도
+표준 온톨로지로는 연구실이 검증하려는 모든 생물학적 가설을 다룰 수 없습니다. 신경유전학 연구팀은 대뇌피질 오가노이드(cortical organoid)의 DEG가 Simons Foundation Autism Research Initiative(SFARI)의 신뢰도가 높은 자폐 위험 유전자, 이온 채널 하위 계열(ion-channel subfamily), 영장류에서 진화가 가속된 조절 요소의 표적(primate-accelerated regulatory target), 약물 표적이 될 수 있는 G 단백질 결합 수용체(G protein-coupled receptor, GPCR) 패널과 겹치는지 묻고 싶을 수 있습니다. 사용자 정의 유전자 집합에 ORA를 수행할 때도 집합 정의의 형식을 깔끔하게 맞추고 배경 집합을 올바르게 설정한다면 완전히 동일한 hypergeometric 계산을 사용합니다.
 
-단백질 일곱 개로 비순서쌍을 7 × 6/2 = 21개 만들 수 있습니다. **연결 밀도**(edge density)는 그중 실제로 연결된 비율로 여기서는 8/21입니다. 세 후보 안에서는 3/3입니다. 한 단백질의 이웃끼리 얼마나 자주 연결되는지 보면 그 주변에서 삼각형이 얼마나 잘 완성되는지 알 수 있습니다.
+`clusterProfiler`와 `enrichit` 생태계에서 사용자 정의 유전자 집합은 `enricher()`에 입력되며 이때 관례적으로 `TERM2GENE`이라 부르는 두 열짜리 표를 사용합니다([Wu et al. 2021](https://doi.org/10.1016/j.xinn.2021.100141), [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). `clusterProfiler/R/enricher.R`에서 직접 확인되듯 이 함수는 열을 엄격히 위치에 따라 배정합니다. 즉 1열은 유전자 집합 식별자(gene-set identifier, `gsid`)로, 2열은 구성 유전자 식별자(gene identifier, `gene`)로 강제 변환하며 집합과 유전자의 소속 쌍마다 한 행을 둡니다. 선택적인 두 번째 두 열짜리 표(`TERM2NAME`, 열 이름 `gsid`와 `name`)는 사람이 읽을 수 있는 경로 설명을 제공합니다. 이 표를 생략하면 각 집합은 식별자를 그대로 이름으로 유지합니다.
 
-C의 이웃으로 만들 수 있는 세 쌍 중 실제 연결은 AB뿐입니다. 따라서 C의 **국소 군집화 계수**(local clustering coefficient)는 1/3입니다. X의 이웃끼리는 직접 연결되지 않아 계수가 0입니다. A의 이웃으로 만들 수 있는 유일한 쌍은 BC이고 계수는 1입니다. 다른 단백질 사이의 최단 경로를 하나도 중개하지 않는 단백질 주위에도 이웃이 촘촘하게 연결될 수 있습니다. **그림16-12**는 이웃을 정하는 연결과 삼각형을 완성하는 연결을 구분합니다.
+여러 소프트웨어 플랫폼(GSEA, MSigDB, `clusterProfiler::read.gmt()`, 파이썬 enrichment 파이프라인 등) 사이에서 사용자 정의 유전자 집합은 **GMT 형식**(GMT format, Gene Matrix Transposed)으로 교환됩니다. GMT 파일은 각 행이 하나의 유전자 집합을 정의하는 단순한 탭 구분 텍스트 파일입니다. 1열에는 고유한 유전자 집합 이름을, 2열에는 짧은 설명이나 출처 URL을, 3열부터는 탭으로 구분된 모든 구성 유전자 식별자를 나열합니다. 경로마다 포함된 유전자 수가 다르므로 GMT의 각 행 길이는 자연히 들쭉날쭉하며 `read.gmt()`는 이를 집합과 유전자의 쌍마다 한 행을 둔 long format의 두 열짜리 `TERM2GENE` 데이터 프레임(data frame)으로 곧바로 풀어냅니다.
 
-![A, B, X로 가능한 세 쌍 중 AB만 연결됩니다. 군집화 계수는 A, B, E, F에서 1, C와 D에서 3분의 1, X에서 0입니다.](../assets/figures/ch16_fig12_local_closure.png)
-
-**그림 16-12. C의 이웃끼리 연결된 정도.** (a) C에서 뻗은 실선이 이웃을 표시합니다. 굵은 선은 A와 B를 잇습니다. 점선은 연결이 없는 두 이웃 쌍을 나타냅니다. (b) 단백질마다 계산을 반복하면 군집화 계수로 서로 다른 세 값이 나옵니다.
-
-<iframe src="../assets/animations/ch16-triangles.html" title="이웃끼리 연결되었는지 확인하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![이웃끼리 연결되었는지 확인하기](../assets/animations/ch16-triangles.png)
-
-</iframe>
-
-C에서 분모에 들어가는 가능한 쌍은 세 개입니다. X와 A에서는 각각 한 쌍뿐이라 연결 하나에 따라 계수가 0에서 1까지 바뀝니다.
-
-### Degree를 고려한 기준값
-
-Degree가 큰 단백질은 어느 집단에서나 내부 연결(internal edge)을 가질 기회가 많습니다. 따라서 내부 연결 수만으로는 진짜 community와 허브(hub)끼리 모인 군집(cluster)을 구별할 수 없습니다. **Modularity**는 관찰한 집단 내부 연결의 비율을 degree로 구한 기댓값과 비교합니다. 전체 연결 수를 m이라고 합시다. 집단 g에서 내부 연결 수를 L(g), 구성원 각각의 전체 그래프에서의 degree를 더한 값을 K(g)라고 합시다. 내부 연결은 K(g)에 두 번씩, 집단 밖으로 나가는 연결은 한 번씩 기여합니다.
-
-연결 하나마다 양쪽에 연결 끝(edge end)이 두 개 있으므로 전체 연결 끝은 2m개이고 그중 이 집단에 속하는 비율은 K(g)/(2m)입니다. 보통 modularity의 기준값(baseline)을 구할 때는 독립적으로 뽑은 두 연결 끝이 모두 g에 속할 확률을 [K(g)/(2m)]²으로 놓습니다. 이 값이 점수에 들어가는 degree 기반 기댓값입니다. 이 계산에서는 단순 그래프에서 허용하지 않는 연결 끝 조합도 가능합니다. Degree를 고정한 단순 그래프를 모두 열거하면 다른 기댓값이 나올 수 있습니다.
-
-g의 기여분은 L(g)/m − [K(g)/(2m)]²입니다. 모든 집단의 기여분을 합하면 Q입니다. 그래프 전체가 한 집단이면 Q = 1 − 1² = 0입니다. Q가 양수이면 이 분할에서 집단 내부의 연결이 기준값으로 예측한 것보다 많습니다. **그림16-13**에서 CX의 두 연결 끝은 서로 다른 집단에 속합니다.
-
-![연결 끝 열여섯 개 중 일곱 개가 ABC에 속합니다. 막대는 각 집단의 내부 연결 비율을 그 집단의 연결 끝 비율을 제곱한 값과 비교합니다.](../assets/figures/ch16_fig13_edge_ends.png)
-
-**그림 16-13. 연결 끝에서 modularity의 기준값 구하기.** (a) 작은 원은 각 연결의 두 연결 끝을 나타냅니다. ABC에 속한 내부 연결 끝 여섯 개와 CX의 연결 끝 한 개를 모두 황갈색으로 표시했습니다. (b) 각 삼각형에서는 관찰 비율에서 기준값을 뺀 차이가 양수입니다. X의 기여분은 절댓값이 작은 음수입니다.
-
-<iframe src="../assets/animations/ch16-ends.html" title="내부 연결을 degree에 따른 기준값과 비교하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![내부 연결을 degree에 따른 기준값과 비교하기](../assets/animations/ch16-ends.png)
-
-</iframe>
-
-16 × 16개의 순서쌍(ordered pair)을 나타낸 정사각형에서는 연결 끝 열여섯 개를 가로축과 세로축에 똑같이 늘어놓습니다. 대각선에 놓인 구역은 독립적으로 뽑은 두 연결 끝이 같은 집단에 속하는 순서쌍을 셉니다.
-
-### X가 어느 집단에 들어가야 점수가 올라갈까요?
-
-ABC, X, DEF에서 시작합니다. 두 삼각형에는 각각 내부 연결이 세 개, 연결 끝이 일곱 개 있습니다. 단백질 X만 있는 집단에는 내부 연결이 없고 연결 끝이 두 개 있습니다. 따라서 Q = 6/8 − (7² + 2² + 7²)/16² = 45/128입니다.
-
-X를 ABC로 옮기면 CX가 내부 연결이 됩니다. 새 두 집단의 연결 끝 수는 아홉 개와 일곱 개입니다. 점수는 7/8 − (9² + 7²)/16² = 47/128이 됩니다. 내부 연결 비율이 1/8만큼 늘지만 기준값도 7/64만큼 증가합니다. 순증가량은 1/64입니다. X를 DEF로 옮겨도 증가량은 정확히 같습니다. **그림16-14**는 새로 생긴 내부 연결의 기여분 중 기준값의 변화가 얼마나 차지하는지 보여 줍니다.
-
-![X를 어느 삼각형과 묶어도 내부 연결 비율은 16/128, 기준값은 14/128만큼 늘어납니다. 점수는 2/128만큼 올라갑니다.](../assets/figures/ch16_fig14_move_gain.png)
-
-**그림 16-14. X를 옮기는 두 방법의 효과가 같습니다.** (a) 어느 쪽으로 옮겨도 내부 연결이 하나 늘고 degree에 따른 기준값도 올라갑니다. (b) 두 변화량의 차이만큼 modularity가 커지므로 양쪽 모두 2/128만큼 증가합니다.
-
-<iframe src="../assets/animations/ch16-moving.html" title="X를 community 경계 너머로 옮기기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![X를 community 경계 너머로 옮기기](../assets/animations/ch16-moving.png)
-
-</iframe>
-
-X를 어느 쪽에 배정해도 X에 붙은 두 연결 중 하나가 내부 연결로 바뀝니다. Degree에 따른 벌점도 같으므로 점수로는 우열을 가릴 수 없습니다.
-
-### 탐색으로 분할을 찾는 방법
-
-Louvain은 각 단백질을 별개 community에 놓고 시작할 수 있습니다. 각 단백질을 이웃 community로 옮길 때 modularity가 얼마나 바뀌는지 계산합니다. Modularity가 오르는 이동을 받아들이고 더 이상 점수를 높이는 이동이 없을 때까지 노드별 이동을 평가하는 순회 과정(local passes)을 반복합니다. 그다음 community 통합 단계(aggregation step)에서 각 community를 노드 하나로 통합합니다. 내부 연결은 자기 루프의 가중치로 남기고 집단 사이의 연결은 더합니다. 다시 순회하면 집단을 통째로 합칠 수 있습니다. 매번 당장 점수가 오르는 쪽을 택하는 이 탐욕 알고리즘(greedy algorithm)은 전역 최댓값(global maximum)을 놓칠 수 있습니다. **그림16-15**에서는 한 번의 통합 단계에서 연결 여덟 개를 따라갑니다.
-
-![ABCX의 내부 연결 네 개와 DEF의 세 개는 각각 가중치가 4와 3인 자기 루프가 됩니다. XD는 가중치 1인 연결로 남습니다.](../assets/figures/ch16_fig15_aggregation.png)
-
-**그림 16-15. 통합한 뒤에도 연결 가중치의 총합은 같습니다.** (a) X를 ABC와 묶으면 집단 사이에는 XD만 남습니다. (b) 각 자기 루프의 가중치는 해당 집단의 내부 연결 가중치를 모두 합한 값입니다. 새 노드 두 개 사이의 연결에는 XD의 가중치가 남습니다.
-
-<iframe src="../assets/animations/ch16-merging.html" title="국소적 병합과 community 통합 과정 따라가기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![국소적 병합과 community 통합 과정 따라가기](../assets/animations/ch16-merging.png)
-
-</iframe>
-
-합치는 과정에서 연결 가중치의 총합은 그대로입니다. 내부 연결은 각각 자기 루프 가중치의 일부가 되고 두 community를 잇던 연결은 합친 뒤에도 남습니다.
-
-이동 후 원래 community 안에서 일부 노드 사이의 경로가 끊길 수 있습니다. Leiden은 합치기 전에 community 내부의 분할을 다듬는 단계(refinement step)를 추가합니다([Traag et al. 2019](https://doi.org/10.1038/s41598-019-41695-z)). 알고리즘과 목적함수(objective function)는 따로 선택합니다. 두 방법 모두 modularity를 최적화할 수 있고 구현에 따라 다른 목적함수를 제공하기도 합니다.
-
-각 기여분의 제곱 항에 해상도 매개변수(resolution parameter)를 곱하면 큰 집단에 부과하는 비용이 달라집니다. 일반적으로 값이 높을수록 작은 community가 유리합니다. 해상도를 고정해도 방문 순서에 따라 X의 소속이 달라질 수 있습니다. Community 탐지 알고리즘을 반복해서 실행했을 때 A와 X가 같은 community에 배정되는 비율은 이 묶음이 얼마나 안정적인지 나타냅니다. 이 모듈(module)에 생물학적 이름을 붙이려면 별도의 근거가 필요합니다.
+사용자 정의 ORA 분석은 수학적 오류보다 식별자와 데이터 형식을 관리하면서 생기는 다음 세 가지 평범한 실수 때문에 더 자주 잘못됩니다. 첫째, 유전자 식별자 체계(gene identifier namespace)를 섞어 쓰는 실수입니다. 예를 들어 후보 목록에는 Ensembl ID(`ENSG00000106089`)를 넣고 GMT 파일에는 HGNC 유전자 기호(gene symbol, `STX1A`)나 Entrez ID(`6804`)를 쓰거나 GENCODE 버전 사이의 구식 별칭 기호를 섞으면 중첩 유전자 수 k가 경고 없이 0에 가깝게 줄어듭니다. 둘째, 유전자 3–5개짜리 아주 작은 목록이나 2,000개짜리 거대한 목록을 검정하면 기본 크기 필터(`minGSSize = 10`, `maxGSSize = 500`, `enricher()` 기준)에 걸려 의도적으로 한계를 조정하지 않는 한 경고 없이 결과표에서 사라집니다. 셋째, `universe`를 생략한 채 `enricher()`를 작은 사용자 정의 `TERM2GENE`(예: 중복을 제외하면 유전자가 모두 400개뿐인 연구실 패널 다섯 개)에 호출하면 hypergeometric 분모 N이 그 400개 유전자로만 국한되고 그 400개 밖의 후보 DEG는 모두 탈락합니다. RNA-seq이나 exome 전체를 대상으로 한 탐색(exome-wide scan) 결과로 사용자 정의 패널을 검정할 때는 발현되거나 시퀀싱된 전체 배경 벡터를 제공하고 주석되지 않은 배경 유전자를 N에 남기기 위해 `options(enrichment_force_universe = TRUE)`가 필요한지 명시적으로 결정해야 합니다.
 
 ---
 
-## 어떤 단백질은 왜 상호작용 상대가 유난히 많을까요?
+## MSigDB 컬렉션과 Hallmark 정제 과정
 
-데이터베이스에 상호작용 상대가 수백 개인 단백질이 있다면 두 가지 설명이 바로 떠오릅니다. 여러 복합체에 참여할 수도 있고 유난히 많은 실험에서 bait로 쓰였을 수도 있습니다. Degree 분포의 모양을 평가하려면 더 간단한 질문부터 해 봅시다. 기회가 같아도 얼마나 차이가 날까요? **그림16-16**에서는 실험에서 검출할 수 있는 쌍을 바꾸면 C의 순위가 바뀝니다.
+연구가 단일 장기나 SynGO 같은 전문 데이터베이스를 넘어 확장될 때 가장 널리 쓰이는 범용 기준 카탈로그는 Molecular Signatures Database(MSigDB)입니다. 초기 버전의 MSigDB는 발표된 수천 개의 발현 시그니처(expression signature)와 경로 목록을 축적했습니다. 풍부한 자원이었지만 심각한 중복과 불균일한 집합 크기가 큰 걸림돌이었습니다. 수십 개의 겹치는 시그니처가 세포 주기 진행(cell-cycle progression)이나 인터페론 신호전달(interferon signaling) 같은 동일한 생물학적 과정을 중복 표현해 거의 같은 검정들에 statistical power가 분산되고 결과표가 어지러워졌습니다.
 
-![C만 bait로 쓴 지도에는 연결 세 개와 고립된 단백질 세 개가 보입니다. 조사 범위를 넓히면 상대가 세 개인 단백질이 하나 더 나타납니다.](../assets/figures/ch16_fig16_bait_coverage.png)
+이 중복 문제를 체계적으로 해결하기 위해 Liberzon과 동료들은 MSigDB v4.0 컬렉션 C1–C6에서 정제의 출발점으로 삼은 기반 유전자 집합(founder set) 8,380개를 정제해 50개의 **Hallmark 유전자 집합**(Hallmark gene set) 시그니처(컬렉션 `H`)를 구축했습니다([Liberzon et al. 2015](https://doi.org/10.1016/j.cels.2015.12.004)). 이 정제 파이프라인은 기반 유전자 집합 8,380개 전체의 쌍별 자카드 거리(Jaccard distance)를 계산하고 consensus clustering(k = 600)으로 군집을 나눈 뒤 명확하게 정의된 생물학적 상태를 나타내는 군집만 선별했습니다. 이어 여러 독립적인 Gene Expression Omnibus(GEO) 데이터셋을 메타분석(meta-analysis)해 구성 유전자들의 발현 패턴 일관성을 평가하고(FDR < 0.01 요건) 잡음이 많거나 일관되지 않은 구성 유전자를 제거했으며 최종 Hallmark 집합의 크기를 모두 15–200개 유전자로 균형 있게 제한했습니다(**그림16-4a**). 50개 Hallmark는 쌍별 겹침을 최소화하면서 균일한 집합 크기를 유지하므로 ORA와 순위 기반 enrichment(rank-based enrichment) 모두에서 이상적인 1차 선별 도구가 됩니다.
 
-**그림 16-16. 불균등한 실험 조사 범위(coverage) 때문에 한 단백질이 허브처럼 보이는 경우.** (a) Bait C가 포함된 쌍만 검출할 수 있는 실험이라고 합시다. 조사 대상인 나머지 단백질도 지도에 남겨 둡니다. (b) 여덟 쌍이 다 보이면 D의 상대 수가 C와 같습니다. 실제 상호작용은 처음부터 끝까지 같았습니다.
+MSigDB는 `H`와 함께 상보적인 생물학적 층위를 다루는 전문 컬렉션을 제공합니다. `C1`(염색체 위치 밴드), `C2`(Reactome, KEGG, WikiPathways, BioCarta의 큐레이션된 정준 경로(canonical pathway)와 화학적 및 genetic perturbation), `C3`(전사인자 및 microRNA의 표적 유전자 집합), `C4`(전산 분석으로 도출한 암 관련 모듈), `C5`(Gene Ontology BP, CC, 분자 기능(Molecular Function, MF)과 Human Phenotype Ontology), `C6`(발암 관련 시그니처), `C7`(면역학 시그니처), `C8`(단일세포 연구에서 얻은 세포 유형 시그니처)이 이에 해당합니다. R에서는 `msigdbr` 패키지(버전 10 이상)가 이러한 컬렉션을 `TERM2GENE` 입력에 바로 쓸 수 있도록 정리된 tidy 형식의 표로 제공합니다. 이때 `collection`과 `subcollection` 인수를 사용하며(기존 스크립트에서 쓰던, 이제 사용이 권장되지 않는(deprecated) 인수 `category`와 `subcategory`를 대체) 인간 유전자를 생쥐의 직계상동유전자(ortholog)에 매핑하는 방식에만 의존하지 않고 생쥐 고유 MSigDB 컬렉션(`db_species = "MM"`, 컬렉션 `MH` 및 `M1`–`M8`)도 직접 제공합니다.
 
-<iframe src="../assets/animations/ch16-opportunities.html" title="여러 실험에서 한 단백질 따라가기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**표16-2**는 분석가가 모든 데이터베이스를 무분별하게 한꺼번에 검정하지 않고 생물학적 질문에 맞춰 카탈로그의 세분성(granularity), 중복도(redundancy), 배경 정책을 고를 수 있도록 주요 유전자 집합 카탈로그 다섯 가지를 나란히 비교합니다(**그림16-4b**).
 
-![여러 실험에서 한 단백질 따라가기](../assets/animations/ch16-opportunities.png)
+**표 16-2. Over-representation analysis에 쓰이는 주요 유전자 집합 카탈로그 비교.**
 
-</iframe>
+| 자원 또는 컬렉션 | 대략적인 집합 수 | 전형적인 집합 크기 | 큐레이션과 근거 기준 | 중복 수준 | 권장 배경 집합 |
+|---|---|---|---|---|---|
+| MSigDB Hallmark (`H`) | 50개 집합 | 15–200개 유전자 | 기반 유전자 집합 8,380개의 consensus clustering과 GEO 검증 | 매우 낮음 | 발현되거나 측정된 모든 유전자 |
+| SynGO 1.0 (CC + BP) | 398개 용어 (CC 142, BP 256) | 5–300개 유전자 (총 1,112개) | 15개 시냅스 연구실의 수작업 큐레이션과 3D ECO PMID 및 그림 연결 | 낮음에서 중간 | 뇌 또는 신경세포 발현 유전자 |
+| MSigDB Curated (`C2:CP`) | 약 3,000개 이상 경로 | 10–500개 유전자 | Reactome, KEGG, WikiPathways, BioCarta 큐레이션 경로 | 중간에서 높음 | 발현되거나 측정된 모든 유전자 |
+| MSigDB Ontology (`C5:GO`) | 약 10,000개 이상 용어 | 10–2,000개 이상 유전자 | 광범위한 GO Consortium 주석 (실험 + 전산 추론) | 매우 높음 (방향성 비순환 그래프(directed acyclic graph, DAG) 계층) | 조직 발현 유전자 (중복 제거 병행) |
+| 사용자 정의 `TERM2GENE` / GMT | 연구실 정의 (예: 5–50개) | 패널에 따라 다름 | 연구 특이적 큐레이션 패널 (SFARI, 약물 표적, 마커) | 분석가 통제 | 전체 측정 배경 (`enrichment_force_universe = TRUE`) |
 
-같은 쌍이 여러 실험에 나타날 수 있습니다. 서로 다른 상대를 한 번씩만 세면 기록된 단백질의 degree와 회수 횟수를 구별할 수 있습니다.
+![MSigDB Hallmark 정제 파이프라인과 컬렉션 규모 및 중복도 비교](../assets/figures/ch16_fig04_msigdb_hallmark_distill.png)
 
-### 연결이 독립일 때 전형적인 degree
-
-노드 n개와 연결 확률 p로 정해지는 Erdős–Rényi 모형 G(n, p)에서는 가능한 n(n − 1)/2개의 연결이 각각 확률 p로 독립적으로 생깁니다. 특정 노드의 degree는 나머지 n − 1개 노드와의 시행에서 성공한 횟수입니다. 이 binomial distribution의 평균은 (n − 1)p이고 분산은 (n − 1)p(1 − p)입니다. 단백질 일곱 개에서 p = 8/21로 정하면 기대 연결 수는 8이고 평균 degree는 16/7입니다. 각 그래프의 연결 수는 여덟 개보다 많거나 적을 수 있습니다.
-
-두 번째 모형 G(n, m)은 n개 노드 사이에서 서로 다른 쌍을 정확히 m개만 균등하게 비복원 추출(sampling without replacement)합니다. m을 8로 고정하면 한 쌍을 뽑은 뒤 다른 쌍이 뽑힐 확률이 조금 낮아집니다. 여기서 두 모형의 degree 기댓값은 같습니다. 관찰한 밀도를 고정하는 쪽은 두 번째뿐입니다. **그림16-17**은 작은 그래프 두 개의 degree 분포를 더 큰 그래프의 분포와 비교합니다.
-
-![노드 일곱 개에서 두 degree 분포는 2 근처에서 최대입니다. 노드가 1,001개이고 각 연결이 독립적으로 생길 확률이 0.004이면 degree 분포는 4에서 최대입니다.](../assets/figures/ch16_fig17_random_degree.png)
-
-**그림 16-17. 연결을 무작위로 배치할 때 degree별 확률.** (a) 특정 단백질의 연결이 서로 독립이면 연결 수는 binomial distribution을 따릅니다. 21쌍 중 여덟 쌍을 비복원 추출하면 그 단백질을 포함한 쌍이 여섯 개이므로 연결 수는 hypergeometric distribution을 따릅니다. (b) 단백질 1,001개에서 연결 확률이 0.004이면 이항확률은 4 근처에 집중됩니다. 그래프에는 degree가 12인 경우까지 표시했습니다.
-
-<iframe src="../assets/animations/ch16-draws.html" title="총수를 고정하거나 고정하지 않고 연결 뽑기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![총수를 고정하거나 고정하지 않고 연결 뽑기](../assets/animations/ch16-draws.png)
-
-</iframe>
-
-독립 시행에서는 전체 연결 수가 달라질 수 있습니다. 무작위로 배열한 쌍 중 처음 여덟 쌍을 택하면 매번 총수가 같습니다.
-
-단백질 1,001개와 p = 0.004로 만든 훨씬 큰 G(n, p) 그래프에서 전형적인 단백질의 상호작용 상대는 약 네 개이고 표준편차는 2에 가깝습니다. Degree가 40이라면 극히 이례적입니다. 연결이 많은 단백질이 체계적으로 나타나는지 보려면 degree가 k인 단백질 수를 k별로 세어 전체 단백질 수로 나눕니다. 실험에서 관찰할 수 있었던 단백질이라면 검출된 상대가 없어도 포함합니다.
-
-### 특징적인 척도가 없는 분포의 꼬리
-
-Degree가 정해 둔 하한(lower cutoff) 이상인 단백질만 살펴봅시다. 그중 상대가 정확히 k개일 것으로 기대하는 비율을 p(k)라고 합시다. 지수가 α인 **거듭제곱 법칙**(power law)을 따르면 이 범위 내 모든 degree에서 p(k)에 k의 α제곱을 곱한 값은 같은 상수 c입니다. α = 3이면 p(k) = c/k³입니다. Degree를 두 배로 늘리면 그 값에서의 확률은 8분의 1이 됩니다. 네 값이 모두 적합 범위 안에 있다면 5에서 10으로 갈 때와 50에서 100으로 갈 때의 비가 같습니다. 반면 지수적으로 감소하는 꼬리(exponential tail)에서는 k에 일정한 값을 더할 때 확률의 비가 일정합니다.
-
-로그를 취하면 log p(k) = log c − α log k입니다. 이 직선은 모형을 나타냅니다. Degree가 큰 곳에서는 관찰 한 번만으로도 경험적 빈도(empirical frequency)가 0에서 그래프에 점으로 나타나는 값으로 바뀔 수 있습니다. 빈도가 0인 구간은 로그축에 표시할 수 없습니다. Degree가 k 이상인 비율을 나타내는 곡선은 꼬리의 확률을 누적하므로 정확히 k일 확률을 그린 곡선과 기울기가 다릅니다. **그림16-18**에서 강조한 두 배 증가 구간 두 곳은 일반 눈금의 degree 축에서 길이가 크게 다릅니다.
-
-![일반 눈금에서는 상대 확률질량이 가파르게 감소합니다. 로그 눈금에서는 5에서 10까지와 50에서 100까지 강조한 두 구간의 기울기가 모두 −3입니다.](../assets/figures/ch16_fig18_power_tail.png)
-
-**그림 16-18. 같은 거듭제곱 법칙을 두 눈금으로 나타낸 결과.** (a) 각 점은 degree가 5일 때의 확률을 기준으로 정수인 각 degree에서의 상대 확률을 나타냅니다. (b) Degree와 확률에 각각 로그를 취하면 두 곳 모두 확률이 8분의 1로 떨어지는 것이 보입니다. Degree가 100일 때의 확률로 나눈 뒤 로그를 취하면 마지막 점의 세로 좌표가 0이 됩니다.
-
-<iframe src="../assets/animations/ch16-doubling.html" title="꼬리에서 확률이 감소하는 두 방식 비교하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![꼬리에서 확률이 감소하는 두 방식 비교하기](../assets/animations/ch16-doubling.png)
-
-</iframe>
-
-지수가 3인 거듭제곱 법칙에서는 degree가 두 배가 되면 빈도는 8분의 1이 됩니다. 지수적으로 감소하는 꼬리에서는 어느 값에서 두 배로 늘리느냐에 따라 감소하는 비율이 다릅니다.
-
-**Scale-free network**에서는 관심 범위에서 degree 분포가 거듭제곱 법칙을 따릅니다. 단백질 일곱 개 예제의 두 가지 degree 값만으로 이 성질을 입증할 수는 없습니다. 더 큰 자료에서는 정수인 degree에 대해 하한과 지수를 추정하고 적합한 모형에서 자료를 모의 생성한 뒤 다시 적합해 적합도(goodness of fit)를 평가합니다. 확률을 부여하는 값의 집합인 지지집합(support)을 똑같이 맞추고 로그정규분포(lognormal distribution)나 상한 절단값(upper cutoff)이 있는 거듭제곱 법칙 같은 대안 모형과도 비교합니다. 허브처럼 보이는 단백질 몇 개만으로는 어떤 꼬리 모양이 잘 맞는지 판단하기 어렵습니다.
-
-### 성장과 선호적 연결
-
-새 노드가 들어오면서 연결을 하나씩 추가하는 그래프를 생각해 봅시다. 기존 노드가 선택될 확률이 degree에 비례하면 degree가 k인 노드에 새 연결이 생길 확률은 k/(2m)입니다. 여기서 m은 전체 연결 수이고 2m은 모든 연결 끝의 수입니다. 원래 지도에서 C의 확률은 3/16, X의 확률은 2/16입니다. C에 새 이웃이 생기면 다음에 C가 뽑힐 확률은 4/18로 올라갑니다. **그림16-19**는 C에 이웃이 생길 때 X의 확률도 달라지는 이유를 보여 줍니다.
-
-![새 단백질 Y가 C에 연결됩니다. 다음 연결을 받을 확률은 C에서 3/16에서 4/18로 올라가고 X에서 2/16에서 2/18로 내려갑니다.](../assets/figures/ch16_fig19_attachment.png)
-
-**그림 16-19. 연결 하나가 다음 추출을 바꿉니다.** (a) 굵은 선은 C와 새로 들어온 단백질 Y 사이의 새 연결 CY입니다. (b) 막대 위의 분수는 CY가 생기기 전(파란색)과 후(황갈색)에 다음 연결을 받을 확률입니다. 분모는 모든 연결 끝의 수로 16에서 18로 늘어납니다. C는 연결 끝이 하나 늘고 X는 원래의 두 개를 유지합니다.
-
-<iframe src="../assets/animations/ch16-growth.html" title="기존 연결의 끝 하나 뽑기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![기존 연결의 끝 하나 뽑기](../assets/animations/ch16-growth.png)
-
-</iframe>
-
-연결 끝마다 추첨 기회를 한 번씩 주면 각 단백질이 뽑힐 확률이 현재 degree에 비례합니다. 연결이 새로 생기면 다음 추첨의 확률이 바뀝니다.
-
-이렇게 기존 degree가 큰 노드일수록 새 연결을 받을 확률이 높아지는 현상을 **선호적 연결**(preferential attachment)이라고 합니다. Barabási–Albert 모형에서 선형 선호적 연결에 따라 네트워크가 성장하면 크기가 무한히 커지는 극한에서 degree 분포가 거듭제곱 법칙을 따릅니다([Barabási & Albert 1999](https://doi.org/10.1126/science.286.5439.509)). 이 모형에서도 상대는 무작위로 고릅니다. 무작위성은 그래프를 생성하는 방식을 설명합니다. Scale-free는 degree 분포의 성질을 나타냅니다. 단백질마다 발표된 연구 수가 달라도 익숙한 단백질 주변에 상호작용 기록이 몰릴 수 있습니다.
+**그림 16-4. MSigDB는 수천 개의 서로 겹치는 기반 시그니처를 50개의 간결한 Hallmark 집합으로 정제합니다.** (a) MSigDB C1–C6의 기반 유전자 집합 8,380개에서 쌍별 자카드 군집화(k = 600), 메타분석 GEO 검증(FDR < 0.01), 크기 제한(15–200개 유전자)을 거쳐 비중복 Hallmark 집합 50개로 이어지는 구축 파이프라인입니다. (b) MSigDB Hallmark(H), SynGO 1.0, MSigDB 정준 경로(C2:CP), Gene Ontology(C5:GO) 사이의 규모(log₁₀ 집합 수)와 주석 중복도 비교입니다.
 
 ---
 
-## 삼각형은 얼마나 뜻밖의 결과일까요?
+## Enrichment 히트맵 설계와 해석
 
-첫 유전학자로 돌아갑시다. 이 연구자는 상호작용 지도를 보기 전에 후보 A, B, C를 정했습니다. 통계량(statistic) T는 두 연결 끝이 모두 후보 집합에 있는 연결 수입니다. T는 0부터 3까지 가능합니다. 관찰값이 3이므로 연구하는 효과가 없어도 자료가 어떻게 생길 수 있는지 기술한 **null model**에서 적어도 이만큼 나올 확률을 묻습니다. **그림16-20**은 가능한 T 값마다 기준 네트워크에서 고른 세 단백질의 조합을 하나씩 보여 줍니다.
+막대그래프나 점 그래프(dot plot)는 약물 처리 대 대조 신경세포처럼 단일 대비(contrast)의 ORA 결과를 잘 요약합니다. 그러나 실제 오믹스 연구가 단일 대비에서 멈추는 경우는 드뭅니다. 연구자는 여러 약물, 유전자 녹아웃(genetic knockout), 기능 회복 조건(rescue condition), 발달 시점, 뇌 세포 유형을 나란히 비교합니다. 점 그래프 여섯 개를 따로 그리면 독자가 패널 사이를 오가며 눈으로 대조해야 하고 공통 반응 모듈과 조건 특이적 반응 모듈의 구분이 가려집니다.
 
-![AXE에는 연결이 없고 ABE에는 하나, CXD에는 두 개, ABC에는 세 개가 있습니다.](../assets/figures/ch16_fig20_triple_statistic.png)
+Enrichment 히트맵(heatmap)은 경로를 행으로, 실험 조건을 열로, 정량적 enrichment 강도를 칸 색상으로 배치해 여러 조건을 한눈에 비교하게 합니다([Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)). 임의의 알파벳순 나열 대신 일관된 반응 블록을 드러내기 위해 분석가는 **계층적 군집화**(hierarchical clustering)로 행과 열의 순서를 재배열합니다. 이는 유클리드 거리(Euclidean distance)나 상관 거리(correlation distance) 같은 쌍별 거리에 따라 가장 가까운 두 행(또는 열)을 반복적으로 병합하고 각 병합 높이를 **덴드로그램**(dendrogram)에 기록하는 병합형 군집화(agglomerative clustering) 절차입니다(멀티오믹스 군집화에서도 같은 병합 나무 표현을 사용합니다).
 
-**그림 16-20. 후보 세 개에서 가능한 네 가지 결과.** (a) AXE에는 연결된 쌍이 없습니다. ABE에는 AB만 남습니다. (b) CXD에는 연결된 쌍이 두 개이고 ABC에는 세 쌍 모두 있습니다. 통계량은 선택한 단백질 사이의 연결만 셉니다.
+좋은 enrichment 히트맵은 오독을 막는 네 가지 엄격한 시각 규칙을 따릅니다. 첫째, 나타낼 지표가 양수와 음수를 모두 가질 수 있는지에 맞춰 색상 척도를 고릅니다. −log₁₀(FDR)처럼 방향 정보가 없고 0 이상의 값만 갖는 유의성 지표에는 밝은 색에서 어두운 색으로 이어지는 순차형 색상 척도(sequential color scale, 예: 흰색에서 진한 군청색)를 써야 합니다. 반면 over-representation과 under-representation을 양수와 음수로 구분하는 log₂ odds ratio나 발현 증가와 감소 방향을 나타내는 z-점수(z-score)처럼 부호를 갖는 지표에는 정확히 0을 중심으로 한 발산형 색상 팔레트(diverging palette)를 써야 합니다. 둘째, 극단값에 명시적으로 상한을 둡니다(예: −log₁₀(FDR)을 8 또는 10에서 포화시키고 색상 막대(colorbar)에 상한을 표기). 이렇게 하지 않으면 p = 10⁻²⁵인 경로 하나 때문에 p = 10⁻⁴인 모든 경로가 구분할 수 없는 옅은 색 칸으로 눌려 버립니다. 셋째, 연속적인 효과 또는 유의성 칸 위에 유의성 표시(예: FDR < 0.05를 뜻하는 검은 점)를 명시적으로 겹쳐 그려 독자가 큰 효과 크기와 통계적 유의성을 한눈에 구분하게 합니다. 넷째, 변환하지 않은 p-value는 절대로 군집화하지 않습니다. 선형 [0, 1] 척도에서 p = 0.05와 p = 10⁻¹⁰은 겨우 0.05 차이로 붙어 있어 함께 묶이는 반면 p = 0.50은 멀리 떨어지기 때문입니다.
 
-<iframe src="../assets/animations/ch16-statistic.html" title="후보 집합에 점수 매기기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**그림16-5a**는 대뇌피질 신경세포의 네 가지 perturbation(`Drug A`, `Drug B`, `Knockout`, `Rescue`)과 enrichment를 보인 여섯 개 경로에서 이 설계 원칙을 보여 줍니다. 계층적 군집화는 두 약물 perturbation(`Drug A`, `Drug B`)과 genetic perturbation(`Knockout`, `Rescue`)이라는 두 열 무리를 깔끔하게 가르고 두 행 블록도 뚜렷이 분리합니다. 위쪽 시냅스 관련 경로 네 개는 `Drug A`, `Drug B`, `Knockout`에서 강한 enrichment를 보였으나 기능 회복 조건인 `Rescue`에서는 더 이상 유의하지 않았습니다(−log₁₀(FDR) = 0.2–0.5, 점 없음). 아래쪽 미토콘드리아 경로 두 개는 오직 `Knockout`과 `Rescue`에서만 enrichment를 보였습니다(−log₁₀(FDR) = 4.9–6.2). 하지만 **그림16-5a**만 읽으면 중요한 숨은 함정이 남습니다. 위쪽 시냅스 행 세 개는 서로 독립적인 세 가지 생물학적 기전일까요, 아니면 완전히 같은 유전자들에 붙은 세 가지 이름일까요? 이 질문에 답하려면 경로 대 조건 히트맵을 **그림16-5b**에서 각 유전자의 경로 소속을 0과 1로 표시한 유전자–경로 **소속 관계 행렬**(incidence matrix)과 짝지어 보아야 합니다.
 
-![후보 집합에 점수 매기기](../assets/animations/ch16-statistic.png)
+![군집화된 경로 대 조건 enrichment 히트맵과 유전자–경로 소속 관계 행렬의 결합](../assets/figures/ch16_fig05_enrichment_heatmaps.png)
 
-</iframe>
+**그림 16-5. 군집화된 경로 대 조건 히트맵과 유전자–경로 소속 관계 행렬을 나란히 배치하면 조건 구조와 항목 중복이 모두 드러납니다.** (a) 경로 여섯 개와 perturbation 네 가지(`Drug A`, `Drug B`, `Knockout`, `Rescue`)에 걸쳐 −log₁₀(FDR)을 흰색에서 군청색으로 이어지는 순차형 색상 척도로 표시한 계층적 군집화 히트맵입니다. FDR < 0.05인 칸은 검은 테두리가 있는 흰 점으로 표시했습니다. (b) enrichment를 보인 각 경로 행을 이끄는 핵심 유전자를 보여 주는 정렬된 6 × 13 이진 유전자–경로 소속 관계 행렬입니다. 위쪽 시냅스 관련 항목 세 개는 정확히 같은 핵심 시냅스전 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`, 쌍별 자카드 지수(Jaccard index) 0.71–0.86)를 공유하는 반면 아래쪽 미토콘드리아 관련 항목 두 개는 산화적 인산화(oxidative phosphorylation) 유전자 세 개(`COX4I1`, `ATP5F1A`, `UQCRC1`, 자카드 지수 0.75)를 공유하며 시냅스 군집과는 겹침이 전혀 없습니다.
 
-두 끝점 모두 후보 집합에 속해야 연결이 T에 기여합니다. 목록 밖의 단백질이 두 집단을 잇더라도 그 단백질로 가는 연결의 기여분은 0입니다.
+### 기능 항목 중복과 겹치는 핵심 유전자
 
-### 후보 라벨 옮기기
+**그림16-5b**의 위쪽 세 행을 자세히 살펴봅시다. `Synaptic vesicle exocytosis`(시냅스 소포의 세포외배출, 중첩 유전자 7개), `Neurotransmitter secretion`(신경전달물질 분비, 중첩 유전자 6개), `Presynaptic membrane fusion`(시냅스전 막 융합, 중첩 유전자 5개)이 나란히 놓여 있습니다. 세 행 모두 `Drug A`, `Drug B`, `Knockout`에서 10⁻⁴ 미만의 아주 작은 FDR 값을 보입니다. 그런데 이진 유전자–경로 소속 관계 행렬을 확인하면 핵심 SNARE(soluble NSF attachment protein receptor) 및 소포 방출 유전자 다섯 개(`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`)가 세 행 모두에 등장한다는 사실이 즉시 드러납니다. 이 세 행을 "처리에 의해 변한 세 가지 서로 다른 생물학적 과정"이라고 부르면 완전히 같은 다섯 유전자 신호를 두 번 세 번 중복 계산하는 셈입니다.
 
-지도를 고정합니다. 제약이 없는 **permutation test**에서는 일곱 자리 중 어느 세 자리에나 같은 확률로 후보 라벨(label) 세 개를 놓을 수 있습니다. 순서가 있는 추출은 7 × 6 × 5가지입니다. 집합 하나가 여섯 순서로 나타나므로 서로 다른 집합은 35개입니다. 연결이 세 개인 경우는 ABC와 DEF뿐입니다. 정확한 상측 꼬리확률(upper-tail probability)은 2/35, 약 0.057입니다.
+경로 이름만 보고 눈짐작하는 대신 유전자 집합의 겹침을 직접 수치화하려면 enrichment를 보인 두 항목 사이의 **자카드 지수**(Jaccard index)를 계산합니다. 여기서 A와 B는 각 항목의 전체 구성 유전자가 아니라 그 항목과 후보 목록에 함께 속하는 중첩 유전자의 집합입니다.
 
-이 모형에서 기대 연결 수는 간단히 구할 수 있습니다. 여덟 연결 중 하나를 보면 첫 번째 끝점이 선택될 확률은 3/7입니다. 이 조건에서 두 번째 끝점이 선택될 확률은 2/6입니다. 두 끝점이 모두 선택될 확률을 여덟 연결에 대해 더하면 기댓값이 8/7입니다. 연결의 포함 여부를 나타내는 지시변수(indicator variable)들이 노드를 공유합니다. 기댓값을 더할 때는 독립일 필요가 없습니다.
+J(A, B) = |A ∩ B| / |A ∪ B|,
 
-이번에는 알려진 상대가 많은 단백질이 발견 과정에서 유리했다고 합시다. 세 후보의 원래 degree를 유지하도록 **degree 매칭**(degree matching)을 적용합니다. C와 D 중 하나를 고른 뒤 A, B, X, E, F 중 두 개를 고릅니다. 같은 두 삼각형을 포함해 2 × 10 = 20개 집합을 얻습니다. 상측 꼬리확률은 이제 2/20 = 0.10입니다. 이렇게 매칭하면 후보의 degree를 고려한 뒤에도 후보 단백질끼리 기대보다 더 많이 연결되는지 묻게 됩니다. 후보 자체가 큰 degree를 갖는 경향은 질문에서 제외됩니다. **그림16-21**은 가능한 집합 35개가 이 조건을 거치는 과정을 보여 줍니다.
+여기서 |A ∩ B|는 두 집합의 교집합에 속하는 공유 중첩 유전자 수이고 |A ∪ B|는 두 집합의 합집합에 속하는 중첩 유전자를 중복 없이 센 수입니다. 자카드 지수는 두 행 중 적어도 한 행에서 색이 칠해진 유전자 열의 수를 분모로 하고 두 행 모두에서 색이 칠해진 유전자 열의 수를 분자로 하는 비율로 이해할 수 있습니다. J = 0은 완전히 분리된 유전자 목록을, J = 1은 완전히 동일한 목록을 뜻합니다. **그림16-5b**에서 `Synaptic vesicle exocytosis`(7개 유전자)와 `Neurotransmitter secretion`(6개 유전자)은 중복 없이 센 유전자 총 7개 중 6개를 공유해 J = 6 / 7 = 0.857입니다. `Neurotransmitter secretion`과 `Presynaptic membrane fusion`은 6개 중 5개를 공유하며(J = 5 / 6 = 0.833), `Synaptic vesicle exocytosis`와 `Presynaptic membrane fusion`은 7개 중 5개를 공유합니다(J = 5 / 7 = 0.714). 미토콘드리아 항목 두 개인 `Oxidative phosphorylation`(산화적 인산화, 4개 유전자)과 `ATP synthesis coupled transport`(ATP 합성과 연계된 수송, 3개 유전자) 역시 4개 중 3개(`COX4I1`, `ATP5F1A`, `UQCRC1`)를 공유해 J = 0.750인 반면 시냅스전 군집과는 겹치는 유전자가 하나도 없습니다(J = 0.000).
 
-![조합 35개 중 20개에는 degree가 3인 단백질이 정확히 하나 있습니다. 그중 열네 조합은 연결이 하나, 네 조합은 두 개, 두 조합은 세 개입니다.](../assets/figures/ch16_fig21_matched_triples.png)
+<iframe src="../assets/animations/ch16-redundancy-collapse.html" title="유전자–경로 소속 관계 행렬로 중복된 여섯 개 경로를 축약하는 과정" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**그림 16-21. Degree를 매칭하면 선택 가능한 세 단백질의 조합이 달라집니다.** (a) 각 조합에서 전체 그래프의 degree가 3인 구성원 수를 셉니다. 가운데 막대에 ABC와 조건이 일치하는 조합이 모입니다. (b) 이 20개 조합에서 내부 연결 수를 셉니다. 여전히 두 조합이 삼각형을 이룹니다.
-
-<iframe src="../assets/animations/ch16-permutations.html" title="후보 라벨 세 개의 모든 배치 세기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![후보 라벨 세 개의 모든 배치 세기](../assets/animations/ch16-permutations.png)
+![상위 여섯 개 enrichment 경로가 6 × 13 유전자–경로 소속 관계 행렬로 펼쳐져 공유된 다섯 개 SNARE 유전자 블록과 세 개 미토콘드리아 유전자 블록을 드러낸 뒤 유전자 중복을 기준으로 구분되는 세 가지 생물학적 신호로 군집화되는 과정](../assets/animations/ch16-redundancy-collapse.png)
 
 </iframe>
 
-Degree를 매칭해도 두 삼각형은 남습니다. 후보 라벨을 놓을 자리를 제한하면 다른 집합 열다섯 개가 빠져 꼬리에 해당하는 비율이 높아집니다.
+Enrichment를 보인 경로 행 여섯 개가 그 바탕의 6 × 13 이진 유전자–경로 소속 관계 행렬로 펼쳐집니다. 공유된 다섯 유전자 시냅스전 군집(자카드 지수 0.71–0.86)과 세 유전자 미토콘드리아 군집(자카드 지수 0.75)을 강조하면 겹치는 여섯 행이 시냅스전 방출, 시냅스후 지지 구조 형성(postsynaptic scaffolding), 산화적 인산화라는 세 가지 서로 다른 생물학적 신호로 축약됩니다.
 
-### 연결 옮기기
-
-A, B, C를 고정하고 가능한 연결 21개 중 여덟 개를 뽑습니다. G(7, 8)에서 정해진 연결 세 개가 모두 나올 확률은 (8/21) × (7/20) × (6/19), 약 0.042입니다. 필요한 쌍 하나가 포함되면 나머지 스무 쌍 중에서 일곱 쌍을 더 뽑습니다. 필요한 쌍 두 개가 포함되면 나머지 열아홉 쌍 중에서 여섯 쌍을 더 뽑습니다.
-
-이번에는 모든 단백질의 degree를 유지합니다. 연결 21개 중 여덟 개를 고르는 203,490가지 방법을 모두 나열합니다. 그래프마다 각 연결의 두 끝점을 노드별로 셉니다. A, B, C, X, D, E, F 순으로 (2, 2, 3, 2, 3, 2, 2)가 나올 때만 남깁니다. 라벨이 지정된 단순 그래프(labeled simple graph) 460개가 남고 그중 여섯 개가 삼각형 ABC를 포함합니다. 상측 꼬리확률은 6/460, 약 0.013입니다. 이 계산에는 일부 노드 사이에 경로가 없는 그래프도 들어갑니다. 연결 그래프만 허용하면 기준 집합이 달라집니다.
-
-**그림16-22**는 분포 전체를 보여 줍니다. 특히 degree를 통제하는 두 방법의 답이 크게 다릅니다. 하나는 연결을 유지하고 후보 라벨을 옮깁니다. 다른 하나는 후보 라벨과 degree를 유지하면서 이웃을 완전히 바꿀 수 있게 합니다.
-
-![후보 라벨을 재배열하는 두 방법과 무작위 그래프 모형 두 가지에서 후보 사이의 연결이 0개부터 3개까지일 확률](../assets/figures/ch16_fig22_triangle_nulls.png)
-
-**그림 16-22. 기준 모집단(reference population) 네 가지에서 같은 삼각형에 서로 다른 확률이 나옵니다.** (a) 연결이 0개부터 3개까지인 조합 수는 제한 없이 뽑으면 35개 중 각각 4, 24, 5, 2개입니다. Degree를 매칭하면 20개 중 각각 0, 14, 4, 2개입니다. (b) 연결 수를 여덟 개로 고정하면 203,490개 중 43,758, 95,472, 55,692, 8,568개입니다. 일곱 노드의 degree를 모두 고정하면 460개 중 51, 273, 130, 6개입니다. 각 경우에 해당 분모로 나누면 확률의 합이 1입니다.
-
-<iframe src="../assets/animations/ch16-constrained.html" title="필요한 세 상호작용을 하나씩 조건으로 두기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![필요한 세 상호작용을 하나씩 조건으로 두기](../assets/animations/ch16-constrained.png)
-
-</iframe>
-
-정해진 연결이 한 자리를 차지할 때마다 가능한 쌍과 남은 자리가 모두 하나씩 줄어듭니다. 차례로 구한 비율을 곱하면 삼각형의 확률을 얻습니다.
-
-### 더 큰 그래프에서 연결 재배치하기
-
-그래프가 커지면 모든 경우를 나열하기가 금세 어려워집니다. 연결 재배치(rewiring)에 쓰는 **이중 연결 교환**(double-edge swap)으로 AB와 EF를 AE와 BF로 바꿀 수 있습니다. 네 단백질이 각각 이웃 하나를 잃고 하나를 얻습니다. Degree는 하나도 바뀌지 않지만 ABC에서 연결 하나가 사라집니다. DEF도 삼각형이 깨집니다. Null model에서 모든 노드의 degree를 늘어놓은 수열(degree sequence) 전체를 유지하면서 군집화 계수를 바꿀 수 있습니다. **그림16-23**의 네 끝점에는 교환 전후 모두 굵은 연결이 정확히 하나씩 닿습니다.
-
-![세로 연결 AB와 EF를 가로 연결 AE와 BF로 바꾸면 모든 degree가 유지되고 두 삼각형이 모두 깨집니다.](../assets/figures/ch16_fig23_edge_swap.png)
-
-**그림 16-23. 이중 연결 교환을 하면 상대가 달라집니다.** (a) 굵은 연결 AB와 EF가 각각 삼각형 하나를 완성합니다. (b) 새 연결 AE와 BF를 통해 네 끝점에 새 상대가 하나씩 생깁니다. 두 삼각형 모두 사라집니다.
-
-<iframe src="../assets/animations/ch16-swap.html" title="이중 연결 교환에서 degree 유지하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![이중 연결 교환에서 degree 유지하기](../assets/animations/ch16-swap.png)
-
-</iframe>
-
-새 연결은 AB와 EF를 지워 남은 연결 끝 네 개를 그대로 씁니다. 두 삼각형은 열리고 각 단백질의 degree는 유지됩니다.
-
-단순 그래프에서는 두 연결과 다시 이을 방법을 고르되 현재 그래프에서 새 그래프를 제안할 확률과 그 반대로 제안할 확률을 같게 합니다. 자기 루프나 중복되는 연결은 거부하고 그때는 현재 그래프를 유지합니다. 여러 번 교환해도 연속된 그래프가 서로 비슷할 수 있습니다. 서로 다른 그래프에서 출발한 마르코프 연쇄(Markov chain)들이 비슷한 범위의 통계량을 탐색하는지 확인하고 모의실험 오차(simulation error)를 해석하기 전에 연속된 표본 사이의 의존성을 평가합니다. 정해진 횟수만큼 교환했다는 사실만으로 균등 표집(uniform sampling)이 보장되지는 않습니다.
-
-Community 구조에 관한 질문이라면 정해 둔 탐색에서 얻은 modularity를 T로 정의합니다. 해상도 선택과 재시작 횟수까지 포함해 무작위화(randomization)한 각 그래프에서 같은 탐색을 반복합니다. 관찰한 그래프에서 최대화한 점수를 무작위 그래프의 한 가지 고정된 분할에서 구한 점수와 비교하면 관찰한 쪽이 유리합니다.
-
-단백질이 일곱 개라면 모든 분할을 확인할 수 있습니다. A를 한 집단에 넣고 시작합니다. B를 A와 같은 집단에 넣거나 새 집단에 넣습니다. 이후에는 매 단계마다 다음 단백질을 기존 집단 중 하나에 넣거나 새 집단 하나를 만듭니다. 각 집단의 첫 구성원이 목록에서 그 집단의 위치를 정하므로 각 분할이 한 번씩만 나옵니다.
-
-관찰한 그래프의 분할 877가지에서 Q의 최댓값은 47/128입니다. Degree가 같은 그래프 460개 각각에서도 최댓값을 찾습니다. 90개에서 관찰한 최댓값과 같고 10개에서 더 큽니다. 따라서 community 구조의 정확한 상측 꼬리확률은 100/460, 약 0.217입니다. 같은 그래프에서 정해진 삼각형의 확률은 6/460이었습니다. A, B, C를 한데 묶지 않아도 그래프의 집단들이 뚜렷이 나뉠 수 있으므로 두 결과는 양립합니다.
-
-### 꼬리확률을 구하려면 몇 번 뽑아야 할까요?
-
-세 단백질의 조합을 독립적으로 균등하게 999번 뽑습니다. 같은 조합이 다시 나와도 됩니다. 아래 모의실험에서는 56번에 걸쳐 연결이 세 개 나왔습니다. 몬테카를로 무작위화 검정(Monte Carlo randomization test)에서는 관찰한 통계량과 모의 생성한 통계량이 교환가능성(exchangeability)을 만족해야 합니다. 통계량들의 순서를 바꿔도 결합분포가 같다는 조건입니다. 이때 관찰값까지 세면 (56 + 1)/(999 + 1) = 0.057입니다. 관찰된 통계량과 값이 같은 경우(ties)도 상측 꼬리에 넣습니다. 정확한 확률 2/35에는 관찰한 조합이 이미 들어 있으므로 더 셀 필요가 없습니다. **그림16-24**는 모의실험의 결과와 그 빈도의 불확실성을 구분합니다.
-
-![999번 중 56번이 상측 꼬리에 속합니다. 독립적으로 뽑는 횟수가 늘수록 추정 표준오차는 작아지며 999번에서는 약 0.007입니다.](../assets/figures/ch16_fig24_simulation_error.png)
-
-**그림 16-24. 드문 결과를 세고 모의실험 오차 추정하기.** (a) 점 하나가 모의 추출 999번 중 한 번입니다. 황갈색 점 56개는 삼각형, 파란 점 943개는 다른 결과입니다. 결과에 따라 점을 정렬했습니다. (b) 확률 추정값이 0.057일 때 황갈색 점은 독립적으로 999번 뽑았을 때의 근사 표준오차(standard error)입니다.
-
-<iframe src="../assets/animations/ch16-simulation.html" title="몬테카를로 추정값이 안정되는 과정 살펴보기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![몬테카를로 추정값이 안정되는 과정 살펴보기](../assets/animations/ch16-simulation.png)
-
-</iframe>
-
-수평 기준선은 정확한 확률입니다. 표집 방법이 올바르더라도 모의실험에서 구한 비율은 이 선을 여러 번 넘나들 수 있습니다.
-
-모의실험에서 구한 비율의 근사 표준오차는 √[0.057 × 0.943/999], 약 0.007입니다. 여기서 0.943은 1 − 0.057이고 999는 독립적으로 뽑은 횟수입니다. 더 많이 뽑으면 이 불확실성이 줄어듭니다. 하지만 충분히 조사된 유전자만 발견할 수 있었는데 모든 유전자가 같은 확률로 후보가 되는 기준 모집단을 썼다면 더 많이 뽑아도 이 문제는 해결되지 않습니다.
-
-### 측정값 재표집하기
-
-**부트스트랩**(bootstrap)은 관찰한 자료를 복원 추출해 표본이 달라질 때 추정값이 얼마나 변할 수 있는지 평가합니다. 발현량으로 구한 r이 0.8이던 공여자 네 명으로 돌아갑시다. 공여자 1, 2, 2, 4를 복원 추출(sampling with replacement)하면 (1, 2, 2, 4)와 (2, 4, 4, 5)를 얻습니다. 평균을 뺀 두 벡터의 대응하는 원소끼리 곱한 값의 합은 4.25이고 두 제곱합은 모두 4.75입니다. 상관계수는 약 0.895로 임계값 0.85를 넘습니다. **그림16-25**는 이번 추출에서 어느 측정값 쌍의 영향력이 달라졌는지 보여 줍니다.
-
-![네 측정값 쌍의 상관계수는 0.8입니다. 공여자 3 대신 공여자 2를 한 번 더 뽑으면 상관계수가 약 0.895로 올라갑니다.](../assets/figures/ch16_fig25_donor_bootstrap.png)
-
-**그림 16-25. 부트스트랩 표본에 따라 연결 여부의 판정이 달라질 수 있습니다.** (a) 각 점에 공여자 번호를 표시했습니다. 원래 네 명의 자료에서 구한 상관계수는 임계값 0.85보다 낮습니다. (b) 공여자 2가 같은 좌표에 두 번 나타나고 공여자 3은 빠집니다. 큰 점은 두 관찰값을 모두 나타냅니다. 새 상관계수는 임계값을 넘습니다.
-
-<iframe src="../assets/animations/ch16-donors.html" title="공여자별 측정값을 짝지어 재표집하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![공여자별 측정값을 짝지어 재표집하기](../assets/animations/ch16-donors.png)
-
-</iframe>
-
-공여자 2를 두 번 뽑으면 그 측정값 쌍의 가중치가 두 배가 됩니다. 두 점의 위치가 같으므로 재표집(resampling)한 자료에 행은 네 개지만 서로 다른 위치는 세 곳입니다.
-
-공여자가 많은 연구에서는 각 공여자의 두 유전자 발현량과 그 밖의 모든 측정값을 하나의 전체 프로파일로 묶어 유지하면서 공여자 단위로 재표집합니다. 그래프를 다시 만들고 community를 다시 찾아 두 유전자가 같은 community에 들어가는 빈도를 셉니다. 그러면 알고리즘을 실행할 때마다 임의로 붙는 community 번호를 서로 비교할 필요가 없습니다. 표본이 매우 작으면 일부 재표집 표본(resample)에서 분산이 0이 되어 상관계수가 정의되지 않을 수 있습니다. 이런 경우가 얼마나 자주 생기는지, 분모에 어떻게 반영하는지 보고합니다.
-
-여기서는 순서를 구별해 모든 추출을 셀 수 있습니다. 네 자리에 각각 네 가지 선택이 있어 확률이 같은 재표집 표본이 4 × 4 × 4 × 4 = 256개입니다. 그중 네 개는 한 공여자만 반복해서 뽑습니다. 나머지 252개에 임계값 0.85를 적용하면 142개에서 연결이 나타나고 110개에서 사라집니다. 상관계수가 정의된다는 조건에서 연결의 부트스트랩 빈도(bootstrap frequency)는 142/252, 약 56%입니다.
-
-한 유전자의 공여자 라벨을 섞으면 짝이 깨집니다. 공여자 라벨이 교환가능성을 만족하면 이 방법으로 연관성을 검정할 수 있습니다. 발현 프로파일 전체를 공여자별로 재표집하면 짝을 유지하면서 안정성을 추정합니다. 한 공여자가 여러 조직을 기증했다면 공여자를 한 블록(block)으로 유지하고 조직별 연구 설계를 따릅니다. 세포 구성의 차이에서 비롯된 겉보기 연관성(artifact)이 일관되게 재현돼도 부트스트랩 빈도가 높게 나올 수 있습니다.
+실제 ORA 결과에서 이처럼 심한 겹침이 일상적으로 일어나는 이유는 무엇일까요? Gene Ontology 같은 방향성 비순환 그래프(DAG)는 구체적인 하위 항목의 주석을 더 넓은 상위 항목으로 전파하며 Reactome, KEGG, WikiPathways 같은 큐레이션 데이터베이스도 같은 핵심 효소 복합체에 조금씩 다른 경로 이름을 붙여 주석합니다. 편향을 줄이려는 해석 프레임워크인 GOREA는 enrichment 결과를 생물학적으로 잘못 해석하지 않도록 막는 두 가지 핵심 안전장치로 적절한 배경 선택과 중복 제거(redundancy pruning)를 강조합니다([Lee et al. 2025](https://doi.org/10.1016/j.mocell.2025.100283)). 실제 분석에서는 세 가지 간단한 방법으로 중복 계산을 막습니다. 탐색적 선별은 MSigDB Hallmark(`H`) 같은 비중복 카탈로그로 시작합니다. Enrichment를 보인 GO 및 경로 항목은 쌍별 자카드 유사도(Jaccard similarity)로 군집화해 약 J ≈ 0.5 수준의 유사도 기준을 넘는 중복 군집을 대표 항목 하나로 요약합니다. 생물학적 결론을 쓰기 전에는 반드시 유전자–경로 소속 관계 히트맵(또는 [Xu et al. 2024](https://doi.org/10.1038/s41596-024-01020-z)의 `enrichplot::heatplot`과 `cnetplot`)을 확인합니다.
 
 ---
 
-## 유전학 연구에서는 무엇을 무작위화했을까요?
+## 임계값 기반 over-representation analysis의 한계
 
-유전학 연구는 후보 유전자 목록, 염색체 구간 모음, 발현 프로파일 중 어느 것에서든 시작할 수 있습니다. 각 경우에 원래 관찰값으로 그래프를 만드는 과정을 따라가면 대조 분석에서 어느 부분을 반복해야 하는지 알 수 있습니다.
+정확한 발현 유전자 배경, 큐레이션된 분야 특화 온톨로지, 자카드 중복 점검을 모두 갖추더라도 임계값 기반 over-representation analysis에는 2×2 분할표 자체에 내재된 세 가지 구조적 한계가 남습니다.
 
-연구실 회의에서 본 세 결실에는 첫 가족에서 A와 D, 둘째 가족에서 E, B, X, 셋째 가족에서 F와 C가 들어 있습니다. 각 구간 안에서 모든 유전자가 후보로 뽑힐 확률이 같더라도 35가지 조합 중 12가지만 가능합니다. ABC와 DEF는 모두 여전히 가능합니다. 이 규칙에서 삼각형이 나올 확률은 2/12입니다. 이 지도에서 12가지 조합을 모두 탐색하면 반드시 삼각형을 찾습니다. **그림16-26**은 서로 다른 두 표집 절차에서 같은 세 유전자가 나올 수 있는 이유를 보여 줍니다.
+첫째, 모든 ORA 검정은 임의의 유의성 임계값에 의존합니다. 대사 경로 하나에 속한 유전자 40개의 발현량이 모두 일관되게 25%씩 증가했다고 합시다(log₂ fold change +0.32, 개별 p = 0.07–0.12). 이분 임계값인 FDR < 0.05를 만족하는 유전자가 하나도 없으므로 ORA는 k = 0을 기록해 경로 전체에서 나타나는 일관된 발현 변화를 완전히 놓칩니다. 반대로 기준을 FDR < 0.05에서 FDR < 0.10으로 살짝만 늦춰도 K가 두 배로 늘고 표 최상단에 오르는 경로가 뒤바뀔 수 있습니다. 또한 선택된 목록 안에서 ORA는 발현량이 20배 변하고 p = 10⁻³⁰인 유전자와 경계선상의 p = 0.049 유전자를 똑같이 취급하므로 발현이 증가한 유전자와 감소한 유전자를 따로 검정하지 않는 한 정량적 효과 크기와 방향 정보를 버립니다.
 
-![네트워크에 단백질 세 개가 강조되어 있습니다. 유전자가 두 개, 세 개, 두 개씩 있는 세 구간에서 하나씩 골라도 같은 결과가 나올 수 있습니다.](../assets/figures/ch16_fig26_selection_units.png)
+둘째, hypergeometric null model은 고르게 섞인 항아리에서 구슬을 뽑듯 배경 집합에서 유전자 K개를 고른 모든 목록이 똑같은 확률로 나온다고 가정합니다. 그러나 실제 유전자들은 전사인자, 염색질 도메인(chromatin domain), 단백질 복합체를 공유하므로 함께 조절되는(co-regulated) 유전자들은 생물학적 반복 시료(biological replicate)에 걸쳐 같이 오르내리고 후보 목록에도 한꺼번에 들어오기 쉽습니다. 우연한 batch 변동이나 생물학적 공변량(biological covariate) 때문에 공동 조절 모듈 하나가 통째로 움직이면 그 구성 유전자들이 동시에 DEG 임계값을 통과합니다. 그 결과 여러 공여자(donor)의 독립적인 반복 시료가 실제로 뒷받침하는 수준보다 훨씬 작은 hypergeometric p-value가 나올 수 있습니다.
 
-**그림 16-26. 유전자 세 개의 목록에는 여러 구간에 걸친 탐색 과정이 드러나지 않을 수 있습니다.** (a) 유전학자가 미리 정한 A, B, C의 목록을 제공합니다. (b) 다른 경우를 가정하면 세 구간에 유전자가 각각 두 개, 세 개, 두 개 있습니다. 구간마다 하나씩 택하면 12가지 조합이 나옵니다. 강조한 유전자들은 그중 한 조합입니다.
-
-<iframe src="../assets/animations/ch16-controls.html" title="대조 분석에서 무엇을 바꿀지 정하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![대조 분석에서 무엇을 바꿀지 정하기](../assets/animations/ch16-controls.png)
-
-</iframe>
-
-후보 라벨을 재배열하면 측정한 모든 연결을 유지합니다. 연결을 재배치하면 고정된 후보 집합 안에서 어떤 쌍이 연결되는지 바뀔 수 있습니다. 두 대조 방법은 서로 다른 질문에 답합니다.
-
-### 후보 단백질 목록 확장하기
-
-[Cristino et al. 2014](https://doi.org/10.1038/mp.2013.16)에서는 자폐스펙트럼장애, X 염색체 연관 지적장애, 주의력결핍 과잉행동장애, 조현병의 후보 유전자 700개를 모았습니다. BioGRID와 Human Protein Reference Database를 합친 상호작용 지도에는 후보 534개의 산물이 있었습니다. 나머지 산물이 지도에 없는 이유는 데이터베이스의 수록 범위(coverage)가 불완전하기 때문일 수 있습니다. 수록되지 않은 산물을 degree가 0으로 측정된 산물처럼 처리하면 해석이 달라집니다.
-
-연구진은 후보 산물의 1차 이웃(first neighbor)을 찾아 네 네트워크를 AXAS-PPI로 합쳤습니다. 통합 지도에서 같은 수의 단백질을 무작위로 뽑아 만든 네트워크와 구조적 특성을 비교했습니다. 질환 네트워크에서 평균 degree, 밀도, 군집화 계수가 더 높고 평균 경로 길이는 더 짧았다고 보고했습니다. 통합 네트워크에는 구조에 따라 나뉜 community가 30개 있었고 modularity는 0.61이었습니다. **그림16-27**의 작은 예는 시드(seed) 두 개만으로 기준 네트워크의 얼마만큼을 분석에 포함할 수 있는지 보여 줍니다.
-
-![A와 B는 이웃 C를 공유합니다. 확장한 그래프에 C는 한 번 들어가고 두 단계 떨어진 G와 지도에 대응시킬 수 없는 X는 빠집니다.](../assets/figures/ch16_fig27_seed_expansion.png)
-
-**그림 16-27. 두 시드에서 같은 이웃을 찾을 수 있습니다.** (a) 황갈색 시드 A와 B에 직접 연결된 서로 다른 1차 이웃 다섯 개를 파란색으로 표시했습니다. 흰색 노드 G는 A에서 두 단계 떨어져 있습니다. X는 데이터베이스에 기록이 없어 지도에 놓을 수 없으므로 점선 상자에 따로 적었습니다. (b) 시드와 1차 이웃만 남기면 G가 빠집니다. 공통 이웃 C는 한 번만 들어갑니다.
-
-<iframe src="../assets/animations/ch16-bio-seed-expansion.html" title="후보 목록 네 개의 이웃 합치기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![후보 목록 네 개의 이웃 합치기](../assets/animations/ch16-bio-seed-expansion.png)
-
-</iframe>
-
-두 번째 예로 단백질 J가 네 후보 목록 어디에도 없지만 각 목록의 시드 하나씩과 상호작용한다고 합시다. J는 확장한 네 네트워크에 모두 들어갑니다. 단백질 식별자로 기록을 합치면 연결 네 개가 붙은 노드 하나가 남습니다. AXAS-PPI를 만들 때 사용한 확장 방법을 보여 주는 예입니다.
-
-시드 목록을 확장하면 여러 시드에서 도달할 수 있는 단백질이 유리합니다. 단백질 수를 맞춘 비교와 시드의 degree를 맞춘 비교는 서로 다른 질문에 답합니다. 0.61은 확장한 네트워크를 한 가지 방식으로 나눈 결과를 나타냅니다. 우연히 이런 결과가 나올 확률이나 독립적인 질환 기전의 수는 알려 주지 않습니다.
-
-### 여러 copy number variant 구간에서의 탐색
-
-유전자 열 개에 걸친 결실에는 탐색을 시작할 수 있는 지점이 열 곳 있습니다. 희귀한 *de novo* copy number variant(CNV)를 조사한 자폐 연구인 [Gilman et al. 2011](https://doi.org/10.1016/j.neuron.2011.05.021)에서는 조건에 맞는 CNV를 골라 서로 겹치는 CNV를 합친 뒤 유전자 433개와 유전체에서 위치가 겹치는 구간 47개를 분석했습니다. 연구진의 네트워크 기반 유전 연관 분석법(NETBAG)은 두 유전자가 같은 유전적 표현형(genetic phenotype)에 관여한다는 근거를 반영해 유전자 쌍마다 점수를 매겼습니다. 공통 주석, 경로, 도메인(domain), 상호작용 상대가 모두 점수에 기여할 수 있었습니다. 따라서 물리적 상호작용 실험에서 함께 관찰된 적이 없는 단백질도 강하게 연결될 수 있었습니다.
-
-NETBAG은 시작점이 될 수 있는 유전자 각각에서 군집을 키웠습니다. 분석에 따라 구간당 유전자를 한두 개로 제한하면서 점수를 높이는 유전자를 추가했습니다. 크기별로 점수가 가장 높은 군집을 남겼습니다. 무작위 대조 구간을 한 분석에서는 길이로 맞추고 다른 분석에서는 유전자 수로 맞췄습니다. 각 대조 구간 집합에서도 같은 군집 탐색을 했습니다. **그림16-28**에서 연구자는 두 구간 집합을 각각 탐색한 다음 각 집합에서 가장 높은 점수를 얻은 세 유전자의 조합을 비교합니다.
-
-![관찰한 세 구간과 조건을 맞춘 세 구간에 각각 유전자가 두 개, 세 개, 두 개 있습니다. 두 탐색에서 따로 최고점 조합을 고릅니다.](../assets/figures/ch16_fig28_interval_search.png)
-
-**그림 16-28. 대조 구간에서도 같은 탐색을 합니다.** (a) NETBAG 탐색을 단순화한 이 예에서 황갈색 유전자들은 구간당 하나라는 제약 아래 찾은 최상의 조합입니다. 선이 굵을수록 표현형 연관성이 강합니다. (b) 유전자 수를 맞추면 대조 구간의 탐색에서도 가능한 조합 수가 같습니다. 그중 최고점이 비교에 쓸 점수 하나가 됩니다.
-
-<iframe src="../assets/animations/ch16-bio-greedy-search.html" title="일곱 출발점에서 제약을 둔 유전자 탐색 반복하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![일곱 출발점에서 제약을 둔 유전자 탐색 반복하기](../assets/animations/ch16-bio-greedy-search.png)
-
-</iframe>
-
-이 단순한 탐색에서 점수는 쌍별 가중치의 합입니다. D와 E를 선택한 상태에서 F는 3 + 4점, C는 1 + 1점을 더하므로 F를 남깁니다. 다른 곳에서 시작하면 더 높은 점수를 얻을 수도 있습니다. 여기서는 탐색을 설명하려고 실제 NETBAG과 다른 가중치와 점수 산정 규칙을 사용했습니다.
-
-군집 크기별 확률은 같은 크기에서 관찰 자료의 최고점과 무작위 탐색의 최고점을 비교해 구합니다. 연구진은 여러 크기에서 얻은 확률 중 최솟값을 무작위 탐색에서 얻은 각 최솟값과도 비교했습니다. 두 번째 비교는 군집 크기를 선택할 자유까지 고려합니다. 이 때문에 연구실 회의의 두 번째 유전학자가 제시할 수 있는 근거가 달라집니다.
-
-### 강한 연결이 나타날 기회 맞추기
-
-[Gilman et al. 2012](https://doi.org/10.1038/nn.3261)에서는 이 방법을 NETBAG+로 확장해 조현병을 연구했습니다. Single-nucleotide variant, CNV, genome-wide association study에서 연관성이 나타난 구간을 함께 분석했습니다. 무작위 탐색에서는 표현형 연관성 네트워크(phenotype network)의 평균 연결 강도가 비슷한 유전자를 사용했습니다. 물리적 상호작용 네트워크의 연결성(physical connectivity)을 별도로 검정할 때는 degree를 보존하도록 단백질 상호작용 쌍의 상대를 맞바꿨습니다.
-
-한 연구 안에서 이 두 대조 방법은 편향의 원인을 서로 다르게 짚습니다. 한 유전자가 물리적 상호작용 네트워크에서는 degree가 그리 크지 않아도 공통 주석 때문에 표현형 연관성 네트워크의 평균 표현형 연관성 점수(phenotype score)가 높을 수 있습니다. 첫 번째 값을 맞춰도 두 번째 값의 균형까지 보장되지는 않습니다. **그림16-29**는 NETBAG+의 두 비교에서 각각 어떤 양을 고정했는지 보여 줍니다.
-
-![서로 다른 표현형 연관성 점수 세 개씩을 모은 두 집합의 평균이 모두 0.4입니다. 물리적 연결을 맞바꾸면 AB와 CD가 AC와 BD로 바뀝니다.](../assets/figures/ch16_fig29_matched_controls.png)
-
-**그림 16-29. 두 대조 방법은 서로 다른 성질을 보존합니다.** (a) 이 예에서 유전자 A와 대체 후보 R은 개별 표현형 연관성 점수는 다르지만 평균 점수가 같습니다. (b) 물리적 상호작용 상대를 맞바꾸면 모든 단백질의 degree가 유지됩니다. 각각 여전히 상대가 하나씩 있습니다.
-
-<iframe src="../assets/animations/ch16-bio-two-controls.html" title="연결 강도를 맞추고 물리적 상호작용 상대 바꾸기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![연결 강도를 맞추고 물리적 상호작용 상대 바꾸기](../assets/animations/ch16-bio-two-controls.png)
-
-</iframe>
-
-표현형 연관성 네트워크에서는 개별 점수가 달라도 대체 유전자의 평균 가중치가 후보와 같을 수 있습니다. 물리적 네트워크에서는 상대를 맞바꿔 각 단백질의 degree를 고정합니다. NETBAG+ 연구의 두 절차는 서로 다른 양을 보존합니다.
-
-### 발달 중인 대뇌피질에서 네트워크 다시 만들기
-
-[Willsey et al. 2013](https://doi.org/10.1016/j.cell.2013.10.020)에서는 사람의 뇌가 발달할 때 자폐 위험 유전자들이 어떤 뇌 영역과 발달 시기에 서로 상관된 발현 양상(coordinated expression)을 보이는지 물었습니다. 뇌 영역과 발달 시기를 조합해 정한 각 분석 윈도우(window)에서 시드 유전자(seed gene)와 발현 상관관계가 강한 유전자를 고르고 피어슨 상관계수의 절댓값을 써서 연결했습니다. 윈도우를 바꾸면 각 연결을 계산하는 데 쓰는 관찰값이 달라졌습니다. **그림16-30**은 두 조직 시료 집합에서 같은 시드 유전자를 따라갑니다.
-
-![첫 윈도우는 영역 1의 시기 1과 2이고 다른 윈도우는 영역 2의 시기 2와 3입니다. 시드 S의 발현 상관관계가 높은 유전자 중 A는 남고 다른 하나는 B에서 C로 바뀝니다.](../assets/figures/ch16_fig30_cortical_windows.png)
-
-**그림 16-30. 윈도우에 따라 시드의 발현 상관관계가 높은 유전자가 달라질 수 있습니다.** (a) 점마다 가상 연구의 조직 시료 하나를 나타냅니다. 파란색 윈도우는 영역 1의 시기 1과 2를, 황갈색 윈도우는 영역 2의 시기 2와 3을 묶습니다. 흰색 칸은 두 윈도우에 모두 들어가지 않습니다. (b) 두 윈도우 모두에서 시드 S에 A가 연결됩니다. B는 첫 윈도우에서만, C는 두 번째 윈도우에서만 임계값을 넘습니다.
-
-<iframe src="../assets/animations/ch16-bio-developmental-windows.html" title="두 발달 시기 윈도우에서 co-expression 다시 계산하기" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![두 발달 시기 윈도우에서 co-expression 다시 계산하기](../assets/animations/ch16-bio-developmental-windows.png)
-
-</iframe>
-
-발달 시기 윈도우마다 새로운 RNA 측정값 쌍을 얻습니다. 첫 윈도우에서 전사 산물 B는 시드 S와 함께 움직입니다. 두 번째 윈도우에서는 S가 증가할 때 C가 감소하는 경향이 있습니다. 상관계수의 절댓값을 쓰면 어느 방향이든 선택할 수 있습니다. 여기서 관찰값 여섯 개와 임계값은 계산을 설명하기 위한 예입니다.
-
-연구에 쓴 시드 유전자 아홉 개는 모두 혈연관계가 없는 두 명 이상에게서 *de novo* loss-of-function mutation이 발견된 유전자입니다. Permutation test에서는 한 유전자에서 이런 mutation이 여러 번 관찰될 확률에 따라 유전자마다 가중치를 주고 시드 유전자를 대체할 유전자를 아홉 개씩 뽑았습니다. 대체 집합마다 co-expression 네트워크를 다시 만들었습니다. 이렇게 하면 해당 유형의 mutation이 반복해서 관찰될 확률 자체의 차이로 유전자마다 시드 목록에 들어갈 가능성이 다른 점을 고려할 수 있습니다. 연구 결과는 태아 발달 중기의 대뇌피질 심층 투사 신경세포(deep cortical projection neuron)가 관여할 가능성을 가리켰습니다. 특정 발달 시기에 두 전사 산물 사이에 상관관계가 있다고 해서 두 유전자 산물의 물리적 결합이 입증되지는 않습니다.
-
-### 연구실 회의에서 본 삼각형
-
-**표16-2**에서 선택지를 나란히 비교합니다. 표집 단위가 무엇이고 분석의 어느 부분을 바꿀 수 있는지 알아야 통계량을 해석할 수 있습니다.
-
-**표 16-2. 네트워크에 관한 질문별 기준 모집단.**
-
-| 질문 | 고정하는 요소 | 바꾸는 요소 |
-|---|---|---|
-| 미리 고른 유전자들이 이 지도에서 서로 모입니까? | 상호작용과 목록 크기 | 선택 가능한 유전자 사이에서 후보 라벨을 옮깁니다. |
-| 각 노드의 degree를 고려해도 지도 구조가 이례적입니까? | 노드와 각 노드의 degree | 상대를 바꾸고 community를 다시 찾습니다. |
-| 여러 구간을 탐색해 이만큼 강한 군집을 찾을 수 있습니까? | 배경 점수와 탐색 절차 | 조건을 맞춘 구간과 각 탐색에서 최고점을 받은 군집을 바꿉니다. |
-| 다른 코호트(cohort)에서도 같은 집단이 나옵니까? | 측정 설계와 분석 규칙 | 공여자를 복원 추출해 새 그래프를 만듭니다. |
-
-**그림16-31**에서 첫 유전학자의 질문과 탐색에 아무 제약도 두지 않는 극단적인 경우를 비교합니다.
-
-![조합 하나를 균등하게 뽑으면 삼각형일 확률은 2/35입니다. 이 그래프에서 35개 조합 중 가장 좋은 조합은 항상 삼각형입니다.](../assets/figures/ch16_fig31_search_maximum.png)
-
-**그림 16-31. 가장 좋은 조합을 보고하는 효과.** (a) 한 조합을 균등하게 고르면 연결 수로 네 가지 값이 가능합니다. (b) 같은 지도에서 모든 조합을 탐색하면 최댓값은 항상 3입니다. 특정 구간 안에서만 탐색한다면 그에 맞는 기준 분포(reference distribution)가 필요합니다.
-
-<iframe src="../assets/animations/ch16-search.html" title="미리 정한 세 유전자의 조합과 탐색 결과 비교하기" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![미리 정한 세 유전자의 조합과 탐색 결과 비교하기](../assets/animations/ch16-search.png)
-
-</iframe>
-
-이 그래프에는 이미 삼각형 두 개가 있으므로 모든 조합을 탐색하면 반드시 삼각형을 찾습니다. 상호작용 지도를 보지 않고 미리 고른 세 유전자가 삼각형을 이루는 배치는 서른다섯 가지 중 두 가지뿐입니다.
-
-첫 유전학자는 연결을 보기 전에 세 유전자를 골랐습니다. 일곱 단백질이 모두 같은 확률로 후보가 된다면 35가지 조합 중 두 가지가 관찰한 만큼 또는 그 이상으로 연결됩니다. 두 번째 유전학자의 결과와 비교할 대조 탐색에서는 각 결실 안에서 유전자를 똑같이 고를 수 있어야 합니다. 결실이 허용하는 12가지 조합 중에서도 두 가지가 삼각형을 이룹니다. 12가지를 모두 탐색하면 반드시 삼각형 하나를 보여 줄 수 있습니다.
-
-다음으로 유용한 관찰은 탐색에 쓰지 않은 자료에서 얻을 수 있습니다. 예를 들어 독립된 연구에서 발현 자료가 가리키는 발달 단계에 해당 신경세포의 한 복합체에 세 단백질이 함께 있는지 물을 수 있습니다. 그러면 처음 찾은 삼각형의 역할이 분명해집니다. 다른 실험에서 검정할 수 있는 분자 사이의 관계를 찾아낸 것입니다.
+셋째, ORA는 기존 유전자 집합 데이터베이스에 이미 주석된 내용만 발견할 수 있습니다. 연구가 많이 된 암, 면역, 대표적 시냅스 유전자는 수십 개 경로에 등재되어 enrichment 표를 차지하는 반면 특성이 규명되지 않은 개방 판독틀(open reading frame, ORF)과 비코딩 RNA(noncoding RNA)는 큐레이션된 유전자 집합에 거의 속하지 않아 실험에서 아무리 강하게 반응해도 ORA로는 찾을 수 없습니다. 앞의 두 한계를 보완하려면 이분적인 DEG 임계값을 없애 genome 전체 순위를 그대로 보존하고 반복 시료 수가 허용하는 경우 유전자 간 상관관계(gene–gene correlation) 구조를 유지하는 시료 수준 permutation(sample-level permutation)으로 유의성을 검정할 수 있습니다. 이러한 접근법은 순위 기반 Gene Set Enrichment Analysis(GSEA)로 이어집니다.

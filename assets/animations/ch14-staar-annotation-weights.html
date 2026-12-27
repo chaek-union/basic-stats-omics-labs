@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic multi-annotation functional rank weighting rescuing diluted causal alleles in G_STAAR</title>
+</head>
+<body>
+<noscript><img src="ch14-staar-annotation-weights.png" alt="Dynamic multi-annotation functional rank weighting rescuing diluted causal alleles in G_STAAR" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "유전자 G_STAAR 안에 인과 희귀 변이 2개(V1, V2)와 중립 승객 변이 6개(V3~V8)가 섞여 있다고 가정해 보자.",
+      "Suppose gene G_STAAR contains two causal rare alleles (V1, V2) mixed with six neutral passenger alleles (V3–V8)."
+    ],
+    [
+      5,
+      "균등 가중치(모두 1.0) 아래에서는 중립 변이 6개가 순 점수는 0이지만 큰 귀무 분산을 주입해 유전자 점수를 z = 2.09(P = 0.0365)로 희석한다.",
+      "Under equal weights (all 1.0), the six neutral sites add zero directional score yet inject null variance, diluting z to 2.09 (P = 0.0365)."
+    ],
+    [
+      10,
+      "이제 STAAR-O가 보존도와 단백질 구조 같은 외부 기능 주석의 백분위 순위 가중치(인과 0.99, 중립 0.10)를 적용한다.",
+      "STAAR-O now multiplies variant weights by external functional annotation percentile ranks (0.99 for causal, 0.10 for neutral)."
+    ],
+    [
+      15,
+      "중립 변이 6개의 막대가 0.10으로 가라앉으면서 배경 분산이 급감하고 인과 변이 2개의 신호가 또렷이 살아난다.",
+      "Muting the six neutral bars down to 0.10 removes background variance while keeping the two causal signals intact."
+    ],
+    [
+      20,
+      "유전자 점수가 z = 4.57, P = 4.78 × 10⁻⁶으로 급상승해 희석되었던 연관 신호가 엑솜 규모 수준으로 회복된다.",
+      "Gene-level significance surges to z = 4.57 (P = 4.78 × 10⁻⁶), rescuing the diluted rare-variant association."
+    ],
+    [
+      25,
+      "균등 채널과 주석 가중 채널을 코시 통합(CCT)으로 묶어도 P = 9.56 × 10⁻⁶으로 검정력을 유지한다.",
+      "Fusing unweighted and annotation-weighted channels via the Cauchy combination test retains strength at P = 9.56 × 10⁻⁶."
+    ]
+  ],
+  "alt": [
+    "G_STAAR 유전자에서 중립 변이 6개가 인과 변이 2개를 희석해 균등 가중치 검정이 z = 2.09(P = 0.0365)에 그치지만 STAAR-O 기능 순위 가중치를 적용하면 중립 잡음이 0.10으로 줄고 z = 4.57(P = 4.78 × 10⁻⁶, 코시 통합 9.56 × 10⁻⁶)으로 회복되는 과정을 보여 준다.",
+    "Six neutral variants dilute two causal alleles in G_STAAR to z = 2.09 (P = 0.0365) under equal weights, whereas STAAR-O functional rank weighting mutes neutral passengers to 0.10 and lifts significance to z = 4.57 (P = 4.78 × 10⁻⁶, Cauchy omnibus 9.56 × 10⁻⁶)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Dynamic multi-annotation functional rank weighting rescuing two causal alleles
+// diluted among six neutral variants in G_STAAR (z = 2.09 -> 4.57, P = 0.0365 -> 4.78e-6).
+const wF   = t < 9 ? 0 : (t < 18 ? ease(9, 18) : 1)
+const cctF = t < 22 ? 0 : (t < 27 ? ease(22, 27) : 1)
+
+const piAnn = [0.99, 0.99, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10]
+const U = [3.5, 3.5, 0, 0, 0, 0, 0, 0]
+const V = [1.125, 1.125, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+const wCur = piAnn.map(pv => mix(1.0, pv, wF))
+
+const num = wCur.reduce((s, w, i) => s + w * U[i], 0)
+const den = Math.sqrt(wCur.reduce((s, w, i) => s + w * w * V[i], 0))
+const zCur = num / den
+// Fast two-sided normal tail approx for smooth animation display
+function erfc(x) {
+  const a = Math.abs(x), t1 = 1 / (1 + 0.5 * a)
+  const tau = t1 * Math.exp(-a * a - 1.26551223 + t1 * (1.00002368 + t1 * (0.37409196 +
+    t1 * (0.09678418 + t1 * (-0.18628806 + t1 * (0.27886807 + t1 * (-1.13520398 +
+    t1 * (1.48851587 + t1 * (-0.82215223 + t1 * 0.17087277)))))))))
+  return x >= 0 ? tau : 2 - tau
+}
+const pCur = erfc(Math.abs(zCur) / Math.SQRT2)
+const nlogCur = -Math.log10(Math.max(1e-12, pCur))
+
+panel(0, 'G_STAAR functional rank weights', () => {
+  const ox = 48, oy = 212, pw = 258, ph = 134
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  for (const yv of [0, 0.5, 1.0]) text(ox - 8, oy - yv * ph * 0.88, yv.toFixed(1), 11, quiet, 'right')
+  p.save(); p.translate(16, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Weight', 11, quiet); p.restore()
+
+  const bw = pw / 8
+  for (let i = 0; i < 8; i++) {
+    const x = ox + i * bw + 4
+    const h = wCur[i] * ph * 0.88
+    p.fillStyle = i < 2 ? '#3669a4' : '#a9dce3'
+    p.fillRect(x, oy - h, bw - 8, h)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.9
+    p.strokeRect(x, oy - h, bw - 8, h)
+    text(x + (bw - 8) / 2, oy + 14, 'V' + (i + 1), 11, quiet)
+  }
+
+  // Group tags cleanly inside plot width with >= 14 px gap above y-axis top (oy - ph = 78)
+  text(ox + 2, 58, 'Causal (π=0.99)', 11, '#3669a4', 'left')
+  text(ox + 2 * bw + 34, 58, '6 neutral (π=0.10)', 11, quiet, 'left')
+
+  footer(wF > 0.6 ? 'Neutral noise muted (w: 1.0 → 0.1)' : 'Equal weights let 6 neutrals dilute', deep)
+})
+
+panel(1, 'Gene-level significance lift', () => {
+  const ox = 54, oy = 212, pw = 248, ph = 134
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const maxY = 6.5
+  for (const yv of [0, 2, 4, 6]) text(ox - 8, oy - (yv / maxY) * ph, String(yv), 11, quiet, 'right')
+  p.save(); p.translate(16, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, '−log10(P)', 11, quiet); p.restore()
+
+  // Active STAAR bar labeled on matching P-value scale
+  const h1 = (nlogCur / maxY) * ph
+  p.fillStyle = wF > 0.5 ? '#3669a4' : '#a9dce3'
+  p.fillRect(ox + 30, oy - h1, 68, h1)
+  p.strokeStyle = '#192d47'; p.lineWidth = 1; p.strokeRect(ox + 30, oy - h1, 68, h1)
+  const pLbl = wF > 0.9 ? '4.78×10⁻⁶' : (pCur < 0.001 ? pCur.toExponential(1) : ('P=' + pCur.toFixed(3)))
+  text(ox + 64, oy - h1 - 12, pLbl, 11, ink)
+  text(ox + 64, oy + 14, wF > 0.5 ? 'STAAR wt' : 'Equal wt', 11, ink)
+
+  // Cauchy omnibus bar fading in
+  const nlogCct = 5.02 * cctF
+  if (cctF > 0.02) {
+    const h2 = (nlogCct / maxY) * ph
+    p.fillStyle = '#f0b64c'
+    p.fillRect(ox + 142, oy - h2, 68, h2)
+    p.strokeStyle = '#192d47'; p.lineWidth = 1; p.strokeRect(ox + 142, oy - h2, 68, h2)
+    text(ox + 176, oy - h2 - 12, '9.56×10⁻⁶', 11, ink)
+    text(ox + 176, oy + 14, 'Cauchy CCT', 11, ink)
+  }
+
+  footer(wF > 0.6 ? 'P: 0.0365 → 4.78×10⁻⁶ (CCT 9.56×10⁻⁶)' : 'Diluted gene: z = 2.09, P = 0.0365', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ Most short-read genomic data come from Illumina **sequencing by synthesis** (SBS
 
 Each sequencing cycle executes three chemical steps across the entire flow cell at once (**Figure 2-1a**). First, DNA polymerase incorporates a single nucleotide bearing both a base-specific fluorescent dye and a reversible 3′ chemical blocking group that halts extension after exactly one base. Second, lasers excite the flow cell and a camera records the color emitted by each cluster to call that cycle's base. Third, a cleavage reagent removes both the fluorophore and the 3′ blocker, restoring an extendable 3′-hydroxyl group so the next cycle can proceed.
 
-![Illumina SBS clonal cluster phasing drift and PacBio SMRTbell circular consensus inside a zero-mode waveguide](../assets/figures/ch02_fig01_sbs_vs_ccs_chemistry.png)
+![Illumina SBS clonal cluster phasing drift and PacBio SMRTbell circular consensus inside a zero-mode waveguide](../assets/figures/ch02_fig01_sbs_vs_ccs_chemistry_v2.png)
 
 **Figure 2-1. Clonal ensemble phasing in Illumina SBS contrasts with single-molecule circular consensus in PacBio SMRT sequencing.** (a) In Illumina SBS, all strands in a clonal cluster begin Cycle 1 synchronized behind reversible 3′ terminators to yield a clean optical peak, but cumulative incomplete deblocking (phasing lag) and missed blocking (pre-phasing lead) leave only 68.9% of strands synchronized by Cycle 150, creating multi-channel optical crosstalk. (b) In PacBio SMRT sequencing, a single polymerase immobilized at the illuminated floor of a zero-mode waveguide traverses a circularized SMRTbell template across k full passes, generating independent subreads whose random single-pass indels cancel out during Arrow HMM consensus polishing.
 
@@ -30,7 +30,7 @@ Observing a single enzyme molecule without cluster averaging trades phasing drif
 
 PacBio turns noisy single passes into high-accuracy HiFi reads through **circular consensus sequencing** (CCS). Ligating hairpin adapters to both ends of a double-stranded 10–25 kb DNA insert creates a topologically closed circular molecule called a SMRTbell template (**Figure 2-1b**). Once the immobilized polymerase begins strand-displacing synthesis around the loop, it traverses the forward and reverse strands repeatedly, generating k independent subreads of the exact same physical molecule. Because single-pass indel glitches occur stochastically at independent positions on different passes, combining subreads suppresses random errors exponentially with pass count k.
 
-![Illumina SBS cycle-by-cycle quality decay versus PacBio CCS multi-pass accuracy convergence](../assets/figures/ch02_fig02_cycle_pass_error_profiles.png)
+![Illumina SBS cycle-by-cycle quality decay versus PacBio CCS multi-pass accuracy convergence](../assets/figures/ch02_fig02_cycle_pass_error_profiles_v2.png)
 
 **Figure 2-2. Ensemble phasing degrades Illumina 3′ quality while multi-pass consensus drives PacBio HiFi accuracy past Q30.** (a) Across 150 Illumina cycles under 0.15% phasing and 0.10% pre-phasing per cycle, the in-phase cluster fraction falls from 100.0% to 68.9% and effective Phred quality drops from Q34.6 to Q22.3. (b) Across 1 to 15 circular PacBio passes with 10% random single-pass errors, simple majority voting climbs from Q10.0 to Q44.7 and Arrow HMM polishing reaches Q30+ by roughly 7–9 passes on non-homopolymer sequence, whereas an 8-bp homopolymer plateaus near Q26.
 
@@ -80,7 +80,7 @@ A Phred score is only trustworthy if its nominal probability matches reality. **
 
 We can measure empirical accuracy directly after alignment by counting mismatches against the reference genome at sites NOT listed in catalogs of known human polymorphisms (such as dbSNP), because any mismatch at a truly non-polymorphic site is almost certainly a sequencing error. Suppose an alignment contains 10,000 non-variant bases called at nominal Q35 (predicted p_nom = 10 raised to −3.5, or 0.000316, expecting about 3.2 errors). For early-cycle bases following an AT dinucleotide (Cycle 25), observing 3 mismatches out of 10,000 yields p_emp = 0.00030 and Q_emp = −10 log₁₀(0.00030) = 35.2—well calibrated within +0.2 Q points of nominal (**Figure 2-3b**). For late-cycle bases following a GG dinucleotide (Cycle 140), however, observing 24 mismatches out of 10,000 yields p_emp = 0.00240 and Q_emp = −10 log₁₀(0.00240) = 26.2. The raw base caller overstated confidence by 8.8 Phred points, understating the true error rate nearly eightfold!
 
-![Phred logarithmic curve with PacBio 7-bin compression and empirical versus nominal BQSR calibration plot](../assets/figures/ch02_fig03_phred_calibration_bqsr.png)
+![Phred logarithmic curve with PacBio 7-bin compression and empirical versus nominal BQSR calibration plot](../assets/figures/ch02_fig03_phred_calibration_bqsr_v2.png)
 
 **Figure 2-3. Phred quality scores map error probabilities onto a log₁₀ scale that requires empirical recalibration against systematic context drift.** (a) Exact Phred mapping Q = −10 log₁₀(p_err) drops one order of magnitude per 10 Q points, overlaid with PacBio's optional seven-bin quantization step function clamping `[40, 93]` to Q40. (b) Early-cycle AT bases fall along the ideal calibration diagonal (nominal Q35 vs empirical Q35.2), whereas raw late-cycle GG bases show severe overconfidence (nominal Q35 vs empirical Q26.2, −8.8 Q drift); BQSR shifts nominal scores back onto the diagonal.
 
@@ -152,7 +152,7 @@ MAPQ_raw = floor(identity × pen_cm × 40 × (1 − x²) × ln(dp_max / a)),
 
 takes the minimum with an alternative score-gap cap `6.02 × identity² × (dp_max − dp_max2) / a` for long reads, subtracts the same Phred multiplicity penalty `floor(4.343 ln(n_sub + 1) + 0.499)`, and clamps to `[0, 60]` (**Figure 2-4b**).
 
-![BWA-MEM score-gap MAPQ curves and minimap2 secondary-to-primary score ratio MAPQ curves](../assets/figures/ch02_fig04_mapq_bwa_minimap2.png)
+![BWA-MEM score-gap MAPQ curves and minimap2 secondary-to-primary score ratio MAPQ curves](../assets/figures/ch02_fig04_mapq_bwa_minimap2_v2.png)
 
 **Figure 2-4. Practical aligners approximate Bayesian MAPQ from primary-to-secondary score gaps, repeat fractions, and suboptimal hit counts.** (a) BWA-MEM `mem_approx_mapq_se` for 150-bp reads rises smoothly with `score − sub` from 0 at a tie through 18 (1 PSV) and 37 (2 PSVs) to the ceiling 60 (4 PSVs), while suboptimal hits (`sub_n = 1`) subtract 3 points and repetitive seeds (`frac_rep = 0.5`) cut MAPQ in half. (b) minimap2 `mm_set_mapq2` drops sharply as the combined secondary/primary ratio x approaches 1; a 15-kb HiFi read sustains MAPQ = 60 even at x = 0.898 before collapsing abruptly near x = 1.
 
@@ -168,7 +168,7 @@ Systematic mapping surveys of short-read whole-genome sequencing classified thes
 
 **Figure 2-5a** visualizes this exact mechanism across our 900-base identical core exon flanked by PSVs at −490 bp and +490 bp. Illumina 150-bp reads landing outside the identical core overlap flanking PSVs and map uniquely at MAPQ = 60 (light blue bars). Every 150-bp read landing inside the −450 bp to +450 bp core sees zero distinguishing variants between Copy A and Copy B and turns hollow white at MAPQ = 0, leaving 0.0% uniquely mappable coverage across the core exon despite Q40 base accuracy. Even paired-end short reads with a 350-bp to 500-bp insert span leave the interior of a 900-bp identical block unanchored when both mates land inside the identical core.
 
-![Short-read MAPQ 0 blind spot versus HiFi long-read paralog rescue and GIAB segmental duplication coverage gains](../assets/figures/ch02_fig05_paralog_rescue_coverage.png)
+![Short-read MAPQ 0 blind spot versus HiFi long-read paralog rescue and GIAB segmental duplication coverage gains](../assets/figures/ch02_fig05_paralog_rescue_coverage_v2.png)
 
 **Figure 2-5. Long reads span flanking paralog-specific variants to rescue camouflaged exons and more than double benchmarked segmental-duplication coverage.** (a) Across Copy A and Copy B sharing a 900-bp identical core exon, 150-bp Q40 short reads map uniquely outside the core (light blue, MAPQ = 60) but collapse to MAPQ = 0 inside the core (white), whereas 15-kb PacBio HiFi reads span flanking PSVs (amber markers) on both sides to anchor uniquely across the entire core at MAPQ = 60 (dark blue). (b) In the Genome in a Bottle challenging medically relevant genes benchmark, adding PacBio HiFi long reads expands coverage of segmental duplications and low-mappability bases from 24.3% to 53.7%, mirroring the complete 0% to 100% rescue of the worked 900-bp core exon.
 

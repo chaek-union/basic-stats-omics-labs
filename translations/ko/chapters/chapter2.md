@@ -14,7 +14,7 @@
 
 각 시퀀싱 사이클은 플로우 셀 전체에서 세 가지 화학 단계를 한꺼번에 수행합니다(**그림2-1a**). 첫째, DNA 중합효소가 염기 특이적 형광 염료와 정확히 한 염기 뒤에서 신장을 멈추는 가역적 3′ 차단기(reversible 3′ blocking group)를 함께 지닌 뉴클레오타이드 하나를 새로 합성되는 DNA 가닥에 편입시킵니다. 둘째, 레이저가 플로우 셀을 여기시키고 카메라가 각 클러스터에서 방출되는 색을 기록해 해당 사이클의 염기를 판정합니다. 셋째, 절단 시약(cleavage reagent)이 형광단(fluorophore)과 3′ 차단기(3′ blocker)를 모두 제거해 신장 가능한 3′-수산기를 복원함으로써 다음 사이클이 진행되도록 합니다.
 
-![Illumina SBS의 클론 클러스터 phasing 누적과 영모드 도파관 내부의 PacBio SMRTbell 원형 컨센서스 과정](../assets/figures/ch02_fig01_sbs_vs_ccs_chemistry.png)
+![Illumina SBS의 클론 클러스터 phasing 누적과 영모드 도파관 내부의 PacBio SMRTbell 원형 컨센서스 과정](../assets/figures/ch02_fig01_sbs_vs_ccs_chemistry_v2.png)
 
 **그림 2-1. Illumina SBS의 클론 집단 phasing은 PacBio SMRT 시퀀싱의 단일 분자 원형 컨센서스와 대비됩니다.** (a) Illumina SBS에서는 클론 클러스터의 모든 가닥이 가역적 종결자(reversible terminator)인 3′ 차단기 뒤에서 동기화된 상태로 사이클 1을 시작해 깔끔한 광학 신호 피크를 내지만 불완전한 차단 해제(phasing)와 차단 누락(pre-phasing)이 누적되어 사이클 150에 이르면 동기화된 가닥이 68.9%만 남고 다채널 광학 신호 간섭(optical crosstalk)이 생깁니다. (b) PacBio SMRT 시퀀싱에서는 영모드 도파관(zero-mode waveguide, ZMW)의 빛이 조사되는 바닥면에 고정된 단일 중합효소가 원형 SMRTbell 주형을 k회 완전 순회해 독립적인 서브리드(subread)를 생성하며 무작위 단일 순회 indel 오류는 Arrow 은닉 마르코프 모형(hidden Markov model, HMM) 컨센서스 서열 보정(polishing) 과정에서 상쇄됩니다.
 
@@ -30,7 +30,7 @@
 
 PacBio는 **원형 컨센서스 시퀀싱**(circular consensus sequencing, CCS)을 통해 잡음이 많은 단일 순회를 고정확도 HiFi 리드로 바꿉니다. 10–25 kb 길이의 이중 가닥 DNA 삽입 단편(DNA insert) 양끝에 헤어핀 어댑터(hairpin adapter)를 연결하면 위상적으로 닫힌 원형 분자(topologically closed circular molecule)인 SMRTbell 주형이 만들어집니다(**그림2-1b**). 고정된 중합효소가 고리를 따라 가닥 치환 합성(strand-displacing synthesis)을 시작하면 정방향 가닥(forward strand)과 역방향 가닥(reverse strand)을 반복해서 순회하며 완전히 같은 물리적 분자에 대한 k개의 독립적인 서브리드를 생성합니다. 단일 순회의 indel 오류는 서로 다른 순회에서 독립적인 위치에 무작위로 발생하므로 서브리드들을 통합해 컨센서스 서열(consensus sequence)을 만들면 순회 횟수 k가 늘어남에 따라 무작위 오류가 지수적으로 억제됩니다.
 
-![Illumina SBS의 사이클별 품질 감쇠와 PacBio CCS의 다중 순회 컨센서스 정확도 수렴 비교](../assets/figures/ch02_fig02_cycle_pass_error_profiles.png)
+![Illumina SBS의 사이클별 품질 감쇠와 PacBio CCS의 다중 순회 컨센서스 정확도 수렴 비교](../assets/figures/ch02_fig02_cycle_pass_error_profiles_v2.png)
 
 **그림 2-2. 집단 phasing은 Illumina의 3′ 품질을 떨어뜨리는 반면 다중 순회 컨센서스는 PacBio HiFi 정확도를 Q30 이상으로 끌어올립니다.** (a) 사이클당 0.15%의 phasing과 0.10%의 pre-phasing이 작용하는 Illumina 150사이클 동안 동기화 유지 가닥 비율은 100.0%에서 68.9%로, 유효 Phred 품질은 Q34.6에서 Q22.3으로 낮아집니다. (b) 단일 순회 무작위 오류율이 10%인 PacBio 원형 순회 1회에서 15회까지 단순 다수결은 Q10.0에서 Q44.7로 올라가고 Arrow HMM 서열 보정은 동일 염기 반복이 아닌 서열에서 약 7–9회 순회만에 Q30+에 도달하는 반면 8-bp 동일 염기 반복 서열(homopolymer)은 Q26 부근에서 정체합니다.
 
@@ -80,7 +80,7 @@ Phred 점수는 명목 확률(nominal probability)이 실제와 일치할 때만
 
 알려진 인간 다형성(polymorphism) 목록(예: dbSNP)에 등재되지 않은 위치에서 참조 유전체와의 불일치(mismatch)를 세면 정렬 직후 경험적 정확도(empirical accuracy)를 직접 측정할 수 있습니다. 실제로 다형성이 없는 위치에서의 불일치는 거의 틀림없이 시퀀싱 오류이기 때문입니다. 정렬 결과에 장비가 보고한 명목 품질 점수(nominal quality score) Q35로 판정된 변이 없는 염기가 10,000개 있다고 합시다(예측 오류 확률(predicted error probability) p_nom = 10의 −3.5제곱, 즉 0.000316으로 기대 오류 수는 약 3.2개입니다). AT 이염기 뒤에 오는 초기 사이클 염기(사이클 25)에서는 10,000개 중 불일치가 3개 관찰되어 관측 오류율 p_emp = 0.00030과 경험적 품질 점수(empirical quality score) Q_emp = −10 log₁₀(0.00030) = 35.2를 얻습니다. 명목값과 +0.2 Q점 이내로 잘 보정된 상태입니다(**그림2-3b**). 반면 GG 이염기 뒤에 오는 후기 사이클 염기(사이클 140)에서는 10,000개 중 불일치가 24개 관찰되어 p_emp = 0.00240과 Q_emp = −10 log₁₀(0.00240) = 26.2가 됩니다. 재보정 전 염기 판정 프로그램이 신뢰도를 8.8 Phred점이나 과대평가해 실제 오류율을 거의 여덟 배 과소평가한 셈입니다.
 
-![PacBio 7구간 압축을 겹친 Phred 로그 곡선과 BQSR 전후 명목 대비 경험적 품질 보정 그래프](../assets/figures/ch02_fig03_phred_calibration_bqsr.png)
+![PacBio 7구간 압축을 겹친 Phred 로그 곡선과 BQSR 전후 명목 대비 경험적 품질 보정 그래프](../assets/figures/ch02_fig03_phred_calibration_bqsr_v2.png)
 
 **그림 2-3. Phred 품질 점수는 오류 확률을 log₁₀ 척도로 대응시키며 체계적인 문맥 편차에 맞서 경험적 재보정(recalibration)이 필요합니다.** (a) 정확한 Phred 대응식 Q = −10 log₁₀(p_err)은 10 Q점마다 오류 확률이 한 자릿수씩 낮아지며 여기에 `[40, 93]`을 Q40으로 고정하는 PacBio의 선택적 7구간 양자화 계단 함수(quantization step function)를 겹쳐 표시했습니다. (b) 초기 사이클 AT 염기는 이상적인 일치선(identity diagonal) 위에 놓이지만(명목 Q35 대 경험적 Q35.2) 재보정 전 후기 사이클 GG 문맥의 염기 품질 점수는 실제 정확도를 크게 과대평가합니다(명목 Q35 대 경험적 Q26.2, −8.8 Q 편차). 염기 품질 점수 재보정(base quality score recalibration, BQSR)은 명목 점수를 다시 일치선 위로 옮겨 놓습니다.
 
@@ -152,7 +152,7 @@ MAPQ_raw = floor(identity × pen_cm × 40 × (1 − x²) × ln(dp_max / a)).
 
 이어서 롱리드용 대안 점수 차이 상한인 `6.02 × identity² × (dp_max − dp_max2) / a`와 비교해 작은 값을 취하고 추가 차선 정렬 개수 n_sub에 대해서도 경쟁 정렬 수에 따른 동일한 Phred 페널티 `floor(4.343 ln(n_sub + 1) + 0.499)`를 뺀 뒤 `[0, 60]` 범위로 제한합니다(**그림2-4b**).
 
-![BWA-MEM의 점수 차이별 MAPQ 곡선과 minimap2의 이차 대 일차 점수 비율별 MAPQ 곡선](../assets/figures/ch02_fig04_mapq_bwa_minimap2.png)
+![BWA-MEM의 점수 차이별 MAPQ 곡선과 minimap2의 이차 대 일차 점수 비율별 MAPQ 곡선](../assets/figures/ch02_fig04_mapq_bwa_minimap2_v2.png)
 
 **그림 2-4. 실제 정렬 프로그램은 일차 대 이차 점수 차이, 반복 비율, 차선 정렬 개수로부터 베이즈 MAPQ를 근사합니다.** (a) 150-bp 리드에 대한 BWA-MEM `mem_approx_mapq_se`는 `score − sub`가 커짐에 따라 동점 0에서 18(PSV 1개)과 37(PSV 2개)을 거쳐 상한 60(PSV 4개)까지 매끄럽게 상승하는 반면 차선 정렬(`sub_n = 1`)은 3점을 차감하고 반복 시드(`frac_rep = 0.5`)는 MAPQ를 절반으로 낮춥니다. (b) minimap2 `mm_set_mapq2`는 이차 대 일차 종합 비율 x가 1에 가까워지면 급격히 떨어집니다. 15-kb HiFi 리드는 x = 0.898에서도 MAPQ = 60을 유지하다가 x = 1 부근에서 급락합니다.
 
@@ -168,7 +168,7 @@ MAPQ_raw = floor(identity × pen_cm × 40 × (1 − x²) × ln(dp_max / a)).
 
 **그림2-5a**는 −490 bp와 +490 bp에 PSV가 양쪽으로 놓인 900염기 동일 핵심 단백질 코딩 엑손에서 바로 이 기작을 시각화합니다. 동일 핵심 구간 밖에 놓이는 Illumina 150-bp 리드는 인접 PSV와 겹쳐 MAPQ = 60으로 고유하게 정렬됩니다(연한 파란색 막대). 반면 −450 bp부터 +450 bp까지의 핵심 구간 안에 들어가는 모든 150-bp 리드는 Copy A와 Copy B 두 사본을 구별할 수 있는 변이를 포함하지 않아 MAPQ = 0인 흰색 막대로 변하며 Q40의 염기 정확도에도 불구하고 핵심 엑손의 고유 매핑 가능 영역의 비율은 0.0%에 그칩니다. DNA 삽입 단편의 전체 길이(insert span)가 350-bp에서 500-bp인 페어드엔드(paired-end) 숏리드라도 양쪽 짝 리드(mate)가 모두 동일 핵심 구간 안에 떨어지면 900-bp 동일 블록 내부의 정렬 위치를 특정하지 못합니다.
 
-![숏리드의 MAPQ 0 사각지대와 HiFi 롱리드의 측계상동유전자 구분 능력 회복 및 GIAB 벤치마크 영역 확대 비교](../assets/figures/ch02_fig05_paralog_rescue_coverage.png)
+![숏리드의 MAPQ 0 사각지대와 HiFi 롱리드의 측계상동유전자 구분 능력 회복 및 GIAB 벤치마크 영역 확대 비교](../assets/figures/ch02_fig05_paralog_rescue_coverage_v2.png)
 
 **그림 2-5. 롱리드는 양쪽 인접 측계상동유전자 특이적인 유전변이를 가로질러 camouflaged exon의 분석 가능성을 회복하고 벤치마크에 포함된 분절 중복 영역의 비율을 두 배 넘게 넓힙니다.** (a) 900-bp 동일 핵심 엑손을 공유하는 Copy A와 Copy B에서 150-bp Q40 숏리드는 핵심 구간 바깥에서는 고유하게 정렬되지만(연한 파란색, MAPQ = 60) 핵심 구간 안에서는 MAPQ = 0으로 무너집니다(흰색). 반면 15-kb PacBio HiFi 리드는 양쪽 인접 PSV(황갈색 표지)를 가로질러 핵심 구간 전체에 MAPQ = 60으로 고유하게 정렬됩니다(진한 파란색). (b) Genome in a Bottle의 분석이 어려운 임상적으로 중요한 유전자 벤치마크에서 PacBio HiFi 롱리드를 추가하면 분절 중복과 낮은 매핑 가능성(low mappability) 염기 중 벤치마크에 포함된 영역의 비율이 24.3%에서 53.7%로 확장되며 이는 900-bp 핵심 엑손 예제에서 0%에서 100%로 전체 영역의 분석 가능성이 회복되는 양상과 맞닿아 있습니다.
 

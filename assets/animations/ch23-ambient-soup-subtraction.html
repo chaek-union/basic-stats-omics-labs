@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambient RNA soup estimation from empty droplets and scaled subtraction in an oligodendrocyte</title>
+</head>
+<body>
+<noscript><img src="ch23-ambient-soup-subtraction.png" alt="Ambient RNA soup estimation from empty droplets and scaled subtraction in an oligodendrocyte" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "해리 과정에서 터진 신경세포의 SYN1 mRNA가 현탁액에 퍼져 빈 드롭렛에서 비율 0.08로 측정된다고 가정해 보자.",
+      "Suppose lysed neurons release SYN1 mRNA into the suspension, giving an empty-droplet background proportion b_SYN1 = 0.08."
+    ],
+    [
+      6,
+      "오염 분율 rho = 0.10인 캡처 레인에서 총 2,000 UMI를 지닌 희소돌기아교세포 드롭렛이 이 수프를 함께 떠담는다.",
+      "At library contamination fraction rho = 0.10, an intact oligodendrocyte carrying 2,000 UMIs co-encapsulates the shared suspension soup."
+    ],
+    [
+      11,
+      "기대 유입량 0.10 × 2,000 × 0.08 = 16.0개의 SYN1 분자가 세포 안에 쌓이며 가짜 신경-아교세포 혼합 신호가 생긴다.",
+      "Expected leakage equals 0.10 × 2,000 × 0.08 = 16.0 SYN1 UMIs, manufacturing an artifactual neuron-glia hybrid signal."
+    ],
+    [
+      16,
+      "오른쪽 막대처럼 원시 카운트만 보면 고유 마커 MBP(42.0)와 함께 SYN1(16.0)이 뚜렷이 발현된 것처럼 보인다.",
+      "In the raw droplet count bars, leaked SYN1 (16.0 UMIs) appears strongly expressed alongside endogenous myelin marker MBP (42.0 UMIs)."
+    ],
+    [
+      20,
+      "빈 드롭렛 프로필에 rho와 세포 총 UMI를 곱해 차감하면 유입된 16.0개의 SYN1 분자가 제거된다.",
+      "Subtracting the empty-droplet profile scaled by rho and library size N removes the 16.0 leaked SYN1 UMIs."
+    ],
+    [
+      26,
+      "배경 차감 뒤 SYN1은 0.0으로 돌아오고 고유 마커 MBP는 41.2로 유지되어 깨끗한 정수 카운트가 남는다.",
+      "After subtraction, SYN1 returns to 0.0 while native MBP remains intact at 41.2, preserving clean counts for downstream modeling."
+    ]
+  ],
+  "alt": [
+    "빈 드롭렛에서 추정한 주변 RNA 수프 비율(b_SYN1 = 0.08, 오염 분율 0.10)이 2,000 UMI 희소돌기아교세포에 16.0개의 SYN1 분자를 유입시켰다가 수프 차감 뒤 고유 마커 MBP(41.2)를 보존한 채 SYN1을 0.0으로 되돌리는 과정을 보여 준다.",
+    "Empty droplets estimate an ambient SYN1 proportion of 0.08 at contamination fraction 0.10, leaking 16.0 SYN1 UMIs into a 2,000-UMI oligodendrocyte before scaled soup subtraction restores SYN1 to 0.0 while preserving native MBP at 41.2."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Ambient RNA soup estimation from empty droplets (b_SYN1 = 0.08, rho = 0.10)
+// and scaled subtraction inside a 2,000-UMI oligodendrocyte (16.0 -> 0.0 SYN1 UMIs).
+const leakF = t < 6 ? 0 : (t < 14 ? ease(6, 14) : (t < 20 ? 1 : (t < 26 ? 1 - ease(20, 26) : 0)))
+const subF  = t < 20 ? 0 : (t < 26 ? ease(20, 26) : 1)
+const synUmi = 16.0 * (t < 6 ? 0 : (t < 14 ? ease(6, 14) : (1 - subF)))
+const mbpUmi = 42.0 - 0.8 * subF
+
+panel(0, 'Empty-droplet soup & cell uptake', () => {
+  // Top: empty droplet suspension soup bar
+  box(16, 46, 296, 56, '#eef4f7', 6)
+  p.strokeStyle = rule; p.lineWidth = 1
+  p.beginPath(); p.roundRect(16, 46, 296, 56, 6); p.stroke()
+  text(26, 63, 'Empty droplets: soup profile b_SYN1 = 0.08', 11, ink, 'left')
+  for (let i = 0; i < 16; i++) {
+    const cx = 30 + i * 17.5
+    p.fillStyle = '#f0b64c'
+    p.beginPath(); p.arc(cx, 84, 5, 0, Math.PI * 2); p.fill()
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.8; p.stroke()
+  }
+
+  // Bottom: oligodendrocyte droplet (N_c = 2,000 UMIs)
+  box(16, 126, 296, 118, '#f7fafc', 10)
+  p.strokeStyle = '#3669a4'; p.lineWidth = 1.6
+  p.beginPath(); p.roundRect(16, 126, 296, 118, 10); p.stroke()
+  text(28, 144, 'Oligodendrocyte droplet (N = 2,000 UMIs)', 11, deep, 'left')
+
+  // Endogenous MBP dots (always inside)
+  for (let i = 0; i < 14; i++) {
+    const row = Math.floor(i / 7), col = i % 7
+    const cx = 38 + col * 20, cy = 168 + row * 22
+    p.fillStyle = '#3669a4'
+    p.beginPath(); p.arc(cx, cy, 5.5, 0, Math.PI * 2); p.fill()
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.8; p.stroke()
+  }
+  text(100, 214, 'Native MBP (' + mbpUmi.toFixed(1) + ' UMIs)', 11, deep)
+
+  // Leaking / retracting SYN1 dots
+  for (let i = 0; i < 16; i++) {
+    const row = Math.floor(i / 4), col = i % 4
+    const x0 = 30 + i * 17.5, y0 = 84
+    const x1 = 210 + col * 22, y1 = 158 + row * 17
+    const cx = mix(x0, x1, leakF), cy = mix(y0, y1, leakF)
+    if (leakF > 0.02) {
+      p.fillStyle = '#f0b64c'
+      p.beginPath(); p.arc(cx, cy, 4.8, 0, Math.PI * 2); p.fill()
+      p.strokeStyle = '#192d47'; p.lineWidth = 0.8; p.stroke()
+    }
+  }
+  text(244, 232, 'SYN1 = ' + synUmi.toFixed(1), 11, leakF > 0.4 ? '#9c5a00' : deep)
+
+  footer(subF > 0.6 ? 'Subtracted E = 0.10 × 2,000 × 0.08' : (leakF > 0.4 ? '16 leaked SYN1 UMIs enter droplet' : 'Empty droplets measure ambient soup'), deep)
+})
+
+panel(1, 'Oligodendrocyte UMI readout', () => {
+  const ox = 48, oy = 222, pw = 246, ph = 132
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  for (const yv of [0, 15, 30, 45]) {
+    const yy = oy - (yv / 55) * ph
+    text(ox - 8, yy, String(yv), 11, quiet, 'right')
+  }
+
+  // Formula box cleanly above plot top
+  box(ox + 12, 46, 222, 28, '#f4f7fa', 5)
+  p.strokeStyle = rule; p.lineWidth = 0.9
+  p.beginPath(); p.roundRect(ox + 12, 46, 222, 28, 5); p.stroke()
+  text(ox + 123, 61, 'E[soup] = rho × N × b = 16.0', 11, ink)
+
+  // SYN1 bar
+  const hSyn = (synUmi / 55) * ph
+  p.fillStyle = '#f0b64c'
+  p.fillRect(ox + 34, oy - hSyn, 64, hSyn)
+  p.strokeStyle = '#192d47'; p.lineWidth = 1
+  if (hSyn > 1) p.strokeRect(ox + 34, oy - hSyn, 64, hSyn)
+  text(ox + 66, oy - hSyn - 10, synUmi.toFixed(1), 12, ink)
+  text(ox + 66, oy + 16, 'SYN1 (soup)', 11, ink)
+
+  // MBP bar
+  const hMbp = (mbpUmi / 55) * ph
+  p.fillStyle = '#3669a4'
+  p.fillRect(ox + 148, oy - hMbp, 64, hMbp)
+  p.strokeStyle = '#192d47'; p.lineWidth = 1
+  p.strokeRect(ox + 148, oy - hMbp, 64, hMbp)
+  text(ox + 180, oy - hMbp - 10, mbpUmi.toFixed(1), 12, ink)
+  text(ox + 180, oy + 16, 'MBP (native)', 11, ink)
+
+  footer('SYN1: 16.0 → ' + synUmi.toFixed(1) + '  |  MBP: ' + mbpUmi.toFixed(1), ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

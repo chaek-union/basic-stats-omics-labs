@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting cases among 20 randomly placed carriers</title>
+</head>
+<body>
+<noscript><img src="ch11-carrier-draws.png" alt="Counting cases among 20 randomly placed carriers" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "20,000명 가운데 변이 보유자 20명을 무작위로 배치합니다. 첫 번째에는 X = 0입니다.",
+      "Under the null, 20 carriers fall at random among 20,000 people. The first draw contains no case, so X = 0."
+    ],
+    [
+      5,
+      "환자는 전체의 1%인 200명뿐이므로 다시 배치해도 보유자 가운데 환자가 없을 때가 많습니다.",
+      "The 200 cases make up only 1% of the cohort, so most draws miss them again."
+    ],
+    [
+      7,
+      "세 번째에는 보유자 1명이 환자 200명 안에 들어가 X = 1입니다.",
+      "In the third draw, one carrier falls among the 200 cases, so X = 1."
+    ],
+    [
+      9.2,
+      "다시 배치할 때마다 X는 0, 1, 2 같은 정수로만 나옵니다.",
+      "Each new draw gives a whole number: 0, 1, 2 and so on."
+    ],
+    [
+      12,
+      "여섯 번째에는 보유자 2명이 환자여서 X = 2입니다. 이런 결과는 드뭅니다.",
+      "In the sixth draw, two carriers are cases, so X = 2. This is a rare result."
+    ],
+    [
+      15.8,
+      "같은 과정을 1,000번 되풀이하면 X의 분포가 쌓입니다. 대부분은 0에 모입니다.",
+      "Repeating the draw 1,000 times builds up the distribution of X, with most draws at zero."
+    ],
+    [
+      23,
+      "1,000번에서 나온 보유 환자는 모두 199명이므로 평균은 199 / 1,000, 약 0.20입니다.",
+      "The 1,000 draws contain 199 carrier cases in total, so the mean is 199 / 1,000, about 0.20."
+    ],
+    [
+      26,
+      "정확한 확률은 0명 81.8%, 1명 16.5%, 2명 1.6%, 3명 이상 0.1%입니다. X의 분포는 이산적이고 오른쪽으로 치우칩니다.",
+      "The exact probabilities are 81.8%, 16.5%, 1.6%, and 0.1% for three or more: discrete and right-skewed."
+    ]
+  ],
+  "alt": [
+    "왼쪽 패널에서는 환자 200명과 대조군 19,800명 가운데 변이 보유자 20명을 무작위로 배치하고 그중 환자 수 X를 셉니다. 오른쪽 패널에는 이를 1,000번 되풀이한 결과가 쌓입니다. 0명이 818번, 1명이 166번, 2명이 15번, 3명이 1번이며 평균은 약 0.20입니다.",
+    "The left panel places 20 carriers at random among 200 cases and 19,800 controls and counts X, the cases among the carriers. The right panel stacks 1,000 repeated draws: 818 with zero, 166 with one, 15 with two, and 1 with three, for a mean of about 0.20."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Draw 20 carriers from 20,000 people (200 cases) 1,000 times under the null and stack X, the cases among them.
+    // Every person is one cell of a 200 x 100 grid; the 200 cases fill a 20 x 10 block, so areas are to scale.
+    const COLS=200, ROWS=100, DRAWS=1000
+    const isCase=q=>{const c=q%COLS,r=Math.floor(q/COLS);return c>=90&&c<110&&r>=45&&r<55}
+    const sim=window.carrierDraws||(window.carrierDraws=(()=>{
+      const R=motion.seeded(1163448)
+      return Array.from({length:DRAWS},()=>{
+        const set=new Set()
+        while(set.size<20)set.add(Math.floor(R()*COLS*ROWS))
+        const people=[...set]
+        return {people,x:people.filter(isCase).length}
+      })
+    })())
+    // Eight draws are shown one at a time, then the rest accumulate quickly.
+    const starts=[0.6,5,7,9.2,10.6,12,14,14.9], FAST=15.8, END=23
+    const landing=i=>i===0?0.12:0.025
+    const landed=i=>starts[i]+20*landing(i)+0.3
+    let shown=0, counted=0
+    if(t<FAST){
+      starts.forEach((s,i)=>{if(t>=s)shown=i;if(t>=landed(i))counted=i+1})
+    }else if(t<END){
+      const count=v=>Math.min(DRAWS,8+Math.floor((DRAWS-8)*Math.pow((v-FAST)/(END-FAST),2)))
+      counted=count(t)
+      shown=Math.max(7,count(Math.max(FAST,Math.floor(t*3)/3))-1)
+    }else{shown=990;counted=DRAWS} // a late draw with one case, away from the block edges
+    const draw=sim[shown]
+    const age=k=>t<FAST?ease(starts[shown]+k*landing(shown),starts[shown]+k*landing(shown)+0.3):1
+    const visible=draw.people.filter((_,k)=>age(k)>0.5)
+    const xNow=visible.filter(isCase).length
+
+    panel(0,'20 carriers placed at random',()=>{
+      const x0=17,y0=69,cell=1.47
+      text(17,57,'20,000 participants, areas to scale',11.5,quiet,'left')
+      box(x0,y0,COLS*cell,ROWS*cell,'#d5e2e5',3)
+      box(x0+90*cell,y0+45*cell,20*cell,10*cell,'#eda596')
+      draw.people.forEach((q,k)=>{
+        const a=age(k)
+        if(a<=0)return
+        const x=x0+(q%COLS+0.5)*cell,y=y0+(Math.floor(q/COLS)+0.5)*cell
+        opacity(a,()=>{
+          if(isCase(q)){circle(x,y,8,mark);circle(x,y,4.4,coral,ink,1.5)}
+          else circle(x,y,3.8,ink,white,1)
+        })
+      })
+      box(18,225,14,9,'#eda596');text(37,230,'200 cases',11.5,quiet,'left')
+      box(105,225,14,9,'#d5e2e5');text(124,230,'19,800 controls',11.5,quiet,'left')
+      circle(226,230,3.8,ink,white,1);text(235,230,'20 carriers',11.5,quiet,'left')
+      footer('Cases among the carriers: X = '+xNow,xNow?coral:deep)
+    })
+
+    panel(1,'X in repeated null draws',()=>{
+      const y1=206, bx=k=>58+68*k, bw=46
+      const tally=[0,0,0,0]
+      for(let i=0;i<counted;i++)tally[Math.min(3,sim[i].x)]++
+      const unit=150/Math.max(20,counted)
+      const exact=ease(26,27.5), mean=ease(23,24.5)
+      tally.forEach((n,k)=>{
+        const h=n?Math.max(1.5,n*unit):0
+        if(h)box(bx(k)-bw/2,y1-h,bw,h,k?coral:jade)
+        if(counted<=8)for(let j=1;j<n;j++)line(bx(k)-bw/2,y1-j*unit,bx(k)+bw/2,y1-j*unit,white,1)
+        text(bx(k),y1-h-10-15*exact,n.toLocaleString('en-US'),14,ink)
+        opacity(exact,()=>text(bx(k),y1-h-10,['81.8%','16.5%','1.6%','0.1%'][k],12,quiet))
+        text(bx(k),y1+13,k===3?'3+':k,12,ink)
+      })
+      if(counted&&counted<=8){
+        const k=Math.min(3,sim[counted-1].x), glow=1-ease(landed(counted-1)+0.5,landed(counted-1)+1.1)
+        opacity(glow,()=>box(bx(k)-bw/2,y1-tally[k]*unit,bw,unit,mark))
+      }
+      line(24,y1,308,y1,ink,1.4)
+      text(166,y1+30,'X, number of cases among the 20 carriers',11.5,quiet)
+      opacity(mean,()=>{
+        const total=sim.reduce((a,d)=>a+d.x,0)
+        text(212,76,'Mean of X',12.5,quiet)
+        text(212,96,total+' / 1,000 ≈ '+(total/DRAWS).toFixed(2),16,deep)
+      })
+      opacity(exact,()=>text(212,118,'%: exact probability',11.5,quiet))
+      footer(counted===1?'1 draw':counted.toLocaleString('en-US')+' draws')
+    })
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

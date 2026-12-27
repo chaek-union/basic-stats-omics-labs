@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stabilizing a complete-separation rare-variant gene test with Firth penalized likelihood</title>
+</head>
+<body>
+<noscript><img src="ch14-firth-separation-rescue.png" alt="Stabilizing a complete-separation rare-variant gene test with Firth penalized likelihood" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "환자 500명 중 10명과 대조군 1,500명 중 2명이 적격 희귀 변이를 지닌 유전자에서 로그우도 곡선을 살펴본다고 가정해 보자.",
+      "Suppose 10 of 500 cases and 2 of 1,500 controls carry a qualifying rare variant, giving a finite ordinary log-likelihood peak."
+    ],
+    [
+      6,
+      "대조군 보인자가 1명으로 줄면 추정 오즈비가 급격히 치솟고 우도 곡선의 오른쪽 꼬리가 완만해지기 시작한다.",
+      "Dropping control carriers to 1 pulls the estimated odds ratio sharply higher and flattens the right tail of the log-likelihood."
+    ],
+    [
+      11,
+      "대조군 보인자가 0명(G_SEP)이 되어 완전 분리가 발생하면 일반 로그우도가 오른쪽 무한대 점근선으로 끝없이 기어오른다.",
+      "At 0 control carriers (complete separation on G_SEP), ordinary log-likelihood climbs monotonically toward an infinite asymptote."
+    ],
+    [
+      15,
+      "최댓값이 유한하게 존재하지 않아 Wald 표준오차가 폭발하고 엑솜에서 가장 강한 유전자에 P = 0.995가 출력된다.",
+      "With no finite maximum, the Wald standard error explodes and prints P = 0.995 on the strongest gene in the exome."
+    ],
+    [
+      19,
+      "이제 피셔 정보 행렬 로그 행렬식의 절반인 제프리스 벌점((1/2) log det I(beta))을 더해 Firth 벌점 우도를 적용한다.",
+      "Adding Jeffreys invariant penalty ((1/2) log det I(beta)) bends the flat right tail strictly downward."
+    ],
+    [
+      25,
+      "유일한 유한 최댓값 beta* = 4.163(OR = 64.24)과 보정된 프로파일 우도비 검정 P = 4.49 × 10⁻⁷이 깔끔하게 복원된다.",
+      "A unique finite peak emerges at beta* = 4.163 (OR = 64.24) with calibrated profile likelihood-ratio P = 4.49 × 10⁻⁷."
+    ]
+  ],
+  "alt": [
+    "환자 500명 중 10명이 변이를 지닌 유전자에서 대조군 보인자가 2명에서 1명, 0명으로 줄어들 때 일반 로지스틱 최대우도가 무한대로 발산해 Wald P = 0.995로 무너지고 Firth 제프리스 벌점 우도가 오른쪽 꼬리를 꺾어 beta* = 4.163(OR = 64.24, P = 4.49 × 10⁻⁷)을 복원하는 과정을 보여 준다.",
+    "As control carriers drop from 2 to 1 to 0 alongside 10 case carriers, ordinary logistic MLE diverges to Wald P = 0.995 while Firth Jeffreys-prior penalization bends the right tail downward to a finite peak at beta* = 4.163 (OR = 64.24, P = 4.49 × 10⁻⁷)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Stabilizing a complete-separation gene test (10/500 vs c/1,500, c = 2 -> 1 -> 0)
+// with Firth Jeffreys-prior penalized log-likelihood.
+const cCtrl = t < 6 ? 2 : (t < 11 ? 1 : 0)
+const penF  = t < 18 ? 0 : (t < 24 ? ease(18, 24) : 1)
+
+// Exact 2x2 log-likelihood at optimal b0 for given (a=10, b=490, c=cCtrl, d=1500-cCtrl)
+function evalLL(b1, c, penalized) {
+  const a = 10, b = 490, d = 1500 - c
+  // Exact b0 for non-carriers is log(b/d) for ordinary MLE (good approx for display)
+  const b0 = Math.log((b + (penalized ? 0.5 : 0)) / (d + (penalized ? 0.5 : 0)))
+  const p0 = 1 / (1 + Math.exp(-b0))
+  const p1 = 1 / (1 + Math.exp(-(b0 + b1)))
+  const ll = a * Math.log(Math.max(1e-12, p1)) + c * Math.log(Math.max(1e-12, 1 - p1)) +
+             b * Math.log(p0) + d * Math.log(1 - p0)
+  if (!penalized) return ll
+  const w0 = (b + d) * p0 * (1 - p0)
+  const w1 = (a + c) * p1 * (1 - p1)
+  const detI = Math.max(1e-15, w0 * w1)
+  return ll + 0.5 * Math.log(detI)
+}
+
+panel(0, '2×2 carrier table & test readout', () => {
+  const x0 = 20, y0 = 56
+  box(x0, y0, 288, 96, '#f5f5f5', 6)
+  p.strokeStyle = rule; p.lineWidth = 1
+  p.beginPath(); p.roundRect(x0, y0, 288, 96, 6); p.stroke()
+
+  text(x0 + 144, y0 + 18, 'Carrier', 11, ink)
+  text(x0 + 236, y0 + 18, 'Noncarrier', 11, ink)
+  p.strokeStyle = rule; p.beginPath(); p.moveTo(x0 + 10, y0 + 30); p.lineTo(x0 + 278, y0 + 30); p.stroke()
+
+  text(x0 + 54, y0 + 50, 'Cases (500)', 11, ink)
+  box(x0 + 112, y0 + 38, 64, 24, '#3669a4', 4)
+  text(x0 + 144, y0 + 50, '10', 12, '#ffffff')
+  text(x0 + 236, y0 + 50, '490', 11, ink)
+
+  text(x0 + 54, y0 + 80, 'Controls (1,500)', 11, ink)
+  box(x0 + 112, y0 + 68, 64, 24, cCtrl === 0 ? '#f0b64c' : '#a9dce3', 4)
+  text(x0 + 144, y0 + 80, String(cCtrl), 12, ink)
+  text(x0 + 236, y0 + 80, (1500 - cCtrl).toLocaleString('en-US'), 11, ink)
+
+  // Readout card
+  const yR = 170
+  const sep = (cCtrl === 0)
+  box(20, yR, 288, 66, penF > 0.5 ? 'rgba(169,220,227,0.28)' : (sep ? 'rgba(240,182,76,0.22)' : '#f5f5f5'), 6)
+  p.strokeStyle = penF > 0.5 ? '#3669a4' : (sep ? '#192d47' : rule); p.lineWidth = 1.4
+  p.beginPath(); p.roundRect(20, yR, 288, 66, 6); p.stroke()
+
+  if (penF > 0.5) {
+    text(164, yR + 18, 'Firth penalized logistic (G_SEP)', 11, '#192d47')
+    text(164, yR + 36, 'beta* = 4.163  |  OR = 64.24', 11, ink)
+    text(164, yR + 53, 'PLRT = 25.47  |  P = 4.49×10⁻⁷', 11, '#3669a4')
+  } else if (sep) {
+    text(164, yR + 18, 'Complete separation: 0 control carriers', 11, '#192d47')
+    text(164, yR + 36, 'Ordinary MLE beta → +∞', 11, '#192d47')
+    text(164, yR + 53, 'Wald SE explodes  |  P = 0.995', 11, '#192d47')
+  } else {
+    text(164, yR + 22, 'Control carriers c = ' + cCtrl + ' (non-separated)', 11, ink)
+    text(164, yR + 44, cCtrl === 2 ? 'MLE finite (OR = 15.3)' : 'MLE rising sharply (OR = 30.6)', 11, quiet)
+  }
+
+  footer(penF > 0.5 ? 'Jeffreys penalty restores finite OR' : (sep ? 'Ordinary MLE diverges at c = 0' : 'Stepping controls: 2 → 1 → 0'), deep)
+})
+
+panel(1, 'Profile log-likelihood curve', () => {
+  const ox = 52, oy = 208, pw = 250, ph = 148
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sx = b => ox + (b / 10.5) * pw
+  const sy = v => oy - ((v + 10) / 11.8) * ph
+
+  for (const bv of [0, 2, 4, 6, 8, 10]) text(sx(bv), oy + 14, String(bv), 11, quiet)
+  for (const yv of [-8, -4, 0]) text(ox - 8, sy(yv), yv < 0 ? ('−' + Math.abs(yv)) : '0', 11, quiet, 'right')
+  text(ox + pw / 2, oy + 28, 'Log odds ratio (beta_1)', 11, quiet)
+  p.save(); p.translate(16, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Rel. log-lik', 11, quiet); p.restore()
+
+  // Compute normalized ordinary curve without clamping so clip handles bottom exit cleanly
+  const bs = Array.from({ length: 85 }, (_, i) => i * 10.5 / 84)
+  const ordRaw = bs.map(b => evalLL(b, cCtrl, false))
+  const ordMax = Math.max(...ordRaw)
+  const ordNorm = ordRaw.map(v => v - ordMax)
+
+  // Clip curves strictly inside plot rectangle
+  p.save()
+  p.beginPath(); p.rect(ox + 0.5, oy - ph, pw, ph - 0.5); p.clip()
+
+  p.beginPath()
+  bs.forEach((b, i) => {
+    const cx = sx(b), cy = sy(ordNorm[i])
+    if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy)
+  })
+  p.strokeStyle = '#f0b64c'; p.lineWidth = 2.4; p.stroke()
+
+  if (penF > 0.02) {
+    const firRaw = bs.map(b => evalLL(b, cCtrl, true))
+    const firMax = Math.max(...firRaw)
+    const firNorm = firRaw.map(v => v - firMax)
+    p.save(); p.globalAlpha = penF
+    p.beginPath()
+    bs.forEach((b, i) => {
+      const cx = sx(b), cy = sy(firNorm[i])
+      if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy)
+    })
+    p.strokeStyle = '#3669a4'; p.lineWidth = 2.6; p.stroke()
+    p.restore()
+  }
+  p.restore()
+
+  if (penF > 0.02) {
+    p.save(); p.globalAlpha = penF
+    const px = sx(4.163), py = sy(0)
+    p.fillStyle = '#3669a4'
+    p.beginPath(); p.arc(px, py, 5.5, 0, Math.PI * 2); p.fill()
+    p.strokeStyle = '#192d47'; p.lineWidth = 1.1; p.stroke()
+    text(px + 6, py - 13, 'beta* = 4.16', 11, '#192d47', 'left')
+    p.restore()
+  }
+
+  // Compact curve legend matching visual top-to-bottom curve order and Fig 31-3a
+  const lx = ox + pw - 96, ly = oy - 36
+  p.strokeStyle = '#f0b64c'; p.lineWidth = 2.4; p.beginPath(); p.moveTo(lx, ly); p.lineTo(lx + 16, ly); p.stroke()
+  text(lx + 22, ly, 'Ordinary MLE', 11, ink, 'left')
+  p.strokeStyle = '#3669a4'; p.lineWidth = 2.4; p.beginPath(); p.moveTo(lx, ly + 16); p.lineTo(lx + 16, ly + 16); p.stroke()
+  text(lx + 22, ly + 16, 'Firth', 11, ink, 'left')
+
+  if (cCtrl === 0 && penF < 0.4) {
+    text(sx(7.4), sy(-1.4), 'Flat tail → +∞', 11, '#192d47')
+  }
+
+  footer(penF > 0.5 ? 'OR = 64.24  |  P = 4.49×10⁻⁷' : 'Ordinary l(beta) vs Firth l*(beta)', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

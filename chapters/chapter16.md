@@ -1,623 +1,187 @@
-# Chapter 16. Communities and Statistical Evidence in Gene Networks
+# Chapter 16. Gene Set Over-Representation Analysis, Background Selection, and Enrichment Heatmaps
 
-Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
+A bulk RNA sequencing experiment on human cortical neurons identifies 200 differentially expressed protein-coding genes after drug treatment. Twenty-four of those 200 genes belong to a broad neuronal projection gene set containing 1,200 genes. When an analyst runs a standard enrichment tool against the 20,000 protein-coding genes in the human genome, the neuronal set returns a highly significant p-value of 9.44 × 10⁻⁴ and a twofold enrichment. When the exact same 200 differentially expressed genes are tested against the 10,000 genes actually expressed in those cortical neurons, however, the fold enrichment drops to exactly 1.00 and the p-value jumps to 0.533. Nothing about the experiment, the differential expression list, or the pathway changed—only the pool of genes considered eligible to appear on the list.
 
-Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in **Figure 16-1** comes from just one of the possible combinations.
+Differential expression pipelines such as DESeq2 assign every measured gene a continuous fold change and adjusted p-value. To ask which biological processes are concentrated among the responding genes, analysts routinely apply a hard significance cutoff—such as false discovery rate below 0.05 and absolute log₂ fold change above 1—turning a continuous genome-wide table into a binary candidate list of K selected genes. Testing whether a predefined pathway of M genes contains more candidate genes (k) than expected by chance from a background pool of N genes is called **over-representation analysis** (ORA).
 
-![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch16_fig01_deletion_choices.png)
-
-**Figure 16-1. One choice from each deletion.** (a) Each dashed outline marks the genes lost in one family. The geneticist nominates the amber genes. (b) Three recorded interactions connect their products. Choosing one gene from each interval would allow 12 different triples.
-
-<iframe src="../assets/animations/ch16-bio-candidate-search.html" title="Choosing candidates before and after looking at a network" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Choosing candidates before and after looking at a network](../assets/animations/ch16-bio-candidate-search.png)
-
-</iframe>
-
-The three deletions contain two, three and two genes, giving 2 × 3 × 2 = 12 possible triples. Fixing one gene per interval gives a single test. Trying different genes lets a search discard incomplete triangles, so a fair comparison gives the control sets the same freedom.
-
-Both stories are hypothetical. Real deletions can span many genes, and a database offers uneven coverage of their products. Even before the search begins, some genes have many more ways to complete a triangle than others.
+Because thresholding turns both gene status (selected versus not selected) and pathway membership (in pathway versus outside pathway) into binary labels, every ORA query reduces to a 2×2 contingency table. That simplicity makes ORA fast and transparent, yet three practical decisions determine whether the output reveals real biology or tissue-expression noise: how the background pool is defined, which curated or custom gene-set catalog is queried, and how overlapping enriched terms are summarized visually without double-counting the same handful of leading genes.
 
 ---
 
-## What Connects Two Genes?
+## The Hypergeometric Distribution and One-Sided Fisher Exact Test
 
-A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in **Figure 16-2** first as a protein measurement and then as an RNA measurement.
+Imagine a jar holding N = 20 marbles representing every gene measured in a miniature genome. Five of those marbles (M = 5) are painted blue because they belong to a presynaptic signaling pathway, and the remaining fifteen (N − M = 15) are white. Now reach into the jar blindfolded and draw K = 4 marbles without putting any back, modeling a differential expression list of four selected genes chosen purely at random under the **null hypothesis** that pathway membership has nothing to do with treatment response. Because each gene can appear on the list at most once, the number of blue marbles drawn follows the **hypergeometric distribution**, the exact probability law for sampling without replacement from a finite population.
 
-![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch16_fig02_molecular_evidence.png)
+Counting all equally likely four-gene draws yields the probability of observing exactly x pathway genes among the K selected genes:
 
-**Figure 16-2. Two observations can give the same drawing.** (a) Proteins A and B occur in the same purified complex. (b) Both transcripts occur in one tissue sample. A single sample gives no information about whether their abundances rise and fall together across donors.
+P(X = x) = C(M, x) × C(N − M, K − x) / C(N, K),
 
-<iframe src="../assets/animations/ch16-bio-two-assays.html" title="Tracing a protein pair and a transcript pair back to their assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+where C(a, b) = a! / (b! (a − b)!) counts ways to choose b items from a items without order. In our 20-gene jar, there are C(20, 4) = 4,845 possible four-gene lists. Suppose our observed candidate list contains k = 3 pathway genes (so 1 selected gene lies outside the pathway, 2 pathway genes were not selected, and 14 genes lie in neither group, filling all four cells of the 2×2 contingency table in **Figure 16-1a**). Exactly C(5, 3) × C(15, 1) = 10 × 15 = 150 draws give x = 3 (probability 150 / 4,845 = 0.03096), and C(5, 4) × C(15, 0) = 5 × 1 = 5 draws give x = 4 (probability 5 / 4,845 = 0.00103).
 
-![Tracing a protein pair and a transcript pair back to their assays](../assets/animations/ch16-bio-two-assays.png)
+An enrichment **p-value** asks for the probability of observing at least k pathway hits by chance—summing the observed count and every more extreme count up to min(M, K). Here P(X ≥ 3) = P(X = 3) + P(X = 4) = (150 + 5) / 4,845 = 155 / 4,845 = 0.03199 (**Figure 16-1b**). Notice that conditioning on fixed row totals (K selected genes, N − K unselected genes) and fixed column totals (M pathway genes, N − M non-pathway genes) makes this upper-tail hypergeometric sum algebraically identical to the one-sided **Fisher exact test** for positive association in the 2×2 table.
 
-</iframe>
+In R and in the `enrichit` C++ backend used by `clusterProfiler` 4.0 ([Wu et al. 2021, The Innovation](https://doi.org/10.1016/j.xinn.2021.100141); [Xu et al. 2024, Nature Protocols](https://doi.org/10.1038/s41596-024-01020-z)), this exact upper-tail sum is evaluated as `phyper(k − 1, M, N − M, K, lower.tail = FALSE)`. Passing `k − 1` rather than `k` is essential because `phyper(q, ..., lower.tail = FALSE)` computes the strict inequality P(X > q). Setting q = k − 1 therefore evaluates P(X > k − 1) = P(X ≥ k); mistakenly passing `k` omits the observed count P(X = k) itself and falsely shrinks the p-value from 0.03199 to 0.00103 in our twenty-gene example!
 
-A protein identification comes from peptide evidence in a preparation. A transcript detection comes from sequence reads in a sample. Evidence for both transcripts in one tissue still leaves open whether the proteins occur in one complex.
+![Twenty-gene two-by-two contingency partition and discrete hypergeometric upper tail](../assets/figures/ch16_fig01_hypergeometric_ora.png)
 
-### From an Assay to an Edge
+**Figure 16-1. Over-representation analysis maps a thresholded gene list to a 2×2 contingency table and a discrete hypergeometric upper tail.** (a) N = 20 measured genes cross-classified by pathway membership (M = 5) and selection (K = 4); the two groups share k = 3 genes, giving the cell counts (3, 1, 2, 14). (b) Complete hypergeometric probability mass function for X = 0 to 4 hits: the shaded upper tail X ≥ 3 sums P(X = 3) = 0.03096 and P(X = 4) = 0.00103 to give one-sided Fisher exact p = 0.03199.
 
-A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
+<iframe src="../assets/animations/ch16-ora-urn-tail.html" title="Sampling four genes without replacement and shading the hypergeometric upper tail" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. **Figure 16-3** shows how a prey protein and a background protein can enter the same preparation by different routes.
-
-![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch16_fig03_bait_partners.png)
-
-**Figure 16-3. A prey protein can reach the bait through a linker.** (a) In this possible arrangement, L separates bait A from prey B. Protein X sticks to the purification matrix. (b) Mass spectrometry detects A, L, B and X in the bait preparation. The bead control also yields X. The two protein lists alone cannot establish the order of the subunits.
-
-<iframe src="../assets/animations/ch16-bio-bait-capture.html" title="Recovering an indirect partner with a tagged bait" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Recovering an indirect partner with a tagged bait](../assets/animations/ch16-bio-bait-capture.png)
+![Four genes drawn sequentially without replacement from a twenty-gene universe with five pathway genes, updating the 2x2 table counts and shading X at least 3 on the hypergeometric bar chart](../assets/animations/ch16-ora-urn-tail.png)
 
 </iframe>
 
-A protein that contacts an intermediate subunit can travel with the tagged bait throughout purification. Recovery of that protein supports an association even when the two proteins never touch.
+Four genes enter the candidate list one by one without replacement from a twenty-gene universe containing five pathway members. Reaching three pathway hits fills the 2×2 contingency table (3, 1, 2, 14) and isolates the shaded upper tail X ≥ 3, whose combined probability equals 0.0320.
 
-The experiment has a direction, from bait to recovered protein. A graph of complex membership can treat the pair as unordered. In contrast, a graph of transcriptional regulation needs to preserve which gene encodes the regulator and which gene is the target.
+### GeneRatio, BgRatio, Fold Enrichment, and Odds Ratio
 
-### Correlation Across Donors
+A tiny p-value alone tells a biologist only that an overlap is unlikely under random draws; it does not say how large the biological enrichment is. Modern ORA tables—including those returned by `clusterProfiler` and `enrichit` ([Wu et al. 2021, The Innovation](https://doi.org/10.1016/j.xinn.2021.100141))—therefore pair every p-value with four complementary effect-size ratios constructed directly from the four counts (k, K, M, N).
 
-For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
+The **gene ratio** (reported as `GeneRatio`) is k / K, the fraction of your query candidate list that belongs to the tested gene set. The **background ratio** (`BgRatio`) is M / N, the fraction of the entire background universe belonging to that same gene set. Dividing the observed query fraction by the background fraction produces **fold enrichment**:
 
-A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. **Figure 16-4** pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
+FoldEnrichment = (k / K) / (M / N) = k / (K × M / N).
 
-![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch16_fig04_donor_expression.png)
+The denominator K × (M / N) is simply the expected number of overlapping genes under random sampling, so fold enrichment equals Observed / Expected. A fold enrichment of 1.00 means the candidate list hits the pathway at the exact background rate; a fold enrichment of 10.0 means pathway genes appear ten times more frequently on your candidate list than in the background universe.
 
-**Figure 16-4. Cell composition can change both RNA measurements.** (a) Each point pairs the two measurements from one donor. (b) In a separate example, each neuron contributes one copy of each RNA and the other cells contribute none. The sample with three neurons contains three times as much of each RNA as the sample with one neuron.
+Two additional summaries frequently appear alongside fold enrichment. The rich factor (`RichFactor = k / M`) measures what fraction of the pathway itself was captured by your DEG list—useful for distinguishing a 20-gene pathway where 16 members changed (rich factor 0.80) from a 500-gene pathway where 16 members changed (rich factor 0.032). The **odds ratio** compares the odds of a candidate gene falling inside the pathway against the odds for a non-candidate gene:
 
-<iframe src="../assets/animations/ch16-bio-expression-cutoff.html" title="Converting a correlation into an edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+OddsRatio = (k × (N − M − K + k)) / ((K − k) × (M − k)).
 
-![Converting a correlation into an edge](../assets/animations/ch16-bio-expression-cutoff.png)
+Here k counts pathway candidates, N − M − K + k counts genes outside both the pathway and the candidate list, K − k counts non-pathway candidates, and M − k counts unselected pathway genes. When both the pathway fraction M / N and the candidate fraction K / N are small, the odds ratio tracks fold enrichment closely; when either fraction grows large, the odds ratio rises faster than fold enrichment because it adjusts for depletion of the remaining pool. In our cortical-neuron example with K = 200 DEGs, k = 24 hits, M = 120 presynaptic vesicle genes, and N = 10,000 brain-expressed genes, GeneRatio equals 24 / 200 = 0.120, BgRatio equals 120 / 10,000 = 0.012, expected overlap equals 2.4 genes, FoldEnrichment equals 10.0, RichFactor equals 24 / 120 = 0.200, and OddsRatio equals (24 × 9,704) / (176 × 96) = 13.78.
 
-</iframe>
-
-The two centered expression values for a donor can have opposite signs. Such a donor reduces the sum of products. Moving the threshold across the final correlation changes the graph while every donor measurement stays fixed.
-
-Four donors give a fragile estimate. In bulk cortex, both transcripts might rise with the proportion of neurons in the sample. A strong correlation across donors can coexist with little association within neurons. Measurements within a cell type address a different question.
-
-### Counting Joint Occurrences
-
-With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in **Figure 16-5** contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
-
-![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch16_fig05_joint_detections.png)
-
-**Figure 16-5. Seven specimens enter the Jaccard denominator.** (a) Each column represents one specimen. A plus sign marks a detection. (b) The dark overlap contains four specimens. Adding the two outer regions gives seven specimens with at least one detection.
-
-<iframe src="../assets/animations/ch16-bio-joint-detections.html" title="Counting each specimen once in a Jaccard similarity" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting each specimen once in a Jaccard similarity](../assets/animations/ch16-bio-joint-detections.png)
-
-</iframe>
-
-Specimen 1 contains both genes and enters the numerator and denominator once each. Specimen 5 contains A alone and enters only the denominator. Specimen 8 contains neither gene and contributes to neither count.
-
-Independence at those marginal frequencies predicts 10 × 0.6 × 0.5 = 3 joint detections on average. Observing four leaves a separate question about sampling variation. Even strong excess overlap could reflect variation in sequencing depth.
-
-In comparative genomics the units may be species. Two gene families that tend to be retained or lost together may participate in the same process. Related species inherit much of their gene content from a common ancestor. Counting each genome as an independent evolutionary experiment would overstate the evidence.
-
-### Reading an Interaction Record
-
-A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. **Table 16-1** distinguishes resources by the records that an investigator can retrieve.
-
-**Table 16-1. Sources of evidence for a connection between two gene products.**
-
-| Resource | Evidence to inspect | Question before counting an edge |
-|---|---|---|
-| [BioGRID](https://thebiogrid.org/) | Curated physical and genetic interactions | Did a combined perturbation change a phenotype, or did an assay recover the proteins together? |
-| [IntAct](https://www.ebi.ac.uk/intact/) | Molecular interactions with experimental methods and participants | Did the assay support direct contact or membership in a larger complex? |
-| [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
-| [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
-
-The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. **Figure 16-6** illustrates one way a functional association can arise from a shared pathway.
-
-![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch16_fig06_pathway_partners.png)
-
-**Figure 16-6. Enzymes at different steps can share a function.** (a) Enzyme A produces M1. Enzyme X converts M1 to M2, the substrate for enzyme B. (b) A pathway annotation can support a functional association between A and B even when they never touch.
-
-<iframe src="../assets/animations/ch16-bio-evidence-channels.html" title="Distinguishing genomic co-occurrence from co-mention" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Distinguishing genomic co-occurrence from co-mention](../assets/animations/ch16-bio-evidence-channels.png)
-
-</iframe>
-
-A comparative genomic analysis can find two gene families in the same species. Text mining can find both names in a paper. Each observation provides a reason to investigate a functional link. Direct binding requires different evidence.
-
-A reproducible extraction identifies the species, database release, evidence channels, confidence threshold and identifier mapping. If pathway annotations helped build the graph, finding the same annotations concentrated among neighbors provides little independent validation.
+Because an ORA scan tests hundreds or thousands of gene sets simultaneously, raw hypergeometric p-values must be corrected for multiple testing, typically using the Benjamini–Hochberg **false discovery rate** (FDR) or Storey q-value across the tested catalog. Note one important implementation detail verified in the `enrichit` source code (`R/ora_gson.R`) underlying `clusterProfiler`: before running `p.adjust(method = "BH")`, the package keeps only gene sets with `Count > 0` (at least one overlapping query gene), so gene sets with zero overlap are not counted among the hypotheses being corrected. This convention keeps adjusted p-values slightly smaller than full-catalog adjustment when querying large ontologies with short gene lists, so analysts reporting ORA results should record both the exact catalog size and the minimum/maximum set size filters (defaults `minGSSize = 10`, `maxGSSize = 500`).
 
 ---
 
-## Which Protein Connects the Two Groups?
+## Why the Background Universe Governs Enrichment
 
-Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. **Figure 16-7** shows which interactions survive when the geneticist keeps just her three candidates.
+Think of the **background universe** as the exact roster of genes that had a realistic chance to enter your candidate list if the experiment had turned out differently. In a bulk RNA-seq experiment on cortical neurons, roughly 10,000 protein-coding genes pass minimum expression filters and enter DESeq2 testing; the other 10,000 protein-coding genes—olfactory receptors, liver cytochrome enzymes, testis-specific structural proteins, and silenced developmental factors—have near-zero counts and could never have been called differentially expressed. Including those 10,000 unexpressed non-brain genes in the hypergeometric denominator N artificially shrinks BgRatio = M / N for every brain-expressed pathway by half, creating strong apparent enrichment even for a completely random draw of 200 neuron-expressed genes!
 
-![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch16_fig07_candidate_map.png)
+**Table 16-1** quantifies this tissue-expression trap side by side on two pathways that share the exact same query overlap (k = 24 out of K = 200 cortical-neuron DEGs, GeneRatio = 0.120). Set A is a broad neuronal-expressed baseline set of M = 1,200 genes, all expressed in cortical neurons. Against the whole human protein-coding genome (N = 20,000), Set A's background fraction is only 1,200 / 20,000 = 0.060 (expected overlap 12.0 genes), inflating fold enrichment to 2.00, odds ratio to 2.16, and yielding hypergeometric p = 9.44 × 10⁻⁴. Restricting the universe to the N = 10,000 expressed cortical-neuron genes doubles BgRatio to 1,200 / 10,000 = 0.120, matching GeneRatio identically: expected overlap rises to 24.0 genes, fold enrichment collapses to 1.00, odds ratio drops to 1.00, and p climbs to 0.533. Set A showed no drug-specific enrichment; its whole-genome signal merely reflected the fact that brain cells express brain genes.
 
-**Figure 16-7. The candidate triangle in its reference map.** (a) The eight interactions include CX and XD, which connect the two triangles. (b) Keeping only edges between the three candidates removes the link from C to X.
+Set B—a specific presynaptic vesicle-cycle pathway of M = 120 neuron-expressed genes—behaves completely differently. Moving from the whole genome (N = 20,000) to the brain-expressed universe (N = 10,000) still cuts fold enrichment in half (from 20.0 to 10.0) and raises p from 1.16 × 10⁻²⁴ to 8.60 × 10⁻¹⁸, yet the 24 observed hits are still ten times the brain-expressed expectation of 2.4 genes (**Figure 16-2**). Proper background control does not erase genuine biological discoveries; it separates true perturbation-specific enrichment from background tissue identity.
 
-<iframe src="../assets/animations/ch16-constructing.html" title="Building a network from an interaction list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**Table 16-1. Changing the background universe reverses a tissue-biased false positive while preserving true pathway enrichment.**
 
-![Building a network from an interaction list](../assets/animations/ch16-constructing.png)
+| Pathway and universe | Hits (k / K) | Background (M / N) | GeneRatio | BgRatio | Expected | FoldEnrichment | OddsRatio | One-sided p-value |
+|---|---|---|---|---|---|---|---|---|
+| Broad neuronal set (Whole genome) | 24 / 200 | 1,200 / 20,000 | 0.120 | 0.060 | 12.0 | 2.00 | 2.16 | 9.44 × 10⁻⁴ |
+| Broad neuronal set (Brain-expressed) | 24 / 200 | 1,200 / 10,000 | 0.120 | 0.120 | 24.0 | 1.00 | 1.00 | 0.533 |
+| Presynaptic vesicle (Whole genome) | 24 / 200 | 120 / 20,000 | 0.120 | 0.006 | 1.2 | 20.00 | 27.99 | 1.16 × 10⁻²⁴ |
+| Presynaptic vesicle (Brain-expressed, forced) | 24 / 200 | 120 / 10,000 | 0.120 | 0.012 | 2.4 | 10.00 | 13.78 | 8.60 × 10⁻¹⁸ |
+| Presynaptic vesicle (SynGO annotated only) | 24 / 35 | 120 / 1,050 | 0.686 | 0.114 | 4.0 | 6.00 | 20.89 | 4.02 × 10⁻¹⁶ |
 
-</iframe>
+Software defaults introduce a second, less widely appreciated universe pitfall. In `clusterProfiler` (`enricher`, `enrichGO`) and its `enrichit` backend (`ora_gson.R`), leaving `universe = NULL` sets the background not to the whole genome, but to the unique genes present inside the queried annotation database (`unique(TERM2GENE[, 2])`). Even when an analyst supplies an explicit `universe` vector of 10,000 brain-expressed genes, `enrichit` by default intersects that vector with the annotated database genes (`extID <- intersect(extID, universe)`) unless `options(enrichment_force_universe = TRUE)` is set. The final row of **Table 16-1** illustrates the consequence when querying a specialized database such as SynGO, where only 1,050 of the 10,000 brain-expressed genes carry annotations and 35 of the 200 DEGs fall inside SynGO: intersecting down to annotated genes shifts the biological question from "are presynaptic vesicle genes enriched among all brain-expressed DEGs?" (GeneRatio = 0.120, FoldEnrichment = 10.0) to "among DEGs that are already synaptic, are presynaptic vesicle genes enriched relative to other synaptic compartments?" (GeneRatio = 24 / 35 = 0.686, FoldEnrichment = 6.0). Both questions are valid, but confusing them misstates both the denominator and the biological claim.
 
-Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.
+![Sensitivity of ORA significance and background ratios to universe size N](../assets/figures/ch16_fig02_universe_shift.png)
 
-### Counting Neighbors
+**Figure 16-2. Background universe size controls both fold enrichment and p-values for tissue-expressed gene sets.** (a) Continuous hypergeometric −log₁₀(p) as background size N varies from 4,000 to 20,000 genes for k = 24 hits among K = 200 cortical-neuron DEGs: at N = 10,000 brain-expressed genes the broad neuronal set (M = 1,200) lies well below the dotted p = 0.05 line (FoldEnrichment = 1.00, p = 0.533), whereas the specific presynaptic vesicle set (M = 120) still reaches −log₁₀(p) = 17.1. (b) GeneRatio compared directly against BgRatio for the broad set under whole-genome and brain-expressed universes and for the vesicle set under brain-expressed and SynGO-annotated universes. GeneRatio is 0.120 in the first three comparisons and 0.686 under the SynGO-annotated universe.
 
-The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
+<iframe src="../assets/animations/ch16-universe-shrink.html" title="Shrinking the background universe from whole genome to brain-expressed genes" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. **Figure 16-8** tracks row C across the matrix and bar totals to show how the two sums differ.
-
-![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch16_fig08_degree_strength.png)
-
-**Figure 16-8. Two sums over the same neighbors.** (a) Filled squares represent ones and open squares represent zeros. The three amber tiles in row C give its degree. (b) Each neighbor contributes one to degree. Its contribution to strength is the weight of the corresponding edge. The final pair of bars gives the totals.
-
-<iframe src="../assets/animations/ch16-row.html" title="Reading the adjacency row for C" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Reading the adjacency row for C](../assets/animations/ch16-row.png)
+![Removing ten thousand unexpressed non-brain genes shrinks N from 20,000 to 10,000, doubling BgRatio for broad neuronal genes until FoldEnrichment falls from 2.0 to 1.0 while presynaptic vesicle enrichment persists](../assets/animations/ch16-universe-shrink.png)
 
 </iframe>
 
-A binary matrix gives one vote to every retained neighbor. In the weighted row the same three neighbors make unequal contributions to the sum.
-
-A directed graph keeps separate counts of incoming and outgoing edges. If A regulates both B and C and receives a signal from X, A has out-degree two and in-degree one in this three-edge graph. Even for an undirected graph the reference set matters. Restricting the graph to A, B and C removes CX and reduces the degree of C to two. Using that reduced degree to match controls would let the outcome of the search determine the matching variable.
-
-### Short Paths Through a Protein
-
-A **centrality** measure assigns a score to a node according to its position. Degree centrality divides the degree by the number of possible neighbors. C scores 3/6 and X scores 2/6. A different ranking emerges if the question concerns travel between the two triangles.
-
-In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
-
-**Betweenness centrality** measures how often a protein lies on the shortest paths between other proteins. To calculate it, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
-
-Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 16-9**.
-
-![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch16_fig09_protein_paths.png)
-
-**Figure 16-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree centrality divides the number of neighbors by six. Normalized betweenness divides the sum of shortest-path contributions by the fifteen possible pairs. A, B, E and F have zero betweenness.
-
-<iframe src="../assets/animations/ch16-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting the paths through X](../assets/animations/ch16-paths.png)
-
-</iframe>
-
-Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.
-
-The calculation treats all edges as equally traversable. A high confidence score signals stronger evidence. Using it directly as a path length would penalize the best supported edges. Any conversion to distance requires a reason to believe that adding those distances has a biological interpretation.
-
-### A Missing Interaction
-
-Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. **Figure 16-10** traces the two routes while keeping the positions of all seven proteins fixed.
-
-![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch16_fig10_shortcut.png)
-
-**Figure 16-10. A shortcut bypasses a protein without removing either of its edges.** (a) The shortest path from A to E follows AC, CX, XD and DE. (b) Adding CD shortens that path by one step. Thick lines trace the shortest route in each map.
-
-<iframe src="../assets/animations/ch16-shortcut.html" title="Adding a shortcut between C and D" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Adding a shortcut between C and D](../assets/animations/ch16-shortcut.png)
-
-</iframe>
-
-A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.
+Excluding 10,000 unexpressed non-brain genes reduces the background universe N from 20,000 to 10,000 while keeping the 200 differentially expressed genes fixed. The broad neuronal background fraction doubles from 0.060 to 0.120 so its enrichment disappears (FoldEnrichment 1.00, p = 0.533), whereas presynaptic vesicle genes remain tenfold enriched.
 
 ---
 
-## Where Does a Community End?
+## Curated Domain Ontologies and SynGO
 
-The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in **Figure 16-11** describe the same eight edges.
+Statistical accuracy in ORA depends as much on the quality of the gene-set catalog as on the hypergeometric formula. Generic Gene Ontology (GO) databases aggregate annotations across dozens of organisms and automated computational pipelines (such as electronic annotations inferred from sequence homology without direct experimental confirmation). For specialized tissues like the mammalian brain, generic GO catalogs frequently suffer from two opposing defects: high-level terms such as "nervous system development" or "synapse" contain thousands of loosely annotated genes that blur functional resolution, while fine-grained synaptic subcompartments remain sparsely or inconsistently annotated.
 
-![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch16_fig11_component_partition.png)
+To overcome these limits in neuroscience, fifteen international synapse laboratories partnered with the Gene Ontology Consortium to build **SynGO** (Synaptic Gene Ontologies, version 1.0) ([Koopmans et al. 2019, Neuron](https://doi.org/10.1016/j.neuron.2019.05.002)). Rather than scraping uncurated automated transfers, domain experts manually curated 2,922 annotations across 1,112 unique human synaptic genes organized into a dedicated hierarchy of 142 Cellular Component (CC) terms—resolving compartments such as presynaptic active zone, synaptic vesicle membrane, postsynaptic density, and synaptic cleft—and 256 Biological Process (BP) terms tracking processes such as synaptic vesicle exocytosis, neurotransmitter reuptake, and synaptic translation (**Figure 16-3a**).
 
-**Figure 16-11. One component can contain several communities.** (a) Every protein can reach every other protein. (b) One possible partition keeps each triangle together and assigns X to a group of its own. Both links to X cross group boundaries.
+Every single SynGO annotation carries structured three-dimensional Evidence and Conclusion Ontology (ECO) provenance tracing the claim down to the exact primary PubMed article, experimental assay (for example, immunoelectron microscopy or direct functional perturbation), and published figure and panel. Equally important from a statistical standpoint, the SynGO portal explicitly defaults to—and recommends—a tissue-matched brain-expressed background universe rather than the whole genome. When evaluated on neuropsychiatric GWAS loci and autism de novo variant cohorts, SynGO achieved markedly stronger biological specificity and statistical power than legacy generic GO synapse terms ([Koopmans et al. 2019, Neuron](https://doi.org/10.1016/j.neuron.2019.05.002)).
 
-<iframe src="../assets/animations/ch16-component.html" title="Finding one component and two dense groups" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Recent cellular neurobiology studies illustrate how combining SynGO with an expressed-gene background works in practice. In a transcriptomic analysis of ketamine-treated human iPSC-derived neurons, setting the background explicitly to brain-expressed genes mapped 15 of 225 coding DEGs to curated SynGO terms—14 of them down-regulated—pinpointing coherent presynaptic and postsynaptic remodeling without inflating generic neuronal identity labels ([Pagano et al. 2026, Translational Psychiatry](https://doi.org/10.1038/s41398-026-04525-1)). **Figure 16-3b** demonstrates this exact contrast on our cortical-neuron dataset across five SynGO terms and one broad GO term: switching from the whole-genome background to the brain-expressed background eliminates the broad neuronal projection artifact (FDR = 0.533) while preserving all five curated presynaptic and postsynaptic SynGO enrichments (FDR from 4.3 × 10⁻⁴ to 5.2 × 10⁻¹⁷).
 
-![Finding one component and two dense groups](../assets/animations/ch16-component.png)
+![SynGO curated compartment hierarchy and brain-background versus genome-background enrichment comparison](../assets/figures/ch16_fig03_syngo_hierarchy.png)
 
-</iframe>
+**Figure 16-3. Curated domain ontologies pair subcompartment resolution with primary experimental provenance and tissue-matched backgrounds.** (a) SynGO 1.0 hierarchical structure spanning 1,112 curated synaptic genes and 2,922 evidence-tracked annotations across 142 Cellular Component (CC) and 256 Biological Process (BP) terms, with 3D ECO links to primary PubMed ID, figure, and panel. (b) Comparison of Benjamini–Hochberg adjusted −log₁₀(FDR) across five curated SynGO terms and one broad GO term under whole-genome (N = 20,000) versus brain-expressed (N = 10,000) backgrounds: all five synaptic compartments stay significant while the broad neuronal term drops below the dashed FDR = 0.05 line.
 
-Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.
+### Custom Gene Lists, TERM2GENE, and GMT Format
 
-### Local Triangles and Global Density
+Standard ontologies cannot cover every biological hypothesis a laboratory wants to test. A neurogenetics group may ask whether differentially expressed genes in cortical organoids overlap with high-confidence SFARI autism risk genes, ion-channel subfamilies, primate-accelerated regulatory targets, or druggable GPCR panels. Running ORA on custom gene sets uses the exact same hypergeometric engine, provided the analyst formats the set definitions cleanly and guards the background universe.
 
-Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
+In the `clusterProfiler` and `enrichit` ecosystem, custom gene sets enter `enricher()` through a two-column table conventionally named `TERM2GENE` ([Wu et al. 2021, The Innovation](https://doi.org/10.1016/j.xinn.2021.100141); [Xu et al. 2024, Nature Protocols](https://doi.org/10.1038/s41596-024-01020-z)). Verified directly in `clusterProfiler/R/enricher.R`, the function assigns columns strictly by position—column 1 is coerced to the gene-set identifier (`gsid`) and column 2 to the member gene identifier (`gene`), with one row per set–gene membership pair. An optional second two-column table (`TERM2NAME`, columns `gsid` and `name`) supplies human-readable pathway descriptions; if omitted, each set keeps its identifier as its name.
 
-Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. **Figure 16-12** separates the edges that define the neighborhood from the edge that closes a triangle.
+Across software platforms (including GSEA, MSigDB, `clusterProfiler::read.gmt()`, and Python enrichment pipelines), custom gene sets are exchanged in the **GMT format** (Gene Matrix Transposed). A GMT file is a plain tab-delimited text file in which each row defines one gene set: column 1 holds the unique gene-set name, column 2 holds a short description or source URL, and columns 3 onward list all member gene identifiers separated by tabs. Because each pathway contains a different number of genes, GMT rows naturally have ragged lengths, which `read.gmt()` unpacks directly into a long two-column `TERM2GENE` data frame.
 
-![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch16_fig12_local_closure.png)
-
-**Figure 16-12. Closure among the neighbors of C.** (a) Solid lines from C identify its neighbors. The thick line joins A and B. Dashed lines mark the two missing neighbor pairs. (b) Repeating the calculation at each protein yields three distinct clustering coefficients.
-
-<iframe src="../assets/animations/ch16-triangles.html" title="Testing whether neighbors are linked" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Testing whether neighbors are linked](../assets/animations/ch16-triangles.png)
-
-</iframe>
-
-The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.
-
-### A Baseline That Accounts for Degree
-
-High-degree proteins have many chances to connect within any group, so a raw count of internal edges cannot by itself distinguish a true community from a cluster of hubs. **Modularity** compares the observed fraction of internal edges with an expectation based on the degrees. Let m be the total number of edges. For group g, let L(g) count its internal edges and K(g) sum the full degrees of its members. Every internal edge contributes twice to K(g), and each edge leaving the group contributes once.
-
-Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
-
-The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in **Figure 16-13**.
-
-![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch16_fig13_edge_ends.png)
-
-**Figure 16-13. From edge ends to the modularity baseline.** (a) Small circles mark the two ends of each edge. ABC owns six ends on internal edges and one on CX, all shown in amber. (b) Each triangle contributes a positive difference between the observed fraction and the baseline. X contributes a small negative difference.
-
-<iframe src="../assets/animations/ch16-ends.html" title="Comparing internal edges with a degree baseline" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Comparing internal edges with a degree baseline](../assets/animations/ch16-ends.png)
-
-</iframe>
-
-The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
-
-### Which Group Gains From X?
-
-Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
-
-Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. **Figure 16-14** shows how much of the new internal edge the baseline accounts for.
-
-![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch16_fig14_move_gain.png)
-
-**Figure 16-14. Two equally good moves for X.** (a) Both moves add one internal edge and raise the degree baseline. (b) The difference between those two changes raises modularity by 2/128 in either direction.
-
-<iframe src="../assets/animations/ch16-moving.html" title="Moving X across a community boundary" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Moving X across a community boundary](../assets/animations/ch16-moving.png)
-
-</iframe>
-
-Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.
-
-### How a Search Finds a Partition
-
-Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. **Figure 16-15** follows the eight edges through one aggregation step.
-
-![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch16_fig15_aggregation.png)
-
-**Figure 16-15. Aggregation preserves the total edge weight.** (a) Grouping X with ABC leaves only XD between groups. (b) Each loop carries the weight of all edges inside its group. The link between the two new nodes carries the weight of XD.
-
-<iframe src="../assets/animations/ch16-merging.html" title="Following a sequence of local merges" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Following a sequence of local merges](../assets/animations/ch16-merging.png)
-
-</iframe>
-
-The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.
-
-A move can leave the former community disconnected. Leiden adds a refinement step inside communities before aggregation ([Traag et al. 2019, Scientific Reports](https://doi.org/10.1038/s41598-019-41695-z)). The algorithm and its objective are separate choices. Both methods can optimize modularity, and implementations may offer other objectives.
-
-Multiplying the squared term in each contribution by a resolution parameter changes the cost of large groups. Higher values generally favor smaller communities. At a fixed resolution, changing the order of visits can still change the assignment of X. Across repeated fits, the fraction of runs in which A and X occur together describes the stability of that particular grouping. A biological name for the module requires separate evidence.
+Three mundane data-hygiene errors ruin more custom ORA analyses than mathematical mistakes. First, mixing gene identifier namespaces—for example, supplying Ensembl IDs (`ENSG00000106089`) in the query while the GMT file stores HGNC gene symbols (`STX1A`) or Entrez IDs (`6804`), or mixing outdated alias symbols across GENCODE releases—silently reduces overlap counts k toward zero. Second, testing tiny custom lists of three to five genes or massive lists of 2,000 genes violates default size filters (`minGSSize = 10`, `maxGSSize = 500` in `enricher()`), causing sets to vanish from output tables without warning unless those limits are adjusted deliberately. Third, omitting `universe` when calling `enricher()` on a small custom `TERM2GENE` (say, five lab panels totaling only 400 unique genes) restricts the hypergeometric denominator N exclusively to those 400 genes—and drops every query DEG outside those 400 genes! For any custom panel test against an RNA-seq or exome-wide scan, supply the full expressed or sequenced background vector and explicitly choose whether `options(enrichment_force_universe = TRUE)` is needed to keep unannotated background genes in N.
 
 ---
 
-## Why Do Some Proteins Have So Many Partners?
+## MSigDB Collections and the Hallmark Refinement
 
-If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in **Figure 16-16**, changing which pairs the assay can detect changes the ranking of C.
+When a project moves beyond a single organ or specialized database like SynGO, the most widely used general reference catalog is the Molecular Signatures Database (MSigDB). Early versions of MSigDB accumulated thousands of published expression signatures and pathway lists—a rich resource, yet severely hampered by redundancy and uneven size. Dozens of overlapping signatures represented the same biological process (such as cell-cycle progression or interferon signaling), splitting statistical power across near-duplicate tests and cluttering output tables.
 
-![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch16_fig16_bait_coverage.png)
+To resolve that redundancy systematically, Liberzon and colleagues constructed the 50 **Hallmark gene set** signatures (collection `H`) by distilling 8,380 founder sets from MSigDB v4.0 collections C1 through C6 ([Liberzon et al. 2015, Cell Systems](https://doi.org/10.1016/j.cels.2015.12.004)). The refinement pipeline computed pairwise Jaccard distances across all 8,380 founder sets, partitioned them via consensus clustering (k = 600), filtered clusters down to well-defined biological states, pruned noisy or inconsistent member genes using meta-analytic expression coherence across independent Gene Expression Omnibus (GEO) datasets (requiring validation at FDR < 0.01), and constrained every resulting Hallmark set to a balanced size between 15 and 200 genes (**Figure 16-4a**). Because the 50 Hallmarks minimize pairwise overlap while keeping uniform set sizes, they serve as an ideal first-pass screen for both ORA and rank-based enrichment.
 
-**Figure 16-16. How uneven coverage can produce an apparent hub.** (a) Suppose an assay detects only the pairs involving bait C. The other eligible proteins remain on the map. (b) With all eight pairs visible, D has as many partners as C. The underlying interactions were the same throughout.
+Alongside `H`, MSigDB organizes specialized collections covering complementary biological layers: `C1` (chromosomal positional bands), `C2` (curated canonical pathways from Reactome, KEGG, WikiPathways, BioCarta, and chemical/genetic perturbations), `C3` (regulatory transcription factor and microRNA target sets), `C4` (computational cancer modules), `C5` (Gene Ontology BP, CC, MF, and Human Phenotype Ontology), `C6` (oncogenic signatures), `C7` (immunologic signatures), and `C8` (cell type signatures from single-cell studies). In R, the `msigdbr` package (version 10 onward) exposes these collections directly as tidy `TERM2GENE`-ready tables using `collection` and `subcollection` arguments (replacing the deprecated `category` and `subcategory` arguments from older scripts) and offers native mouse MSigDB collections (`db_species = "MM"`, collections `MH` and `M1`–`M8`) rather than relying solely on human-to-mouse ortholog conversion.
 
-<iframe src="../assets/animations/ch16-opportunities.html" title="Following a protein across repeated assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**Table 16-2** compares the five major gene-set catalogs side by side so analysts can match catalog granularity, redundancy, and background policy to their biological question rather than dumping every database into one indiscriminate query (**Figure 16-4b**).
 
-![Following a protein across repeated assays](../assets/animations/ch16-opportunities.png)
+**Table 16-2. Comparison of major gene-set catalogs for over-representation analysis.**
 
-</iframe>
+| Resource or collection | Approximate set count | Typical set size | Curation and evidence standard | Redundancy level | Recommended background universe |
+|---|---|---|---|---|---|
+| MSigDB Hallmark (`H`) | 50 sets | 15–200 genes | Consensus-clustered from 8,380 founder sets and GEO-validated | Very low | All expressed or measured genes |
+| SynGO 1.0 (CC + BP) | 398 terms (142 CC, 256 BP) | 5–300 genes (1,112 total) | Manual curation by 15 synapse labs with 3D ECO PMID/figure links | Low to moderate | Brain- or neuron-expressed genes |
+| MSigDB Curated (`C2:CP`) | ~3,000+ pathways | 10–500 genes | Reactome, KEGG, WikiPathways, BioCarta curated pathways | Moderate to high | All expressed or measured genes |
+| MSigDB Ontology (`C5:GO`) | ~10,000+ terms | 10–2,000+ genes | Broad GO Consortium annotations (experimental + electronic) | Very high (DAG hierarchy) | Tissue-expressed genes with redundancy pruning |
+| Custom `TERM2GENE` / GMT | Lab-defined (e.g., 5–50) | Panel-dependent | Study-specific curated panels (SFARI, drug targets, markers) | Analyst-controlled | Full measured universe (`enrichment_force_universe = TRUE`) |
 
-The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.
+![MSigDB Hallmark distillation pipeline and collection scale-redundancy comparison](../assets/figures/ch16_fig04_msigdb_hallmark_distill.png)
 
-### Independent Edges and a Typical Degree
-
-In the Erdős–Rényi model G(n, p) on n nodes, each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
-
-A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement among the n nodes. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 16-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
-
-![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch16_fig17_random_degree.png)
-
-**Figure 16-17. Degree probabilities under random edge placement.** (a) For a given protein, independent edges give a binomial count. Sampling eight of the 21 pairs without replacement gives a hypergeometric count because six pairs involve that protein. (b) The binomial probabilities for 1,001 proteins with edge probability 0.004 concentrate near four. The plot shows degrees through 12.
-
-<iframe src="../assets/animations/ch16-draws.html" title="Sampling edges with and without a fixed total" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Sampling edges with and without a fixed total](../assets/animations/ch16-draws.png)
-
-</iframe>
-
-Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.
-
-In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical protein has about four partners, with a standard deviation close to two. A degree of forty would be extraordinary. To see whether highly connected proteins occur systematically, count how many proteins have each degree k and divide by the total number of proteins. Include the proteins with no detected partner if the assay could have observed them.
-
-### A Tail With No Characteristic Scale
-
-Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
-
-Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. A bin with zero frequency cannot be plotted on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 16-18** cover very different distances on an ordinary degree axis.
-
-![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch16_fig18_power_tail.png)
-
-**Figure 16-18. The same power law on two scales.** (a) Each point gives the probability at an integer degree relative to the probability at degree five. (b) Taking logarithms of degree and probability makes both eightfold drops visible. Dividing by the probability at degree 100 sets the last point at zero on the vertical axis.
-
-<iframe src="../assets/animations/ch16-doubling.html" title="Comparing two kinds of tail decay" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Comparing two kinds of tail decay](../assets/animations/ch16-doubling.png)
-
-</iframe>
-
-For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.
-
-A **scale-free network** has a degree distribution with power-law scaling over the relevant range. Its existence cannot be established from the two degree values in the seven-protein example. In larger data, estimate the cutoff and exponent for integer degrees, simulate from the fitted model and refit to assess goodness of fit. Compare alternatives such as a lognormal or a power law with an upper cutoff on the same support. A few apparent hubs give little information about which tail fits.
-
-### Growth and Preferential Attachment
-
-Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. **Figure 16-19** shows why the probability at X also changes when C gains a neighbor.
-
-![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch16_fig19_attachment.png)
-
-**Figure 16-19. One new edge changes the next draw.** (a) The thick line marks the new edge CY between C and the incoming protein Y. (b) The fractions above the bars give the probability of receiving the next edge before CY (blue) and after CY (amber). The denominator counts all edge ends, increasing from 16 to 18. C gains one end and X keeps its original two.
-
-<iframe src="../assets/animations/ch16-growth.html" title="Sampling one end of an existing edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Sampling one end of an existing edge](../assets/animations/ch16-growth.png)
-
-</iframe>
-
-Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.
-
-This reinforcement is **preferential attachment**. In the Barabási–Albert model, growth with linear preferential attachment produces a power-law degree distribution in the large-network limit ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)). The choice of partner is random in this model too. Randomness describes the generation of the graph. Scale-free describes a property of its degree distribution. An uneven publication history can also concentrate recorded links around familiar proteins.
+**Figure 16-4. MSigDB distills thousands of overlapping founder signatures into fifty compact Hallmark sets.** (a) Construction pipeline from 8,380 founder sets across MSigDB C1–C6 through pairwise Jaccard clustering (k = 600), meta-analytic GEO validation (FDR < 0.01), and size bounding (15–200 genes) to 50 non-redundant Hallmark sets. (b) Comparative scale (log₁₀ number of sets) and annotation redundancy across MSigDB Hallmarks (H), SynGO 1.0, MSigDB canonical pathways (C2:CP), and Gene Ontology (C5:GO).
 
 ---
 
-## How Surprising Is a Triangle?
+## Designing and Reading Enrichment Heatmaps
 
-Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. **Figure 16-20** gives one triple from the reference map for each possible value of T.
+A bar chart or dot plot summarizes ORA well for one contrast—say treated versus control neurons. Real omics studies rarely stop at a single contrast. Investigators compare multiple drugs, genetic knockouts, rescue conditions, developmental time points, or brain cell types side by side. Plotting six separate dot plots forces readers to scan back and forth across panels and hides shared versus condition-specific response modules.
 
-![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch16_fig20_triple_statistic.png)
+An enrichment heatmap solves multi-condition comparison by organizing pathways as rows, experimental conditions as columns, and quantitative enrichment strength as cell color ([Xu et al. 2024, Nature Protocols](https://doi.org/10.1038/s41596-024-01020-z)). To expose coherent response blocks rather than an arbitrary alphabetical list, analysts reorder rows and columns using **hierarchical clustering**, an agglomerative procedure that iteratively merges the two closest rows (or columns) based on pairwise distance (such as Euclidean or correlation distance) and records each merge height along a **dendrogram** (the same agglomerative tree representation used in multi-omics clustering).
 
-**Figure 16-20. Four possible outcomes for three candidates.** (a) AXE contains no linked pair. ABE retains only AB. (b) CXD contains two linked pairs and ABC contains all three. The statistic counts only edges between selected proteins.
+Good enrichment heatmaps obey four strict visual rules that prevent misreading. First, choose the color scale to match the mathematical sign of the plotted quantity: unsigned significance such as −log₁₀(FDR) starts at zero and requires a sequential light-to-dark scale (for example, white to deep marine blue), whereas signed metrics—such as signed log₂ odds ratio or up- versus down-regulated z-scores—require a diverging palette centered strictly at zero. Second, cap extreme values explicitly (for example, saturating −log₁₀(FDR) at 8 or 10 and noting the cap on the colorbar) so a single pathway at p = 10⁻²⁵ does not compress every pathway at p = 10⁻⁴ into indistinguishable pale tiles. Third, overlay explicit significance markers (such as solid black dots for FDR < 0.05) on top of continuous effect or significance cells so readers can separate strong effect size from statistical significance at a glance. Fourth, never cluster raw untransformed p-values, because p = 0.05 and p = 10⁻¹⁰ sit barely 0.05 apart on the linear [0, 1] scale and will cluster together while p = 0.50 sits far away.
 
-<iframe src="../assets/animations/ch16-statistic.html" title="Scoring a candidate set" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**Figure 16-5a** demonstrates these design principles on four cortical-neuron perturbations (`Drug A`, `Drug B`, `Knockout`, and `Rescue`) across six enriched pathways. Hierarchical clustering cleanly separates two column regimes—the two drug perturbations (`Drug A`, `Drug B`) versus the genetic perturbations (`Knockout`, `Rescue`)—and two row blocks: four synaptic pathways strongly enriched in `Drug A`, `Drug B`, and `Knockout` but no longer significant in `Rescue` (−log₁₀(FDR) = 0.2 to 0.5, no dots), versus two mitochondrial pathways enriched exclusively in `Knockout` and `Rescue` (−log₁₀(FDR) = 4.9 to 6.2). Reading **Figure 16-5a** alone, however, leaves a critical hidden trap: are those top three synaptic rows three independent biological mechanisms, or three names for the exact same genes? Answering that question requires pairing the pathway-by-condition heatmap with the gene-by-pathway **incidence matrix** in **Figure 16-5b**.
 
-![Scoring a candidate set](../assets/animations/ch16-statistic.png)
+![Clustered pathway-by-condition enrichment heatmap paired with gene-by-pathway incidence matrix](../assets/figures/ch16_fig05_enrichment_heatmaps.png)
 
-</iframe>
+**Figure 16-5. Pairing a clustered pathway-by-condition heatmap with a gene-by-pathway incidence matrix exposes both condition structure and term redundancy.** (a) Hierarchically clustered heatmap of −log₁₀(FDR) across six pathways and four perturbations (`Drug A`, `Drug B`, `Knockout`, `Rescue`) with a sequential white-to-marine scale and black-outlined white dots marking FDR < 0.05. (b) Aligned 6 × 13 binary gene-by-pathway incidence matrix showing which leading genes drive each enriched row: the top three synaptic terms share the exact same five core presynaptic genes (`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, `UNC13A`; pairwise Jaccard 0.71 to 0.86), whereas the bottom two mitochondrial terms share three oxidative phosphorylation genes (`COX4I1`, `ATP5F1A`, `UQCRC1`; Jaccard 0.75) with zero overlap against the synaptic cluster.
 
-Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.
+### Term Redundancy and Overlapping Leading Genes
 
-### Moving the Labels
+Look closely at the top three rows of **Figure 16-5b**: `Synaptic vesicle exocytosis` (7 hit genes), `Neurotransmitter secretion` (6 hit genes), and `Presynaptic membrane fusion` (5 hit genes). All three rows carry tiny FDR values below 10⁻⁴ in `Drug A`, `Drug B`, and `Knockout`. Yet checking the binary gene-by-pathway incidence matrix immediately reveals that five core SNARE and vesicle-release genes—`STX1A`, `SNAP25`, `VAMP2`, `SYT1`, and `UNC13A`—appear in all three rows! Calling those three rows "three distinct biological processes altered by treatment" double- and triple-counts the exact same five-gene signal.
 
-Hold the map fixed. Under an unrestricted **permutation test**, the three candidate labels can occupy any three of the seven positions with equal probability. There are 7 × 6 × 5 ordered draws. Each set occurs in six orders, leaving 35 distinct sets. Only ABC and DEF have three edges. The exact upper tail is 2/35, about 0.057.
+To quantify gene-set overlap directly rather than guessing by eye from pathway names, compute the **Jaccard index** between any two enriched terms. Let A and B be the candidate-list hit genes that fall in each term, not the full gene membership of the term:
 
-Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
+J(A, B) = |A ∩ B| / |A ∪ B|,
 
-Suppose instead that the discovery process favored proteins with many known partners. Use **degree matching** to preserve the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 16-21** follows the 35 possible sets through the matching step.
+where |A ∩ B| counts shared hit genes (intersection) and |A ∪ B| counts all unique hit genes present in either set (union). Think of the Jaccard index as the fraction of combined tiles that light up in both rows at once: J = 0 means completely disjoint gene lists, and J = 1 means identical lists. In **Figure 16-5b**, `Synaptic vesicle exocytosis` (7 genes) and `Neurotransmitter secretion` (6 genes) share 6 genes out of 7 total unique genes, giving J = 6 / 7 = 0.857; `Neurotransmitter secretion` and `Presynaptic membrane fusion` share 5 of 6 genes (J = 5 / 6 = 0.833); and `Synaptic vesicle exocytosis` and `Presynaptic membrane fusion` share 5 of 7 genes (J = 5 / 7 = 0.714). Even the two mitochondrial terms—`Oxidative phosphorylation` (4 genes) and `ATP synthesis coupled transport` (3 genes)—share 3 of 4 genes (`COX4I1`, `ATP5F1A`, `UQCRC1`, J = 0.750), while sharing zero genes with the presynaptic cluster (J = 0.000).
 
-![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch16_fig21_matched_triples.png)
+<iframe src="../assets/animations/ch16-redundancy-collapse.html" title="Collapsing six redundant enriched pathways via their gene incidence matrix" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-**Figure 16-21. Degree matching changes the set of eligible triples.** (a) Count how many members of each triple have degree three in the full graph. The middle bar selects the triples matching ABC. (b) Count internal edges in these 20 triples. Two still form triangles.
-
-<iframe src="../assets/animations/ch16-permutations.html" title="Counting every placement of three labels" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting every placement of three labels](../assets/animations/ch16-permutations.png)
+![Six ranked enriched pathways expand into a 6 by 13 gene incidence matrix exposing the shared five-gene SNARE block and three-gene mitochondrial block before clustering into three independent biological signals](../assets/animations/ch16-redundancy-collapse.png)
 
 </iframe>
 
-The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.
+Six enriched pathway rows expand into their underlying 6 × 13 binary gene incidence matrix. Highlighting the shared five-gene presynaptic cluster (Jaccard 0.71 to 0.86) and three-gene mitochondrial cluster (Jaccard 0.75) collapses six overlapping rows into three distinct biological signals: presynaptic release, postsynaptic scaffolding, and oxidative phosphorylation.
 
-### Moving the Edges
-
-Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of getting all three specified edges in G(7, 8) is (8/21) × (7/20) × (6/19), about 0.042. After one required pair is included, there are seven places left among twenty pairs. After two, six places remain among nineteen.
-
-Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
-
-**Figure 16-22** shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
-
-![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch16_fig22_triangle_nulls.png)
-
-**Figure 16-22. Four reference populations give four probabilities for the same triangle.** (a) For zero through three edges, unrestricted triples have counts 4, 24, 5 and 2 out of 35. Degree-matched triples have counts 0, 14, 4 and 2 out of 20. (b) Fixing eight edges gives counts 43,758, 95,472, 55,692 and 8,568 out of 203,490. Fixing all seven degrees gives 51, 273, 130 and 6 out of 460. Each series sums to one after division by its own denominator.
-
-<iframe src="../assets/animations/ch16-constrained.html" title="Conditioning on three required interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Conditioning on three required interactions](../assets/animations/ch16-constrained.png)
-
-</iframe>
-
-Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.
-
-### Rewiring a Larger Graph
-
-Enumeration soon becomes impractical. A **double-edge swap** can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 16-23** each touch exactly one thick edge before and after the swap.
-
-![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch16_fig23_edge_swap.png)
-
-**Figure 16-23. A double-edge swap changes partners.** (a) The thick edges AB and EF each close a triangle. (b) The new edges AE and BF give each of the four endpoints one new partner. Neither triangle survives.
-
-<iframe src="../assets/animations/ch16-swap.html" title="Preserving degrees in a double-edge swap" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Preserving degrees in a double-edge swap](../assets/animations/ch16-swap.png)
-
-</iframe>
-
-The new links use precisely the four ends freed by removing AB and EF. Each protein keeps the same degree while both triangles open.
-
-For a simple graph, choose two edges and a proposed reconnection symmetrically. Reject self-loops and duplicate edges, retaining the current graph on rejection. Successive graphs can remain similar for many swaps. Check whether chains from different starting graphs explore similar ranges of the statistic, and assess dependence before interpreting a simulation error. A fixed number of swaps alone offers no guarantee of uniform sampling.
-
-If the question concerns community structure, define T as the modularity returned by a specified search. Run the same search on each randomized graph, including the resolution choices and the number of restarts. A score maximized on the observed graph has an advantage over a score computed for one fixed partition of a random graph.
-
-On seven proteins we can check every partition. Start with A in one group. Place B either with A or in a new group. At each subsequent step, place the next protein in any existing group or start one new group. This rule lists each partition once because the first member of each group fixes its place in the list.
-
-The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the maximization on each of the 460 graphs with the same degrees. Ninety tie the observed maximum and ten exceed it. The exact upper tail for community structure is therefore 100/460, about 0.217. On these same graphs the specified triangle gave 6/460. The two results can coexist because a graph can have well-separated groups without putting A, B and C together.
-
-### How Many Draws Represent the Tail?
-
-Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. **Figure 16-24** separates the simulated outcomes from the uncertainty in their frequency.
-
-![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch16_fig24_simulation_error.png)
-
-**Figure 16-24. Counting rare outcomes and estimating simulation error.** (a) Each dot represents one of 999 simulated draws. The 56 amber dots mark triangles and the 943 blue dots mark other outcomes. The dots are sorted by outcome. (b) At an estimated probability of 0.057, the amber point gives the approximate standard error for 999 independent draws.
-
-<iframe src="../assets/animations/ch16-simulation.html" title="Watching a Monte Carlo estimate settle" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Watching a Monte Carlo estimate settle](../assets/animations/ch16-simulation.png)
-
-</iframe>
-
-The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.
-
-An approximate standard error for the simulated fraction is √[0.057 × 0.943/999], about 0.007. More draws reduce this uncertainty. They cannot repair a reference population in which all genes are equally likely candidates when only well-covered genes could have been discovered.
-
-### Resampling the Measurements
-
-A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. **Figure 16-25** shows which paired measurements change their influence in this draw.
-
-![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch16_fig25_donor_bootstrap.png)
-
-**Figure 16-25. A bootstrap draw can change an edge call.** (a) Each point carries a donor number. The four original profiles fall below the correlation threshold of 0.85. (b) Donor 2 appears twice at the same coordinates and donor 3 drops out. The larger point represents both copies. The new correlation exceeds the threshold.
-
-<iframe src="../assets/animations/ch16-donors.html" title="Resampling paired donor measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Resampling paired donor measurements](../assets/animations/ch16-donors.png)
-
-</iframe>
-
-Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.
-
-In a study with many donors, resample whole donor profiles, keeping the two genes and all other measurements from each donor together. Rebuild the graph, call communities again and count how often two genes fall in the same community. This avoids comparing arbitrary community numbers across fits. With very small samples some draws can have zero variance, making correlation undefined. Report how often that occurs and how those draws enter the denominator.
-
-Here we can count every ordered draw. Each of four positions has four choices, so there are 4 × 4 × 4 × 4 = 256 equally likely resamples. Four repeat a single donor throughout. Among the other 252, the edge appears in 142 and disappears in 110 at the 0.85 cutoff. Its bootstrap frequency conditional on a defined correlation is 142/252, about 56%.
-
-Shuffling one gene’s donor labels breaks the pairing and can test for association if the labels are exchangeable. Resampling whole profiles preserves the pairing and estimates stability. If each donor provided several tissues, keep the donor as a block and respect the tissue design. A high bootstrap frequency can reproduce a stable artifact of cell composition.
+Why does such heavy overlap happen routinely in real ORA outputs? Directed acyclic graphs (DAGs) such as Gene Ontology propagate annotations upward from specific child terms to broader parent terms, and curated databases such as Reactome, KEGG, and WikiPathways annotate the same core enzyme complexes under slightly different pathway names. Unbiased interpretation frameworks such as GOREA highlight both background selection and redundancy pruning as the two primary safeguards against misleading enrichment narratives ([Lee et al. 2025, Molecules and Cells](https://doi.org/10.1016/j.mocell.2025.100283)). Practical workflows prevent double-counting in three straightforward ways: start exploratory screens with non-redundant catalogs such as MSigDB Hallmarks (`H`), cluster enriched GO/pathway terms by pairwise Jaccard similarity (merging clusters above J ≈ 0.5 into one representative label), and always inspect a gene-by-pathway incidence heatmap (or `enrichplot::heatplot` / `cnetplot` per [Xu et al. 2024, Nature Protocols](https://doi.org/10.1038/s41596-024-01020-z)) before writing biological conclusions.
 
 ---
 
-## What Did the Genetic Studies Randomize?
+## Limits of Thresholded Over-Representation Analysis
 
-A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
+Even with an exact expressed-gene background, curated domain ontologies, and Jaccard redundancy auditing, thresholded over-representation analysis carries three structural limits built directly into its 2×2 table.
 
-The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. **Figure 16-26** illustrates how the same three genes can come from two different sampling procedures.
+First, every ORA query depends on an arbitrary significance threshold. Suppose a metabolic pathway contains 40 genes that all shift upward consistently by 25% (log₂ fold change +0.32, individual p = 0.07 to 0.12). Because zero genes cross a hard FDR < 0.05 cutoff, ORA records k = 0 and misses a coordinated pathway-wide response completely. Conversely, nudging the cutoff slightly from FDR < 0.05 to FDR < 0.10 can double K and shuffle which pathways appear at the top of the table. Inside the selected list, ORA also treats a gene with a 20-fold change and p = 10⁻³⁰ identically to a borderline gene at p = 0.049, discarding quantitative effect magnitudes and direction unless up- and down-regulated genes are tested separately.
 
-![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch16_fig26_selection_units.png)
+Second, the hypergeometric null treats every possible list of K genes from the background as equally likely, as if the genes were marbles stirred evenly in a jar. Real genes share transcription factors, chromatin domains, and protein complexes, so co-regulated genes move up or down together across biological replicates and tend to enter the list as a group. When a random batch fluctuation or biological covariate shifts one co-regulated module together, all members of that module cross the DEG cutoff simultaneously, producing hypergeometric p-values that can appear far more extreme than true biological replication across donors warrants.
 
-**Figure 16-26. A list of three genes can hide a search across intervals.** (a) A geneticist supplies A, B and C as a fixed list. (b) In a hypothetical alternative, three intervals offer two, three and two genes. Taking one gene from each gives 12 combinations. The highlighted genes form just one of them.
-
-<iframe src="../assets/animations/ch16-controls.html" title="Choosing what a control can change" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Choosing what a control can change](../assets/animations/ch16-controls.png)
-
-</iframe>
-
-A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.
-
-### Expanding a List of Candidate Proteins
-
-[Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
-
-The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in **Figure 16-27** shows how much of a reference map two seeds can bring into the analysis.
-
-![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch16_fig27_seed_expansion.png)
-
-**Figure 16-27. Two seeds can recruit the same neighbor.** (a) The amber seeds A and B have five distinct first neighbors in blue. The white node G lies two steps from A. The dashed box lists X separately because it has no database record and cannot be placed on the map. (b) Keeping the seeds and their first neighbors excludes G. The shared neighbor C enters only once.
-
-<iframe src="../assets/animations/ch16-bio-seed-expansion.html" title="Merging neighbors across four candidate lists" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Merging neighbors across four candidate lists](../assets/animations/ch16-bio-seed-expansion.png)
-
-</iframe>
-
-In a second example, suppose protein J appears in none of four candidate lists but interacts with one seed from each list. It enters all four expanded networks. Merging records by protein identifier then leaves one node with four incident edges. This example illustrates the expansion used to build AXAS-PPI.
-
-Expanding a seed list favors proteins that can be reached from many seeds. The equal-count comparison and a comparison matched for seed degree ask different questions. The value 0.61 describes a partition of the expanded network. It gives neither the probability of a chance result nor the number of independent disease mechanisms.
-
-### Searching Across Copy Number Variants
-
-A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
-
-NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In **Figure 16-28** the investigator searches both sets of intervals before comparing the two winning triples.
-
-![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch16_fig28_interval_search.png)
-
-**Figure 16-28. The control intervals undergo the same search.** (a) In this simplified example of the NETBAG search, the amber genes form the best triple found under a limit of one gene per interval. Thicker edges indicate stronger phenotype associations. (b) Matching the gene counts gives the control search the same number of possible triples. Its winner supplies one comparison score.
-
-<iframe src="../assets/animations/ch16-bio-greedy-search.html" title="Repeating a constrained gene search from seven starting points" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Repeating a constrained gene search from seven starting points](../assets/animations/ch16-bio-greedy-search.png)
-
-</iframe>
-
-In this simplified search the score is the sum of pair weights. With D and E selected, F adds 3 + 4 points and C adds 1 + 1. The search keeps F. Starting elsewhere can produce a higher score. The weights and scoring rule here illustrate the search and differ from those in NETBAG.
-
-A size-specific probability compares winners at a given size. The investigators also compared the smallest such probability across sizes with the smallest values from randomized searches. This second comparison accounts for the freedom to choose cluster size. It changes the evidence available to the second geneticist at the lab meeting.
-
-### Matching the Opportunity for a Strong Link
-
-[Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
-
-These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. **Figure 16-29** makes the quantities held fixed in the two NETBAG+ comparisons explicit.
-
-![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch16_fig29_matched_controls.png)
-
-**Figure 16-29. Two controls preserve different properties.** (a) Gene A and a possible replacement R have equal mean scores in this example, although their individual scores differ. (b) Swapping physical interaction partners preserves the degree of every protein. Each still has one partner.
-
-<iframe src="../assets/animations/ch16-bio-two-controls.html" title="Matching connection strengths and swapping physical interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Matching connection strengths and swapping physical interactions](../assets/animations/ch16-bio-two-controls.png)
-
-</iframe>
-
-In the phenotype network a replacement gene can match the average weight of a candidate even when individual scores differ. In the physical network a swap keeps each protein’s degree fixed. The two procedures preserve different quantities in the NETBAG+ study.
-
-### Rebuilding a Network in Developing Cortex
-
-[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. **Figure 16-30** follows the same seed across two sets of tissue samples.
-
-![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch16_fig30_cortical_windows.png)
-
-**Figure 16-30. A seed can have different partners in different windows.** (a) Each dot represents a tissue sample in a hypothetical study. The blue window combines periods 1 and 2 in region 1. The amber window combines periods 2 and 3 in region 2. White cells lie outside both windows. (b) The seed S retains partner A in both windows. B crosses the threshold only in the first window and C only in the second.
-
-<iframe src="../assets/animations/ch16-bio-developmental-windows.html" title="Recalculating coexpression in two developmental windows" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Recalculating coexpression in two developmental windows](../assets/animations/ch16-bio-developmental-windows.png)
-
-</iframe>
-
-Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
-
-Each of the nine seed genes had *de novo* loss-of-function mutations in at least two unrelated individuals. For permutation tests they drew sets of nine replacement seeds, weighting each gene by the chance of observing multiple such mutations in it. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
-
-### The Triangle at the Lab Meeting
-
-**Table 16-2** puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
-
-**Table 16-2. Reference populations for different questions about a network.**
-
-| Question | What stays fixed | What changes |
-|---|---|---|
-| Do nominated genes cluster on this map? | Interactions and list size | Candidate labels within eligible genes |
-| Does the map have unusual structure given the degrees? | Nodes and their degrees | Partners, followed by a fresh community search |
-| Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
-| Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
-
-**Figure 16-31** compares the first geneticist’s question with the limiting case of an unrestricted search.
-
-![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch16_fig31_search_maximum.png)
-
-**Figure 16-31. The effect of reporting the best triple.** (a) A uniformly chosen triple has four possible edge counts. (b) A search over every triple on the same map always returns a maximum of three. A search restricted to particular intervals would need its own reference distribution.
-
-<iframe src="../assets/animations/ch16-search.html" title="Comparing a prespecified triple with a search" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Comparing a prespecified triple with a search](../assets/animations/ch16-search.png)
-
-</iframe>
-
-A complete search on this particular graph must find a triangle because both triangles are already present. An independently nominated triple has only two favorable placements out of thirty-five.
-
-The first geneticist chose the three genes before examining the edges. If all seven proteins were equally eligible, two of 35 triples would be at least as connected. For the second geneticist, a control must allow the same choice among genes within each deletion. Even among the 12 combinations allowed by the deletions, two form triangles. Searching all 12 guarantees that he can show one.
-
-A useful next observation would come from outside the search. For example, an independent study could ask whether the three proteins occur in one complex in the relevant neurons at the developmental stage implicated by expression. The original triangle would then have served a precise purpose. It identified a molecular relationship that another experiment could test.
+Third, ORA can discover only what existing gene-set databases already annotate. Well-studied cancer, immune, and canonical synaptic genes appear in dozens of pathways and dominate enrichment tables, whereas uncharacterized open reading frames and noncoding RNAs rarely belong to any curated gene set and remain invisible to ORA regardless of how strongly they respond in an experiment. Addressing the first two limits—eliminating hard DEG cutoffs while preserving full genome-wide rankings and, where replicate counts allow, testing significance against sample-level permutations that respect gene–gene correlation—leads directly to rank-based Gene Set Enrichment Analysis.

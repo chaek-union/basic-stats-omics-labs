@@ -1,344 +1,357 @@
-# Chapter 26. Copy Number Signatures and Whole-Genome Doubling in Cancer
+# Chapter 26. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering
 
-A chromosome segment has two copies in a tumor. In one possible history, the cell has retained one copy of each parental chromosome. In another, the cell lost one parental copy and then duplicated its entire genome. Both histories end with two copies of the segment. Only the first retains both parental alleles (**Figure 26-1**).
+A pathologist divides each of several tumors between two laboratories. One measures RNA and the other measures proteins. Both report that a gene involved in cell division is more active in one group of tumors. For a second gene the RNA measurements are nearly identical between groups, yet its protein appears more abundant in one group. For a third gene the protein laboratory returns a blank. Which discrepancies might tell us something about the tumor?
 
-![A common AB ancestor gives rise to AB or AA.](../assets/figures/ch26_fig01_origins_v2.png)
-
-**Figure 26-1. Two histories end with two copies.** The upper lineage retains both parental intervals. In the lower lineage, loss of B leaves only A available for duplication.
-
-A record of DNA dosage can therefore conceal an important part of a tumor's history. Recovering that history requires measurements of allele balance, a model of the cells mixed into the specimen and a comparison with the rest of the genome. A change that appears ordinary on one chromosome can provide strong evidence of an earlier loss when viewed across all chromosomes.
+The word “abundance” hides a measurement problem. A sequencer can count reads assigned to a transcript. A mass spectrometer records signals from charged molecules, often several different fragments of the same protein. By the time tumors appear as neighboring columns of a heat map, someone has decided which fragments identify a protein, which signals can be compared, what a blank means and how to measure similarity. Each decision can change which tumors appear to belong together.
 
 ---
 
-## What Changes When We Count Intervals?
+## What a Protein Measurement Represents
 
-In mutational signature analysis, a mutation is a change in a sequence. One entry of a catalog might count the number of cytosines replaced by thymine in a particular context. A copy number measurement asks how much DNA from an interval is represented in a specimen. Neither a gain nor a loss needs to alter the letters in the copies that remain.
+Mass spectrometry (MS) separates ions according to their mass relative to their charge. How does a collection of ion signals become an inventory of proteins?
 
-Begin with one interval from each parent. Call these parental intervals A and B. Copy the A interval without changing its sequence. B is still present once but now accounts for only one third of the DNA at this interval.
+A genome describes sequences a cell could use. The set of proteins present in the cell at a particular time is its **proteome**. It changes as the cell grows, responds to signals and degrades molecules. A tumor specimen also contains several kinds of cells. An increase in an immune protein could reflect an influx of lymphocytes or a change within the cells already present.
 
-### Two Chromosome Copies and Many Sequencing Reads
+For a marker confined to lymphocytes, let f be their fraction among all cells and p the mean amount per lymphocyte. At a fixed total cell count, the signal per cell in the mixture is proportional to fp. One measurement leaves many possible combinations of f and p (**Figure 26-1**).
 
-Here A and G denote DNA bases. Imagine an inherited site where one chromosome carries A and the other carries G. A normal cell of this individual has two copies of the interval but only one copy of the G allele. A tissue specimen contains DNA from many cells. The sequencing instrument examines fragments drawn from this pool. Thirty fragments overlapping the site provide thirty observations of the pool. They do not imply thirty chromosome copies in any one cell.
+![Lymphocyte fraction against protein per lymphocyte](../assets/figures/ch26_fig01_bulk_signal_v3.png)
 
-If every tumor cell gains a second copy of the A-bearing chromosome, the interval now contains three copies per tumor cell. Under unbiased sampling of pure tumor material about one third of informative reads will carry G. Doubling both original chromosomes instead gives four copies with two G copies. The fraction returns to one half. Increasing the quantity of DNA and changing the ratio of parental copies are distinct events (**Figure 26-2**).
+**Figure 26-1. Different cell mixtures can give the same bulk signal.** (a) Three eight-cell biopsy grids show how doubling the marker per lymphocyte (2 × 2 = 4) and doubling the lymphocyte fraction (4 × 1 = 4) yield the same bulk total from a baseline of 2 × 1 = 2. (b) Equal-signal contours connect mixtures with the same product fp; vertical and horizontal arrows from baseline (1, 1) reach the same doubled-signal contour.
 
-![AG, AAG and AAGG give 15, 10 and 15 expected G reads out of 30.](../assets/figures/ch26_fig02_reads_v3.png)
+### Why RNA and Protein Can Disagree
 
-**Figure 26-2. Thirty fragments can come from different numbers of copies.** (a) Each colored track represents one chromosome copy in a cell (AG, AAG and AAGG). (b) Stacked horizontal bars show the expected composition out of 30 sampled reads on a shared axis (15 A, 15 G for both AG and AAGG, versus 20 A, 10 G for AAG). Random samples vary around these expected counts.
+Suppose a cell contains R copies of a transcript. Each copy produces protein at an average rate a. Each existing protein molecule is lost at a per-molecule rate constant b through degradation or dilution. When there are P molecules, the total production rate is aR and the total loss rate is bP. Thus the net rate of change is aR − bP. At a steady state production equals loss and P = aR/b.
 
-### Measuring Depth Against a Reference
+With R fixed, doubling the translation rate doubles the steady-state amount. Halving the loss rate constant b has the same effect, yet it approaches that new steady state more slowly: raising synthesis pours new protein into the pool quickly while **turnover** stays fast, whereas halving loss lengthens each molecule's lifetime so the pool accumulates more gradually. Immediately after an abrupt rise in R, protein abundance may still reflect the earlier state. Agreement between transcript and protein measurements depends on both the rates and the time of sampling. Two cells can therefore reach the same final amount at different speeds (**Figure 26-2**).
 
-Consider equal-sized windows along a chromosome. For each window count the fragments assigned to the tumor and matched normal libraries. Suppose the tumor has 30 million usable fragments and the normal has 20 million. A window with 150 tumor fragments and 100 normal fragments has the same relative representation in each. The raw count ratio is 150/100 = 1.5. Each library contributes five fragments per million, since 150/30 = 100/20 = 5. The normalized ratio is 5/5 = 1.
+![Protein trajectories after a change in translation or loss](../assets/figures/ch26_fig02_turnover_v3.png)
 
-If another window has 225 tumor fragments and 100 normal fragments, its normalized ratio is (225/30)/(100/20) = 7.5/5 = 1.5. Analysts usually convert a depth ratio to its base-two logarithm (the log₂ ratio) so that gains and losses sit symmetrically around zero: equal dosage gives log₂(1) = 0, doubling gives log₂(2) = +1, and halving gives log₂(0.5) = −1, rather than compressing every loss into the narrow interval between 0 and 1 while stretching gains from 1 to infinity. Here the normalized ratio 1.5 gives a log₂ ratio of about 0.585. The normal reference can help control for local properties such as the fraction of fragments that map uniquely. When very few normal fragments map to a region, the denominator itself becomes noisy. Combining neighboring measurements reduces random fluctuations at the cost of resolving short events less precisely (**Figure 26-3**).
+**Figure 26-2. Two routes to the same protein abundance.** (a) Biochemical production and loss pathways compare doubling translation (2aR, reaching 50% of the gain by t = 0.69 original mean lifetimes) against halving loss (0.5bP, reaching 50% by t = 1.39), both converging on steady state 2aR/b. (b) Shaded trajectories show the kinetic lag between the two routes at fixed RNA abundance, separating to 1.63 versus 1.39 at t = 1 original mean lifetime.
 
-![Two paired count comparisons become one tie and one difference after normalization.](../assets/figures/ch26_fig03_libraries_v2.png)
+**Global proteomics** surveys many proteins in a specimen without selecting a single target or a particular chemical modification in advance. The word global describes the aim of the survey. Proteins outside its detection range, proteins that yield poorly measured fragments and peptides shared by closely related proteins complicate the inventory.
 
-**Figure 26-3. Library size explains part of the difference in depth.** (a) The tumor library contributes more fragments to both windows. (b) After division by library size, the two marks coincide in the first window. The second window retains an excess.
+### From Proteins to Peptides
 
-A log₂ ratio of zero means equal relative representation under the chosen normalization. To translate that value into an absolute copy count we must also know the tumor's genome-wide dosage and the contribution of normal cells.
+A protein consists of amino acids joined by peptide bonds. In **bottom-up proteomics**, a protein mixture is digested into shorter chains called peptides. A protease such as trypsin tends to cut on the carboxyl side of lysine or arginine. As a result, knowing the amino acid sequence lets us predict many of the peptides that a given protein could produce. Cleavage can be incomplete. The chemical state of a residue can change the mass of a peptide.
+
+The experiment now has an inverse problem. Given evidence for a peptide, which proteins could have produced it? Suppose proteins P and Q both contain peptide u. Only P contains v, and only Q contains w. Observing u and v provides evidence for P (**Figure 26-3**). If w is absent from the measurements, Q may still be present. Counting the full signal from u once for P and again for Q would use the same evidence twice. Closely related proteins can consequently be reported as a **protein group** ([Jiang et al. 2024, ACS Measurement Science Au](https://doi.org/10.1021/acsmeasuresciau.3c00068)).
+
+![Candidate proteins P and Q share u, but only P contains the observed peptide v](../assets/figures/ch26_fig03_shared_peptides_v3.png)
+
+**Figure 26-3. One peptide links two possible parent proteins.** (a) Protein sequences P and Q share peptide u while carrying unique peptides v and w, respectively, between trypsin cleavage sites. (b) Detecting v and u supports Protein P, whereas the lack of signal for w leaves Protein Q unresolved because u alone cannot separate the two candidates.
+
+In phosphoproteomics, a second question arises even after the peptide has been identified. Two copies of v can have the same amino acid sequence while only one carries a phosphate group. The abundance of v and the fraction modified are different biological quantities.
 
 ---
 
-## From Chromosome Counts to Allele-Specific Segments
+## How a Mass Spectrometer Sees a Peptide
 
-A chromosome count can reveal an extra chromosome. A sequence measurement can sometimes reveal which parental copy was gained and how far the gain extends.
+Imagine all the peptides from a tumor arriving at a detector at once. A weak signal could coincide with several much stronger signals. To reduce the number presented together, one can separate peptides over time and then separate their ions by a physical property.
 
-At a heterozygous site in the matched normal specimen, call the parental alleles A and B. An extra copy changes the tumor dosage to three. A B fraction near one third supports gain of A under pure, unbiased sampling.
+### Two Coordinates for a Signal
 
-### What Is Being Counted?
+In **liquid chromatography** a solvent carries the peptide mixture through a column. Different peptides interact with the material in the column to different degrees and emerge at different times. The time at which a particular signal emerges is its retention time. A peptide emerges over an interval, so its signal can rise and fall over several measurements.
 
-A **copy number variant** (CNV) is a region whose copy number differs relative to a reference. In cancer, the term **somatic copy number alteration** (CNA) emphasizes that a change arose in a cell lineage during life. A matched normal sample helps separate inherited differences from tumor-associated alterations. A focal amplification can affect a small region containing a growth-promoting gene. A chromosome segregation error can alter the dosage of hundreds of genes together (**Figure 26-4**).
+A mass spectrometer needs electrically charged particles, or ions. Electrospray produces charged droplets, from which peptide ions emerge as solvent evaporates. An electric field acts on charge, while a particle's inertia depends on mass. Consequently the measurable motion depends on a ratio. The instrument reports the **mass-to-charge ratio**, written m/z, where z denotes the charge number. An ion with twice the mass and twice the charge can have the same m/z.
 
-![Two copy profiles rise from two to three over different spans.](../assets/figures/ch26_fig04_extent_v3.png)
+For a hypothetical neutral peptide of mass 1,000 daltons, adding two protons gives an ion with charge number 2. Using a proton mass of about 1.0073 daltons gives (1,000 + 2 × 1.0073)/2 ≈ 501.0073. With three protons, (1,000 + 3 × 1.0073)/3 ≈ 334.3406. Two peaks need not represent two proteins. Isotopes provide a clue. A mass difference near one dalton produces spacing near 0.5 for charge two and near 0.33 for charge three (**Figure 26-4**).
 
-**Figure 26-4. A gain can cover part or all of a chromosome.** Both panels share a chromosome-position axis and a diploid baseline at two copies. (a) A focal gain creates two internal boundaries where copy number jumps from two to three and back. (b) A whole-chromosome gain elevates the entire chromosome to three copies with no internal boundaries.
+![Two isotope series with identical isotope mass increments but different charge numbers](../assets/figures/ch26_fig04_isotope_spacing_v2.png)
 
-Microscopy made it possible to recognize abnormal chromosome numbers and large rearrangements. Arrays of probes distributed across the genome brought smaller dosage changes into view. At inherited heterozygous sites, arrays and sequencing also distinguish the two alleles. The combination reveals events that leave total DNA abundance unchanged.
+**Figure 26-4. The spacing between isotope peaks reveals charge.** Each trace starts at the lightest ion shown for that charge state. The same isotope mass increment produces a smaller horizontal gap at charge three. Peak heights illustrate a possible envelope.
 
-### The Two Numbers Behind a Segment
+### Reading a Spectrum and a Chromatogram
 
-A segment with two copies of one parental allele and one copy of the other has three copies in total. The **major copy number** is the larger count and the **minor copy number** is the smaller. These labels describe abundance. The major copy in a neighboring segment can come from the other parent. For example, AAB and ABB both have major count two and minor count one. The expected B fractions in pure tumor DNA are 1/3 and 2/3, respectively (**Figure 26-5**).
+A mass spectrum displays signal intensity against m/z at a particular time. A chromatogram follows signal against time. An extracted ion chromatogram takes a narrow interval of m/z and follows it across successive scans. Together, the two coordinates help separate ions with similar masses that emerge from the column at different times.
 
-![AAB and ABB have opposite major alleles and B fractions of one third and two thirds.](../assets/figures/ch26_fig05_alleles_v2.png)
+Consider signal heights of 0, 4, 10, 6 and 0 at one-second intervals. A simple area estimate joins adjacent observations by straight lines. The area of each one-second strip is the mean of its two heights times one second. Adding 2 + 7 + 8 + 3 gives 20 intensity-seconds. The peak height was 10. A broader peak of the same height could have twice the area. For comparable measurements of the same peptide, integrated area can serve as a measure of relative abundance (**Figure 26-5**).
 
-**Figure 26-5. The identity of the major allele can switch.** (a) A and B keep their parental labels. Both gains produce the same major and minor counts. (b) In a pure sample the B fraction falls below one half after a gain of A and rises above it after a gain of B.
+![Two traces of height ten, with durations of four and eight seconds](../assets/figures/ch26_fig05_peak_width_v3.png)
 
-**Loss of heterozygosity** (LOH) occurs when a tumor lineage loses one of the two distinguishable alleles at positions that were heterozygous in the normal tissue. At total copy number two, a state of (2, 0) represents copy-neutral LOH relative to a diploid baseline. The remaining allele is present twice. If that allele contains an inactivating mutation in a tumor suppressor, both remaining copies may carry the mutation.
+**Figure 26-5. Two peaks of equal height can have different areas.** Shaded trapezoid strips show integrated area on aligned time and intensity axes. (a) Five scans at one-second intervals give strip areas 2, 7, 8 and 3, summing to 20 intensity-seconds. (b) The same peak height spread over twice the duration doubles each strip area to 4, 14, 16 and 6, summing to 40 intensity-seconds.
 
-**Table 26-1** shows how the distinction survives even when the total doubles. In this table A and B denote parental identities, so their order stays fixed through each history.
+The scale is instrument dependent. Peptide u may produce far more detectable ions per molecule than peptide v. A twofold difference between their areas within one specimen need not mean a twofold difference in their molecule counts.
 
-**Table 26-1. Parental copy counts distinguish states with identical total dosage.**
+<iframe src="../assets/animations/ch26-chromatogram-area.html" title="Recovering peak area from five successive ion measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-| State | A copies | B copies | Total | B fraction in pure tumor |
-|---|---:|---:|---:|---:|
-| Balanced diploid | 1 | 1 | 2 | 1/2 |
-| Loss of B | 1 | 0 | 1 | 0 |
-| Loss of B followed by duplication | 2 | 0 | 2 | 0 |
-| Gain of A | 2 | 1 | 3 | 1/3 |
-| Balanced doubling | 2 | 2 | 4 | 1/2 |
-| Unequal gain | 3 | 1 | 4 | 1/4 |
-
-### Where a Segment Begins and Ends
-
-A **segment** is a contiguous interval modeled as having a common copy state. Read depth fluctuates even when the underlying copy number is constant, because sequence composition, alignment ambiguity and random sampling all add measurement noise. If an algorithm scored segmentations solely by how closely the fitted flat lines match the individual windows, placing a boundary between every pair of windows would give zero error while mistaking random noise for biology. A **change-point** model therefore adds a penalty, an entry fee charged for each new boundary, so a split is accepted only when the reduction in squared error exceeds that fee.
-
-Suppose four consecutive windows have normalized measurements 1.0, 1.2, 2.0 and 2.2. A single mean of 1.6 leaves residuals of −0.6, −0.4, +0.4 and +0.6, giving a sum of squared errors of 1.04. Splitting after the second window gives fitted means of 1.1 and 2.1, shrinking every residual to ±0.1 and lowering the total squared error to 0.04, an improvement of 1.00. With a penalty of 0.2 per boundary, the split costs 0.04 + 0.2 = 0.24, well below 1.04, so the algorithm keeps the boundary. At a penalty of 1.2 the split cost rises to 1.24, exceeding 1.04, so the single unbroken segment wins. This simple model shows how a statistical choice can change the number and lengths of the segments later counted as biological evidence.
-
-<iframe src="../assets/animations/ch26-moving-cut.html" title="Moving a boundary through four genomic windows" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Moving a boundary through four genomic windows](../assets/animations/ch26-moving-cut.png)
+![Recovering peak area from five successive ion measurements](../assets/animations/ch26-chromatogram-area.png)
 
 </iframe>
 
-The vertical bars mark the residuals between the four observations and the fitted segment means. As the penalty rises, the lowest penalized split cost approaches and then surpasses the unsplit cost of 1.04. The fitted line returns to the four-window mean of 1.6 once splitting costs more than keeping one segment.
+Each pair of adjacent scans bounds one trapezoid. Its area is the mean of the two intensities times the elapsed time. Adding the four areas gives 20 intensity-seconds even though the highest single measurement is 10 intensity units.
 
-### Choosing a Boundary by Comparing All Possible Splits
+### Why a Second Spectrum Helps Identify the Sequence
 
-For four windows there are three places to put a single boundary. A cut immediately after 1.0 leaves the other three values with mean 1.8. Their deviations are −0.6, 0.2 and 0.4, giving total squared error 0.56. A cut before 2.2 also costs 0.56. The middle cut costs 0.04. The best location has emerged by comparing alternative predictions for the same windows (**Figure 26-6**).
+A survey scan, often called MS1, locates possible **precursor ions**. In **tandem mass spectrometry** (MS/MS), selected ions undergo fragmentation and a further spectrum records the products. Fragments retaining one end of the peptide can form a series. For singly charged members of the same series, the mass difference between consecutive fragments can indicate which residue was added. A series of compatible differences provides more sequence information than an intact mass alone (**Figure 26-6**).
 
-![A cut between windows 2 and 3 reduces total squared error from 1.04 to 0.04.](../assets/figures/ch26_fig06_splits_v3.png)
+![Three aligned fragments and their corresponding mass differences](../assets/figures/ch26_fig06_fragment_ladder_v3.png)
 
-**Figure 26-6. The middle boundary gives the smallest error.** (a) The dashed line marks the single-segment mean (1.6), while the two fitted segment means (1.1 and 2.1) leave four residuals of magnitude 0.1 (sum of squared errors 0.04). (b) Unpenalized stems compare total squared error across the three candidate cuts (0.56, 0.04 and 0.56) against the unsplit dashed line (1.04); on the winning cut after window 2, adding a 0.2 penalty gives 0.24 (keeping the split) whereas adding a 1.2 penalty gives 1.24 (favoring one segment).
+**Figure 26-6. A series of fragments retains one end of the peptide.** (a) Rectangular residue blocks show N-terminal fragments extending by one C-terminal amino acid at each step (amber highlights the newly added residue). (b) For singly charged ions of the same series, horizontal gaps between consecutive MS/MS peaks reveal the added residue masses mass(R3) and mass(R4). Positions and intensities are illustrative.
 
-Why can one boundary explain so much variation? Writing each window's difference from the four-window mean as its residual from its own segment mean plus the shift between that segment mean and the four-window mean separates within-segment noise from between-segment jump. Squaring and summing makes the cross terms vanish because residuals around each segment mean sum to zero. The improvement equals the sum of segment sizes times squared displacements of their means. Here it is 2 × 0.5² + 2 × 0.5² = 1.
+A search algorithm compares the fragment evidence with predictions for candidate sequences. The pairing of one spectrum with a candidate is a **peptide-spectrum match**. Several candidates can explain some peaks by chance, particularly in a large database. A high top score is useful only in relation to what incorrect candidates can achieve.
 
-When a chromosome has thousands of windows rather than four, checking every possible set of boundaries one by one would require an astronomically large number of combinations. Instead, segmentation algorithms solve the chromosome from left to right and save the cheapest total cost already found for each shorter prefix, so earlier work is never repeated. Formally, let C(i, j) be the best constant-mean squared error for windows i through j, and let F(i) be the stored minimum penalized cost for the prefix ending at i. If the final segment starts just after i, the cost for the first j windows is F(i) + C(i + 1, j) + λ, where λ pays for the new boundary. Comparing all choices of i with the unbroken cost C(1, j) and saving the smallest value as F(j) guarantees the exact global optimum without testing every combination from scratch. This reuse of saved subproblem solutions is **dynamic programming**. The example assumes a common noise scale across windows, whereas real genomic windows can differ in reliability.
+One common calibration compares candidate matches from a target database with matches to deliberately altered **decoy sequences**, such as reversed peptides that do not exist in the organism. Because every accepted decoy match is known to be a chance coincidence, the count of decoys crossing a score threshold acts as a direct estimate of how many false target matches also crossed by chance. In a simplified competition with equal target and decoy search spaces, suppose 1,000 target matches and 10 decoy matches exceed a threshold. Under the assumption that incorrect matches are equally likely to favor either side, about 10 incorrect target matches would be expected. The estimated fraction is 10/1,000 = 1%. Specific estimators may include a small correction. This is an estimate for a collection of accepted matches. A weak match at the threshold and a very strong one need not have the same error probability. Controlling this fraction among spectra does not automatically control it among proteins.
 
-One way to test the choice of penalty is to measure the same tumors twice. A pan-cancer evaluation compared profiles from single nucleotide polymorphism arrays with exome data for 282 samples and with whole-genome data for 512 samples ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). The investigators varied the penalty used to segment the sequencing data and compared both the profiles and the signatures across platforms. Because the patients stayed the same within each comparison, a shift in the inferred signature could arise directly from how the measurements were made and segmented. The preferred penalty depends on the scoring scale used by the algorithm.
+### Which Peptides Receive a Second Measurement?
 
----
+In data-dependent acquisition an instrument selects precursors for fragmentation using information in a survey scan. Limited time can leave a detectable peptide without an identifying spectrum. Small differences in which other ions emerge at the same time can change the selected set. In data-independent acquisition the instrument samples predefined ranges of precursor m/z. Several precursors can contribute fragments together. Their changing intensities over retention time provide information for assigning the fragments.
 
-## Inferring Absolute Copies From Relative Measurements
+<iframe src="../assets/animations/ch26-precursor-windows.html" title="Following a peptide through two acquisition rules" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
 
-A sequencer samples DNA molecules from the entire specimen. To turn a relative measurement into a number of copies per cancer cell, we need a scale and a model of the mixture of cells.
-
-A useful first question is whether a cell that contributes twice as much DNA should have twice the weight. The answer depends on whether we are counting cells or sampling molecules.
-
-### A Mixture of Tumor and Normal Cells
-
-**Tumor purity** ρ is the proportion of cells in the specimen that belong to the tumor in a simple two-population model. Suppose all tumor cells carry C copies of a segment, including b copies of the B allele. Each normal cell is diploid with one B copy. Across the mixture the expected total per cell is ρC + 2(1 − ρ). The expected B count is ρb + (1 − ρ).
-
-The **B-allele frequency** (BAF) at an informative heterozygous site is the fraction of measured alleles assigned to B. With unbiased sampling, its expected value is the mixed B count divided by the mixed total. In symbols, E(BAF) = [ρb + (1 − ρ)] / [ρC + 2(1 − ρ)]. A tumor with complete loss of B can therefore show an appreciable B fraction in a tissue specimen.
-
-Consider the (2, 0) state at 60% purity. The mixed total is 0.6 × 2 + 0.4 × 2 = 2. The B count is 0.4, so the expected BAF is 0.2. For a (1, 0) deletion at the same purity the mixed total is 1.4, giving a BAF of 0.4/1.4 ≈ 0.286. The deletion retains a larger fraction of B reads in the mixture even though both tumor states have lost every B copy. The denominator accounts for the difference (**Figure 26-7**).
-
-![At every purity between zero and one, the B fraction is lower for AA than for a deletion retaining one A. The curves meet at both ends.](../assets/figures/ch26_fig07_mixture_v3.png)
-
-**Figure 26-7. Normal cells supply every B copy in both mixtures.** The solid curve and sky circle track a single-copy deletion A (1, 0), while the dashed curve and amber diamond track two-copy LOH AA (2, 0). At 60% purity the vertical dotted guide separates their expected B fractions into 0.286 (2/7) and 0.20 because the two tumor states contribute different numbers of A copies to the denominator.
-
-### Evaluating the Mixture With Actual Cell Counts
-
-One hundred cells at 60% purity contain 60 tumor cells and 40 normal cells. If the tumor state is (2, 0), the tumor contributes 120 copies of A and none of B. Normal cells contribute 40 copies of each. The B fraction is 40/(120 + 80) = 0.2. If the tumor state is (1, 0), the same 40 B copies sit among 140 total copies. That is why a deletion can yield a higher measured B fraction than copy-neutral loss of heterozygosity.
-
-A tempting shortcut is to average the two cell populations' allele fractions with weights 0.6 and 0.4. For the deletion this gives 0.6 × 0 + 0.4 × 0.5 = 0.2. It fails because a normal cell contributes twice as many copies of the interval as a tumor cell. Sequencing samples DNA molecules. To calculate their proportions we must first count the molecules supplied by each population.
-
-<iframe src="../assets/animations/ch26-purity-copies.html" title="Counting B copies in a mixture of tumor and normal cells" loading="lazy" style="display:block;width:100%;height:425px;margin:1.5em 0 1em;border:0">
-
-![Counting B copies in a mixture of tumor and normal cells](../assets/animations/ch26-purity-copies.png)
+![Following a peptide through two acquisition rules](../assets/animations/ch26-precursor-windows.png)
 
 </iframe>
 
-In both specimens the forty normal cells provide the same forty B copies. The tumor contribution to the denominator changes. Deleting one copy per tumor cell raises the measured B fraction even though no tumor cell carries B.
+Precursor P remains constant while peptide Q, which lies close to P in m/z, elutes. In this example the instrument selects only two individual precursors per survey. A fixed window still includes P when it loses its place among the top two, while the fragments of P and Q then share a spectrum.
 
-### Why Sequencing Depth Can Miss a Doubling
-
-If an entire genome doubles, a segment doubles along with it. In a sequencing library with a fixed number of reads, the segment can occupy exactly the same fraction of the library as before. At balanced sites the allele fraction also remains one half. Thus a fully balanced diploid genome and a fully balanced tetraploid genome can be indistinguishable from normalized depth and allele ratios alone.
-
-In cancer genomics, a tumor's average ploidy ψ is the mean number of chromosome copies per tumor cell across the whole genome (2 for a diploid genome and 4 for an intact tetraploid genome). If library depth is normalized to the genome-wide average, an idealized relative depth for the segment is
-
-R = [ρC + 2(1 − ρ)] / [ρψ + 2(1 − ρ)].
-
-For a pure tumor with ψ = 4, a segment with two copies gives R = 0.5. Relative to that genome it is depleted, even though its absolute dosage equals the diploid baseline. Fitting purity, ploidy and integer copy numbers jointly can reveal competing solutions. A DNA-content measurement supplies independent information when the sequence data cannot distinguish them (**Figure 26-8**).
-
-![Doubling the segment together with the genome moves a point along the diagonal. Local loss moves it below the diagonal.](../assets/figures/ch26_fig08_depth_v2.png)
-
-**Figure 26-8. Balanced doubling leaves normalized depth unchanged.** Each point represents a pure tumor. The diagonal connects states whose local copy number equals the genome average. A segment with two copies falls below that line in a tetraploid genome.
-
-### What a Likelihood Contributes
-
-If n informative reads cover a heterozygous site and the predicted B fraction is q, a binomial model assigns an expected B count nq and variance nq(1 − q). With 100 reads and q = 0.2 the expected count is 20 and its standard deviation is 4. Twenty B reads strongly favor a fraction near 0.2 over 0.5. With five reads and one B observation, the observed fraction is also 0.2 but the evidence is much weaker.
-
-A segment combines information from many sites and windows. Systematic mapping bias or a mixture of tumor subclones can generate more variation than the binomial model predicts. A model that allows this extra variability gives less weight to isolated deviations. A fractional estimated copy number can reflect a mixture of integer states in different cells.
-
-### Quantifying Evidence for Two Copy States
-
-To quantify how much better one biological hypothesis explains the same sequencing reads than a rival hypothesis, analysts take the natural logarithm of the ratio of their two likelihoods, called the log likelihood ratio. A value of zero means the reads support both models equally, positive values favor the numerator model, and each additional independent read simply adds its own log contribution rather than multiplying tiny probabilities together. For 20 B reads among 100, comparing a balanced model with q = 0.5 against a loss model with q = 0.2 cancels the shared number of read orderings and gives
-
-20 log(0.2/0.5) + 80 log(0.8/0.5) ≈ 19.27.
-
-With one B read among five the log ratio is about 0.96. The observed fraction stayed the same but the evidence fell twentyfold on the log scale. Comparing q = 0.2 with q = 2/7, the alternative deletion model, gives a log ratio of only about 1.93 even with 100 reads. Strong evidence against balance can coexist with substantial uncertainty about which loss occurred (**Figure 26-9**).
-
-![The peak narrows at 100 reads, but two loss models remain much closer than loss and balance.](../assets/figures/ch26_fig09_likelihood_v2.png)
-
-**Figure 26-9. Read depth changes the strength of the evidence.** (a) Each likelihood is divided by its own maximum. Both peak at 0.2. (b) Holding the observed fraction at 0.2, each additional group of five reads adds more evidence against balance than against the deletion model.
-
-The example assumes the B allele is consistently identified. Across sites the reference allele can lie on either parental chromosome. Taking the smaller observed fraction at each site, known as folding the allele frequency via min(f, 1 − f), avoids requiring parental labels but introduces a systematic downward bias. Even when a site is genuinely balanced at 0.5, random sampling fluctuations above 0.5 are reflected below 0.5 instead of averaging out with downward fluctuations, pulling the mean below one half. A fit to folded data should account for this transformation.
-
-<iframe src="../assets/animations/ch26-folded-reads.html" title="Folding five balanced reads at one half" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Folding five balanced reads at one half](../assets/animations/ch26-folded-reads.png)
-
-</iframe>
-
-With q = 0.5, the 32 ordered sequences of five independent reads are equally likely. Letting f denote the observed B fraction, replacing f with min(f, 1 − f) combines opposite counts. Of the 32 sequences, 2 give a smaller fraction of 0, 10 give 0.2 and 20 give 0.4. Their mean is (10 × 0.2 + 20 × 0.4)/32 = 0.3125. A sequence with four B reads contributes 0.8 to the unfolded B fraction but only 0.2 to the folded fraction.
-
-### Fitting Purity and Ploidy Together
-
-Suppose the observed B fraction is exactly 0.2. In a (2, 0) segment its expectation is (1 − ρ)/2, giving ρ = 0.6. In a (1, 0) segment the expectation is (1 − ρ)/(2 − ρ). Equating this expression to 0.2 gives ρ = 0.75. Two different combinations of copy state and purity explain the same allele measurement exactly.
-
-Suppose independent evidence puts ψ at two. The first solution predicts R = 2/2 = 1. The deletion predicts R = [0.75 × 1 + 0.25 × 2]/2 = 0.625. A measured depth close to one would favor the first solution (**Figure 26-10**).
-
-![Two candidate mixtures agree on B fraction and differ in relative depth.](../assets/figures/ch26_fig10_joint_v3.png)
-
-**Figure 26-10. Depth can separate two solutions with the same B fraction.** (a) The horizontal dotted line at observed BAF = 0.20 intersects the AA (2, 0) curve at purity 0.60 (amber diamond) and the A (1, 0) deletion curve at purity 0.75 (sky circle), showing that BAF alone cannot separate them. (b) Assuming a mean tumor ploidy of ψ = 2, the two solutions predict distinct relative depths (R = 1.00 versus R = 0.625), allowing read depth to distinguish them under that assumption.
-
-In an idealized clonal analysis one can compare candidate values of purity and average ploidy across the whole specimen. At each candidate pair, predict relative depth and allele fractions for possible integer copy states. For each segment, assess the agreement between observations and those predictions. A candidate that explains one interval beautifully can fit the other chromosomes poorly because a common purity and a coherent genome-wide average must explain them together.
-
-If two solutions continue to fit, a sharper numerical optimizer will not create missing information. An independent measurement of DNA content or a credible external estimate of tumor fraction can help distinguish the solutions. Retaining both possibilities reveals which signature assignments depend on this choice.
+A blank in a protein matrix may therefore originate in peptide production, ion detection, selection for fragmentation, identification, or the rule that combines peptides into a protein. It is worth distinguishing these mechanisms before assigning a number to that blank.
 
 ---
 
-## Whole-Genome Doubling as an Evolutionary Event
+## From Ion Signals to a Protein Matrix
 
-A single division error can change the baseline against which every later gain and loss must be read. Subsequent losses can obscure the original doubling.
+The experimental unit eventually compared across patients is usually a specimen. Suppose one patient contributes tumor A and another contributes tumor B. A dozen peptides measured in both tumors still give us only one pair of patients. Which signals can we compare across that pair?
 
-Consider three copies of a segment, two from A and one from B. A diploid ancestor could have gained A. A tetraploid ancestor could have lost B. The rest of the genome helps distinguish these histories (**Figure 26-11**).
+### Comparing the Same Peptide Across Specimens
 
-![AAB is reachable from AB and from AABB.](../assets/figures/ch26_fig11_baseline_v2.png)
+For peptide j in sample i, consider the model Iᵢⱼ = sᵢ qⱼ Pᵢ. The factor sᵢ captures how much material reached the instrument, qⱼ captures the response of the peptide and Pᵢ is the amount of its parent protein. If sᵢ has been accounted for and qⱼ is stable, dividing two measurements of the same peptide cancels qⱼ. Comparing two different peptides generally does not.
 
-**Figure 26-11. Three copies can follow a gain or a loss.** The upper path gains an A copy from a diploid state. The lower path loses one B after doubling. Both end with two copies of A and one of B.
+Suppose a peptide gives areas 100 and 200 in tumors A and B. A second peptide from the same protein gives 20 and 40. Their raw signals differ fivefold within a tumor, but both estimate a B-to-A ratio of two. A third peptide with ratio one may be shared with another protein, affected by a modification or simply measured imprecisely. The median of the three log₂ ratios (1, 1, 0) is 1. This summary is resistant to one outlying value, while the disagreement itself deserves investigation.
 
-### From a Diploid Cell to a Tetraploid Lineage
+Different peptides from one tumor help estimate its protein abundance. They do not increase the number of patients. Treating those three ratios as three independent pairs of patients would underestimate the uncertainty of a population comparison.
 
-**Whole-genome doubling** (WGD) duplicates the chromosome complement of a cell. A failure to complete cell division after DNA replication is one route to a lineage with twice the original complement. Ordinary DNA replication followed by successful division returns daughter cells to their original ploidy. A doubling event becomes visible in tumor evolution when the extra copies persist in descendants.
+The peptide with the largest peak area need not show the largest fold change. In **Figure 26-7** the first peptide gains 100 units and the second gains only 20. What happens to that difference when each gain is compared with its starting value?
 
-A diploid region (1, 1) becomes (2, 2). A deletion that preceded doubling turns (1, 0) into (2, 0). A cell that subsequently loses one of four copies can end at (2, 1). Successive chromosome gains and losses produce **aneuploidy**, an imbalance in chromosome number. A descendant of a genome-doubled cell may have an average ploidy far below four.
+![Paired areas for two peptides and log ratios for all three](../assets/figures/ch26_fig07_peptide_pairs_v2.png)
 
-<iframe src="../assets/animations/ch26-copy-history.html" title="Allelic copies after loss and whole-genome doubling" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**Figure 26-7. Peptide response and protein fold change.** In (a), each line connects measurements of one peptide in tumors A and B. The larger absolute change also starts from a larger area. In (b), the first two peptides agree on a doubling. Only the ratio is known for peptide 3.
 
-![Allelic copies after loss and whole-genome doubling](../assets/animations/ch26-copy-history.png)
+### Comparing Samples in a Multiplexed Experiment
 
-</iframe>
+In a label-free experiment separate runs can be compared by matching peptide signals across retention time and m/z. Another approach labels peptides from different samples using **tandem mass tags** (TMT). Tags in a set have the same total mass but release distinguishable **reporter ions** upon fragmentation. A labeled peptide from several specimens can therefore contribute to one precursor peak while reporter intensities distinguish the samples.
 
-Both histories begin with one copy of each parental allele. Doubling a chromosome that has already lost its partner produces two copies of the surviving allele. A single loss after doubling leaves both parental alleles represented.
+If the reporters from two tumors have intensities 80 and 320 against a pooled reference of 160, their ratios are 0.5 and 2. On a log₂ scale these become −1 and 1. Subtracting the two log ratios gives 2, corresponding to a fourfold difference. A common reference included in multiple groups of labeled samples helps put measurements from different runs on a comparable scale.
 
-### A Genome-Wide Criterion
+Suppose another peptide contributes an equal intensity of 80 to each of the reporter channels for tumors A and B. The observed ratio becomes 400/160 = 2.5 rather than 320/80 = 4. For a common contribution c, the ratio becomes (320 + c)/(80 + c). Its approach toward one is called **ratio compression** (**Figure 26-8**). Repeating the arithmetic with more decimal places cannot correct contamination by a **coisolated precursor**.
 
-In an advanced cancer cohort, investigators measured the fraction of the autosomal genome with major copy number at least two. The distribution had two broad modes. They used a cutoff of one half and found evidence of WGD in 28.2% of the cohort ([Bielski et al. 2018, Nature Genetics](https://doi.org/10.1038/s41588-018-0165-1)). The criterion counts genomic length. A long segment contributes more than a tiny amplification.
+![Observed B-to-A ratio as both channels receive more background signal](../assets/figures/ch26_fig08_interference_v3.png)
 
-A tumor exactly at the cutoff illustrates why a precise decision rule matters. The Results include one half, while the Methods specify more than one half. The two descriptions agree for every fraction except 0.50. A reproducible analysis should state which comparison it uses and apply it before rounding.
+**Figure 26-8. Interference draws a reporter ratio toward one.** (a) Stacked reporter intensities compare pure signal (80 versus 320, ratio 4.0) against adding 80 units of co-isolated background to both channels (160 versus 400, compressing the ratio to 2.5). (b) Tracing (320 + c)/(80 + c) across added background c shows the observed ratio shrinking steadily toward the dashed equal-signal line at 1.0.
 
-For example, suppose the major count is at least two in one segment of length 60 Mb and below two in four segments of 10 Mb each. The qualifying fraction is 60/100 = 0.60 whereas the fraction by count is 1/5 = 0.20. Replacing length with the number of segments would reverse the classification (**Figure 26-12**).
+A common reference also determines which peptide ratios can be calculated. In a lung adenocarcinoma study, each set of ten labels included a channel for the same physical mixture, prepared from nearly all the specimens ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Suppose a peptide produces a signal in a tumor but no usable signal in that reference channel. The tumor signal can be real while its ratio to the reference is undefined. A reference pool that omits an entire tumor class could make peptides specific to that class especially hard to compare across runs.
 
-![The qualifying segment spans 60 percent of the genome but represents 20 percent of the segments.](../assets/figures/ch26_fig12_length_v2.png)
+### What a Heat Map Contains
 
-**Figure 26-12. The longest segment changes the majority.** The upper scale weights the five intervals by length. The lower scale gives each one equal weight. Only the amber segment has a major copy number of at least two. The dashed midpoint separates the two decisions.
+In a typical protein matrix, rows are proteins or protein groups and columns are specimens. A heat map assigns a color to each numerical value. Centering subtracts each protein's mean across tumors so positive values appear above average and negative values below average while preserving each protein's original spread. Standardizing further divides each centered row by its standard deviation, converting colors into units of standard deviations. As a result, a noisy protein with modest biological variation acquires the same color range as a protein varying over orders of magnitude.
 
-Independent gains can mimic the pattern. The investigators evaluated this alternative by constructing simulated genomes from sampled chromosomes. They also compared targeted sequencing with matched exome data and obtained concordant classifications in 147 of 149 cases. Concordance tests the reproducibility of inference across assays. It cannot directly observe the division in which doubling occurred.
-
-### The Order of Loss and Gain
-
-Regions with only one surviving allele expose the remaining copy to the consequences of an additional damaging alteration. Doubling can supply a second copy of that surviving allele. In lung cancers, simulations and genomic comparisons supported the hypothesis that doubling can buffer some of the costs of subsequent deleterious changes in regions of LOH ([López et al. 2020, Nature Genetics](https://doi.org/10.1038/s41588-020-0584-7)). This possible advantage depends on which alterations occurred first. Duplicating an already inactivated copy cannot restore the missing function (**Figure 26-13**).
-
-![The same lesion appears on both copies or just one depending on when it arose.](../assets/figures/ch26_fig13_damage_v3.png)
-
-**Figure 26-13. Timing determines whether a functional copy survives.** Each cross marks an inactive copy of A. (a) When the lesion arises before doubling, both descendant copies inherit the inactivation. (b) When doubling occurs first and the lesion arises later on one copy, the second copy retains intact function.
+The number of rows often exceeds the number of tumors. Even if two proteins carry almost the same information, both can influence a distance. A metabolic pathway with many correlated proteins can dominate a partition. Choosing features and scaling them are part of the biological definition of similarity.
 
 ---
 
-## Building a Copy Number Signature
+## What a Blank Can Tell Us
 
-How can two tumors share a history of chromosomal instability when the affected chromosomes differ? One comparison describes each segment by its state and length, then counts segments of each kind.
+Six tumors have measured values for two proteins. A seventh has only one value. **Table 26-1** contains simulated abundances on a common transformed scale. Zero is a valid measurement on this scale. The question mark identifies an unmeasured value (**Figure 26-9**).
 
-A single 60 Mb segment can dominate the length calculation above. In a catalog it contributes one entry, just as a 10 Mb segment does.
+**Table 26-1. Two protein measurements locate each complete tumor in a plane.**
 
-### How Three Measurements Produce 48 Channels
+| Tumor | Protein X | Protein Y |
+|---|---:|---:|
+| A | 0 | 0 |
+| B | 0 | 2 |
+| C | 2 | 2 |
+| D | 8 | 8 |
+| E | 10 | 8 |
+| F | 10 | 10 |
+| U | 0.4 | ? |
 
-A **copy number signature** describes the relative occurrence of different kinds of segments across a genome. A pan-cancer study summarized 9,873 tumors across 33 cancer types using total copy number, allelic state and segment length ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)). **Table 26-2** shows how the possible combinations yield 48 channels.
+![Heat map of X and Y with a missing cell for U, beside the corresponding scatterplot](../assets/figures/ch26_fig09_blank_coordinate_v3.png)
 
-**Table 26-2. Allelic state restricts which total copy numbers are possible.**
+**Figure 26-9. A missing value leaves one coordinate free.** (a) Color intensity encodes the abundances in Table 26-1 on a 0 to 10 scale; low measured entries (0 and 0.4) are labeled directly while a hatched dashed cell with a question mark distinguishes the unmeasured Y of U from zero. (b) In the two-protein plane, every point along the dashed line X = 0.4 agrees with the measured coordinate of U.
 
-| Segment state | Allowed total copy groups | Length groups | Channels |
-|---|---|---:|---:|
-| Homozygous deletion | 0 | 3 | 3 |
-| LOH with copies remaining | 1, 2, 3–4, 5–8, 9 or more | 5 | 25 |
-| Both alleles present | 2, 3–4, 5–8, 9 or more | 5 | 20 |
+Suppose the blank arose because the instrument failed during an unrelated interruption. Now suppose that Y usually goes undetected when its abundance is low. The observed table could be identical. Our beliefs about the missing value would differ.
 
-The three rows contribute 3 + 5 × 5 + 4 × 5 = 48 channels. The five length groups are separated at 100 kb, 1 Mb, 10 Mb and 40 Mb. Homozygous deletions use only the first two boundaries. A 12 Mb segment with counts (2, 0) contributes once to the LOH group with total two and length between 10 and 40 Mb. A 12 Mb segment with counts (1, 1) enters the corresponding heterozygous group. A 12 Mb segment and a 35 Mb segment in the same group each contribute one event. The statistic has changed from the length-weighted WGD criterion to a count of segments (**Figure 26-14**).
+### Three Assumptions About Missing Measurements
 
-![Three deletion channels, 25 LOH channels and 20 channels retaining both alleles.](../assets/figures/ch26_fig14_channels_v3.png)
+Before choosing how to fill a blank, an analyst has to ask why the measurement disappeared: did the instrument pause at random, did a recorded experimental batch affect detection, or did the protein fall below the instrument's sensitivity limit? To formalize these three cases, let M equal 1 when Y is missing and 0 when it is measured. Writing the probability of M = 1 conditional on X and Y forces us to specify what determines observability.
 
-**Figure 26-14. Allele retention determines the available channels.** Each rectangular tile represents one channel across the three allelic-state blocks (3 homozygous deletion channels, 25 amber LOH channels and 20 sky both-retained channels, totaling 48). Dark outer frames highlight the two destinations of a 12 Mb segment with total copy number two: LOH (2, 0) and both retained (1, 1). For homozygous deletions the third length tile covers all lengths beyond 1 Mb.
+If Pr(M = 1 | X, Y) = p is constant across all values of X and Y, the measurement is **missing completely at random**. An interruption unrelated to specimen order could approximate this situation. Within a recorded batch, if Pr(M = 1 | X, Y) = Pr(M = 1 | X), it is **missing at random** given those observations. Comparing tumors with similar X in the same batch can then provide relevant evidence.
 
-### From Repeated Patterns to a Reference
+If Pr(M = 1 | X, Y) still depends on Y itself after those adjustments, the value is **missing not at random**. An instrument that often misses low signals provides a plausible example. Among tumors with X close to 0.4, those with measured Y could have unusually high Y. Their average would overestimate a typical missing value. Observations alone rarely settle this distinction. Different mechanisms can occur in the same mass spectrometry dataset ([Lazar et al. 2016, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.5b00981)).
 
-Each tumor supplies 48 nonnegative counts. A matrix of many such profiles can be approximated by multiplying a matrix of shared segment distributions by a matrix of tumor-specific weights. In nonnegative matrix factorization, each weight adds a component's expected counts. A component rich in short high-copy segments can help reconstruct focal amplifications. A component rich in chromosome-scale allelic loss describes a different pattern of instability.
+### Estimating a Missing Value From Neighbors
 
-The study used repeated factorizations with Poisson resampling. Under this scheme an observed channel count serves as the mean for a new random count whose variance equals that mean, so its standard deviation equals the square root of the count. Because the square root grows much more slowly than the count itself, rare channels swing much more sharply in relative terms than abundant ones. A channel with count four has a resampling standard deviation of two, whereas one with count 100 has a standard deviation of ten; their relative standard deviations are 2/4 = 50% and 10/100 = 10%, respectively. This checks sensitivity to count variation but does not reproduce errors in the original placement of boundaries (**Figure 26-15**).
+**Imputation** replaces an unobserved entry with an estimate. Filling U with the mean of all observed Y values gives 30/6 = 5. That uses no information about X. It places U midway between two regions where most of the measurements occur.
 
-![Probability masses for counts with means four and 100 and their relative spread.](../assets/figures/ch26_fig15_poisson_v2.png)
+The **k-nearest neighbors** (kNN) method instead identifies a small set of comparable observations. For U, only X is available to measure similarity. The absolute differences from A through F are 0.4, 0.4, 1.6, 7.6, 9.6 and 9.6. With two neighbors and equal weights the estimate is (0 + 2)/2 = 1. With three it is (0 + 2 + 2)/3 = 4/3. The letter k counts donors. It says nothing about how many subtypes exist (**Figure 26-10**).
 
-**Figure 26-15. Poisson variation depends on the scale of the count.** (a, b) Each point gives the probability of one resampled count. The horizontal scale changes between the two distributions. (c) The standard deviation as a fraction of the mean falls from 50% at four to 10% at 100.
+![Distance from U along X and observed Y for six candidate donors](../assets/figures/ch26_fig10_donors_v2.png)
 
-The final reference contained 21 pan-cancer signatures. During curation the investigators found components attributable to excessive segmentation and others that could be approximated by combinations of existing components. A recurrent artifact can survive repeated optimization because the same processing error recurs in many specimens.
+**Figure 26-10. The closest donors can disagree on Y.** Read each row across from the distance to U in (a) to the measured Y in (b). The two nearest donors (blue) tie on X but differ by two units on Y. C (gold) joins them in the three-neighbor estimate. Neither estimate uses D, E or F (light blue).
 
-### Why Doubling Can Replace a Signature
+With more proteins we might average squared differences over the coordinates measured in both samples and then take a square root. Dividing by the number of overlapping measurements makes distances less sensitive to the number available. A small distance based on a single shared protein remains less persuasive than a similarly small distance based on hundreds. Requiring sufficient overlap protects against accidental matches.
 
-CN1 is enriched in long heterozygous segments with two copies. CN2 is enriched in long heterozygous segments with three or four copies. If a genome consisting mainly of (1, 1) segments doubles, the same intervals become (2, 2). Consider a 12 Mb interval that retains both alleles. Its length group stays fixed as its total changes from two to four. The original intervals leave their old channels and enter new ones. The CN1 pattern can disappear as CN2 emerges (**Figure 26-16**).
+<iframe src="../assets/animations/ch26-donor-radius.html" title="Expanding the search for donors around tumor U" loading="lazy" style="display:block;width:100%;height:436px;margin:1.5em 0 1em;border:0">
 
-![The same interval moves from a channel enriched in CN1 to one enriched in CN2.](../assets/figures/ch26_fig16_rebin_v3.png)
-
-**Figure 26-16. Doubling moves a segment between channels.** (a) The endpoints of the 12 Mb interval stay fixed as both parental copies double from AB to AABB. (b) In the matching both-retained channel tile grid, the highlighted 10–40 Mb tile shifts vertically from 2 copies (CN1-enriched) to 3–4 copies (CN2-enriched). Each genome contributes one segment.
-
-An additive factorization describes the present distribution of segments. The biological events that made those segments need not be additive. The study investigated such transitions with simulated doubling and experimental comparisons of cells separated by DNA content. CN2 can support a doubling hypothesis, but its fitted weight is not the number of doublings a cell has experienced.
-
-These comparisons address different questions. Doubling every allele count in a computer model holds the segment boundaries fixed. It asks how much of a change in the signature can follow from doubling alone. Separating cells from a sarcoma by DNA content gives a second test in cells that may also have acquired gains and losses. Agreement between the tests supports a proposed transition. A difference would prompt a search for changes beyond simple doubling ([Steele et al. 2022, Nature](https://doi.org/10.1038/s41586-022-04738-6)).
-
----
-
-## Dating a Gain With Mutations on the Duplicated Copy
-
-A gain can leave a second record in the point mutations carried by the gained chromosome. A mutation already present on the copied stretch can be copied with it.
-
-Suppose A and B each carry a mutation at a different site before a gain of A. Two of the three resulting copies carry the first mutation, but only B carries the second. A third mutation acquired on just one copy after the gain also appears once. The two single-copy counts give no indication of which mutation arose first (**Figure 26-17**).
-
-![Three mutation sites on aligned copies show why a singleton need not be late.](../assets/figures/ch26_fig17_multiplicity_v3.png)
-
-**Figure 26-17. An early mutation can remain on a single copy.** Each symbol marks a distinct mutated site labeled by its origin (Early on A, Early on B and Late on A). (a) Before the gain, Site 1 sits on A and Site 2 sits on B (copies 1, 1, 0). (b) After gaining a second A copy, Site 1 doubles to two copies while the older mutation on B (Site 2) and the newer mutation on one A copy (Site 3) both appear once (copies 2, 1, 1).
-
-### Multiplicity and the Fraction of Variant Reads
-
-A somatic mutation initially occurs on one copy. If that copy doubles, two copies can carry the mutation. The **mutation multiplicity** is the number of mutated copies per cancer cell carrying the event. For a clonal mutation absent from normal cells and present in m copies in every tumor cell, the expected variant allele fraction is ρm / [ρC + 2(1 − ρ)].
-
-In a pure, balanced four-copy segment, a mutation carried on two copies has expected fraction 0.5. A mutation on one has expected fraction 0.25. At 60% purity the mixed total is 0.6 × 4 + 0.4 × 2 = 3.2. The corresponding fractions become 1.2/3.2 = 0.375 and 0.6/3.2 = 0.1875. An observed fraction near one quarter can therefore reflect more than one history if purity, local copy number or the fraction of cells carrying the event is uncertain (**Figure 26-18**).
-
-![Variant fractions of 0.1875 and 0.375 rise to 0.25 and 0.5 as purity increases.](../assets/figures/ch26_fig18_dilution_v3.png)
-
-**Figure 26-18. Normal DNA dilutes a clonal variant.** In the four-copy tumor segment, the dashed curve with amber diamonds (m = 2 of 4 copies) has twice the expected variant fraction of the solid curve with sky circles (m = 1 of 4 copies) at every positive purity. The marked points show the mixture at 60% purity (0.375 and 0.1875) and the pure tumor (0.50 and 0.25).
-
-### A Clock With a Changing Number of Copies
-
-Consider an idealized diploid lineage that doubles once and retains all four copies. Suppose mutations arise at the same rate per copy per unit time throughout the history. A clonal mutation acquired on either original copy before doubling appears twice in the final cell. A later mutation appears once. Count each distinct mutated position once when classifying the events by multiplicity.
-
-Let t be the fraction of the history before doubling. The expected numbers of early and late mutations are proportional to 2t and 4(1 − t). If the observed fraction of duplicated events is f, then f estimates 2t/[2t + 4(1 − t)]. Solving gives t = 2f/(1 + f). Equal numbers of early and late events would suggest a doubling about two thirds of the way through this idealized history. Substituting f = 1/2 gives t = 1/1.5 = 2/3. The greater number of copies after doubling supplies more opportunities per unit time (**Figure 26-19**).
-
-![Aligned lineages and cumulative mutation opportunities change slope at the same time.](../assets/figures/ch26_fig19_clock_v2.png)
-
-**Figure 26-19. Equal mutation counts can span unequal times.** (a) Two parental copies give rise to four at the vertical guide. (b) With a constant rate per copy, expected cumulative mutations increase twice as fast after doubling. Half the expected events have accrued by two thirds of the elapsed time.
-
-<iframe src="../assets/animations/ch26-copy-clock.html" title="Counting opportunities along chromosome lineages" loading="lazy" style="display:block;width:100%;height:450px;margin:1.5em 0 1em;border:0">
-
-![Counting opportunities along chromosome lineages](../assets/animations/ch26-copy-clock.png)
+![Expanding the search for donors around tumor U](../assets/animations/ch26-donor-radius.png)
 
 </iframe>
 
-Each tick spans one third of the history, and the number of copies crossing each span sets its contribution to copy time. Four copies in the final span contribute as much copy time as two copies across the first two spans together.
+A and B enter the search together because they have the same X. The estimated Y jumps from 1 to 4/3 when C enters, and the mean stays fixed between arrivals even as the search widens.
 
-Subsequent losses can erase duplicated copies. Low tumor purity can make single-copy events difficult to detect. A late burst of mutation can produce many events in little calendar time. Each breaks a different step of the calculation. More elaborate timing models need to specify which copies could be observed in the final sample.
+In **Table 26-1** the neighbors are tumors. One can instead compare proteins across the tumors in which both were measured, then use neighboring proteins within a specimen to estimate its missing entry. The orientation of the input matrix matters. Earlier work on gene expression used similarity among genes for this purpose ([Troyanskaya et al. 2001, Bioinformatics](https://doi.org/10.1093/bioinformatics/17.6.520)).
 
-### Molecular Time and Calendar Time
+---
 
-A study reconstructing cancer histories across 2,658 donors compared duplicated and unduplicated mutations to place gains in **molecular time**, a timescale indexed by accumulated mutations ([Gerstung et al. 2020, Nature](https://doi.org/10.1038/s41586-019-1907-7)). A gain with few co-duplicated mutations may have occurred early. As **Figure 26-17** illustrates, a mutation on the homolog that escaped a local gain can remain single-copy even if it arose earlier. The model must account for which homologs could have been duplicated and for the different numbers of copies able to acquire mutations before and after a gain.
+## How k-Means Finds Groups Without Labels
 
-Changing mutation rates make a fraction of mutations different from a fraction of elapsed years. The two-copy region introduced at the outset illustrates the value of combining evidence. Depth estimates dosage, allelic imbalance reveals a missing parental contribution, the rest of the genome supplies the ploidy context, and mutation multiplicity helps order the events. Together they can distinguish histories that a total copy number of two leaves unresolved.
+Set U aside for a moment. Imagine drawing each of the six complete tumors in a plane with coordinates X and Y. The distance from A to B is 2. The distance from A to D is √(8² + 8²) ≈ 11.31. How can these local comparisons define a partition of all six tumors?
+
+### A Distance Is a Choice of Units
+
+The **Euclidean distance** between two tumors is the square root of the sum of squared differences across proteins. In two dimensions this is the hypotenuse of a right triangle. The horizontal leg measures the difference in X and the vertical leg measures the difference in Y. Additional proteins add additional squared terms.
+
+Multiplying all X measurements by ten increases the contribution of X to squared distance by a factor of 100. For A and D, the squared distance changes from 8² + 8² = 128 to 80² + 8² = 6,464. This could happen through a change in units alone. Standardizing each protein can remove such arbitrary unit effects, but it also gives a noisy protein with little variation a chance to contribute as much as a precise one. The scientific question determines whether magnitude, relative variation or similarity of shape should dominate (**Figure 26-11**).
+
+![A right triangle for tumors A and D beside the contribution of X to squared distance](../assets/figures/ch26_fig11_units_v2.png)
+
+**Figure 26-11. Changing units changes the weight of a protein.** In (a), the legs have equal length. In (b), multiplying X by ten leaves Y unchanged and raises the share of squared distance due to X from one half to nearly all of it.
+
+**Unsupervised clustering** seeks groups using a chosen definition of similarity without supplying the desired labels. A tumor's eventual response to a drug can remain hidden during clustering. The resulting groups may reflect treatment biology, tissue composition or the instrument used to measure them. No external outcome has told the algorithm which difference matters.
+
+### Why the Center Is a Mean
+
+**k-means clustering** partitions observations into k groups and represents each group by a center called a **centroid**. Its objective is the **within-cluster sum of squares**, often written WCSS. For each tumor, square its distance to its assigned center. Add those squared distances over all tumors. A good solution for a specified k makes this sum small.
+
+Why does the arithmetic mean minimize this sum of squared distances? Because squaring penalizes large misses much more heavily than small ones, shifting a center away from the group's balance point lengthens the farthest distances faster than it shortens the nearest ones; the arithmetic mean sits at the lowest bottom of the resulting quadratic bowl. To see this algebraically for one coordinate of n tumors, let m denote the mean and c a proposed center. Write each difference xᵢ − c as (xᵢ − m) + (m − c). Squaring gives two squared terms and a cross term. Summing the cross terms gives zero because the deviations xᵢ − m sum to zero. Consequently
+
+Σᵢ(xᵢ − c)² = Σᵢ(xᵢ − m)² + n(m − c)².
+
+The first term stays fixed as c moves. The second is smallest at c = m. Repeating the reasoning for every coordinate yields the vector of means. For A, B and C, the minimum along X occurs at 2/3 and the minimum along Y at 4/3 (**Figure 26-12**).
+
+![Squared deviations from a candidate center along X and Y](../assets/figures/ch26_fig12_loss_surface_v3.png)
+
+**Figure 26-12. Each coordinate has its own minimum.** (a) Concentric contours show the two-dimensional within-cluster sum of squares for tumors A, B and C, reaching its unique minimum of 5.33 at the mean center (2/3, 4/3). (b) One-dimensional slices along X (solid, minimum at 2/3) and Y (dashed, minimum at 4/3) separate the total loss into independent quadratic bowls whose minima locate the centroid.
+
+A different loss would imply a different center. For example, in one dimension a median minimizes the sum of absolute deviations.
+
+### Following Two Iterations
+
+Start with k = 2 and choose A and B as centers. Both have X = 0. A remains alone because all five other tumors lie closer to B. The new centers are (0, 0) and (6, 6), since the five tumors in the second group sum to 30 on each coordinate.
+
+Now B is 2 units from the first center and √52 from the second. C is √8 from the first and √32 from the second. Both move to the first group. D, E and F remain together. Recomputing the centers gives (2/3, 4/3) and (28/3, 26/3). A further assignment step leaves all memberships unchanged.
+
+For the first group the squared distances are 20/9, 8/9 and 20/9. Their sum is 16/3. The second group contributes the same amount, giving WCSS = 32/3. One center at (5, 5) would give WCSS = 204. The separation is large in these simulated data.
+
+With centers fixed, assigning each tumor to its closest center cannot increase the objective. With assignments fixed, replacing each center with its mean cannot increase it either. These two facts explain why alternating the operations produces a sequence of nonincreasing losses. Different initial centers can lead to different final partitions. Repeated starts address this dependence on initialization.
+
+<iframe src="../assets/animations/ch26-moving-centroids.html" title="Two iterations of k-means on six tumor specimens" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Two iterations of k-means on six tumor specimens](../assets/animations/ch26-moving-centroids.png)
+
+</iframe>
+
+The six tumor measurements stay fixed. During reassignment the connecting lines change partners. During the update the centers move to the means of their assigned tumors. Either step can lower the within-cluster sum of squares.
+
+### Estimating a Missing Value From a Cluster
+
+Return to U. Compare its X value of 0.4 with the fitted centers using the observed coordinate alone. The first center is about 0.27 away and the second about 8.93 away. The midpoint between the two X coordinates is 5. Values below 5 select the first group and values above 5 select the second. Assign U to the first group and use that group's mean Y of 4/3 as its estimate. This is a simple **centroid imputation** rule with the centers estimated on complete cases (**Figure 26-13**).
+
+![Two constant predicted Y levels separated by a boundary at X of five](../assets/figures/ch26_fig13_centroid_choice_v3.png)
+
+**Figure 26-13. A cluster supplies a prediction for an incomplete tumor.** (a) Shaded half-planes separate the six complete tumors (A, B, C versus D, E, F) at the X midpoint of 5, assigning each side its centroid Y level (1.33 or 8.67) and placing U at X = 0.4 inside Cluster 1. (b) Direct bar comparison contrasts three imputation rules for U: the all-tumor mean (5.00), the centroid or three-neighbor rule (1.33) and the two-neighbor rule (1.00). None of these values is an observed measurement of Y.
+
+The estimate equals the three-neighbor result here because the three donors happen to be exactly the members of one cluster. The rules can disagree. The two-neighbor estimate was 1, even though we used two clusters. A nearest-neighbor procedure chooses donors separately for each incomplete observation. A centroid procedure shares a group estimate among all observations assigned to that group.
+
+A more ambitious model estimates the groups and the missing entries together. Define loss by summing squared errors only over observed coordinates. With assignments fixed, each coordinate of a center is the mean of its observed entries in that cluster. With centers fixed, compare a tumor to all centers on the coordinates it actually has. If no member of a cluster has a measured Y, the data cannot locate its Y center.
+
+An alternative iterative strategy fills the missing entries with current fitted values, optimizes a complete-data k-means problem and updates the replacements. At the previous fit the added errors on the filled entries are zero. Elsewhere they are nonnegative. Decreasing this augmented loss therefore cannot increase the observed-entry loss from its previous value. This is the reasoning behind k-POD ([Chi et al. 2016, The American Statistician](https://doi.org/10.1080/00031305.2015.1086685)). The intermediate replacements are predictions. Treating them as new independent measurements would exaggerate precision.
+
+---
+
+## How Many Clusters Can the Measurements Support?
+
+Increasing k lets more centers follow the observed points. With one center per tumor the within-cluster sum of squares is zero. With only six tumors we can enumerate every partition and find the minimum for each k. Even a featureless cloud would show improvement. Selecting k therefore requires an additional criterion (**Figure 26-14**).
+
+![Minimum within-cluster sum of squares for every partition size from one to six](../assets/figures/ch26_fig14_within_cluster_v2.png)
+
+**Figure 26-14. More centers reduce the minimum achievable error.** Panel (a) shows the full decrease. Panel (b) expands the vertical scale for two through six centers. Each point is the lowest cost among all ways to partition the six tumors into that many nonempty groups.
+
+### The Silhouette of One Tumor
+
+Intuitively, a tumor is well clustered when it sits tightly next to its own group members and far away from every competing group. For a tumor i, let aᵢ be its mean distance to the other members of its group, and let bᵢ be the smallest of its mean distances to each competing group. The **silhouette coefficient** turns that gap bᵢ − aᵢ into a dimensionless score between −1 and +1 by dividing by the larger of the two distances.
+
+sᵢ = (bᵢ − aᵢ) / max(aᵢ, bᵢ).
+
+B lies two units from both A and C, so a = 2. Its distances to D, E and F are 10, √136 and √164. Their mean is about 11.49. The silhouette is (11.49 − 2)/11.49 ≈ 0.83. This calculation uses distances between observations, even though k-means was fitted by minimizing squared distances to centers.
+
+When a is small relative to b, the coefficient approaches 1. When a and b are alike, it approaches zero. A negative value indicates that a competing group is closer on average. A singleton has no other member, so the conventional score is zero. If both distances are zero the score is also defined as zero. A mean across tumors can conceal a small poorly separated group. Viewing scores by group preserves that information ([Rousseeuw 1987, Journal of Computational and Applied Mathematics](https://doi.org/10.1016/0377-0427%2887%2990125-7)).
+
+**Figure 26-15** shows why the choice of distance matters. The distance from B to the center of D, E and F is about 11.47. The silhouette uses the mean of the three individual distances, 11.49. The two numbers are close here, but they can differ substantially when the other group is more dispersed.
+
+![Five segments from B and the distances grouped by cluster](../assets/figures/ch26_fig15_silhouette_v2.png)
+
+**Figure 26-15. Five distances determine the silhouette of B.** In (a), each segment starts at B. In (b), dashed marks locate the two group means. A and C are equally far from B, whereas the three distances to the other group vary.
+
+### A Probability Model for Clusters
+
+A hard assignment gives each tumor one label, hiding whether a specimen sits safely inside a cluster or straddles the boundary between two. A **Gaussian mixture model** instead preserves that uncertainty by giving each group a center, a spread and a population fraction, so each tumor receives soft membership probabilities derived from the relative heights of the overlapping group densities. For one protein a normal density is highest near its mean and decreases as the squared distance from the mean grows. A larger standard deviation spreads probability over a wider interval, lowering the peak. In several dimensions a covariance matrix also describes which proteins tend to vary together.
+
+For a measurement vector x, write gⱼ(x) for its density under group j and πⱼ for the fraction of tumors in that group. All πⱼ are nonnegative and sum to one. The mixture density is the sum of πⱼgⱼ(x) over groups. The conditional probability of membership in group j is πⱼgⱼ(x) divided by that sum. For example, take a single standardized coordinate with group means of −1 and 1, equal fractions and a common standard deviation of 1. At zero the two weighted densities are equal, so each group has probability 1/2 (**Figure 26-16**).
+
+![Weighted normal densities aligned with the probability of membership in the first group](../assets/figures/ch26_fig16_membership_v2.png)
+
+**Figure 26-16. Density and membership answer different questions.** In (a), two equally frequent groups have the same variance. Their weighted densities add to the black curve. In (b), the first group’s share of that total falls as abundance increases. Both groups are equally probable at the midpoint.
+
+If all groups have equal fractions and the same spherical variance σ², the log density for a given group is a constant minus the squared distance to its center divided by 2σ². The closest center gives the most probable group under those assumptions. A mixture fit still sums over possible groups when evaluating the observed data. Ordinary k-means commits to a single group in its loss. A k-means sum of squares alone is insufficient to specify a mixture likelihood.
+
+### Deriving the Penalty in BIC
+
+Adding another Gaussian component gives the model extra flexibility to track the sample, so the maximized log likelihood never decreases and can rise even when the data contain only noise. Model selection therefore treats cluster choice as a tug-of-war between better fit and an explicit complexity fee for every extra parameter. For n independent tumors, multiplying their mixture densities and taking the logarithm gives a sum of log densities. Denote the maximized sum by ℓ and the number of independently estimated parameters by d. One common convention defines the **Bayesian information criterion** (BIC) as
+
+BIC = −2ℓ + d log n.
+
+Here log denotes the natural logarithm. Smaller values are preferred under this convention. A more flexible model can raise ℓ, but each additional parameter costs log n. Some software reports the negative of this expression and prefers larger values. Reading the definition prevents a reversal of the ranking.
+
+Where does the logarithm of sample size come from? For a regular model, more independent observations usually narrow the range of plausible values for one well-estimated parameter in proportion to 1/√n. Averaging likelihood over parameter values therefore discounts a narrow peak compared with a broad one of the same height. In d dimensions the volume near the peak scales approximately as n raised to −d/2. Taking logs and multiplying by −2 gives the penalty d log n, up to terms that do not grow with n ([Schwarz 1978, The Annals of Statistics](https://doi.org/10.1214/aos/1176344136)).
+
+Consider two proteins and k spherical Gaussian components with one common unknown variance. There are 2k mean coordinates, k − 1 free fractions and one variance. Thus d = 3k. For a separate simulated cohort of 100 tumors, suppose the two-group fit has ℓ = −310 and the three-group fit has ℓ = −300. Their BIC values are 620 + 6 log 100 ≈ 647.63 and 600 + 9 log 100 ≈ 641.45. The extra penalty is 3 log 100 ≈ 13.82. The third component wins when the gain in ℓ exceeds half that amount, about 6.91. If the new fit had reached only −305, its BIC would be about 651.45 and the conclusion would reverse (**Figure 26-17**).
+
+![Difference in BIC between three and two components against log likelihood gain](../assets/figures/ch26_fig17_bic_threshold_v3.png)
+
+**Figure 26-17. A third component must improve the fit enough to offset its cost.** (a) Diverging component bars at n = 100 contrast the fit improvement (−2Δℓ) against the fixed three-parameter complexity penalty (+13.82): a gain of 5 yields a net BIC increase of +3.82 (favoring two groups), whereas a gain of 10 yields −6.18 (favoring three groups). (b) Shaded decision regions along the crossover line show two groups preferred above zero and three preferred below zero beyond the tie at Δℓ = 6.91.
+
+A component with zero weight or two coincident components can violate the regularity assumptions behind this derivation. Very flexible mixtures can also concentrate around individual observations. Covariance restrictions, sensitivity to starting values and agreement in independent specimens matter when using BIC for mixture selection. Comparing values across different sets of observed proteins or different imputed datasets can confound a change of data with a change of model.
+
+---
+
+## What Proteogenomic Studies Actually Compared
+
+A molecular subtype claim involves at least two decisions. One determines which numbers enter the data matrix. A second determines how the tumors are grouped. The two decisions can involve similar names and different mathematical operations.
+
+### From Missing Features to Molecular Subtypes
+
+In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) lung adenocarcinoma study, investigators limited missingness for integrated clustering and estimated the remaining missing values using five nearest neighbors before matrix factorization ([Gillette et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.06.013)). Five referred to the neighbors in the imputation procedure. It did not specify a number of tumor subtypes.
+
+A study of pediatric brain tumors selected 3,000 variable features across 218 specimens for proteomic clustering. The investigators used repeated k-means partitions with candidate cluster counts from 2 to 10 and 500 repetitions in a consensus analysis ([Petralia et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.044)). Here k governed the partition. Multi-omics breast cancer subtyping took yet another approach, retaining features measured across all tumors for the integrated factorization ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)).
+
+The lung study used different inclusion rules for different questions. In its general dataset filter, a feature had to be present in at least 30% of samples, along with other assay-specific requirements. For integrated clustering, at most 30% of the values for a feature could be missing across tumors. Imagine a feature measured in 40 of 100 tumors. It passes the first **coverage** requirement and fails the second. The clustering analysis would discard the feature before the five-neighbor imputation step (**Figure 26-18**).
+
+![Acceptable ranges for measured coverage in two analyses](../assets/figures/ch26_fig18_coverage_v3.png)
+
+**Figure 26-18. The same percentage applies to different events.** (a) An example feature measured in 40 of 100 tumors is 40% measured and 60% missing. (b) On the aligned measured-percentage scale, the same 40% feature falls inside the shaded passing band of the general coverage rule (at least 30% measured) yet inside the excluded band of the integrated clustering rule (at most 30% missing, or at least 70% measured).
+
+### Testing Whether the Groups Depend on Imputation
+
+Because the true value behind a real blank is unknown, a practical test temporarily hides known measurements, asks the imputation rule to predict them from the rest of the matrix and measures how close the predictions land to the held-out truth. For observed values y and predictions ŷ, the **root mean squared error** is the square root of the mean of (y − ŷ)² over hidden entries. Squaring makes large misses costly. The square root returns the result to the original protein measurement scale.
+
+Hide Y for one tumor at a time in the six complete columns of the simulated matrix. For A, the two closest remaining X values belong to B and C. Both predict Y = 2, whereas the five remaining tumors average 6. The measured value is zero. Across all six trials, the root mean squared errors are 1.41 for two neighbors and 4.54 for the five-tumor mean (**Figure 26-19**).
+
+![Held-out Y values and predictions from two neighbors or all five remaining tumors](../assets/figures/ch26_fig19_holdout_v2.png)
+
+**Figure 26-19. Predictions can be tested where Y is known.** Each pair of lines holds out one measured Y from Table 26-1. The two lines begin at the same observed value and end at the two-neighbor prediction (upper) and the five-tumor mean (lower). Shorter lines indicate smaller errors. This test covers measured entries only.
+
+Randomly hiding abundant proteins primarily tests prediction for proteins that were detectable. If the actual blanks occur at low abundance, this experiment can be optimistic. Hiding values preferentially near the detection boundary tests a different assumption. Evaluating a new cohort also requires estimating centers and preprocessing parameters from the discovery cohort alone.
+
+A different check asks whether changing the imputation method moves tumors between clusters. Fit the partition again under each rule and compare which pairs of tumors stay together.
+
+Suppose U is assigned to a group from X and receives the group's mean Y. A later analysis declares the group homogeneous in Y. Part of that homogeneity was imposed when the blank was filled. A stronger argument would show the separation in measured Y values among independent tumors. The same concern returns when a phosphorylated peptide disappears after treatment. Before calling that loss a regulatory response, we need to know which molecules the experiment selected and how much of the parent protein was present.

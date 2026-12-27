@@ -1,212 +1,366 @@
-# Chapter 30. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication
+# Chapter 30. Molecular Subtypes and Multi-Omics Integration
 
-A cortical biopsy study profiles 3,000 microglia from six adult human donors—three healthy controls and three patients with neuroinflammation—and hands the raw unique molecular identifier (UMI) matrix to a standard single-cell workflow. Within minutes, the pipeline prints four dramatic discoveries. A null gene whose true disease effect is zero emerges at `P = 2.00 × 10⁻⁹`, excitatory neurons, inhibitory neurons, and astrocytes all appear to decline by `23.1%`, a perturbed disease cell absent from the healthy reference atlas receives a confident label of normal excitatory neuron, and a cytokine receptor pair driven entirely by one donor lights up at `P = 0.002`.
+Two breast tumors receive the same luminal A label from a panel of messenger RNAs. Their protein abundances tell a different story. One tumor shows a pattern associated with proliferation, while the other contains a strong contribution from stromal tissue. What would it mean for a molecular classification to change when proteins and phosphorylation sites enter the analysis?
 
-None of those four discoveries exists in the tissue. Every one of them is a statistical artifact created by feeding single-cell counts into models whose independence, denominator, or support assumptions have been silently violated. Single-cell RNA sequencing generates tens of thousands of droplet observations per library, creating an optical illusion of enormous sample size even when the entire experiment rests on only six independent people ([Heumos et al. 2023, Nature Reviews Genetics](https://doi.org/10.1038/s41576-023-00586-w)).
-
-The statistical unit changes at every stage of a single-cell workflow (**Table 30-1**). Droplet quality control operates on individual barcodes inside a single capture lane, because ambient lysis and multiplet collisions happen inside that microfluidic reaction. Variance stabilization and batch integration evaluate local cell neighborhoods across libraries. Differential expression and compositional abundance testing, by contrast, compare biological conditions across human donors or experimental animals, so the donor—not the cell—is the independent replicate.
-
-**Table 30-1. Analytical stages, independent statistical units, input representations, failure modes, and remedies in single-cell RNA-seq.**
-
-| Analytical stage | Independent statistical unit | Input representation | Classic failure mode | Statistical remedy and diagnostic |
-|---|---|---|---|---|
-| Cell QC and decontamination | Droplet or barcode within one capture lane | Raw and filtered UMI matrices | Rigid `5%` mitochondrial cutoff deletes healthy human cells; ambient soup mimics hybrid states | Per-lane adaptive MAD bounds; ambient subtraction (`SoupX`, `CellBender`); per-lane doublet calling |
-| Normalization and integration | Cell embedding within batch structure | Raw UMIs transformed to shifted log or NB Pearson residuals | Depth-dependent variance inflation; over-integration erasing genuine disease states | Separate PCA/HVG representation from raw-count DE; audit `iLISI`, `cLISI`, `kBET`, and `scIB` |
-| Reference label transfer | Query cell against control reference cluster | Per-cell class probability vector `P_i` | Closed-set `argmax` silently mislabels novel or perturbed states | Track `P1`, margin `Δ`, entropy `H`, multi-classifier consensus, and Mahalanobis `OOR d²` |
-| Differential expression | Biological replicate (donor or animal) | Donor-by-cell-type raw UMI sums or donor random-effect GLMM | Pooling cells as replicates inflates nominal `5%` FDR to `30%`–`90%` | Donor pseudobulk (`DESeq2`, `edgeR`, `limma-voom`) or donor-RE mixed models; verify via donor permutation |
-| Compositional abundance | Sample or donor count vector with fixed denominator | Sample-by-cell-type or k-NN neighborhood counts | Simplex closure turns one expanding cell type into universal declines | Reference-anchored `ALR`/`scCODA`, empirical Bayes `propeller`, neighborhood `Milo` with `SpatialFDR` |
-| Cell-cell communication | Donor-replicated sender-receiver pair | Normalized expression and curated heteromeric complex database | Ubiquitous high-expression pairs, single-donor spikes, and missing spatial proximity | Subunit minimum or geometric mean, label-permutation null, consensus ranking, donor testing, spatial check |
-
-To trace every calculation by hand without conflating synthetic illustrations and published benchmarks, all worked calculations follow one constructed dataset: the Six-Donor Cortex Biopsy Cohort. Three healthy controls (`C1`, `C2`, `C3`) and three neuroinflammatory cases (`D1`, `D2`, `D3`) are profiled across two balanced sequencing batches (`Batch 1: C1, C2, D1`; `Batch 2: C3, D2, D3`), each contributing four canonical cell classes (`Excitatory`, `Inhibitory`, `Astrocyte`, and `Microglia`). Watching how naive estimators break and how principled estimators recover the truth across all six analytical stages turns single-cell analysis from a string of default scripts into disciplined statistical inference.
+A **molecular subtype** groups specimens by a recurring pattern of molecular measurements. The biological content of that label depends on the tumors sampled, the measurements included and the way similarities are defined. A classification can change because a newly measured process distinguishes the tumors. It can also change because one assay contributed many more variables than the others.
 
 ---
 
-## Droplet Quality Control, Adaptive Outlier Thresholds, and Ambient RNA Decontamination
+## From an Expression Pattern to a Latent Component
 
-Every single-cell pipeline begins after read alignment and UMI deduplication with a raw droplet-by-gene count matrix containing both intact cells and hundreds of thousands of empty barcodes. Throwing away damaged cells sounds straightforward until an analyst imports a hard cutoff from another species or organ. Across more than 5.5 million cells spanning 44 human tissues and 121 mouse tissues, a rigid `5%` mitochondrial-read ceiling failed to separate healthy from damaged cells in 29.5% of human tissues (13 of 44) compared with only 3 of 121 mouse tissues, because healthy human cardiomyocytes, hepatocytes, and metabolically active cortical neurons routinely exceed `5%` mitochondrial transcript share ([Osorio & Cai 2021, Bioinformatics](https://doi.org/10.1093/bioinformatics/btaa751)).
+Two genes that rise together across many tumors suggest a way to describe both measurements with a single number per tumor. A factorization extends this idea to overlapping patterns.
 
-Standard deviations fail on quality-control metrics for the opposite reason: a handful of burst cells carrying `40%`–`80%` mitochondrial reads pull the mean and standard deviation upward until moderately lysed cells slip underneath the fence. Anchoring the threshold on the sample median and the **median absolute deviation** (`MAD = median_i(|x_i − median(x)|)`) lets the intact majority define its own scale without distortion by heavy tails ([Heumos et al. 2023, Nature Reviews Genetics](https://doi.org/10.1038/s41576-023-00586-w)). Multiplying the raw MAD by the Gaussian consistency constant `1.4826` produces a scaled dispersion `sMAD = 1.4826 × MAD`, yielding the sample-adaptive upper threshold `T_upper = median(x) + k × sMAD` (commonly `k = 3` for mitochondrial fractions and `k = 5` on `log1p`-transformed total counts and detected genes).
+A useful test of that description is to look for a tumor in which one gene rises without the other. That departure tells us what the shared pattern misses.
 
-Trace ten cortical cells from donor `C1` with mitochondrial fractions `[3.2, 3.8, 4.1, 4.5, 4.8, 5.1, 5.6, 6.0, 14.5, 22.0]%` (**Figure 30-1a**). Their sample median is `4.95%`, their raw MAD is `0.95%`, and `sMAD = 1.4826 × 0.95 = 1.41%`, placing the adaptive `median + 3 × sMAD` fence at `9.18%`. A rigid mouse-derived `5%` cutoff discards 5 of the 10 cells (50%), excising three healthy metabolically active neurons at `5.1%`, `5.6%`, and `6.0%`. The adaptive `9.18%` fence removes exactly the two lysed cells at `14.5%` and `22.0%` while retaining all eight viable cells. Crucially, MAD thresholds must be computed within each capture lane and inspected alongside total UMIs and detected genes so a genuinely distinct metabolically active cell type is not pruned as an outlier.
+### Why a Tumor Can Belong Partly to Several Groups
 
-![Three-panel diagnostic showing adaptive MAD mitochondrial filtering on C1, ambient SYN1 UMI subtraction in an oligodendrocyte, and a four-by-four homotypic versus heterotypic doublet collision mosaic](../assets/figures/ch30_fig01_adaptive_qc_ambient_doublets.png)
+A bulk tumor contains malignant cells, immune cells, fibroblasts and other cells. Programs such as proliferation can operate in several populations at once. Each observed transcript may therefore reflect multiple processes. Early work on expression-based cancer classification used nonnegative matrix factorization (NMF) to describe samples as combinations of recurring expression patterns, each called a **metagene** ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)).
 
-**Figure 30-1. Adaptive quality control, ambient background subtraction, and doublet collision geometry operate per capture lane.** (a) Mitochondrial transcript percentages across ten cortical cells from donor `C1`, contrasting the rigid `5%` cutoff (excising three healthy neurons at `5.1%`–`6.0%`) against the adaptive `median + 3 × sMAD = 9.18%` threshold isolating only the two lysed cells (`14.5%` and `22.0%`). (b) Ambient `SYN1` leakage (`16.0` UMIs from empty-droplet background `b_SYN1 = 0.08` at contamination fraction `ρ = 0.10` inside a `2,000`-UMI oligodendrocyte) contrasted before and after soup subtraction while preserving endogenous `MBP`. (c) Four-by-four random collision mosaic for cell-type proportions `[0.50, 0.25, 0.15, 0.10]`, separating classifier-invisible diagonal homotypic doublets (`34.5%`) from detectable off-diagonal heterotypic doublets (`65.5%`).
+A **latent component** is a pattern inferred from measured variables. An expression component rich in immune genes might reflect infiltration, expression changes within resident immune cells, or both. A component learned without cell counts has no automatic calibration in units of cells.
 
-Removing lysed droplets fixes only half of the lysis artifact. When fragile neurons rupture during dissociation, their cytoplasmic mRNA spills into the suspension buffer and rides inside every droplet alongside intact cells and empty beads. This cell-free background is **ambient RNA**. Every droplet takes a sip of the same shared suspension soup, so the expected leaked count of gene `g` in cell `c` from library `l` scales directly with the library contamination fraction `ρ_l`, the cell's total UMI count `N_c`, and the gene's fractional abundance in empty droplets `b_{l,g}`: `E[c_{c,g,ambient}] = ρ_l × N_c × b_{l,g}`.
+Suppose only immune cells express a marker and each cell contributes equally to the sample. Its average expression is the fraction of immune cells times their mean expression. A fraction of 0.25 with four units per immune cell gives the same bulk average as a fraction of 0.5 with two units. Which measurement could distinguish the two tissues? An independent cell count would fix one factor in the product (**Figure 30-1**).
 
-On the Six-Donor Cortex Biopsy Cohort, empty droplets contain neuronal synaptic transcript `SYN1` at background proportion `b_SYN1 = 0.08`, and the library contamination fraction is `ρ = 0.10` (**Figure 30-1b**). An intact oligodendrocyte carrying `N_c = 2,000` total UMIs therefore absorbs `0.10 × 2,000 × 0.08 = 16.0` leaked `SYN1` UMIs—enough to make an analyst suspect an exotic neuron-glia hybrid state until ambient decontamination subtracts the expected soup and drives `SYN1` back to `0` while leaving endogenous myelin marker `MBP` intact. In empirical benchmarks, estimating the soup profile from empty droplets and subtracting scaled background (`SoupX`) cuts cross-species ambient contamination 2- to 10-fold across 10x libraries where baseline ambient fractions average `5%`–`6%` ([Young & Behjati 2020, GigaScience](https://doi.org/10.1093/gigascience/giaa151)). Deep generative background modeling (`CellBender`) jointly accounts for ambient soup and barcode swapping without imputing zeros (`0 ≤ c_out ≤ c_in`), reducing median cross-species off-target counts on `hgmm12k` from `225` down to `19` at `nFPR = 0.01` and `4` at `nFPR = 0.1` ([Fleming et al. 2023, Nature Methods](https://doi.org/10.1038/s41592-023-01943-7)).
+![Different mixtures can give the same bulk signal](../assets/figures/ch30_fig01_mixture_v2.png)
 
-<iframe src="../assets/animations/ch30-ambient-soup-subtraction.html" title="Ambient RNA soup estimation from empty droplets and scaled subtraction in an oligodendrocyte" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+**Figure 30-1. Different mixtures can give the same bulk signal.** Each curve traces combinations of immune cell fraction and expression per immune cell that give a fixed tissue average. The two marked mixtures give the same average despite a twofold difference in cell fraction.
 
-![Two-panel animation showing empty droplets defining ambient SYN1 proportion 0.08, leaking 16.0 UMIs into a 2,000-UMI oligodendrocyte at rho 0.10, and soup subtraction returning SYN1 to 0 while keeping MBP intact](../assets/animations/ch30-ambient-soup-subtraction.png)
+### A Factorization Small Enough to Inspect
+
+Let V contain features in rows and tumors in columns. In V ≈ WH, each column of W gives a pattern across features. Each column of H gives the weights of the patterns in a particular tumor. An entry of W is a feature weight and an entry of H is a component loading. The number of columns in W is the chosen **factorization rank** k, which equals the number of latent components. **Table 30-1** uses two patterns and three features in arbitrary nonnegative units.
+
+**Table 30-1. Two component profiles can reconstruct different tumor measurements.**
+
+| Feature | Component P | Component I | Tumor A | Tumor B |
+|---|---:|---:|---:|---:|
+| Cell cycle marker | 4 | 0 | 12 | 4 |
+| Immune marker | 0 | 4 | 4 | 12 |
+| Shared marker | 2 | 2 | 8 | 8 |
+
+Tumor A has component weights 3 and 1. Its first feature is 4 × 3 + 0 × 1 = 12. Tumor B has weights 1 and 3. The shared marker stays at 8 because it depends on the sum of the two weights. A feature can be abundant and still carry little information about which program dominates (**Figure 30-2**).
+
+![Only two markers distinguish the mixtures](../assets/figures/ch30_fig02_reconstruction_v2.png)
+
+**Figure 30-2. Only two markers distinguish the mixtures.** (a) Circle area represents the weight of each marker in the two profiles. Open symbols mark zero weights. (b) As the loading on P rises and the loading on I falls by the same amount, the cycle and immune predictions cross. The shared marker stays at eight.
+
+### Scale and Membership
+
+Multiplying the first column of W by four and dividing the first row of H by four leaves every fitted value unchanged. The weights of A would now read 0.75 and 1. A rule that assigns A to the largest weight would flip its label. To compare contributions, the factorization needs a consistent scale convention. One convention normalizes each profile to sum to one and transfers its previous sum to the corresponding row of H.
+
+With equally scaled profiles, A's fractional weights are 0.75 and 0.25. A second tumor with weights 0.51 and 0.49 receives the same label despite much weaker separation. A **membership score** describes relative loading under the chosen representation. It is neither a probability of correct classification nor an estimate of tumor purity (**Figure 30-3**).
+
+![A change of scale can reverse a label](../assets/figures/ch30_fig03_scale_v3.png)
+
+**Figure 30-3. A change of scale can reverse a label.** (a) Before rescaling, P has the larger loading. After a fourfold rescaling, I does. (b) With both profiles on the original scale, the distance from the midpoint distinguishes a narrow lead from a wide one.
+
+<iframe src="../assets/animations/ch30-scaling.html" title="Changing the scale of a profile while holding its contribution fixed" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Changing the scale of a profile while holding its contribution fixed](../assets/animations/ch30-scaling.png)
 
 </iframe>
 
-Tracing ambient `SYN1` molecules from empty droplets into an intact oligodendrocyte shows why simple expression thresholds cannot separate biological co-expression from suspension leakage: the expected contaminant scales linearly with both `ρ` and each cell's library size `N_c`, so only estimating the empty-droplet profile `b_{l,g}` per capture lane removes the hybrid artifact while keeping raw integer counts clean for downstream statistical modeling.
-
-### Artificial Doublet Simulation, Homotypic Blind Spots, and Capture-Level Filtering
-
-Even when every cell enters the microfluidic chip completely intact, random Poisson loading inevitably encapsulates two cells inside a single oil droplet. Standard droplet capture systems incur roughly `0.8%` multiplet collisions per `1,000` recovered cells, so a lane targeting `10,000` cells produces an expected total doublet rate near `8.0%`. Left unfiltered, droplets combining two different lineages bridge separate clusters in low-dimensional embeddings and fabricate phantom transition states or spurious trajectory branches ([Xi & Li 2021, Cell Systems](https://doi.org/10.1016/j.cels.2020.11.008)).
-
-Computational doublet detectors identify multiplets by simulating synthetic doublets—summing random pairs of observed single-cell profiles in principal-component or k-nearest-neighbor space—and scoring how closely each real barcode resembles those artificial hybrids ([Wolock et al. 2019, Cell Systems](https://doi.org/10.1016/j.cels.2018.11.005)). That clever trick carries a strict mathematical blind spot determined by the composition of the sample. When two cells are drawn independently from `K` cell types with proportions `p_1, ..., p_K`, the probability that both cells belong to the same type—forming a **homotypic doublet**—equals `f_homotypic = sum_{k=1..K} p_k²`, leaving only `f_heterotypic = 1 − sum_{k=1..K} p_k²` as a **heterotypic doublet** combining two distinct cell types.
-
-Check the arithmetic on our four cortical populations with proportions `[0.50, 0.25, 0.15, 0.10]` (**Figure 30-1c**). Squaring and summing the diagonal entries gives `f_homotypic = 0.50² + 0.25² + 0.15² + 0.10² = 0.25 + 0.0625 + 0.0225 + 0.01 = 0.345`, or `34.5%` of all doublets. Inside a `10,000`-cell lane with `8.0%` total doublets, only the `65.5%` heterotypic fraction (`5.24%` of all droplets) creates an intermediate hybrid transcriptome visible to artificial-doublet classifiers; the remaining `2.76%` of droplets are same-type homotypic pairs whose normalized gene proportions look indistinguishable from a deep singlet and differ only by roughly doubled library size. When a tissue is dominated by one lineage—say `80%` hepatocytes or `85%` excitatory neurons—more than two-thirds of all doublets are homotypic and escape transcriptome-mixing detectors entirely unless genetic multiplexing or hashing antibodies identify shared barcodes directly.
-
-Across 16 real benchmark datasets with ground-truth doublet rates spanning `2.51%` to `37.31%`, computational doublet callers differed sharply in precision-recall performance (`Scrublet` mean AUPRC `0.464`, `DoubletFinder` `0.537`) yet consistently removed artificial intermediate clusters ([Xi & Li 2021, Cell Systems](https://doi.org/10.1016/j.cels.2020.11.008)). Gradient-boosted neighborhood classifiers (`scDblFinder`) ranked first or second across those same 16 benchmarks, detecting `87%` of heterotypic doublets at `17%` actual FDR on benchmark PBMCs while highlighting two strict execution rules ([Germain et al. 2022, F1000Research](https://doi.org/10.12688/f1000research.73600.2)). First, doublet calling must run separately inside each individual capture lane (`multiSampleMode = "split"`), because two cells from different physical libraries can never collide in the same droplet; pooling libraries before doublet simulation manufactures impossible inter-sample artificial doublets and misestimates the collision rate. Second, ambient RNA decontamination and doublet calling interact—heavy ambient soup blurs cluster boundaries and lowers heterotypic contrast—so running lane-specific ambient cleanup before lane-specific doublet scoring while preserving raw integer UMI counts for donor-level models keeps preprocessing leak-free.
+The rectangle represents the cycle marker in tumor A. Its width measures the weight of that marker in P and its height measures the loading. The area stays at 12 even as the larger loading changes from P to I.
 
 ---
 
-## Count Normalization, Mean-Variance Stabilization, and Shifted Logarithms Versus Pearson Residuals
+## Why Negative Values Appear in Abundance Data
 
-Raw UMI counts vary tenfold from cell to cell simply because capture efficiency and sequencing depth differ across droplets. Dividing every gene count `X_{cg}` in cell `c` by its total library size `n_c`, multiplying by a constant scale factor `S = 10,000` (`CP10K`), and applying the shifted logarithm `y_{cg} = log(1 + S × X_{cg} / n_c)` is the oldest normalization recipe in single-cell analysis. It compresses extreme counts cleanly and runs in milliseconds, yet a fixed pseudocount of `+1` hides an unexpected coupling between sequencing depth and gene variance.
+A mass spectrometer can detect a protein in every tumor and still yield negative entries in the data matrix. The sign depends on what the analyst chooses as the reference.
 
-Watch what happens under a pure negative-binomial null model where every gene has constant biological relative abundance `p_g` and shared overdispersion `θ = 100` (`Var[X_{cg}] = μ_{cg} + μ_{cg}² / θ`, with `μ_{cg} = n_c p_g`) (**Figure 30-2a**). Compare a lowly expressed gene `G_low` (`p = 0.0005`) and a highly expressed housekeeping gene `G_high` (`p = 0.05`) across a shallow cell (`n_1 = 2,000` UMIs; `μ_low = 1`, `μ_high = 100`) and a fivefold deeper cell (`n_2 = 10,000` UMIs; `μ_low = 5`, `μ_high = 500`). Under `log1p(CP10K)`, jumping from `0` to `1` UMI shifts `y` by `log(1 + 5) = 1.79` in the shallow cell versus `log(1 + 1) = 0.69` in the deep cell. Exact discrete summation across the negative-binomial distribution shows that `Var[log1p(CP10K)]` for `G_low` plunges `6.25`-fold as depth increases (`1.128` at `n = 2,000` down to `0.180` at `n = 10,000`), while `G_high` is crushed to `0.020` and `0.012`—55 to 93 times smaller than `G_low`. In an uncalibrated 50% downsampling null test where biological state never changed, standard log normalization manufactured more than `2,000` false differentially expressed genes purely from library-size distortion ([Hafemeister & Satija 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1874-1)).
+### The Reference Defines Zero
 
-![Two-panel plot contrasting depth-dependent variance distortion under shifted logarithms against flat analytic Pearson residuals alongside the scIB batch-removal versus bio-conservation Pareto frontier](../assets/figures/ch30_fig02_variance_stabilization_and_scib.png)
+For a positive abundance x and reference of 8, the contrast is log₂(x/8). At x = 4 the contrast is log₂(1/2) = −1. At x = 8 it is zero. Clipping the two contrasts at zero makes a twofold depletion indistinguishable from equality with the reference (**Figure 30-4**).
 
-**Figure 30-2. Analytic Pearson residuals stabilize count variance across sequencing depths while integration diagnostics expose over-integration.** (a) Exact negative-binomial (`θ = 100`) mean-variance trajectories contrasting `log1p(CP10K)` at shallow (`n = 2,000`) versus deep (`n = 10,000`) cells (showing the `6.25×` depth drop at `G_low` and `55`–`93×` suppression at `G_high`) against closed-form analytic Pearson residuals holding flat at `Var = 1.00`. (b) Integration trade-off plane plotting scaled batch removal (`iLISI`) against biological conservation (`cLISI`) with `scIB` (`0.6 Bio + 0.4 Batch`) iso-contours separating Unintegrated (`0.600`), Well-integrated (`0.868`), and Over-integrated (`0.400`) regimes.
+![Clipping erases differences below the reference](../assets/figures/ch30_fig04_clipping_v2.png)
 
-Removing that systematic link between mean count, sequencing depth, and variance is **variance stabilization**. Instead of transforming counts with a fixed `+1` offset, negative-binomial regression models each cell-gene count directly against sequencing depth and computes the standardized residual by dividing the observed deviation by the exact null standard deviation. The resulting **analytic Pearson residual** takes the closed form `z_{cg} = (X_{cg} − μ_{cg}) / sqrt(μ_{cg} + μ_{cg}² / θ)`, where `μ_{cg} = n_c p_g` is estimated from marginal totals, `θ = 100` sets a shared overdispersion floor, and extreme residuals are clipped to `[−sqrt(N), +sqrt(N)]` so rare single-cell spikes cannot hijack principal components ([Lause et al. 2021, Genome Biology](https://doi.org/10.1186/s13059-021-02451-7)). On the exact same negative-binomial null (`G_low` and `G_high` at `2,000` and `10,000` UMIs), analytic Pearson residuals hold null variance flat at `1.00` across both genes and both depths (**Figure 30-2a**).
+**Figure 30-4. Clipping erases differences below the reference.** The solid curve gives the log₂ ratio to a reference of eight. The dashed trace shows the clipped values. Every positive abundance below eight now coincides with the reference on the transformed scale.
 
-Regularized negative-binomial modeling (`SCTransform`) initially estimated gene-wise slope, intercept, and dispersion parameters via iterative GLMs, slashing false discoveries in the 50% downsampling test from over `2,000` down to `11` ([Hafemeister & Satija 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1874-1)). Subsequent mathematical audits revealed slope-intercept collinearity (`ρ = −0.91`) and divergent maximum-likelihood dispersion estimates in `49.9%` of low-expression genes under `SCTransform v1`, motivating closed-form analytic Pearson residuals (`θ = 100`) and fixed-slope `SCTransform v2` ([Lause et al. 2021, Genome Biology](https://doi.org/10.1186/s13059-021-02451-7)). Yet a broad benchmark of 22 transformations across real tissues delivered a sobering practical lesson: for downstream k-nearest-neighbor clustering and PCA embeddings, a shifted logarithm paired with empirical size factors (`log(X_{cg} / s_c + 1)`) matched or outperformed elaborate variance-stabilizing transformations while avoiding over-weighting tiny overdispersed genes ([Ahlmann-Eltze & Huber 2023, Nature Methods](https://doi.org/10.1038/s41592-023-01814-1)).
+The Clinical Proteomic Tumor Analysis Consortium (CPTAC) study of breast cancer brought together somatic copy number, RNA, protein, phosphorylation and acetylation measurements ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Its protein-based measurements used a common reference within each multiplexed experiment. RNA measurements used a computational reference. Matching patient identifiers and establishing comparable contrasts preceded the factorization.
 
-How should an analyst reconcile those two results? By refusing to use one matrix for every task ([Heumos et al. 2023, Nature Reviews Genetics](https://doi.org/10.1038/s41576-023-00586-w)). Use shifted log-normalized counts or analytic Pearson residuals for highly variable gene selection, PCA, neighborhood graphs, and visualization, where variance comparability matters; never feed log-transformed or residualized values into count-based differential expression models, which always return to the raw integer UMI matrix with explicit size-factor offsets.
+### Standardization Changes the Biological Question
 
-### Batch Integration Diagnostics and the Bio-Conservation Versus Mixing Trade-Off
+The arithmetic mean describes the center of a feature across tumors. The sample variance sums squared deviations from the mean and divides by the number of observations minus one, since the deviations must sum to zero. The square root of variance restores the original units. A **z score** subtracts the mean and divides by that standard deviation.
 
-Combining samples across donors, capture lanes, or studies almost always introduces technical shifts that split identical cell types into parallel batch-specific islands. Batch integration algorithms—from iterative soft clustering (`Harmony`) to deep generative embeddings (`scVI`, `scANVI`)—warp cells into a shared coordinate space where technical replicates overlap ([Korsunsky et al. 2019, Nature Methods](https://doi.org/10.1038/s41592-019-0619-0)). The statistical hazard is subtle: an aggressive integrator can score a perfect `100%` on batch mixing simply by ironing out genuine disease responses, activation states, or rare cell populations right alongside the batch effect.
+For three measurements 2, 4 and 6, the mean is 4. The sample variance is (4 + 0 + 4)/2 = 4, so the standard deviation is 2. Their z scores are −1, 0 and 1. A feature measured at 200, 400 and 600 gives the same standardized values. Each now describes relative position among the tumors. A small, noisy difference in a nearly constant feature can also expand under this transformation. In the CPTAC study the lowest 5% of features by standard deviation were removed before row standardization (**Figure 30-5**).
 
-Diagnosing integration quality therefore requires two opposing axes measured simultaneously on the local k-nearest-neighbor graph: how well technical batches mix, and how cleanly distinct biological states stay apart. One crisp geometric summary is the **local inverse Simpson index** (`LISI(i) = 1 / sum_{l=1..L} p_{i,l}²`), which counts the effective number of distinct labels represented inside cell `i`'s neighborhood ([Korsunsky et al. 2019, Nature Methods](https://doi.org/10.1038/s41592-019-0619-0)). Computed over batch labels, `iLISI` ranges from `1` (pure single-batch island) up to the number of batches `B` (ideal mixing). Computed over biological cell-type or state labels, `cLISI` ranges from `1` (pure biological neighborhood) up to the number of states `C` (total collapse). Complementing `LISI`, the k-nearest-neighbor batch-effect test (`kBET`) runs a local chi-squared rejection test asking whether each cell's neighbor batch proportions match the global cohort proportions ([Büttner et al. 2019, Nature Methods](https://doi.org/10.1038/s41592-018-0254-1)).
+![Standardization removes a hundredfold difference in scale](../assets/figures/ch30_fig05_standardization_v3.png)
 
-Because erasing biology is far more destructive than leaving mild residual batch structure, the single-cell integration benchmarking framework (`scIB`) aggregates 9 biological-conservation metrics and 5 batch-correction metrics into an asymmetric composite score `S_overall = 0.6 × S_bio + 0.4 × S_batch` ([Luecken et al. 2022, Nature Methods](https://doi.org/10.1038/s41592-021-01336-8)). Across 16 integration methods and 85 batches of real tissue data, selecting informative highly variable genes raised composite `scIB` scores by `74%` on average, and human brain atlas integration spanning 8 studies, 114 samples, 80 donors, and 393,060 cells confirmed that recurrence-ranked HVG selection preserves developmental trajectories while aligning cohorts ([Kim et al. 2024, Experimental & Molecular Medicine](https://doi.org/10.1038/s12276-024-01328-6)).
+**Figure 30-5. Standardization removes a hundredfold difference in scale.** (a) Each point pairs readings from the two features in one tumor. (b) The open circles and filled centers coincide at all three standardized positions.
 
-Trace a `k = 10` cell neighborhood across `B = 2` balanced batches and `C = 2` T-cell activation states (`Resting` versus `Activated`) to see **over-integration** numerically (**Figure 30-2b**). Scaling `iLISI` to `[0, 1]` via `(iLISI − 1) / (B − 1)` and inverting `cLISI` to `(C − cLISI) / (C − 1)` so higher values always mean better performance exposes three distinct regimes:
+### Preserving Both Directions
 
-- Unintegrated (`10` Batch 1 / `0` Batch 2; `10` Resting / `0` Activated): `iLISI = 1.000` (scaled `0.000`), `cLISI = 1.000` (scaled `1.000`), giving `scIB = 0.6 × 1.000 + 0.4 × 0.000 = 0.600`.
-- Well-integrated (`5` Batch 1 / `5` Batch 2; `9` Resting / `1` Activated): `iLISI = 2.000` (scaled `1.000`), `cLISI = 1 / (0.9² + 0.1²) = 1.220` (scaled `0.780`), lifting `scIB = 0.6 × 0.780 + 0.4 × 1.000 = 0.868`.
-- Over-integrated (`5` Batch 1 / `5` Batch 2; `5` Resting / `5` Activated): `iLISI = 2.000` (scaled `1.000`), yet `cLISI = 2.000` (scaled `0.000`), crashing `scIB` to `0.400`.
+The investigators split each standardized feature into two rows. For a score z the two entries are max(z, 0) and max(−z, 0). Thus (−1, 0, 1) becomes (0, 0, 1) and (1, 0, 0). Subtracting the second row from the first recovers the original values. One component can now load on relative depletion and another on relative abundance.
 
-The lesson is geometric and unforgiving. Never evaluate batch correction by inspecting a UMAP colored only by batch; a perfectly blended confetti plot can represent `scIB = 0.400` where the biological state of interest has been erased. Moreover, integrated embeddings serve clustering, visualization, and label transfer only—never downstream differential expression testing, where batch belongs explicitly as a covariate in the raw-count design formula so biological condition and technical variance remain separable.
+The transformation preserves the signed input but changes distances. Two values −1 and 1 are separated by 2 on the original line. Their two-row representations (0, 1) and (1, 0) are separated by √2. A preprocessing decision has changed the geometry that the algorithm sees.
 
----
+<iframe src="../assets/animations/ch30-fold.html" title="Folding a signed axis into two nonnegative coordinates" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-## Reference Atlas Label Transfer, Classification Uncertainty, and Out-of-Reference State Detection
-
-Annotating cell clusters by hand from marker dot plots scales poorly once cohorts cross hundreds of thousands of cells, so modern workflows project query cells onto curated reference atlases via regularized logistic regression (`CellTypist`) or variational transfer learning (`scArches`) ([Domínguez Conde et al. 2022, Science](https://doi.org/10.1126/science.abl5197); [Lotfollahi et al. 2022, Nature Biotechnology](https://doi.org/10.1038/s41587-021-01001-7)). Each classifier outputs a `K`-entry class probability vector `P_i = (P_{i,1}, ..., P_{i,K})` summing to `1`, and default scripts assign every cell to `argmax_j P_{i,j}`.
-
-That silent forced-choice rule is the closed-set assumption in action. Softmax probabilities must sum to `1` even when a query cell comes from a lineage, developmental intermediate, knockout phenotype, or malignant state that never existed in the healthy reference atlas. A cell sitting far outside the reference support still has a largest entry in `P_i`, so `argmax` cheerfully stamps a canonical healthy cell-type name onto an **out-of-reference state** unless uncertainty is audited explicitly.
-
-Four scalar diagnostics extract the full geometry of a cell's probability vector: the top probability `P1 = P_{i,(1)}`, the runner-up probability `P2 = P_{i,(2)}`, the top-two margin `Δ_i = P1 − P2` (or ambiguity ratio `A_i = P2 / P1`), and the normalized Shannon entropy `H_i = −(1 / log K) × sum_{j=1..K} P_{i,j} log P_{i,j}` spanning `0` (complete certainty) to `1` (uniform confusion across all `K` classes). Multi-classifier voting (`popV`) separates single-model confidence from cross-method consensus across eight distinct classifiers ([Ergen et al. 2024, Nature Genetics](https://doi.org/10.1038/s41588-024-01993-3)). To catch cells that diverge from healthy control clusters even when one model looks overconfident, the uncertainty-quantification framework `AnnQ` pairs each cell's feature vector `u_i` against the control reference cluster mean `μ_c` and diagonally shrunk covariance `Σ_{c,λ} = (1 − λ) Σ_c + λ diag(Σ_c)` via squared Mahalanobis distance `OOR_i = (u_i − μ_c)ᵀ Σ_{c,λ}⁻¹ (u_i − μ_c)` ([Lee et al. 2026, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbag278)).
-
-Trace three cortical query cells scored by a four-class reference classifier (`Excitatory`, `Inhibitory`, `Astrocyte`, `Microglia`; `K = 4`) whose healthy control `Excitatory` cluster sits at `μ_ref = [P1 = 0.90, H = 0.30]` with shrunk covariance `Σ_λ = [[0.0025, −0.0018], [−0.0018, 0.0036]]` (**Figure 30-3**):
-
-- Cell A (canonical excitatory neuron): `P = [0.91, 0.05, 0.02, 0.02]`. Here `argmax = Excitatory`, margin `Δ = 0.86`, ambiguity `A = 0.055`, entropy `H = 0.283`, and Mahalanobis `OOR d² = 0.08`, resting squarely inside the control core.
-- Cell B (boundary doublet or transitional ambiguity): `P = [0.46, 0.44, 0.06, 0.04]`. Naive `argmax` still outputs `Excitatory`, yet the razor-thin margin `Δ = 0.02`, ambiguity `A = 0.957`, entropy `H = 0.733`, and `OOR d² = 83.29` expose severe two-class overlap.
-- Cell C (novel perturbed state absent from the reference atlas): `P = [0.31, 0.26, 0.23, 0.20]`. Naive `argmax` silently labels it `Excitatory`, yet `P1 = 0.31`, `Δ = 0.05`, near-maximal entropy `H = 0.991`, and `OOR d² = 169.90` flag extreme multivariate departure from healthy control neurons.
-
-![Two-panel diagnostic showing four-class probability bar profiles for Cells A, B, and C alongside control Mahalanobis covariance ellipses in the P1 versus normalized entropy plane](../assets/figures/ch30_fig03_closed_set_uncertainty_and_oor.png)
-
-**Figure 30-3. Closed-set argmax classifiers silently mislabel ambiguous and novel states that Mahalanobis out-of-reference geometry separates immediately.** (a) Four-class reference probability profiles for Cell A (canonical), Cell B (ambiguous boundary), and Cell C (novel perturbed state), showing top-two margins `Δ` (`0.86`, `0.02`, `0.05`) while naive `argmax` prints `Excitatory` for all three. (b) Bivariate `(P1, H)` control reference distribution (`μ = [0.90, 0.30]`, shrunk `Σ_λ`) with `50%`, `90%`, and `99%` Mahalanobis ellipses placing Cell A inside the core (`d² = 0.08`), Cell B outside the boundary (`d² = 83.29`), and Cell C deep in the out-of-reference zone (`d² = 169.90`).
-
-<iframe src="../assets/animations/ch30-closed-set-oor-mahalanobis.html" title="Closed-set argmax mislabeling versus Mahalanobis out-of-reference state detection" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation contrasting closed-set argmax stamping Excitatory onto Cell C against Mahalanobis OOR ellipse projection flagging d squared equal to 169.90](../assets/animations/ch30-closed-set-oor-mahalanobis.png)
+![Folding a signed axis into two nonnegative coordinates](../assets/animations/ch30-fold.png)
 
 </iframe>
 
-Projecting Cells A, B, and C from raw softmax bars onto the control `(P1, H)` covariance ellipse reveals why probability cutoffs alone are fragile: normalizing a query cell against the empirical control cluster's spread distinguishes normal reference noise from genuine biological novelty. Across held-out lineage benchmarks, Mahalanobis out-of-reference scoring captured `94.9%`–`99.9%` of unseen cell types as primary uncertainty flags, and in `Fezf2` knockout cortex it uncovered a massive shift toward out-of-reference neuronal states (`46.9%` in homozygotes versus `11.1%` in heterozygotes, `OR = 7.05`, `P = 1.14 × 10⁻¹⁰¹`) that standard clustering missed completely ([Lee et al. 2026, Briefings in Bioinformatics](https://doi.org/10.1093/bib/bbag278)).
+Rotating the negative half of the signed z-score axis ninety degrees creates a perpendicular nonnegative coordinate while keeping each tumor's distance from zero unchanged. The dashed segment tracks the resulting Euclidean separation between the two tumors, which shrinks from 2.000 to √2 (about 1.414) in the split representation.
+
+### When Preprocessing Determines Which Tumors Look Alike
+
+The integrated breast cancer study restricted the matrix to features quantified in all tumors before removing low-variance rows. This avoids making predictions for missing values. It also removes features that can be measured only in a particular subtype. A marker absent from most tumors because it is strongly expressed in one small group may be particularly informative and particularly vulnerable to this rule.
+
+An acute myeloid leukemia study used a different solution for 159 patients with all three assay types. Its investigators imputed missing global protein and phosphorylation measurements with the nearest-neighbor option of DreamAI before standardization and joint factorization ([Pino et al. 2024, Cell Reports Medicine](https://doi.org/10.1016/j.xcrm.2023.101359)). Similarities that guided imputation can reappear in the learned components. Agreement of an imputed feature with the final labels is weaker evidence for that feature than agreement in separately measured tumors (**Figure 30-6**).
+
+![A coverage rule can remove a group-specific marker](../assets/figures/ch30_fig06_coverage_v3.png)
+
+**Figure 30-6. A coverage rule can remove a group-specific marker.** Coverage is the fraction of tumors in which a feature was measured. The same hypothetical measurements across four features and six tumors enter both procedures. (a) Observed measurements with missing entries in Features 2 and 3. (b) Complete-case filtering excludes an entire row (×) whenever any value is missing. (c) Nearest-neighbor imputation retains every row but introduces predicted entries (+) at the missing positions.
 
 ---
 
-## Pseudoreplication Bias and Donor-Level Pseudobulk Differential Expression
+## At What Stage Should the Assays Meet?
 
-Measuring 500 microglia from one patient does not yield 500 independent observations of a disease any more than weighing one person 500 times produces a population average. Cells harvested from the same human donor share the same germline genome, age, clinical history, tissue dissection, and library preparation, so their expression profiles correlate strongly around a donor-specific baseline. The strength of that within-donor clustering is measured by the **intraclass correlation coefficient** (`ICC = σ_between² / (σ_between² + σ_within²)`), the fraction of total cell-level variance that arises between biological replicates rather than among cells inside one person.
+Suppose the same tumors have measurements of RNA, protein abundance and phosphorylation. We could combine the measurements before clustering or ask each assay to group the tumors separately.
 
-When `M` cells are measured inside each of `D` donors (`N_cells = D × M`), positive within-donor correlation inflates the variance of a group mean by Kish's design effect `D_eff = 1 + (M − 1) × ICC`, collapsing the **effective sample size** of independent-equivalent observations down to `n_eff = N_cells / D_eff`. Treating `N_cells` correlated cells as independent replicates—**pseudoreplication**—divides the standard error by `sqrt(N_cells)` instead of `sqrt(D)`, shrinking uncertainty by an order of magnitude and turning random donor-to-donor variation into extreme false positives.
+First check which specimen occupies each column. If the protein file lists C, A, B and the RNA file lists A, B, C, stacking them in that order would give A the proteins of C. Matching by patient and specimen identifiers prevents that error.
 
-Trace a null gene `GENE_NULL` whose true disease effect is zero across the Six-Donor Cortex Biopsy Cohort (`500` microglia per donor; `3,000` cells total) (**Figure 30-4a–b**). Control donor means `[1.80, 2.20, 2.60]` average `2.20` with between-donor `SD = 0.40` (`σ_between² = 0.16`), while case donor means `[1.95, 2.35, 2.75]` average `2.35` with the same `SD = 0.40` and a random sampling offset of `+0.15`. With within-donor cell `SD = 0.60` (`σ_within² = 0.36`), the intraclass correlation is `ICC = 0.16 / (0.16 + 0.36) = 0.308`. Across `M = 500` cells per donor, the design effect explodes to `D_eff = 1 + 499 × 0.308 = 154.5`, reducing `3,000` cells to `n_eff = 19.4` independent-equivalent cells anchored on only `6` true donors.
+<iframe src="../assets/animations/ch30-alignment.html" title="Matching tumor identities before combining assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
 
-Compare the two tests on the exact same `+0.15` difference (**Figure 30-4b**):
-
-- Naive pooled cell-level two-sample t-test (`1,500` vs. `1,500` cells, `df = 2,998`): pooled cell `SD = 0.683`, standard error `SE = 0.0249`, yielding `t = 6.016` and two-sided `P = 2.00 × 10⁻⁹`—an artificial `13.1`-fold inflation of `|t|` that declares a null gene genome-wide significant.
-- Donor-level two-sample t-test (`3` vs. `3` donors, `df = 4`): standard error `SE = sqrt(0.16 / 3 + 0.16 / 3) = 0.3266`, yielding `t = 0.459` and two-sided `P = 0.670`, correctly recognizing that a `+0.15` shift is trivial relative to a `0.40` between-donor standard deviation.
-
-![Three-panel statistical calibration plot showing nested six-donor cell strips for GENE_NULL, naive cell-level versus donor-level null t-distributions, and effective sample size saturation curves by cells per donor](../assets/figures/ch30_fig04_pseudoreplication_and_pseudobulk.png)
-
-**Figure 30-4. Within-donor correlation turns cell-level tests into extreme false discoveries while donor-level pseudobulk restores calibration.** (a) Nested cell strips (`500` microglia per donor; `C1`–`C3` vs. `D1`–`D3`) for null gene `GENE_NULL`, showing that between-donor spread (`SD = 0.40`) overwhelms the random `+0.15` group offset. (b) Sampling distribution of the mean difference under the naive cell-level model (`SE = 0.0249`, placing `+0.15` at `t = 6.02, P = 2.00 × 10⁻⁹`) versus the donor-level model (`SE = 0.3266, df = 4, t = 0.46, P = 0.670`). (c) Effective sample size `n_eff` across `M = 10` to `2,000` cells per donor at `ICC = 0.05`, `0.15`, and `0.31`, showing rapid saturation above `100` cells per donor while doubling the donor count shifts the entire ceiling upward.
-
-<iframe src="../assets/animations/ch30-pseudoreplication-explosion.html" title="Dissolving donor boundaries collapses standard error 13-fold while pseudobulk summation restores donor calibration" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
-
-![Two-panel animation showing 3,000 correlated cells from six donors collapsing into a 13.1-fold narrow SE with false P = 2.00e-9 before donor pseudobulk restores df = 4 and P = 0.670](../assets/animations/ch30-pseudoreplication-explosion.png)
+![Matching tumor identities before combining assays](../assets/animations/ch30-alignment.png)
 
 </iframe>
 
-Collapsing donor boundaries in the animation demonstrates why statistical power in human single-cell cohorts obeys a hard ceiling (**Figure 30-4c**): once a study captures roughly `100` cells of a target lineage per donor, sequencing `1,000` or `5,000` more cells from those same six donors barely moves `n_eff`, whereas doubling the number of independent donors immediately cuts genuine standard error by `sqrt(2)` ([Zimmerman et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-21038-1)).
+Colors identify the three tumors (A, B, and C) across RNA, protein, and phosphosite assays. Each intact column moves as a unit to match RNA's specimen order (Protein C,A,B and Sites B,C,A reordered to A,B,C), so every vertical block in the aligned matrix pairs measurements from the same specimen.
 
-The standard remedy is **pseudobulk aggregation**: summing raw UMI counts across all cells of cell type `k` inside each biological replicate `d` (`Y_{d,k,g} = sum_{c ∈ (d,k)} X_{c,g}`) and fitting a mature bulk count model (`DESeq2`, `edgeR`, or `limma-voom`) with library size offsets `log(s_{d,k})` and explicit batch covariates (`log(E[Y_{d,k,g}]) = log(s_{d,k}) + x_dᵀ β_g`) ([Crowell et al. 2020, Nature Communications](https://doi.org/10.1038/s41467-020-19894-4)). Always sum raw integer counts rather than averaging log-normalized values, because summation preserves exact negative-binomial count-variance scaling and naturally down-weights donors who contributed fewer cells.
+Once the columns refer to the same specimens across assays, multi-omics methods differ in the stage at which information crosses assay boundaries: stacking matrices into one joint factorization (early integration), coupling separate assay-specific factorizations through a shared latent representation (intermediate integration), or clustering each assay separately and combining their partitions afterward (late integration) (**Figure 30-7**).
 
-Empirical audits leave no ambiguity about the cost of ignoring donor structure. Across 40,775 cells from 43 donors, intra-individual correlation exceeded inter-individual correlation for every cell type, driving null Type I error at nominal `α = 0.05` to `0.561`–`0.888` for unclustered cell-level hurdle models (`MAST`) versus `0.008`–`0.035` for pseudobulk and `0.042`–`0.069` for mixed models including donor random effects ([Zimmerman et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-21038-1)). Across 205 published studies and 14 differential expression methods, permuting replicate labels showed that variance dropped in `98.2%` of genes when donor identity was broken, while donor pseudobulk (`edgeR-LRT`) validated `5` of `6` RNAscope hits versus `3` of `13` for cell-level Wilcoxon tests ([Squair et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-25960-2)). Reanalyzing a 48-donor Alzheimer's disease snRNA-seq cohort exposed the extreme scale of the error: cell-level pseudoreplication declared `14,274` differentially expressed genes (median `|log2FC| = 0.16`) where donor-level pseudobulk called `26` (median `|log2FC| = 2.34`), and permuted false discoveries grew linearly with cell count ([Murphy et al. 2023, eLife](https://doi.org/10.7554/elife.90214)). Cell-level testing is valid only when the experimental perturbation itself is assigned independently to individual cells—as in pooled single-cell CRISPR screens where guide RNAs enter cells randomly inside the same well—and even then donor or well random effects remain mandatory whenever multiple biological replicates are pooled.
+![Early, intermediate, and late multi-omics integration](../assets/figures/ch30_fig07_integration_strategies.png)
+
+**Figure 30-7. Early, intermediate, and late multi-omics integration.** All three routes begin with the same specimen-aligned RNA, protein, and phosphosite matrices (rows represent features and columns represent matched tumors). (a) Early integration stacks the assays into one joint matrix V and fits a single factorization V ≈ W × H with shared sample loadings H. (b) Intermediate integration fits assay-specific factors (W1–W3 and H1–H3) linked by a coupling penalty toward a shared latent representation H*. (c) Late integration clusters each assay separately into pairwise connectivity matrices M1, M2, and M3 and combines their pairwise votes into a consensus matrix S.
+
+### Early Integration
+
+In **early integration**, measurements from different assays are combined before fitting the joint model. If the columns refer to the same tumors in the same order, stacking RNA rows above protein rows creates one rectangular matrix. In a shared factorization, each assay has its own rows in W and all assays use the same sample weights H. This is the approach used in the integrated breast cancer analysis.
+
+Each feature contributes a term to the loss. Under squared error, 10,000 standardized RNA features with mean squared residual 0.2 contribute 2,000 units. A block of 500 standardized proteins with the same mean squared residual contributes 100. Equalizing the scale of individual features leaves the larger assay with twenty times the total cost. Dividing each block's squared loss by its feature count would give each assay equal weight per block average. Other losses require their own weighting rationale.
+
+To examine the effect of weighting, divide each total by its feature count raised to a power p. The RNA-to-protein loss ratio in this example is 20 raised to the power 1 − p. At p = 0 the ratio is 20. At p = 1 it is one. Intermediate choices let us test how strongly the result depends on block size (**Figure 30-8**).
+
+![Block size can determine which assay dominates](../assets/figures/ch30_fig08_block_weight_v3.png)
+
+**Figure 30-8. Block size can determine which assay dominates.** (a) At a fixed mean squared residual, the total grows with the number of features. (b) The ratio of RNA to protein loss falls from twenty to one as the divisor changes from one to the full feature count.
+
+### Late Integration
+
+In **late integration**, each assay first yields a result such as a partition of the samples. The results are then combined. A label of group 1 in RNA has no inherent correspondence to group 1 in protein. Pairwise membership avoids this alignment problem. Define a value of one for a pair in the same group and zero for a separated pair.
+
+**Table 30-2** illustrates a possible late integration in which a clustering model is fitted independently to each of three assays. It is a teaching comparison with the CPTAC study's early integration.
+
+**Table 30-2. Agreement across assays can be expressed without matching cluster names.**
+
+| Tumor pair | RNA | Protein | Phosphosites | Mean agreement |
+|---|---:|---:|---:|---:|
+| A and B | 1 | 1 | 0 | 2/3 |
+| A and C | 0 | 0 | 0 | 0 |
+| B and C | 0 | 0 | 1 | 1/3 |
+
+A and B agree in two assays. The phosphorylation result instead groups B with C. Averaging expresses the disagreement but discards the magnitude of the differences that produced each partition. Once the original matrices have been reduced to labels, a borderline assignment and a decisive assignment cast equal votes (**Figure 30-9**).
+
+![A tumor can have different partners across assays](../assets/figures/ch30_fig09_assay_edges_v3.png)
+
+**Figure 30-9. A tumor can have different partners across assays.** (a) Within each assay, a line joins tumors placed in the same cluster; tumor B (amber) switches partner in the phosphosite partition. (b) Averaging the pairwise votes across all three assays gives an agreement of 2/3 for AB and 1/3 for BC, while no assay groups A with C.
+
+### Intermediate Integration
+
+In **intermediate integration**, a method learns representations for each assay while allowing information to pass between them. In a coupled factorization, separate sample weights can be penalized for departing from a shared pattern. A small penalty lets assays disagree. A large penalty pushes them toward a common representation. Comparing the unexplained variation in each assay helps reveal whether a forced consensus has hidden a specific signaling program.
+
+Consider a simplified model with one RNA target at 0 and one phosphosite target at 1. Give their fitted weights u and v equal importance. Minimize u² + (v − 1)² + λ[(u − 0.5)² + (v − 0.5)²] for a nonnegative penalty λ. The midpoint is 0.5 by symmetry. Setting both derivatives to zero gives u = 0.5λ/(1 + λ) and v = 1 − u. At λ = 1, the gap has halved. Both weights now miss their own targets by 0.25 (**Figure 30-10**).
+
+![Stronger coupling has a cost within each assay](../assets/figures/ch30_fig10_coupling_v3.png)
+
+**Figure 30-10. Stronger coupling has a cost within each assay.** (a) Fitted weights approach a shared midpoint as the penalty increases. (b) Both assays incur the same squared discrepancy from their separate targets. These curves describe a two-target model.
 
 ---
 
-## Compositional Closure Constraints and Log-Ratio Cell-Type Abundance Modeling
+## Why Repeated Factorizations Produce Different Clusters
 
-Counting how many cells belong to each lineage inside a biopsy looks simpler than modeling gene expression, yet raw proportions hide a geometric trap built into every percentage table. Because the fractions of all `K` cell types inside a sample must sum to `1` (`100%`), they live on a simplex governed by the **compositional closure constraint**. Adding cells to one population inflates the total denominator, automatically pulling every other lineage's percentage downward even when its absolute physical cell count in the tissue never moved by a single cell.
+Even with the assays and the number of components fixed, two fits can disagree about which tumors belong together. The intermediate calculations help explain where this disagreement begins.
 
-Watch the closure illusion on the Six-Donor Cortex Biopsy Cohort (**Figure 30-5a–b**). Each control donor contributes `[Excitatory = 500, Inhibitory = 200, Astrocyte = 200, Microglia = 100]` cells (`1,000` total; fractions `[50.0%, 20.0%, 20.0%, 10.0%]`). During neuroinflammation, microglia proliferate fourfold (`100` to `400`), while excitatory neurons (`500`), inhibitory neurons (`200`), and astrocytes (`200`) remain physically untouched (`1,300` total). Computing naive percentages yields `[38.46%, 15.38%, 15.38%, 30.77%]`. Every unchanged cell type drops by `10 / 13 = 0.769×`, creating a phantom `−23.1%` depletion (`log2FC = −0.379`) across three completely stable lineages!
+Suppose one fit puts A with B and another puts A with C. Did the algorithm merely exchange the names of its components? Following the pairs through a run gives a way to tell.
 
-![Three-panel compositional chart contrasting absolute cell counts, 100-percent stacked closure distortion, and Cleveland dumbbells comparing naive proportion ratios, CLR, and reference-anchored ALR log2 fold-changes](../assets/figures/ch30_fig05_compositional_closure_and_alr.png)
+### The Criterion for a Good Reconstruction
 
-**Figure 30-5. Simplex closure converts a single expanding population into phantom declines across untouched lineages until log-ratio modeling breaks the denominator.** (a) Absolute cell counts per donor (`1,000` control vs. `1,300` disease) where only `Microglia` expand fourfold (`100` to `400`) and all other lineages stay flat. (b) Normalized `100%`-stacked bars exposing the `−23.1%` closure artifact on `Excitatory`, `Inhibitory`, and `Astrocyte`. (c) Log2 fold-change comparison across estimators: naive proportion ratio (`−0.38` spurious drop on unchanged types), `CLR` (`−0.50` geometric-mean shift), and `Astrocyte`-anchored `ALR` (`0.00` exact null on unchanged types, `+2.00` exact recovery on `Microglia`).
+In the Brunet approach implemented in the R package [NMF](https://search.r-project.org/CRAN/refmans/NMF/help/nmf.html), a generalized Kullback–Leibler loss compares observed values v with positive predictions μ. For positive v the contribution is v ln(v/μ) − v + μ. It reaches zero at μ = v. When v is zero, the contribution reduces to μ. For positive v the derivative with respect to μ is 1 − v/μ. For the three observations 12, 4 and 8 in tumor A, a common prediction of 8 gives slopes of −0.5, 0.5 and 0. If v exceeds μ, the derivative is negative, so increasing the prediction lowers the cost (**Figure 30-11**).
 
-Breaking the `100%` chain requires mapping simplex counts into unconstrained Euclidean space through log-ratios (**Figure 30-5c**). Two canonical transforms anchor modern compositional statistics:
+![A common prediction can call for opposite corrections](../assets/figures/ch30_fig11_loss_v3.png)
 
-- The **additive log-ratio** (`ALR_k(x) = log2(x_k / x_ref)`) divides every cell type's count by one biologically invariant reference population `x_ref`. Anchoring on `Astrocyte` (`200` in both groups) yields `ΔALR = [0.000, 0.000, 0.000, +2.000]`—recovering zero shift on all three untouched lineages and the exact `4.0×` (`+2.000` in `log2`) expansion on `Microglia`.
-- The **centered log-ratio** (`CLR_k(x) = log2(x_k / g(x))`) divides each count by the sample's geometric mean `g(x) = (x_1 × ... × x_K)` raised to `1 / K`. On the cohort above, quadrupling one of four lineages lifts the geometric mean by the fourth root of `4` (`1.414×`, or `+0.500` in `log2`), shifting every unchanged cell type down to `ΔCLR = −0.500` and dampening `Microglia` to `+1.500`. `CLR` works cleanly only when most cell types are unchanged across a large catalog `K` or paired with mode-based bias correction.
+**Figure 30-11. A common prediction can call for opposite corrections.** (a) Each loss curve reaches zero at its observed value. (b) At the initial prediction of eight, the cycle marker favors an increase and the immune marker favors a decrease. The shared marker is already at its minimum.
 
-<iframe src="../assets/animations/ch30-simplex-closure-alr.html" title="Simplex closure distortion versus additive log-ratio recovery and reference sensitivity" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
+The algorithm alternates updates of W and H. With W fixed, a component's weight rises when the features it emphasizes are systematically underpredicted. Holding H fixed then lets the profiles adjust. The two matrices together form a problem with multiple possible local solutions. Random initializations explore some of these alternatives. For standardized, sign-split proteomic data, this loss measures reconstruction of transformed features. The values are not literal counts of independent molecular events.
 
-![Two-panel animation showing Microglia 4x expansion squashed into a 100-percent stack causing minus 23.1 percent drops in unchanged lineages, then ALR snapping unchanged lineages back to 0.000](../assets/animations/ch30-simplex-closure-alr.png)
+### How the Brunet Algorithm Updates a Sample
+
+The **Brunet algorithm** used for expression clustering alternates two nonnegative updates based on generalized Kullback–Leibler loss. Its distinguishing calculation is the ratio between an observed entry and its current reconstruction. Consider one tumor while keeping the profiles fixed. For feature i, write vᵢ for the measurement, μᵢ for the reconstruction and wᵢ for the weight of that feature in the profile currently under consideration. Increasing that profile's loading h by a small amount increases μᵢ at rate wᵢ.
+
+From the derivative above, the slope of total loss with respect to h is the sum of wᵢ(1 − vᵢ/μᵢ) across features. The first part of that sum is the total profile weight A = Σᵢ wᵢ. The second is the ratio-weighted total B = Σᵢ wᵢ(vᵢ/μᵢ). A stationary positive loading has A = B. A scaled downhill step, subtracting (h/A)(A − B) from h, gives the rule
+
+h(new) = h × [Σᵢ wᵢ(vᵢ/μᵢ)] / [Σᵢ wᵢ].
+
+This is a weighted average of observed-to-predicted ratios multiplying the current loading. A large ratio influences a component most strongly when that component assigns the corresponding feature substantial weight. An exact reconstruction gives ratios of one for positive entries and leaves the loading unchanged. Compare this with the squared-error update rule used for mutational signatures. The average of ratios here generally differs from the ratio of weighted sums used there.
+
+### One Iteration With Three Protein Measurements
+
+Return to tumor A in **Table 30-1**. Its measurement vector is (12, 4, 8). Start with both loadings equal to 2. Profile P is (4, 0, 2) and profile I is (0, 4, 2). Their weighted sum predicts (8, 8, 8). The three ratios are 1.5, 0.5 and 1.
+
+For P the multiplier is (4 × 1.5 + 0 × 0.5 + 2 × 1)/6 = 4/3. For I the multiplier is (0 × 1.5 + 4 × 0.5 + 2 × 1)/6 = 2/3. Both use the same old predictions. The updated loadings are therefore 8/3 and 4/3. The new reconstruction is (32/3, 16/3, 8). The observed difference between the two specific markers has begun to emerge. The shared marker still matches exactly.
+
+The first update did not take the loadings all the way to the exact solution (3, 1). The shared marker has ratio one and contributes one third of each profile's total weight. It pulls each multiplier toward one. A second update uses ratios 9/8, 3/4 and 1, giving loadings 26/9 and 10/9. In this example the sum of the loadings stays at four, while the error in each loading shrinks by a factor of three at each step with W held fixed (**Figure 30-12**).
+
+![The shared marker fits throughout the updates](../assets/figures/ch30_fig12_convergence_v3.png)
+
+**Figure 30-12. The shared marker fits throughout the updates.** (a) The loadings approach three and one from a common start. Each absolute error falls from one to a third and then to a ninth. (b) The predicted cycle and immune measurements move apart. The shared measurement stays at eight. Dashed lines indicate the targets.
+
+### Learning the Profiles as Well as the Loadings
+
+The previous arithmetic adjusts one column of H. Applying it to all tumors completes the loading update. Next, hold those new loadings fixed and recompute the predicted matrix. For feature i and component j, let rᵢₛ be the ratio of observed to newly predicted abundance in sample s. The profile update is
+
+Wᵢⱼ(new) = Wᵢⱼ × [Σₛ Hⱼₛ rᵢₛ] / [Σₛ Hⱼₛ].
+
+The indices reveal the biological difference between the two operations. A loading is learned by comparing features within a tumor. A profile entry is learned by comparing tumors for one feature. Tumors that barely express a component exert little influence over its feature weights. One full iteration uses both updates.
+
+Start both tumors with loadings (2, 2). After the loading update the cycle marker predictions for A and B are 32/3 and 16/3. The ratios for the profile update are now 12/(32/3) = 9/8 and 4/(16/3) = 3/4. Using the old ratios of 1.5 and 0.5 would ignore the part of the discrepancy already corrected (**Figure 30-13**).
+
+![The second update uses fresh predictions](../assets/figures/ch30_fig13_alternating_v3.png)
+
+**Figure 30-13. The second update uses fresh predictions.** Circle area encodes the observed-to-predicted ratio v/μ. (a) Before updating H, the highlighted Tumor A column supplies ratios for A's loadings. (b) After both tumors receive new loadings, the highlighted Cycle row supplies updated ratios for the cycle marker in W.
+
+Zeros require care. A positive observation with a zero prediction makes the ratio undefined. An entry initialized at zero cannot increase under pure multiplication. Positive random starts avoid that initial trap, and software may impose small numerical floors. The exact zeros in **Table 30-1** specify profiles for an arithmetic example. They would restrict the solutions if fixed as structural zeros when learning W.
+
+<iframe src="../assets/animations/ch30-brunet.html" title="Alternating Brunet updates for both W and H from a positive start" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Alternating Brunet updates for both W and H from a positive start](../assets/animations/ch30-brunet.png)
 
 </iframe>
 
-Because switching the `ALR` denominator onto the expanding `Microglia` flips all three unchanged lineages to `−2.000`, every reference-anchored analysis must verify reference stability across candidate lineages. Three complementary frameworks handle sample-level compositional testing cleanly. First, Bayesian Dirichlet-multinomial spike-and-slab regression (`scCODA`) selects a low-dispersion reference population automatically (and supports sensitivity sweeps across alternate references), controlling nominal `5%` FDR with mean Matthews correlation coefficient `0.64` and `AUC = 0.99` for replicated cohorts where standard univariate and unpenalized Dirichlet-multinomial models exceeded nominal FDR roughly twofold ([Büttner et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-27150-6)). Second, empirical-Bayes transformed-proportion testing (`propeller`) applies `arcsin(sqrt(p))` or `logit` transforms with `limma` variance moderation; at `n = 5` samples per group, naive chi-squared tests on pooled cell counts inflated null Type I error (`α = 0.05`) to `0.450`–`0.855`, whereas `propeller` held error at `0.014`–`0.075` ([Phipson et al. 2022, Bioinformatics](https://doi.org/10.1093/bioinformatics/btac582)). Third, when abundance shifts happen inside part of a cluster or along a continuous activation state, cluster-free neighborhood testing (`Milo`) counts each donor's cells inside overlapping k-NN graph neighborhoods, runs `edgeR` quasi-likelihood F-tests, and controls multiplicity via the **spatial false discovery rate** (`SpatialFDR`), weighting Benjamini-Hochberg adjustments by inverse neighborhood graph density (achieving median `MCC = 0.85` across 100 trajectory simulations) ([Dann et al. 2022, Nature Biotechnology](https://doi.org/10.1038/s41587-021-01033-z)). Finally, whenever cells are fluorescence-sorted before sequencing (for example, enriching `CD45+` immune cells separately from neurons), never merge sorted compartments into a single denominator: analyze each independently sorted compartment on its own simplex.
+Starting from strictly positive factors W and H on **Table 30-1** allows every entry to move without zero lock. Each iteration first updates the loadings H with W fixed, recomputes fresh predictions WH, and then updates the profiles W, reducing the generalized KL divergence monotonically from 2.43 to 0.008 over six iterations.
+
+### When to Stop One Run and Start Another
+
+For a fixed rank, assign each sample to the component with its largest loading under the chosen scaling convention. Record a one for each pair assigned together and a zero for each pair assigned apart. This symmetric array is a **connectivity matrix**. Its diagonal is one for every assigned sample. Reversing component labels leaves it unchanged (**Figure 30-14**).
+
+![Renaming clusters preserves every pair](../assets/figures/ch30_fig14_connectivity_v3.png)
+
+**Figure 30-14. Renaming clusters preserves every pair.** Dark squares mark joint assignments (1) and white squares mark separations (0). (a) Partition 1,1,2,2 places AB and CD together. (b) Relabeling the groups as 2,2,1,1 produces the identical connectivity matrix. (c) Repartitioning into 1,2,1,2 moves B and C to different partners and changes the off-diagonal blocks.
+
+The original clustering approach monitored whether pair assignments stopped changing ([Brunet et al. 2004, PNAS](https://doi.org/10.1073/pnas.0308531101)). A stopping rule based on unchanged connectivity can terminate while small numerical changes in the factors continue. A stopping rule based on the relative decrease in loss can instead declare two successive reconstructions similar even when a tumor near a boundary switches its label. A run means an entire sequence of alternating updates from one starting pair of matrices. Repeating the run from another start addresses sensitivity to that starting point.
+
+### Consensus Across Runs
+
+A **consensus matrix** records how often two samples cluster together across repeated fits ([Monti et al. 2003, Machine Learning](https://doi.org/10.1023/A:1023949509487)). If both tumors appear in 40 resamples and share a cluster in 32, the consensus is 32/40 = 0.8. With only random initializations and no subsampling, every pair is present on every run. Those repeats measure optimization stability. Resampling people addresses variation in the cohort.
+
+The **consensus dispersion** (shortened to dispersion below) averages 4(c − 0.5)² over consensus values c. It measures how close those values are to zero or one and therefore how consistent the pairwise assignments are. It assigns 1 to pairs that always agree or always separate and 0 to pairs split evenly between the two outcomes. A stable partition can still be determined by an instrument batch. Stability is evidence about repeatability under a specified perturbation.
+
+<iframe src="../assets/animations/ch30-votes.html" title="Recording six pairwise votes from each partition" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Recording six pairwise votes from each partition](../assets/animations/ch30-votes.png)
+
+</iframe>
+
+Each of the ten complete clustering runs adds one column that records whether each pair of tumors was assigned to the same cluster. A filled circle marks a pair assigned together and a dash marks a separation, producing shares independent of cluster labels (AB 0.70, CD 0.60, AC 0.30, BC 0.20, BD 0.20, AD 0.10).
+
+### Building a Consensus From Ten Runs
+
+Consider four tumors and a fixed rank of two. In six runs the partition is AB together and CD together. In two runs it is AC and BD. One run gives AD and BC. The last gives ABC together and D alone. For each pair divide its number of joint assignments by ten to obtain agreement S. Define dissimilarity d = 1 − S. A large value now means that two samples rarely join the same group (**Figure 30-15**).
+
+![Ten partitions give six histories of co-membership](../assets/figures/ch30_fig15_runs_v3.png)
+
+**Figure 30-15. Ten partitions give six histories of co-membership.** A filled tile records one joint assignment. The last run puts A, B and C together and leaves D alone. It contributes to three pairs, compared with two in each earlier run.
+
+**Table 30-3** follows the six distinct pairs. Diagonal entries are omitted because a tumor must agree with itself. Each off-diagonal pair is counted once even though a full matrix contains its mirror image.
+
+**Table 30-3. A hierarchy replaces six dissimilarities with three joining heights.**
+
+| Pair | Runs together | Agreement | Dissimilarity | Joining height |
+|---|---:|---:|---:|---:|
+| AB | 7 | 0.7 | 0.3 | 0.3 |
+| AC | 3 | 0.3 | 0.7 | 0.8 |
+| AD | 1 | 0.1 | 0.9 | 0.8 |
+| BC | 2 | 0.2 | 0.8 | 0.8 |
+| BD | 2 | 0.2 | 0.8 | 0.8 |
+| CD | 6 | 0.6 | 0.4 | 0.4 |
+
+### From a Matrix to a Dendrogram
+
+A **dendrogram** is a tree that records the order and heights at which groups join. Begin with each tumor alone. The smallest dissimilarity is 0.3, so A and B merge first. How far is the new group from C? Under **average linkage** we average the distances of its members to C. The result is (0.7 + 0.8)/2 = 0.75. Its distance to D is (0.9 + 0.8)/2 = 0.85. C and D are only 0.4 apart, so they merge next.
+
+Now two groups remain. The four cross-group distances are 0.7, 0.9, 0.8 and 0.8. Their mean is 0.8, the final joining height. A horizontal cut between 0.4 and 0.8 gives two clusters. Moving the cut changes the number of groups in this tree. It does not refit the original factorization at another rank.
+
+The **cophenetic distance** of a pair is the height of the first branch that contains both members. A and C first meet at 0.8. So do A and D, although their input dissimilarity was 0.9. The tree has compressed several distinct numbers into one. Using the minimum or maximum distance between groups in place of their average would change that compression (**Figure 30-16**).
+
+![A tree replaces four distances with one height](../assets/figures/ch30_fig16_tree_v3.png)
+
+**Figure 30-16. A tree replaces four distances with one height.** (a) Circle size and shading encode dissimilarity. (b) The first two joins occur at 0.3 and 0.4. Average linkage places the last join at 0.8.
+
+<iframe src="../assets/animations/ch30-cut.html" title="Changing a tree cut without fitting another model" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Changing a tree cut without fitting another model](../assets/animations/ch30-cut.png)
+
+</iframe>
+
+The dashed line sets the cut height. Colored squares identify tumor pairs below a common branch at that height. Moving the line changes the classification without another fit.
+
+### Calculating the Cophenetic Correlation Coefficient
+
+The **cophenetic correlation coefficient** compares two lists in the same pair order. The first holds the original dissimilarities and the second holds distances read from the tree. The [NMF package](https://search.r-project.org/CRAN/refmans/NMF/html/cophcor.html) uses this comparison to assess a hierarchy built from consensus dissimilarities. Using agreement instead of dissimilarity would reverse the sign.
+
+For the two columns in **Table 30-3** the means both equal 0.65. Subtract 0.65 from every entry. For AB the product of centered values is (−0.35)(−0.35) = 0.1225. For AC it is 0.05 × 0.15 = 0.0075. Across all six pairs the sum of these products is 0.275. The sums of squared deviations are 0.295 for the input and 0.275 for the tree.
+
+Pearson correlation divides the sum of cross-products by the geometric mean of those two sums of squares. Here it is 0.275/√(0.295 × 0.275) ≈ 0.966. Subtracting the means removes an offset. Dividing by the lengths of the centered vectors removes the scale. A high value means the pairs that were far apart generally join high in the tree. It does not mean that 96.6% of the assignments agreed. The six pairs also share tumors, so a test treating them as six independent patients would be misleading (**Figure 30-17**).
+
+![Only two pairs move away from the identity line](../assets/figures/ch30_fig17_fidelity_v3.png)
+
+**Figure 30-17. Only two pairs move away from the identity line.** The tree raises AC from 0.7 to 0.8 and lowers AD from 0.9 to 0.8. BC and BD occupy the same point. Each of the other symbols represents one pair.
+
+### Why a Faithful Tree Can Describe Unstable Groups
+
+The highest agreement in the example is just 0.7. Even A and B separate in three runs. Averaging 4(S − 0.5)² over the six distinct off-diagonal entries gives about 0.287. The six contributions sum to 1.72. Counting both halves of the matrix and the four diagonal ones gives (2 × 1.72 + 4)/16 = 0.465. Both calculations express how close the agreements are to zero or one, but they average over different sets of matrix entries (changing both the numerator and the denominator). A published dispersion value needs its precise convention (**Figure 30-18**).
+
+![Self-pairs increase the reported dispersion](../assets/figures/ch30_fig18_dispersion_v3.png)
+
+**Figure 30-18. Self-pairs increase the reported dispersion.** (a) Pairs near a 0.50 tie contribute little to dispersion. (b) Circle area and blue shading encode each entry of the full 4 × 4 dispersion matrix, with exact values printed on the diagonal (1.00) and upper triangle (0.04 to 0.64), showing why counting both halves plus the four diagonal entries raises the mean from 0.287 to 0.465.
+
+Cophenetic correlation asks how well a tree represents the dissimilarities. Dispersion asks how decisive the pairwise assignments are. A useful tree can represent indecisive data very well. If every dissimilarity were identical, the input list would have zero variance and its correlation would be undefined. A rank selection rule must address this possibility before comparing products of scores.
+
+### How the Breast Cancer Study Chose Four Groups
+
+For each candidate rank from 2 through 8, the CPTAC investigators ran 50 random starts across 122 breast tumors and evaluated the resulting consensus. They selected the maximum product of cophenetic correlation and dispersion over ranks 3 through 8, excluding rank 2 so the search would not stop at a single broad split ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). The integrated multi-omics data yielded four groups (Basal-I, HER2-I, LumA-I, and LumB-I). The final analysis used 1,000 random initializations and assigned tumors according to their largest loading. Tumors whose largest fractional weight exceeded 0.50 formed the **cluster core** of each group.
+
+The product was a study-specific selection rule, and inspecting how patients move across ranks clarifies what each increase in k resolves. To illustrate this joint workflow without substituting for raw CPTAC measurements, consider an illustrative 120-tumor breast cancer cohort modeled on the same four biological subtypes. Within ranks 3 through 8, the product peaks at k = 4 (0.787). Tracking patients across k = 2 to 5 with an alluvial flow shows Basal separating first at k = 2, HER2 separating at k = 3, LumA-I and LumB-I resolving cleanly at k = 4, and k = 5 over-splitting the luminal tumors into a mixed intermediate group (Lum-mix) alongside smaller LumA-5 and LumB-5 clusters.
+
+At the chosen rank k = 4, membership scores separate decisive assignments from borderline cases within each subtype. For example, fractional loadings of (0.45, 0.35, 0.15, 0.05) assign a tumor to LumA-I, yet the other three components together account for 0.55, so the tumor falls outside the core. A second tumor with (0.65, 0.20, 0.10, 0.05) receives the same label and enters the core. Comparing only the cores (102 of 120 tumors in the illustrative cohort) can make the groups look more distinct because the comparison has excluded ambiguous borderline tumors (**Figure 30-19**).
+
+![Rank selection, subtype flow, and core membership across breast cancer subtypes](../assets/figures/ch30_fig19_rank_alluvial_membership_v3.png)
+
+**Figure 30-19. Rank selection, subtype flow, and core membership across breast cancer subtypes.** Panels illustrate the CPTAC multi-omics NMF rank-selection and membership workflow on an illustrative 120-tumor breast cancer cohort modeled on the four integrated subtypes ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)) rather than raw cohort measurements. (a) Cophenetic correlation (Coph), dispersion (Disp), and their product (Prod) across candidate ranks k = 2 to 8; k = 2 sits in the shaded exclusion region, and the product peaks at k = 4 (0.787) over k = 3 to 8. (b) Alluvial flow of the 120 tumors across k = 2, 3, 4, and 5: Basal separates at k = 2, HER2 separates at k = 3, LumA-I (n = 40) and LumB-I (n = 28) resolve at k = 4 (dashed box), and k = 5 splits the luminal tumors into LumA-5, LumB-5, and a mixed Lum-mix cluster (16 from LumA-I and 8 from LumB-I). (c) Ranked maximum fractional membership scores at k = 4 across all 120 tumors, separating 102 core tumors (> 0.50; Basal-I 28/30, HER2-I 19/22, LumA-I 33/40, LumB-I 22/28) from 18 borderline tumors (≤ 0.50), with diamond markers highlighting the worked LumA-I core (0.65) and borderline (0.45) examples.
 
 ---
 
-## Ligand-Receptor Cell-Cell Communication Inference, Permutation Nulls, and Donor Replication
+## What Changed When Protein Measurements Entered the Classification?
 
-Inferring intercellular signaling from dissociated single-cell RNA-seq asks whether sender cell type `i` expresses a ligand and receiver cell type `j` expresses its cognate receptor more strongly than expected by chance ([Armingol et al. 2021, Nature Reviews Genetics](https://doi.org/10.1038/s41576-020-00292-x)). Three distinct statistical pitfalls separate real signaling candidates from transcriptomic noise: ignoring multi-subunit receptor complexes, mistaking ubiquitous high expression for sender-receiver specificity, and pooling cells across donors so one outlier patient drives a cohort-wide call.
+When a protein measurement separates tumors grouped together by RNA, the difference could reflect new biology or the way an assay entered the model. A study of matched specimens lets us examine both explanations.
 
-First, many biological ligands and receptors are heteromeric protein complexes that fail to bind if even one obligate subunit is absent. Scoring a multi-subunit complex by averaging its genes lets one abundantly expressed subunit mask a completely silent partner; principled frameworks enforce a bottleneck rule—taking the subunit minimum `R_{complex,j} = min_{s ∈ R} r_{j,s}` (`CellPhoneDB`) or geometric mean `(prod_{s ∈ R} r_{j,s})` raised to `1 / |R|` combined with mass-action Hill saturation `K_h = 0.5` and agonist/antagonist cofactors (`CellChat`) ([Efremova et al. 2020, Nature Protocols](https://doi.org/10.1038/s41596-020-0292-x); [Jin et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-21246-9)). Omitting heteromeric complex rules produced `10.6%`–`14.3%` false-positive interactions in comparative evaluations ([Jin et al. 2021, Nature Communications](https://doi.org/10.1038/s41467-021-21246-9)).
+Return to the two luminal A tumors. If one has a stronger stromal signal, an independent estimate of the tissue composition can help explain why its protein profile differs.
 
-Second, raw expression magnitude is not communication specificity. On the Six-Donor Cortex Biopsy Cohort, consider a ubiquitous housekeeping pair `LIG_U → REC_U` expressed at mean `4.0` in all four cortical cell types (**Figure 30-6a**). Its raw ligand-receptor product `4.0 × 4.0 = 16.0` towers over genuine neuroimmune signals, yet shuffling cluster labels `B = 1,000` times across cells yields `16.0` on every single draw, giving one-sided empirical permutation p-value `P_perm = (1 + sum_{b=1..B} I(S_obs ≤ S_b)) / (B + 1) = 1.00`. By contrast, cell-type-specific microglial-neuronal pair `CX3CL1 → CX3CR1` sits far beyond the right tail of its `1,000`-shuffle null (`P_perm < 0.001`).
+### A Discordance Worth Explaining
 
-![Three-panel cell-cell communication audit showing permutation specificity nulls, donor-level outlier versus replicated interaction scores, and published spatial colocalization balanced accuracy](../assets/figures/ch30_fig06_ccc_nulls_donors_spatial.png)
+The RNA-based PAM50 panel assigns intrinsic breast cancer subtypes. The integrated basal-inclusive group contained nearly every PAM50 basal tumor, while the luminal B-inclusive group also contained a subset of PAM50 luminal A tumors. The integrated luminal groups differed in stromal infiltration and mutation patterns. These differences suggested testable explanations for the discordance. A tumor's expression label and its position in a joint molecular classification summarize different evidence.
 
-**Figure 30-6. Label-permutation specificity, donor-level replication, and spatial benchmarks bound single-cell communication claims.** (a) One-thousand-shuffle permutation nulls separating ubiquitous `LIG_U → REC_U` (observed product `16.0` centered in its null, `P_perm = 1.00`) from cell-type-specific `CX3CL1 → CX3CR1` (`P_perm < 0.001`). (b) Per-donor interaction scores (`C1`–`C3` vs. `D1`–`D3`) exposing single-donor outlier `CCL2 → CCR2` (`D = [9.0, 0.9, 0.9]`, pooled `P_perm = 0.002`, donor Welch `P = 0.413`) versus consistently replicated `CX3CL1 → CX3CR1` (`D = [4.2, 4.5, 4.0]`, donor Welch `P = 1.15 × 10⁻³`). (c) Published balanced accuracy across five Slide-tags spatial colocalization benchmarks (`0.40`–`0.58`; Dimitrov et al. 2024), illustrating the spatial ceiling of dissociated transcriptomics.
+A bulk stromal signal may vary with tissue composition. A high phosphosite abundance can also result from more parent protein. Independent histology and comparisons with protein-adjusted site changes help distinguish those explanations. Read together with the feature weights, the component loadings show which measurements led to a subgroup and which independent observations might clarify it.
 
-Third, cell-label permutation tests still fail to verify biological replication across patients. Inspect `CCL2 → CCR2` (microglia to astrocytes) in the disease versus control contrast (**Figure 30-6b**). Pooling all disease cells produces an elevated mean score of `3.60` versus `0.83` in controls and passes pooled cell-label permutation at `P_perm = 0.002`. Splitting the interaction score by donor exposes the illusion: disease donors read `D = [9.0, 0.9, 0.9]` versus control donors `C = [0.8, 0.9, 0.8]`. One outlier donor (`D1`) created the entire pooled jump while `D2` and `D3` matched healthy controls identically, yielding donor-level Welch `t = 1.025` (`df = 2.00`, `P = 0.413`). True cohort-replicated signaling behaves like `CX3CL1 → CX3CR1`, where all three disease donors rise consistently (`D = [4.2, 4.5, 4.0]` vs. `C = [0.8, 0.9, 0.8]`, donor Welch `t = 22.81`, `df = 2.21`, `P = 1.15 × 10⁻³`; equal-variance `df = 4`, `P = 2.19 × 10⁻⁵`).
+### Discovery and Validation Use Different Evidence
 
-Finally, ligand-receptor scoring methods disagree starkly depending on the scoring function and curated resource chosen. Across 7 communication methods and 16 ligand-receptor databases benchmarked in `LIANA`, the median Jaccard overlap among top-1,000 predicted interactions was only `0.080` across methods and `0.119` across resources, making multi-method rank aggregation far more reliable than any single default tool ([Dimitrov et al. 2022, Nature Communications](https://doi.org/10.1038/s41467-022-30755-0)). Even consensus ranking confronts a physical boundary created by tissue dissociation itself: across five Slide-tags datasets linking single-nucleus expression to true spatial coordinates, purely dissociated communication tools achieved median balanced accuracies of only `0.40`–`0.58` against spatially colocalized sender-receiver pairs (`Rank_aggregate` highest at `0.58`) ([Dimitrov et al. 2024, Nature Cell Biology](https://doi.org/10.1038/s41556-024-01469-w)) (**Figure 30-6c**). Dissociated ligand-receptor inference therefore nominates prioritized hypotheses—never proof of physical paracrine contact without downstream target-gene activity or spatial proximity evidence.
+If a protein helped define the clusters, testing its abundance across those clusters on the same patients reuses information. A small p-value under a test that assumes fixed, independently supplied labels can overstate evidence for a new biomarker. Even a correction for many tested proteins does not remove that selection effect.
 
-### Statistical Units, Threshold Classes, and Reproducibility Audits Across Single-Cell Pipelines
+An independent cohort allows a more demanding question. With the original feature definitions, transformations and profiles fixed, do new patients receive similar assignments, and do the biological differences recur? If independently refitted profiles are used instead, the study tests whether a pattern can be rediscovered. Both questions matter. The first evaluates a classifier that could travel between studies. The second evaluates the reproducibility of a proposed biological subtype.
 
-Bringing all six stages of the Six-Donor Cortex Biopsy Cohort into a single ledger reveals one recurring rule: every major single-cell failure stems from mismatches between the biological hypothesis and the statistical unit, denominator, or support of the estimator (**Table 30-2**). Fixing each mistake does not require exotic black-box models; it requires honoring the lane during droplet decontamination, preserving biological separation alongside batch mixing during embedding, measuring uncertainty relative to reference controls during label transfer, aggregating back onto donors for differential expression, breaking the simplex denominator for abundance, and testing donor replication before claiming intercellular signaling.
+A third design, the **pooled analysis**, brings both cohorts into the same fit. In their combined protein analysis, Krug and colleagues standardized protein measurements within each of two studies, aligned the rows by gene symbol and clustered 167 tumors together ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). They specified six clusters to match the earlier study. The four groups from the integrated analysis and the six groups in this comparison answer different questions. The combined protein analysis asked how tumors from two sources grouped at a chosen resolution. It could not show that a search over ranks independently favored six groups (**Figure 30-20**).
 
-**Table 30-2. Quantitative contrast of naive versus statistically valid estimators across all six stages of the Six-Donor Cortex Biopsy Cohort.**
+![Three ways to use a second cohort](../assets/figures/ch30_fig20_validation_v3.png)
 
-| Analytical contrast | Naive or mis-specified estimator | Teaching cohort result (naive) | Statistically valid estimator | Teaching cohort result (valid) | Mechanism explaining divergence |
-|---|---|---|---|---|---|
-| Mitochondrial QC (`C1`, `n = 10`) | Rigid cutoff (`mt% > 5%`) | `5/10` cells discarded (`3` healthy neurons lost) | Adaptive `median + 3 × sMAD` (`9.18%`) | `2/10` lysed cells (`14.5%`, `22.0%`) discarded | Human tissue baseline sits near `5%`; MAD adapts to sample dispersion |
-| Variance across `5×` depth (`G_low`) | Shifted log `log1p(CP10K)` | Null variance drops `6.25×` (`1.128` to `0.180`) | Analytic NB Pearson residual (`θ = 100`) | Null variance flat (`1.00` across depths) | Fixed `+1` pseudocount couples variance to depth; NB denominator removes `μ + μ²/θ` |
-| Batch integration (`B = 2, C = 2`) | Over-integrated embedding | `iLISI = 2.00`, `cLISI = 2.00` (`scIB = 0.400`) | Balanced integration | `iLISI = 2.00`, `cLISI = 1.22` (`scIB = 0.868`) | Optimizing batch mixing alone collapses `Resting` and `Activated` states |
-| Novel state annotation (`Cell C`) | Closed-set `argmax(P)` | Silently labeled `Excitatory` (`P1 = 0.31`) | Entropy `H` + Mahalanobis `OOR d²` | `H = 0.991`, `OOR d² = 169.90` (flagged OOR) | Softmax probabilities sum to `1` even outside reference support |
-| Null gene DE (`GENE_NULL`, `3 vs. 3`) | Pooled cell t-test (`N = 3,000`) | `t = 6.02`, `P = 2.00 × 10⁻⁹` (false positive) | Donor pseudobulk t-test (`df = 4`) | `t = 0.46`, `P = 0.670` (correctly null) | Within-donor correlation (`ICC = 0.308`, `D_eff = 154.5`) shrinks naive SE `13.1×` |
-| Abundance (`Microglia` `4×` only) | Raw proportion ratio | Unchanged lineages drop `−23.1%` (`0.769×`) | `ALR` (`Astrocyte` reference) | Unchanged `ΔALR = 0.000`; `Microglia` `+2.000` | Simplex denominator rises (`1,000` to `1,300`), pulling fixed numerators down |
-| L-R contrast (`CCL2 → CCR2`) | Pooled cell-label permutation | `P_perm = 0.002` (significant) | Donor-level Welch t-test (`3 vs. 3`) | `t = 1.03`, `P = 0.413` (single-donor spike) | Outlier donor `D1 = 9.0` dominates pool while `D2 = D3 = 0.9` match controls |
+**Figure 30-20. Three ways to use a second cohort.** Rounded rectangles denote cohorts and amber diamonds denote fitted profiles W. (a) Fixed-profile transfer applies the profiles WA learned in Cohort A to assign labels in Cohort B. (b) Independent rediscovery fits WA and WB separately in each cohort and compares the resulting profiles. (c) A pooled analysis merges both cohorts (167 tumors in the combined CPTAC protein comparison) and fits a single model at a specified rank (k = 6).
 
-Disciplined audits also separate two fundamentally different classes of thresholds that pipelines routinely blur together. Value-meaningful statistical thresholds derive directly from sampling theory or probability calibration: `α = 0.05` FDR bounds on donor-level tests, `OOR d²` chi-squared quantiles calibrated on held-out healthy controls, and permutation p-values bounded below by `1 / (B + 1)`. Indicator-primary operational heuristics—such as `k = 3` versus `5` MADs, `2,000` versus `5,000` highly variable genes, `θ = 100` clipping, or `0.6 / 0.4` `scIB` weights—do not represent hard physical phase boundaries; they are sensitivity knobs whose stability should be checked across plausible ranges rather than defended as dogma ([Heumos et al. 2023, Nature Reviews Genetics](https://doi.org/10.1038/s41576-023-00586-w)).
-
-Four irreducible limits remain even in an impeccably audited single-cell RNA-seq pipeline. First, homotypic doublets in lineage-dominated tissues cannot be eliminated by transcriptome-mixing classifiers alone and require genetic demultiplexing or cell hashing when absolute singlet purity is critical. Second, complete confounding between disease status and sequencing batch—putting all cases in Batch 1 and all controls in Batch 2—cannot be salvaged by any post-hoc integrator or regression model without losing identifiability. Third, reference-anchored compositional analysis rests on an untestable assumption unless external cell counts (such as flow cytometry or stereology) confirm that the reference lineage stayed constant in absolute number. Fourth, tissue dissociation destroys physical neighborhood geometry, leaving spatial proximity and true paracrine signaling to be settled by spatial transcriptomics, imaging, or targeted perturbation.
+For the two luminal A tumors, the strongest test would keep the original classifier fixed and ask whether it predicts a difference in independently measured tissue composition in new patients.

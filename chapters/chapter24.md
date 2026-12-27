@@ -1,355 +1,205 @@
-# Chapter 24. Inferring Kinase Activity From Phosphoproteomics
+# Chapter 24. Single-Cell Lineage and Trajectory Inference
 
-After treatment with an inhibitor, the phosphopeptide signal at site S1 falls by half. Its **parent protein** also falls by half. The signal at site S2 falls by only a third, yet its parent protein stays constant. Which observation gives stronger evidence that regulation of phosphorylation has changed?
+A tissue biopsy collected at a single moment often contains progenitor cells, intermediate cells mid-transition, and mature cells occupying distinct fates. Bulk RNA sequencing averages those subpopulations together, hiding rapid molecular switches behind nearly flat collection-day means. In primary human myoblasts differentiating in culture, single-cell transcriptomes revealed that inactivation of the transcriptional repressor ID1 systematically preceded activation of the differentiation regulator MYOG, even though cells harvested on the same day spanned both states and blurred the order in bulk averages ([Trapnell et al. 2014, Nature Biotechnology](https://doi.org/10.1038/nbt.2859)).
 
-A **phosphosite** is an amino acid residue to which a phosphate group can attach. The mass spectrometer measures ions from peptides. Inferring the activity of a kinase from those ions requires two kinds of evidence. Several sites may change together because they share an enzyme. A set of changes may also reveal how a perturbation traveled through a signaling network.
+Because cells inside a developing tissue progress at different speeds, a single experimental snapshot acts like a photograph of runners spread along a marathon course. Some cells have just left the starting line, others are approaching a fork in the road, and still others have already reached separate finish lines. **Trajectory inference** uses similarities among individual transcriptomes to reconstruct that underlying continuum of developmental states and order each cell by its inferred progress rather than by collection time alone.
 
----
+Standard **unsupervised clustering** partitions cells into discrete groups with hard boundaries. That partition works well when cell types are well separated, such as circulating T cells and B cells, but imposes artificial walls when cells glide smoothly across a continuous differentiation program (**Figure 24-1**). Chopping a smooth transition into adjacent clusters treats cells sitting just across a boundary as belonging to different categories while lumping early and late cells inside the same cluster together.
 
-## What a Phosphoproteomics Experiment Measures
+![Single-cell ID1 and MYOG switching against bulk means paired with a twelve-cell branching developmental continuum](../assets/figures/ch24_fig01_asynchronous_continuum.png)
 
-Two molecules of the same protein can carry different chemical modifications. A cell can change the activity, binding partners or location of a protein by modifying a small fraction of its molecules. In a global protein survey, peptides common to those molecules may give almost identical signals before and after stimulation.
+**Figure 24-1. Asynchronous differentiation turns one static tissue snapshot into a continuous developmental path.** (a) Across simulated developmental progress in one snapshot, ID1 declines before MYOG rises, leaving a clear switch lag that disappears in the horizontal dashed bulk means. (b) Twelve simulated single cells span progenitor stem cluster P, transition cluster T, and two diverging branches A and B in reduced expression coordinates; dashed lines indicate how discrete clustering chops a smooth continuum.
 
-### The Protein, the Peptide, and the Site
+To trace how trajectory methods work and where they disagree, the worked calculations below reuse the twelve simulated single cells plotted in **Figure 24-1b** and listed in **Table 24-1**. Three progenitor cells (P1, P2, P3) progress through three transition cells (T1, T2, T3), where the lineage forks into three cells along Lineage A (A1, A2, A3) and three cells along Lineage B (B1, B2, B3). Each cell has two reduced expression coordinates (PC1 and PC2) obtained after normalization, selection of highly variable genes, and **principal component analysis**.
 
-**Phosphorylation** attaches a phosphate group to a molecule. In many human signaling studies the focus is on the hydroxyl groups of serine, threonine and tyrosine residues. A kinase can transfer the terminal phosphate of adenosine triphosphate (ATP) to such a group. The extra negative charge can alter local interactions or create a binding site recognized by a second protein. A phosphatase can remove the modification. These reversible changes can occur before the cell has synthesized appreciable amounts of new protein.
+**Table 24-1. Twelve simulated single cells trace a curved bifurcation in reduced expression space.**
 
-The **phosphoproteome** consists of phosphorylated protein forms present under specified conditions. **Phosphoproteomics** examines many such modifications together. A single protein can contribute several rows to a site-level dataset. A row may identify the protein, the amino acid, its position in a particular sequence and the evidence for phosphorylation at that position. Columns can represent specimens, treatments or sampling times.
+| Cell | Cluster | PC1 | PC2 | Euclidean distance from P1 | Manifold arc length |
+|---|---|---|---|---:|---:|
+| P1 | P | 0.0 | 0.00 | 0.00 | 0.00 |
+| P2 | P | 0.9 | 0.25 | 0.93 | 0.93 |
+| P3 | P | 1.8 | 0.20 | 1.81 | 1.84 |
+| T1 | T | 2.6 | 1.00 | 2.79 | 2.97 |
+| T2 | T | 3.1 | 1.75 | 3.56 | 3.87 |
+| T3 | T | 3.2 | 2.55 | 4.09 | 4.67 |
+| A1 | A | 2.6 | 3.10 | 4.05 | 5.49 |
+| A2 | A | 1.7 | 3.35 | 3.76 | 6.42 |
+| A3 | A | 0.7 | 2.95 | 3.03 | 7.50 |
+| B1 | B | 4.2 | 2.25 | 4.77 | 5.72 |
+| B2 | B | 5.1 | 1.35 | 5.28 | 6.99 |
+| B3 | B | 5.6 | 0.25 | 5.61 | 8.20 |
 
-Suppose protein P contains two sites. After stimulation the signal for one increases fourfold while the other falls fourfold. Their log₂ changes are +2 and −2. Averaging them produces zero. An unchanged average has concealed two strong responses on the same protein. The position and direction of each change matter if we want to know which enzyme acted (**Figure 24-1**).
-
-![Two sites on protein P move in opposite directions](../assets/figures/ch24_fig01_site_pairs_v2.png)
-
-**Figure 24-1. A mean of zero can hide two responses.** Both sites start at their own control level. After stimulation one signal quadruples and the other falls to a quarter. The dashed line follows the mean on the log scale.
-
-### Why a Separate Enrichment Experiment Is Necessary
-
-Imagine 10,000 copies of a protein. At a particular position only 100 carry phosphate. Digestion can yield one modified peptide for every 99 unmodified copies of the same sequence. The digest also contains peptides from other parts of the protein and from thousands of other proteins. A survey that identifies the parent protein easily may scarcely sample the modified form.
-
-**Phosphopeptide enrichment** selectively retains peptides carrying phosphate from a complex digest. One approach uses immobilized metal ion affinity chromatography (IMAC). Positively charged metal ions held on a support can interact with phosphate groups. A second approach exploits binding to a metal oxide such as titanium dioxide. Peptides differ in their affinities. Some unmodified acidic peptides can also bind, and different modified sequences can be recovered with different efficiencies ([Baker 2013, Methods in Molecular Biology](https://doi.org/10.1007/978-1-62703-613-9_18), [Montoya et al. 2011, Methods](https://doi.org/10.1016/j.ymeth.2011.02.004)).
-
-In a simplified example suppose 80 of the 100 modified peptides and 99 of the 9,900 unmodified peptides are recovered. The fraction modified in the selected material rises from 1% to 80/179 ≈ 45%. The sample has lost 20 modified molecules even as their representation has risen sharply. Recovery counts the fraction of desired molecules retained. Selectivity describes preferential retention. The composition measured after selection cannot be read directly as the composition of the cell (**Figure 24-2**).
-
-![Composition of the enriched fraction as more unmodified peptides coelute](../assets/figures/ch24_fig02_capture_v2.png)
-
-**Figure 24-2. Carryover of unmodified peptides changes the composition of an enriched sample.** The calculation holds the recovery of modified peptides at 80 out of 100. (a) Even a small fraction of the 9,900 unmodified copies can dominate the eluate. The horizontal axis uses the logarithm of one plus the count. (b) A linear scale near the origin shows how 99 unmodified copies bring the modified fraction below half.
-
-### Two Measurements From the Same Tissue
-
-One portion of a digest can support a global survey, while another supplies material for phosphopeptide enrichment. In the Clinical Proteomic Tumor Analysis Consortium (CPTAC) breast cancer study, investigators used iron-based IMAC for the phosphopeptide measurements and collected separate measurements of protein abundance ([Krug et al. 2020, Cell](https://doi.org/10.1016/j.cell.2020.10.036)). Matching the observations requires both a specimen identifier and a mapping from a modified peptide to its parent protein.
-
-Imagine a heat map of proteins and a second heat map with the same columns and many more rows of phosphosites. A tumor rich in immune cells might show strong signals for both an immune protein and several phosphorylated peptides from that protein. A kinase active in immune cells is one possible explanation. Having more of that protein in the specimen is another. The two heat maps allow the second explanation to be examined.
-
-A blank after enrichment can occur when the protein is rare, the modified fraction is small, recovery is poor, or fragment evidence is inconclusive. Each mechanism can remove a site from a substrate set. Comparing kinase scores across specimens without considering which sites contributed can compare different pieces of the signaling system.
-
-### Locating a Phosphate Within a Peptide
-
-A single phosphorylation adds about 79.966 daltons to the neutral mass of a peptide. At charge two the expected shift in m/z is about 39.983. Two peptides with the same sequence and one phosphate each can therefore have identical precursor masses even if the phosphate occupies a different residue in each.
-
-Consider the hypothetical sequence A–S–G–T–K, with candidate sites at S and T. A fragment containing A–S–G includes S but excludes T. A retained phosphate on that fragment supports S. A fragment containing both S and T is much less useful for distinguishing their positions. Comparing observed fragments with the alternatives is the basis of **site localization**. A peptide can have convincing sequence evidence and weak localization evidence (**Figure 24-3**).
-
-![Phosphate retention by fragments beginning at the first residue](../assets/figures/ch24_fig03_prefix_mass_v2.png)
-
-**Figure 24-3. Only two N-terminal fragments distinguish the assignments.** Each point represents a fragment starting at A, or the full sequence at K. The mass increment assumes that the phosphate stays on its residue. Only A–S and A–S–G distinguish modification at S from modification at T.
-
-An influential study followed phosphorylation after epidermal growth factor stimulation in HeLa cells and detected 6,600 sites on 2,244 proteins ([Olsen et al. 2006, Cell](https://doi.org/10.1016/j.cell.2006.09.026)). Distinguishing sites made it possible to ask whether residues on one protein changed at different times. A protein-level summary could not preserve that sequence of events.
-
-<iframe src="../assets/animations/ch24-phosphate-position.html" title="Localizing a phosphate with a peptide fragment" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Localizing a phosphate with a peptide fragment](../assets/animations/ch24-phosphate-position.png)
-
-</iframe>
-
-A cut between G and T separates the two candidate sites. If the A–S–G fragment retains a phosphate, its extra mass supports modification at S. The intact precursor has the same mass under both assignments.
+Notice the geometry built into **Table 24-1**. Along Lineage A, mature cells fold back above the progenitor stem, creating an empty gap between P and A. Every trajectory algorithm examined in the following sections faces the same core challenge: measuring progress along the populated ribbon of cells without jumping straight across empty expression space.
 
 ---
 
-## What the Mass Spectrometer Measures
+## Why Straight Distances Cut Across Developmental Paths
 
-For a well-localized site in a consistently measured peptide, a simple model of intensity is I = c × P × f. Here P is total protein abundance, f is the fraction of molecules carrying the modification, and c collects factors such as ionization efficiency. If c stays constant, the log₂ ratio of phosphopeptide intensities equals the log₂ protein ratio plus the log₂ ratio of modified fractions. Subtraction on a log scale removes a multiplicative abundance effect.
+A single-cell RNA sequencing count matrix begins with thousands of genes per cell, most of which stay silent or fluctuate with technical sampling noise. Preprocessing normalizes counts for capture depth, applies a variance-stabilizing log transformation, retains highly variable genes whose fluctuations reflect biological state transitions, and compresses those genes into a handful of top principal components. Even inside that lower-dimensional space, developing cells rarely travel along a straight line. Sequential waves of transcription factors turn genes on and off in staggered cascades, bending cell states along curved ribbons and branching sheets.
 
-In **Table 24-1** the first site's adjusted change is zero. The second site's adjusted change is log₂(2/3), approximately −0.585. This estimates a relative change in modification under the model. Absolute occupancy still requires a measurement that relates modified and unmodified molecules (**Figure 24-4**).
+A **developmental manifold** is the lower-dimensional curved surface inside expression space along which real cells actually reside. Think of a curved mountain trail wrapping around a steep valley. Two hikers standing on opposite walls of the valley may be separated by only a short straight line through empty air, yet walking from one to the other requires hours along the trail. In expression space, straight-line **Euclidean distance** measures the chord through empty air rather than the biological path cells actually traverse.
 
-![Paired log changes for two sites relative to the line of equal change](../assets/figures/ch24_fig04_adjustment_v2.png)
+**Table 24-1** illustrates this shortcut numerically. Starting at root progenitor P1 at (0.0, 0.00), the straight-line Euclidean distance to intermediate bifurcation cell T3 at (3.2, 2.55) is √(3.2² + 2.55²) = 4.09 units. Yet the straight-line distance from P1 to mature terminal cell A3 at (0.7, 2.95) is only √(0.7² + 2.95²) = 3.03 units. Any ordering rule based on raw Euclidean distance from the root therefore places the fully differentiated cell A3 ahead of the transition state T3.
 
-**Figure 24-4. The distance below the diagonal measures the additional loss at S2.** The diagonal marks equal fold changes in protein and peptide. S1 lies on it. The vertical gap at S2 measures the log₂ change in occupancy under constant recovery and response.
+To stay inside the populated manifold, trajectory methods build a **k-nearest neighbors** (kNN) graph linking each cell only to its k closest transcriptional neighbors. Across short local steps, a curved ribbon is nearly flat, so Euclidean distance between immediate neighbors accurately approximates local biological change. When k is small enough for the local sampling density, linking those hops end to end avoids jumps across unpopulated gaps. In our twelve-cell example with a symmetric k = 2 neighborhood graph, no edge crosses the empty gap between P and A, and adding the distances between consecutive cells along the developmental ribbon from P1 gives a manifold arc length of 4.67 at T3 and 7.50 at A3.
 
-**Table 24-1. Parent protein abundance changes the interpretation of two simulated phosphopeptides.**
+<iframe src="../assets/animations/ch24-manifold-shortcut.html" title="Why straight-line distance misorders a curved lineage" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
 
-| Site | Phosphopeptide signal ratio | Protein ratio | Adjusted log₂ change |
-|---|---:|---:|---:|
-| S1 | 0.50 | 0.50 | 0.000 |
-| S2 | 0.67 (rounded) | 1.00 | −0.585 |
-
-A peptide with two candidate serines can carry an accurately measured phosphate whose position remains uncertain. Mapping that peptide to both serines as independent observations doubles the apparent evidence. Check the site localization, protein isoform and residue numbering before matching sites to a kinase database. Missing protein measurements also need a separate flag. Subtracting zero silently assumes a constant protein.
-
-### What Can Be Learned About Occupancy?
-
-**Site occupancy** is the fraction of copies of a protein bearing a specified modification at a particular site. Under the multiplicative intensity model, if the total protein amount is unchanged, a doubling of signal could mean a change from 5% to 10% or from 40% to 80%. The ratio identifies the same relative change in both cases. It does not identify the starting fraction.
-
-Let r be the treated-to-control ratio of measured phosphopeptide intensities and g the corresponding ratio of measured protein abundance. Dividing r by g leaves the ratio of occupancies if the relative recovery and instrument response remain constant across conditions. The second row of **Table 24-1** gives r/g ≈ 2/3. If initial occupancy was 60%, the inferred final occupancy is 40%, a fall of 20 percentage points. An initial occupancy of 15% instead implies a final value of 10%, a fall of five percentage points (**Figure 24-5**).
-
-![Two possible starting occupancies for site S2](../assets/figures/ch24_fig05_occupancy_v2.png)
-
-**Figure 24-5. One relative change allows many absolute losses.** Each point on the solid line represents a possible starting and ending occupancy for S2. The two marked gaps below the diagonal show losses of five and twenty percentage points.
-
-In principle the modified and unmodified forms contain complementary information. If their measured intensities are I₁ and I₀ and the **response factor** of each form is q₁ or q₀, estimated molecule counts are proportional to I₁/q₁ and I₀/q₀. Dividing the first corrected count by the sum of both gives a fraction if these are the only forms present. The raw ratio I₁/(I₁ + I₀) silently assumes equal response and comparable recovery. Enrichment is deliberately designed to violate the latter assumption.
-
-<iframe src="../assets/animations/ch24-site-occupancy.html" title="Separating protein abundance from phosphorylation occupancy" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Separating protein abundance from phosphorylation occupancy](../assets/animations/ch24-site-occupancy.png)
+![Two-panel comparison of straight-line Euclidean chords against cumulative kNN manifold arc length across the twelve cells of a curved developmental bifurcation](../assets/animations/ch24-manifold-shortcut.png)
 
 </iframe>
 
-Both sites start at 60% occupancy in this illustration. At S1 the number of phosphorylated molecules falls in proportion to the protein count. At S2 the same protein count now carries fewer phosphates. The measured ratios alone cannot tell us whether either site began at 60%.
+The developmental lineage curves back above the progenitor cluster, so straight-line Euclidean distance jumps across empty expression space and places mature cell A3 (3.03) closer to root P1 than intermediate cell T3 (4.09). Stepping along local k-nearest-neighbor edges measures manifold arc length and restores the true progression from P1 through T3 (4.67) to A3 (7.50).
 
-### Estimating the Contrast
+Neighborhood size k introduces an unavoidable trade-off. Too small a value of k fragments sparse transitional regions into disconnected islands, breaking a continuous lineage in two. Too large a value of k reaches across the empty valley between P and A, inserting a spurious shortcut edge that collapses the manifold back toward straight-line Euclidean distance. Inspecting the neighborhood graph before fitting a trajectory verifies that bridges connect genuinely transitional cells rather than distant mature states.
 
-In a paired experiment, calculate a treated-minus-control log intensity difference within each biological replicate. A mean difference of −1 on the log₂ scale corresponds to a geometric mean treated-to-control ratio of 2⁻¹ = 0.5. The standard error of that mean depends on variation between independent pairs. Technical injections help characterize instrument variation but cannot supply extra biological pairs.
+### Ordering Cells With Pseudotime and Minimum Spanning Trees
 
-### How Subtraction Changes Uncertainty
+Once a local graph preserves manifold geometry, each cell needs a continuous numerical coordinate summarizing how far it has progressed from the starting state. Imagine sorting undated photographs of hikers taken along one mountain trail by measuring their distance along the path from the trailhead. That distance orders the photographs sequentially even though it does not record how many minutes each hiker walked. **Pseudotime** plays the same role for single cells: it is a quantitative ordering coordinate inferred from transcriptional progression along a developmental manifold rather than chronological wall-clock time. Equal pseudotime intervals can correspond to very different numbers of hours if cells pause in metastable states and accelerate rapidly across unstable intermediates.
 
-Write L for a measured log phosphopeptide change and G for the log change of its parent protein. The adjusted change is L − G. Subtracting an estimated protein change removes a source of biological variation but can add measurement noise. Squaring the centered difference gives two variance terms and a cross term.
+The earliest single-cell trajectory algorithm, Monocle, combined independent component analysis (ICA) with a cell-level **minimum spanning tree** (MST) ([Trapnell et al. 2014, Nature Biotechnology](https://doi.org/10.1038/nbt.2859)). A spanning tree of a weighted graph is a subset of edges that connects every node without forming any closed loops; the minimum spanning tree is the spanning tree with the smallest possible total edge length. Connecting all single cells by an MST gives the acyclic backbone with the smallest total edge length, although the route it provides between any two particular cells need not be the shortest one. Measuring distance along the longest path (the diameter) or from a designated root cell yields each cell's pseudotime.
 
-Var(L − G) = Var(L) + Var(G) − 2 Cov(L, G).
+On our clean twelve-cell dataset, the cell-level MST connects P1–P2–P3–T1–T2–T3, then branches at T3 into A1–A2–A3 and B1–B2–B3, exactly matching the manifold arc lengths in **Table 24-1** and reversing the Euclidean inversion at A3 (**Figure 24-2**).
 
-The **covariance** is the average product of two variables' deviations from their respective means. It is positive if large deviations in one tend to accompany large deviations in the same direction in the other. Suppose L and G have standard deviations 0.3 and 0.2 and covariance 0.03. The adjusted variance is 0.09 + 0.04 − 0.06 = 0.07. Ignoring the pairing would give 0.13. The two estimates have equal variance when 2 Cov(L, G) = Var(G), here at a covariance of 0.02. If the measures were independent, adjustment would raise the variance above 0.09. Whether adjustment improves precision depends on which sources of noise the measurements share (**Figure 24-6**).
+![Curved manifold Euclidean shortcut versus kNN path paired with normalized Euclidean, arc-length, and diffusion pseudotime orderings across all twelve cells](../assets/figures/ch24_fig02_pseudotime_dpt.png)
 
-![Variance of the adjusted log change across the possible covariances](../assets/figures/ch24_fig06_covariance_v2.png)
+**Figure 24-2. Local manifold steps and diffusion random walks remove the Euclidean ordering inversion.** (a) In the twelve-cell PC1–PC2 map, the dashed Euclidean chord from P1 to A3 (3.03) is shorter than the dotted chord to T3 (4.09), whereas the solid k-nearest-neighbor path traces 7.50 units along the populated manifold. (b) Normalized progress from P1 along Lineage A and Lineage B shows straight-line Euclidean distance dropping backward from T3 to A3, while manifold arc length and density-normalized diffusion pseudotime (DPT) increase monotonically along both branches.
 
-**Figure 24-6. Shared measurement error can improve precision after subtraction.** The dashed line marks the variance of the unadjusted measurement. Above a covariance of 0.02, the adjusted estimate has smaller variance. The two marked comparisons use the same standard deviations.
+A single-cell MST is transparent, yet connecting individual noisy cells directly makes the backbone brittle. When hundreds or thousands of cells contain **technical dropout**, in which transcripts of an expressed gene are lost during capture or detection, and biological jitter, removing or resampling a few cells near a branch point can rewire shortest edges, sprout spurious side twigs, or shift the inferred bifurcation point ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)). Two major strategies emerged to stabilize trajectory ordering against single-cell noise: averaging over random walks of every length across the neighborhood graph, and replacing cell-level trees with cluster-level trees smoothed by continuous curves.
 
-Subtraction also makes a choice about the size of the adjustment. Suppose a plot across specimens puts log protein abundance on the horizontal axis and log phosphopeptide intensity on the vertical axis. Subtracting the first measurement from the second assumes a slope of one. Fitting a line instead lets the data determine the slope. With a fitted slope of 0.6, a one-unit increase in protein predicts a 0.6-unit increase in site intensity. A residual measures the departure from that prediction. It need not equal a change in log occupancy. A comparison of these approaches must also use the same sites, since a missing protein measurement can remove a site from the adjusted analysis ([Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y)).
+### Averaging Random Walks in Diffusion Pseudotime
 
-### Two Enzymes Determine One Occupancy
+Rather than committing to a single shortest path through a noisy cloud of cells, a trajectory can be measured by asking how easily a random walker travels from one cell to another across all possible multi-step paths. Picture dropping ink into a winding stream filled with pebbles. The dye cannot jump across dry land between bends of the stream; instead it spreads along every interconnected channel, smoothing out local eddies and dead ends. **Diffusion pseudotime** (DPT) turns that physical intuition into a multiscale distance metric on the single-cell neighborhood graph ([Haghverdi et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3971)).
 
-A kinase transfers a phosphate group to a substrate. A phosphatase removes it. Let f be the fraction of substrate molecules carrying the phosphate. Only the remaining fraction 1 − f can accept it at this site. In a simple model the rate of addition is a(1 − f) and the rate of removal is bf. The positive constants a and b describe effective rates under the conditions of the experiment.
+Constructing a Markov random walk begins with pairwise local affinities W_ij between neighboring cells i and j, commonly using a Gaussian kernel W_ij = exp(−d_ij² / (2σ²)) (where d_ij is the distance between cells i and j in reduced expression space and σ is the kernel width) restricted to the k-nearest-neighbor graph with W_ii = 0. To prevent densely sampled clusters from trapping the walker solely because they contain more cells, density normalization divides each affinity by the product of the endpoint degrees before normalizing each row to sum to one. The resulting row-stochastic transition matrix T holds the probability T_ij of hopping from cell i to cell j in one step. Raising T to power m gives Tᵐ, whose entry (Tᵐ)_ij is the total probability of moving from cell i to cell j across all paths of length m.
 
-At steady state these rates are equal, and their common value is the **phosphorylation turnover**. Rearranging a(1 − f) = bf gives f = a/(a + b). With a = b = 1, half of the molecules carry phosphate. Doubling a raises occupancy to 2/3. Halving b instead gives exactly the same result (**Figure 24-7**). Even a perfectly measured occupancy cannot distinguish these explanations. If many substrates of one kinase move together, an explanation involving their common regulator becomes more plausible.
+As the number of steps m grows large, the random walk forgets its starting cell and converges to the stationary distribution π, represented by the rank-one equilibrium matrix 1 πᵀ (where 1 is a column vector of ones). Subtracting that equilibrium baseline and summing over every walk length m = 1, 2, 3, … yields the accumulated multi-scale transition matrix M = Σ (Tᵐ − 1 πᵀ) = (I − (T − 1 πᵀ))⁻¹ − I (with identity matrix I). In spectral form, if T for n cells has eigenvalues 1 = λ₁ > λ₂ ≥ … ≥ λ_n, each non-trivial diffusion component k receives weight λ_k / (1 − λ_k), emphasizing slow, large-scale developmental modes with λ_k near 1 while dampening fast local noise modes with small λ_k.
 
-![Balance of phosphate addition and removal under two rate changes](../assets/figures/ch24_fig07_equilibrium_v2.png)
+The DPT distance between root cell x and any cell y is the stationary-weighted L2 distance between their rows in M, measuring how differently random walks starting from x and y explore the entire manifold across all timescales simultaneously. Applying density-normalized DPT with σ = 1.0 to our twelve-cell symmetric k = 2 graph yields top eigenvalues 1.000, 0.955, 0.931, 0.657, and 0.303. Normalizing DPT by its maximum produces strictly monotonic progression along both branches: from 0.000 at P1 through 0.034 (P2), 0.098 (P3), 0.298 (T1), 0.529 (T2), and 0.727 (T3), rising to 0.918, 0.992, and 1.000 along Lineage A and 0.736, 0.840, and 0.852 along Lineage B (**Figure 24-2b**).
 
-**Figure 24-7. Two steady states have the same occupancy but different turnover.** At each intersection, phosphate addition balances removal. (a) Doubling the addition constant gives twice the turnover of (b) halving the removal constant. The horizontal position of the intersection stays fixed.
-
-In this model the deviation from steady state shrinks by a factor of exp[−(a + b)t] over time t. The two sums of rate constants are 3 and 1.5 per unit time.
-
-<iframe src="../assets/animations/ch24-turnover.html" title="Two rates of approach to the same occupancy" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Two rates of approach to the same occupancy](../assets/animations/ch24-turnover.png)
-
-</iframe>
-
-An early sample could separate these mechanisms. Starting from the same occupancy, the system with faster addition approaches steady state twice as quickly as the system with slower removal. A single sample at steady state loses that information.
-
-A substrate set often depends on evidence from other cell types. Proteins absent from the specimen cannot supply observations, and shared substrates can link the same measured change to several enzymes. The time after treatment also matters. An early loss and a later rebound can give a small average even when both changes are reproducible.
+Because DPT averages across all multi-step paths rather than relying on one shortest-path tree, it remains stable when individual cells are perturbed or subsampled. In mouse early hematopoiesis, DPT cleanly ordered mesodermal precursors into diverging erythroid and endothelial branches and identified the branching transition window without forcing a rigid cluster hierarchy ([Haghverdi et al. 2016, Nature Methods](https://doi.org/10.1038/nmeth.3971)). Yet DPT still requires choosing a root cell to orient time and does not by itself fit parametric curves through separate lineages.
 
 ---
 
-## A Substrate Set as a Readout of Activity
+## Fitting Smooth Branching Lineages With Slingshot
 
-**Kinase-substrate enrichment analysis** (KSEA) asks whether measured substrates of a kinase shift together relative to the measured background. In acute myeloid leukemia cells, substrate patterns implicated activation of DNA-dependent protein kinase after inhibition of PI3K–mTOR signaling. A response in a second pathway could therefore coexist with suppression of the intended pathway ([Casado et al. 2013, Science Signaling](https://doi.org/10.1126/scisignal.2003573)).
+A complementary way to suppress single-cell jitter is to infer global branching structure at the level of cell clusters first and smooth that skeleton back into continuous cell-level curves afterward. Slingshot implements this two-stage architecture ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)). Because clusters average over many cells, a cluster-level minimum spanning tree is dramatically more reproducible under bootstrap resampling than a tree drawn through individual cells.
 
-What would count as a correct answer? In a perturbation experiment we can ask whether the score identifies a kinase that investigators deliberately inhibited. In an untreated tumor, an independent activity measurement is often unavailable. [Müller-Dott et al. 2025, Nature Communications](https://doi.org/10.1038/s41467-025-59779-y) also compared tumors with high and low levels of a kinase protein or of a site associated with its activation. The distinction matters for a kinase whose amount stays constant while its activating site changes. A score can track that change and still perform poorly against a reference defined by protein amount.
+In Stage 1, Slingshot computes each cluster's **centroid** μ_k and within-cluster **covariance** matrix Σ_k in reduced expression space. Rather than measuring Euclidean distance between centroids, Slingshot scales the centroid difference by the combined cluster spread using a covariance-scaled **Mahalanobis distance**: d(C₁, C₂) = √((μ₁ − μ₂)ᵀ (Σ₁ + Σ₂)⁻¹ (μ₁ − μ₂)). Intuitively, Mahalanobis distance measures separation in units of cluster width along the direction connecting the two centroids. Moving along the long axis of an elongated developmental cluster covers many coordinates per standard deviation and counts as a small step, whereas jumping perpendicular to the cluster across an unpopulated gap crosses many standard deviations and incurs a steep penalty. When any cluster contains too few cells to invert a full p × p covariance matrix (specifically when the smallest cluster size is at most the number of reduced dimensions p), Slingshot automatically falls back to diagonal covariance scaling using only the per-axis variances.
 
-### Where the Square Root Comes From
+Our twelve-cell dataset shows why covariance scaling protects developmental topology (**Figure 24-3a**). Each of the four clusters contains three non-collinear cells in two dimensions (n = 3 > p = 2), permitting full 2 × 2 covariance inversion. In raw Euclidean distance, centroids P and A sit only 3.08 units apart—barely farther than P and T at 2.62 units. Because clusters P and A are stretched horizontally along PC1 while narrow vertically along PC2, crossing the empty vertical gap between them yields a Mahalanobis distance of 14.19, more than five times the P–T distance of 2.50. The resulting cluster MST cleanly joins P–T (2.50), T–A (2.71), and T–B (2.73), defining two ordered cluster lineages from root P: P → T → A and P → T → B.
 
-Let s be the mean log₂ change among m measured substrates, p the mean across all eligible sites and d their standard deviation. A commonly used score is z = (s − p)√m / d ([Wiredja et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx415)). Under a simple independent background model, the variance of a sum of m observations is m times the variance of one. Dividing the sum by m divides its variance by m². The standard deviation of a mean is therefore d/√m.
+![Cluster covariance ellipses and Mahalanobis MST paired with unshrunk versus cosine-shrunk simultaneous principal curves](../assets/figures/ch24_fig03_slingshot_curves.png)
 
-Suppose a kinase has four measured substrates with mean −0.8. If p = −0.2 and d = 0.6, the standard error is 0.6/√4 = 0.3 and z = (−0.8 + 0.2)/0.3 = −2 (**Figure 24-8**). If every phosphosite falls by the same additional amount on the log scale, both means move together and the score stays fixed. A near-zero score can accompany a major global change.
+**Figure 24-3. Slingshot combines a covariance-scaled cluster tree with simultaneous cosine-shrunk principal curves.** (a) Dashed ellipses depict cluster spread around each centroid (diamonds); horizontal elongation of P and A inflates their cross-gap Mahalanobis distance to 14.2, locking the cluster minimum spanning tree onto P–T–A and P–T–B. (b) Independent lineage smoothers (dashed) separate along the shared progenitor stem, whereas cosine-shrunk simultaneous principal curves (solid) stay unified along P–T before diverging cleanly into Lineage A and Lineage B.
 
-![Sampling uncertainty and kinase score as the set grows](../assets/figures/ch24_fig08_precision_v2.png)
+In Stage 2, Slingshot converts each piecewise-linear cluster lineage into a smooth **principal curve**, a one-dimensional curve passing through the middle of a multidimensional point cloud. Each cell projects orthogonally to its closest point on the curve, and each point on the curve is the average of the cells that project there, a property called self-consistency. Fitting each lineage's principal curve independently creates an artifact: mature cells in A pull the Lineage A curve upward even inside the shared progenitor stem P–T, while mature cells in B pull the Lineage B curve downward. In our twelve-cell example, independent smoothers open a gap of 0.50 coordinate units across the shared stem.
 
-**Figure 24-8. A fixed shift gives stronger evidence when independent sites accumulate.** (a) With a background standard deviation of 0.6, four independent sites give a standard error of 0.3. (b) For a fixed difference of −0.6, the standardized score reaches −2 at four sites.
+Slingshot eliminates premature splitting through iterative simultaneous fitting with **shrinkage** toward a shared consensus stem. Along the shared segment, each lineage j's original curve s_orig,j(λ) (parameterized by arc-length coordinate λ along the curve) is pulled toward the average curve s_avg,j(λ) via the convex combination s_shrunk,j(λ) = w(λ) s_avg,j(λ) + (1 − w(λ)) s_orig,j(λ), where the default cosine kernel w(λ) equals 1 over the shared progenitor trunk and tapers smoothly to 0 past the bifurcation point. Projecting every cell orthogonally onto each converged curve yields smooth, lineage-specific arc-length pseudotimes together with soft lineage weights indicating how strongly each cell belongs to each branch.
 
-Consider a smaller experiment with eight measured changes, −1.1, −0.9, −0.7, −0.5, −0.3, 0.1, 0.4 and 0.6. The first four sites belong to one kinase. Their mean is −0.8 and the background mean is −0.3. How often could an arbitrary set of four sites differ from the background by at least 0.5 in either direction?
+<iframe src="../assets/animations/ch24-slingshot-shrinkage.html" title="How Slingshot aligns shared stems across branching lineages" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
 
-### An Exact Comparison With the Background
-
-An **exact enumeration** lists every way to choose four sites from eight. There are 8 × 7 × 6 × 5 = 1,680 ordered selections. Each group appears 4 × 3 × 2 × 1 = 24 times, so there are 1,680/24 = 70 distinct groups. The four smallest values have mean −0.8 and the four largest have mean 0.2. These two groups lie exactly 0.5 from the background mean. Every other group lies closer.
-
-<iframe src="../assets/animations/ch24-substrate-draw.html" title="Following each of the 70 possible substrate sets" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Following each of the 70 possible substrate sets](../assets/animations/ch24-substrate-draw.png)
+![Two-panel animation of Slingshot Stage 1 cluster minimum spanning tree construction and Stage 2 cosine shrinkage merging two principal curves on the shared progenitor stem](../assets/animations/ch24-slingshot-shrinkage.png)
 
 </iframe>
 
-When site 5 replaces site 4, the mean moves from −0.80 to −0.75. The measured values stay fixed throughout the comparison.
+Slingshot first connects the four cluster centroids into a branching tree using covariance-scaled distances, then fits smooth principal curves to Lineage A and Lineage B. Without shrinkage, the two curves pull apart prematurely across the shared progenitor stem; applying cosine shrinkage draws both curves onto their consensus average along the stem while leaving the distal branches free to diverge.
 
-### Deciding What Is Random
+Like DPT, Slingshot treats the global cluster tree as a point estimate conditioned on the input clustering and root choice. If an upstream clustering splits one transitional state into separate clusters or merges two distinct branches, the downstream curves inherit that choice without reporting uncertainty over alternative topologies ([Street et al. 2018, BMC Genomics](https://doi.org/10.1186/s12864-018-4772-0)).
 
-The **null hypothesis** in the eight-site calculation says that, conditional on the measured values and the set size, the kinase label could equally well have marked any four sites. A **p-value** is the probability under a specified null model of an outcome at least as extreme as the observation according to a chosen statistic. The two-sided statistic here is the absolute difference between the substrate mean and the background mean. Two of the 70 allocations qualify, giving 2/70 ≈ 0.029. A prespecified question about decreases alone would keep one tail and give 1/70.
+### Graph Abstraction and Absorbing Fate Probabilities
 
-The comparison uses a fixed set of eight measured sites sampled without replacement. Choosing a very small value for the first member removes that option from later draws. The variance of the mean under this null is smaller than for independent draws with replacement. If S² is the variance across N sites computed with denominator N − 1, the variance of a mean of m distinct sites is (1 − m/N)S²/m, compared with [(N − 1)/N]S²/m for independent draws with replacement from the same N sites. For four of eight sites, the factor 1 − 4/8 halves the variance relative to the infinite-population expression S²/4 (and equals 4/7 of the with-replacement variance). When all sites are selected the variance is zero, exactly as it must be. This is one reason a normal approximation and an exact enumeration can give different answers.
+Tree-based models such as minimum spanning trees assume that developmental trajectories never loop back, converge, or contain disconnected cell lineages. Real tissues frequently violate strict tree structure: an atlas of a whole organ mixes unrelated immune, endothelial, and epithelial lineages alongside cycling progenitors whose cell-cycle gene expression forms a closed loop. Partition-based graph abstraction (PAGA) reconciles discrete clusters with arbitrary continuous topologies by quantifying statistical connectivity directly from the single-cell k-nearest-neighbor graph ([Wolf et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1663-x)).
 
-In **Figure 24-9** each site appears once on the left and contributes to many possible sets on the right. The two extremes determine the two-sided probability.
+For every pair of clusters, PAGA counts how many kNN edges cross between them and compares that count against the number expected under a random-graph null model matching the cluster sizes and node degrees. Pairs linked by far more inter-cluster edges than expected by chance receive high connectivity scores and thick edges in the abstracted graph, whereas unrelated cell populations remain disconnected rather than being forced into one spanning tree. In our twelve-cell example using a symmetric k = 3 neighborhood graph, exactly three edges cross between P and T, four cross between T and A, and four cross between T and B, while zero edges cross between P and A, P and B, or A and B—recovering the exact bifurcation without presupposing a tree.
 
-![Measured changes at eight sites and the exact distribution of four-site means](../assets/figures/ch24_fig09_substrate_null_v2.png)
+Even when the branching topology is known, cells approaching a bifurcation do not switch instantaneously from uncommitted progenitor to fully committed fate. Palantir models fate commitment as a continuous probabilistic process using an **absorbing Markov chain** built over the single-cell neighborhood graph ([Setty et al. 2019, Nature Biotechnology](https://doi.org/10.1038/s41587-019-0068-4)). An absorbing state is a terminal state from which a random walker can never leave (transition probability 1 to itself and 0 elsewhere). Partitioning the transition matrix T into transient-to-transient moves Q and transient-to-absorbing moves R lets us compute the fundamental matrix N = (I − Q)⁻¹, whose entries record expected visit counts among transient states before absorption. Multiplying B = N R gives exact branch fate probabilities (p_A, p_B) for every transient cell—the chance that a random walk launched from that cell terminates in Fate A versus Fate B (with absorbing terminal states assigned probability 1 to themselves).
 
-**Figure 24-9. Two of 70 substrate sets reach the extremes.** (a) The four selected sites have the smallest measured changes. The horizontal reference marks the mean of all eight sites. (b) Each point represents one four-site set. The highlighted sets have means of −0.8 and 0.2, both 0.5 from the background mean of −0.3.
+From each cell's fate-probability vector, Palantir summarizes multipotency by Shannon branch entropy, H = −Σ p_k log₂(p_k) (measured in bits). A progenitor poised equally between two fates (p_A = p_B = 0.50) has maximum **differentiation potential** of H = 1.00 bit, whereas a cell fully committed to one fate (p_A = 1.00, p_B = 0.00) has H = 0.00 bits. **Table 24-2** places our twelve cells' DPT values, manifold arc lengths, absorbing-chain fate probabilities (with A3 and B3 as absorbing terminal states), and branch entropies side by side.
 
-### Shared Proteins and Independent Replicates
+**Table 24-2. Twelve simulated cells compared across diffusion pseudotime, arc length, absorbing fate probabilities, and branch entropy.**
 
-Under a different model the four substrate measurements vary together from experiment to experiment. For m measurements of equal variance σ² and common pairwise correlation ρ, the variance of their sum contains m variance terms and m(m − 1) ordered covariance terms. Each covariance contributes ρσ². Dividing the total by m² gives σ²[1 + (m − 1)ρ]/m. At ρ = 0.5, four sites supply the precision of only 4/2.5 = 1.6 independent measurements under this model.
+| Cell | Cluster | DPT | Arc length | Fate A (p_A) | Fate B (p_B) | Entropy H (bits) |
+|---|---|---:|---:|---:|---:|---:|
+| P1 | P | 0.000 | 0.00 | 0.382 | 0.618 | 0.959 |
+| P2 | P | 0.034 | 0.93 | 0.382 | 0.618 | 0.959 |
+| P3 | P | 0.098 | 1.84 | 0.382 | 0.618 | 0.959 |
+| T1 | T | 0.298 | 2.97 | 0.382 | 0.618 | 0.959 |
+| T2 | T | 0.529 | 3.87 | 0.382 | 0.618 | 0.959 |
+| T3 | T | 0.727 | 4.67 | 0.503 | 0.497 | 1.000 |
+| A1 | A | 0.918 | 5.49 | 0.809 | 0.191 | 0.703 |
+| A2 | A | 0.992 | 6.42 | 0.933 | 0.067 | 0.356 |
+| A3 | A | 1.000 | 7.50 | 1.000 | 0.000 | 0.000 |
+| B1 | B | 0.736 | 5.72 | 0.241 | 0.759 | 0.797 |
+| B2 | B | 0.840 | 6.99 | 0.058 | 0.942 | 0.319 |
+| B3 | B | 0.852 | 8.20 | 0.000 | 1.000 | 0.000 |
 
-To test a randomized treatment effect in a paired design, imagine exchanging treated and control labels within each independent pair, keeping all sites of a specimen together. Under the **sharp null hypothesis** of no treatment effect on any experimental unit, either allocation was possible in each pair. With five independent randomized pairs there are 2⁵ = 32 assignments. Recomputing the score for each assignment preserves correlations between sites. A test of substrate labels instead asks whether a set is unusual among measured sites. The two tests answer different questions.
-
-The two curves in **Figure 24-10** describe the same four sites. As the sites fluctuate together, the uncertainty of their mean grows and the **effective number of independent measurements** falls.
-
-![Variance and equivalent independent measurements for four correlated sites](../assets/figures/ch24_fig10_shared_precision_v2.png)
-
-**Figure 24-10. Correlated sites supply less information about the mean.** (a) With four sites, a correlation of 0.5 raises the variance of the mean from 0.25 to 0.625 times the variance of one site. (b) The precision then equals that of 1.6 independent measurements. With perfect positive correlation, all four sites together supply the precision of just one.
-
-### Testing Many Kinases
-
-Suppose a study reports results for 100 kinases and every null hypothesis is true. With individually calibrated continuous p-values, the expected number below 0.05 is 100 × 0.05 = 5. This expectation follows by adding probabilities and does not require independence. It is easy to find one apparently impressive score by inspecting a long list.
-
-The **false discovery rate** is the expected proportion of false rejections among all rejections, counting that proportion as zero when nothing is rejected. In the Benjamini–Hochberg procedure, sort m p-values from smallest to largest and find the largest rank i for which the value is at most iq/m, where q is the target rate. Reject through that rank. If no rank qualifies there are no rejections. For five values 0.006, 0.018, 0.031, 0.20 and 0.71 at q = 0.05, the cutoffs are 0.01, 0.02, 0.03, 0.04 and 0.05. The first two pass. A guarantee about the expected proportion over repetitions does not tell us which individual kinase is a false discovery. The usual guarantee assumes valid p-values and independence or specified forms of positive dependence. Shared substrates call for attention to both assumptions (**Figure 24-11**).
-
-![Five ordered p-values and the first three ranks at higher resolution](../assets/figures/ch24_fig11_rank_cutoff_v2.png)
-
-**Figure 24-11. The third kinase narrowly misses its cutoff.** (a) The last two p-values exceed even the largest cutoff. Gold circles mark rejected hypotheses and blue circles mark those retained. (b) White squares mark the rank cutoffs. Circles sit slightly to the right of their ranks so that the third p-value of 0.031 and its cutoff of 0.030 are both visible. The largest qualifying rank is two.
+Read **Table 24-2** from top to bottom alongside **Figure 24-5b**. Every stem and early transition cell retains high entropy (0.959–1.000 bits), reflecting high inferred differentiation potential before fate probabilities concentrate on one branch; note that T2 shares a local edge with B1, slightly tilting early stem probability toward Fate B until cells reach the exact fork at T3 (p_A = 0.503, H = 1.000 bit). Once cells step into Lineage A or Lineage B, fate probability sharpens rapidly toward 1.000 and differentiation potential collapses to 0.000 bits at A3 and B3. Yet the direction of time still has to come from outside these calculations. DPT and arc length are measured from P1, so both rely on designating P1 as the starting state, whereas the fate probabilities and entropy rely on the transition matrix and on designating A3 and B3 as terminal states. Without biological markers or time-series sampling, nothing in the static spliced transcript matrix alone tells an algorithm whether cells move from P1 to A3 or backward from A3 to P1.
 
 ---
 
-## How PHONEMeS Connects a Perturbation to a Site
+## Inferring Direction From Splicing Kinetics
 
-Two kinases can share every measured substrate. Their enrichment scores will then be identical. An inhibitor directed at an upstream protein adds information about which paths could transmit a change. [PHONEMeS](https://saezlab.github.io/PHONEMeS/) was introduced in 2015 to combine perturbation measurements with candidate kinase and phosphatase interactions. In a time-resolved analysis of endothelin signaling, candidate paths connected a receptor to phosphosites through intermediate kinases and G proteins ([Schäfer et al. 2019, Molecular Systems Biology](https://doi.org/10.15252/msb.20198828)).
+Conventional exon-only single-cell counts tally mature spliced mRNAs whose introns have already been removed. Because spliced counts measure where a cell currently stands rather than where it is heading, a static transcriptome snapshot leaves the direction of time reversible. Yet routine single-cell sequencing protocols capture a substantial fraction of reads mapping inside introns—newly transcribed, unspliced pre-mRNA molecules that have not yet undergone splicing. **RNA velocity** turns the imbalance between unspliced intronic pre-mRNA u and spliced exonic mRNA s into an instantaneous time derivative ds/dt predicting a cell's future transcriptional state over the next few hours ([La Manno et al. 2018, Nature](https://doi.org/10.1038/s41586-018-0414-6)).
 
-A **prior knowledge network** (PKN) lists interactions allowed by the model. A missing edge can prevent the correct route from being considered. An edge in the network may have been observed in a different cell type. The experiment helps select among these possibilities.
+Think of unspliced pre-mRNA as water pouring into an upper basin and spliced mRNA as water collecting in a lower basin fed by a drain from the upper one. Whenever the faucet turns on, the upper basin fills before the lower basin catches up; whenever the faucet shuts off, the upper basin empties first while water still lingers in the lower basin. A differential equation simply writes down that balance of inflows and outflows as rates of change per unit time. Letting α denote the transcription rate, β the splicing rate, and γ the mature mRNA degradation rate gives the coupled kinetic pair du/dt = α − βu and ds/dt = βu − γs.
 
-Two questions arise when we use those interactions. How strongly does a measurement favor a change at one site? Which allowed paths explain the pattern across sites? The original study used a Gaussian mixture model to address the first question and a stochastic search with a genetic algorithm for the second. The later PHONEMeS-ILP implementation uses integer linear programming for the search. It can take scores derived from fold changes and statistical significance directly ([Gjerga et al. 2021, Journal of Proteome Research](https://doi.org/10.1021/acs.jproteome.0c00958)). The two implementations differ in how they use the measurements as well as in how they search.
+At steady state, production balances removal and neither pool changes, so du/dt = 0 and ds/dt = 0. Solving these two equations gives the steady-state abundances u* = α/β and s* = α/γ. Dividing u* by s* eliminates α and yields a straight steady-state diagonal through the origin: u = (γ/β)s. Every cell resting at steady state—whether transcription is fully off at (0, 0) or fully on at (s*, u*)—sits along that line.
 
-### What a Gaussian Mixture Estimates
+To see the dynamics numerically, consider a gene with transcription rate α = 12 molecules per hour during induction (and α = 0 during repression), splicing rate β = 1.0 per hour, and degradation rate γ = 0.5 per hour. Its steady-state ratio is γ/β = 0.5, so its steady-state diagonal is u = 0.5s with an induced steady state at (s*, u*) = (24, 12). Plotting spliced abundance s on the horizontal axis against unspliced abundance u on the vertical axis creates a **phase portrait** (**Figure 24-4**).
 
-Suppose measurements from two groups overlap and we have lost the group labels. A Gaussian mixture model (GMM) describes the observations with a weighted sum of normal densities. Each component has its own mean and standard deviation. Its weight is the fraction of observations we expect from that component before seeing a measurement. The weights sum to one.
+![RNA velocity splicing time courses, full phase portrait around steady-state line u = 0.5 s, and truncated-induction steady-state bias](../assets/figures/ch24_fig04_rna_velocity.png)
 
-Let L(x) and R(x) be normal densities with means −1 and +1 and standard deviation 1. Suppose the left group contributes three quarters of the observations. The density at x is then 0.75 L(x) + 0.25 R(x). The area under the sum is one. Even two groups can produce a single peak (**Figure 24-12**).
+**Figure 24-4. Splicing lag separates transcriptional induction above the steady-state diagonal from repression below it.** (a) Under α = 12, β = 1.0, and γ = 0.5, unspliced pre-mRNA u rises ahead of spliced mRNA s during induction (0–6 hours) and drops ahead of s after transcription turns off (6–12 hours). (b) Across 60 simulated cells on the full cycle, induction traces an upper arc above u = 0.5s with positive velocity (v = +5.73 at 1 hour) and repression traces a lower arc below the line with negative velocity (v = −5.73 at 1 hour). (c) When observed cells capture only early induction (≤ 1.8 hours) and never reach steady state, fitting the extreme quantiles inflates the estimated slope to 1.25 and mislabels induced cells as repressed (v < 0).
 
-![Weighted normal components, their sum and the chance of membership in the right component](../assets/figures/ch24_fig12_mixture_v2.png)
+Starting from zero at induction, exact integration yields u(τ) = 12(1 − e⁻ᵀ) and s(τ) = 24(1 − 2e⁻⁰·⁵ᵀ + e⁻ᵀ) at elapsed time τ. At τ = 1.0 hour, unspliced abundance has already jumped to u = 7.59 while spliced abundance lags at s = 3.72; the vertical residual above the steady-state diagonal is v = u − 0.5s = 7.59 − 1.86 = +5.73. Because ds/dt = β(u − 0.5s) and β = 1.0 per hour, this residual corresponds to a velocity of +5.73 molecules per cell per hour, signaling active induction (ds/dt > 0). Conversely, starting from steady state (24, 12) and shutting transcription off (α = 0), unspliced transcripts fall to u = 4.41 after 1.0 hour while spliced transcripts remain high at s = 20.28, leaving a negative residual v = 4.41 − 10.14 = −5.73 and signaling active repression (ds/dt < 0).
 
-**Figure 24-12. Component membership changes across a single peak.** (a) The solid dark curve adds the two weighted densities. (b) Each horizontal position gives the probability that an observation there came from the right component. The vertical guides mark the same measurement in both panels.
+<iframe src="../assets/animations/ch24-rna-velocity-phase.html" title="Why unspliced transcripts lead spliced transcripts around a phase portrait" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
 
-After observing x, divide the right component’s contribution by the total density. This gives the posterior probability of membership in that component, 0.25 R(x) / [0.75 L(x) + 0.25 R(x)]. At x = 0 the densities are equal, so the result is 0.25. At x = 1 the right density is about 7.39 times the left density and the probability rises to about 0.71.
-
-<iframe src="../assets/animations/ch24-model-mixture.html" title="Changing the weights of two Gaussian components" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Changing the weights of two Gaussian components](../assets/animations/ch24-model-mixture.png)
+![Two-panel kinetic animation showing unspliced pre-mRNA rising and falling ahead of spliced mRNA to trace induction above and repression below the steady-state line u = 0.5 s](../assets/animations/ch24-rna-velocity-phase.png)
 
 </iframe>
 
-At zero the two unweighted curves have equal height. A measurement there leaves the membership probabilities at their starting weights. A measurement near either peak can change them.
+When transcription switches on, unspliced pre-mRNA rises faster than mature spliced mRNA can accumulate, pushing the cell above the steady-state diagonal u = 0.5s with positive velocity. Once transcription shuts off, unspliced transcripts clear first and pull the cell below the diagonal with negative velocity, turning static intronic and exonic counts into a directional arrow.
 
-In real data the means, spreads and weights are usually unknown. One way to fit the model is to alternate two calculations. First assign each observation a fractional membership in each component using the current curves. Then update the means and variances with those fractions as weights and update the component proportions. Repeating these steps is the expectation–maximization algorithm. Different starting curves can lead to different fits. A fitted component still needs a biological interpretation.
+Aggregating these gene-wise velocity estimates across hundreds of dynamic genes yields a high-dimensional velocity vector for each cell. Comparing that velocity vector with the expression differences between a cell and its local kNN neighbors assigns directional transition probabilities pointing from progenitors toward differentiated fates without requiring an arbitrary root cell.
 
-### How PHONEMeS Scores a Peptide
+### Steady-State Estimation and Dynamical Models
 
-An observed log ratio of −0.4 may be remarkable for one peptide and ordinary for another. [Terfve et al. 2015, Nature Communications](https://doi.org/10.1038/ncomms9033) estimated treatment effects for each phosphopeptide and tested changes against control. They fitted Gaussian mixtures across conditions for each peptide and focused on peptides whose measurements supported two components. The control samples helped identify the component corresponding to an unperturbed state. Depending on the peptide, the perturbed component could lie above or below it.
+In real single-cell data, the true splicing rate β and degradation rate γ are unknown for every gene and must be estimated from the observed scatter of spliced and unspliced counts across cells. Because individual UMI counts of intronic reads are sparse and noisy, workflows such as scVelo first smooth counts across local kNN neighborhoods to obtain first-order moments (M_s, M_u) before estimating kinetic parameters ([Bergen et al. 2020, Nature Biotechnology](https://doi.org/10.1038/s41587-020-0591-3)).
 
-A p-value from a comparison with control and a probability of component membership answer different questions. The first concerns how unusual a test statistic would be under the null hypothesis. The second asks which fitted component could have produced a measurement. If the two components overlap strongly, assigning a state can remain uncertain.
+The classical steady-state model assumes that every dynamic gene includes cells resting near both its inactive lower steady state and its induced upper steady state, and that splicing rate β is shared across genes so relative degradation γ′ = γ/β can be inferred from the slope of the diagonal. In scVelo, steady-state estimation ranks cells by normalized combined expression M_s / max(M_s) + M_u / max(M_u), keeps only cells in the extreme quantiles (by default, the bottom 5% at or below the 5th percentile and the top 5% at or above the 95th percentile), and fits ordinary least squares through the origin to estimate γ̂ = Σ(u_i s_i) / Σ(s_i²). Each cell's velocity is then simply the vertical residual v = M_u − γ̂ M_s. On our 60-cell full-cycle simulation in **Figure 24-4b**, keeping only the cells beyond the 5th and 95th percentiles recovers γ̂ = 0.523, closely matching the true ratio 0.500 and assigning positive velocity to induced cells and negative velocity to repressed cells.
 
-Consider two fitted states with equal weights. At a measured log ratio, the height of each normal curve is the probability density under that state, in units of inverse log ratio. The area over an interval gives the probability of a measurement in that interval.
+Steady-state regression fails sharply whenever a gene violates the steady-state assumption. Suppose a rapidly differentiating population captures cells only during the first 1.8 hours of transcriptional induction, before the gene ever approaches its upper steady state (24, 12). The top 5% quantile then consists of transiently induced cells sitting high on the upper arc where u/s is still much steeper than γ/β. Fitting a line through the origin to those extreme points inflates the estimated slope from 0.500 to 1.252 (**Figure 24-4c**). Under that inflated diagonal, 13.3% of truly induced cells now fall below the line and receive a spurious negative velocity—pointing developmental arrows backward!
 
-A **likelihood ratio** compares how well the same observation fits two models. If the perturbed density is 0.12 and the control density is 0.03, the ratio in favor of perturbation is four. Its natural logarithm is ln(0.12/0.03) ≈ 1.39. Equal densities give a **log-likelihood ratio** of zero. With equal weights and control in the numerator as in the original PHONEMeS convention, evidence for perturbation has a log-likelihood ratio of ln(0.03/0.12) ≈ −1.39 in this example. This sign describes evidence for a state. The direction of the underlying phosphorylation change is a separate quantity (**Figure 24-13**).
+To overcome steady-state bias, scVelo's dynamical model fits the full closed-form analytical solution of the splicing differential equations—u(τ) = u₀ e⁻ᵝᵀ + (α/β)(1 − e⁻ᵝᵀ) and s(τ) = s₀ e⁻ᵞᵀ + (α/γ)(1 − e⁻ᵞᵀ) + ((α − u₀ β)/(γ − β))(e⁻ᵞᵀ − e⁻ᵝᵀ), where u₀ and s₀ are the initial unspliced and spliced abundances at the state switch and τ is elapsed time since that switch—jointly estimating gene-specific rates (α, β, γ), transcriptional state switching times, and a shared **latent time** across cells via expectation–maximization ([Bergen et al. 2020, Nature Biotechnology](https://doi.org/10.1038/s41587-020-0591-3)). Even the dynamical model retains strict assumptions: it presumes constant kinetic rates per state across all branches, whereas transcription rate α or degradation rate γ can change abruptly mid-trajectory, as when hemoglobin expression surges in the erythroid lineage, motivating cell-specific kinetic extensions such as DeepVelo ([Cui et al. 2024, Genome Biology](https://doi.org/10.1186/s13059-023-03148-9)).
 
-![Control and perturbed density at the same observed value](../assets/figures/ch24_fig13_evidence_v2.png)
-
-**Figure 24-13. The slope from the origin gives the likelihood ratio.** (a) The two illustrative normal curves have unit standard deviation and give densities of 0.03 and 0.12 at −0.4. (b) Each point on the curve pairs the densities at one log ratio. The marked point lies on the fourfold ray. Swapping the densities reflects it across the diagonal.
-
-<iframe src="../assets/animations/ch24-model-peptide.html" title="Reading PHONEMeS evidence across conditions" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Reading PHONEMeS evidence across conditions](../assets/animations/ch24-model-peptide.png)
-
-</iframe>
-
-Each point corresponds to a different condition for the same peptide. The score crosses zero where the two densities agree. It need not cross there when the measured log ratio itself is zero.
-
-For independent observations the joint likelihood is a product. Taking logarithms turns that product into a sum. Two independent observations each favoring perturbation fourfold would give a ratio of 16. Two estimates derived from the same peptide can carry largely the same evidence. Adding them as independent terms would overstate the case.
-
-### Which Whole-Number Plans Fit?
-
-A machine has seven hours available. A job of type X takes two hours and earns three points. A job of type Y takes three hours and earns four points. How many jobs of each type should we finish to earn the most points?
-
-Let x and y count completed jobs. The time constraint is 2x + 3y ≤ 7. The objective is to maximize 3x + 4y. Both expressions are linear and the choices are nonnegative integers. These features define an integer linear program (ILP). **Figure 24-14** separates the time constraint from the requirement to finish whole jobs.
-
-![Feasible integer plans below a time boundary with a line through the best whole-number plan](../assets/figures/ch24_fig14_integer_v2.png)
-
-**Figure 24-14. The time budget admits fractional plans that cannot be completed.** The shaded triangle contains every plan within budget. Filled circles mark feasible integer plans. The dashed line joins plans worth ten points. The diamond at the right corner gives the best score if fractional jobs are allowed. Sliding the dashed line parallel to itself until it reaches the diamond raises the score from 10 to 10.5.
-
-Allowing fractions gives 3.5 jobs of type X and 10.5 points. This is the optimum because X earns more per hour. Every whole-job plan has an integer score, so ten is an upper bound. Two X jobs and one Y job earn exactly ten points in seven hours. This feasible plan attains the bound, which proves it is optimal. Simply rounding 3.5 down to three gives only nine points.
-
-<iframe src="../assets/animations/ch24-model-lattice.html" title="Searching a feasible region for a whole-number solution" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Searching a feasible region for a whole-number solution](../assets/animations/ch24-model-lattice.png)
-
-</iframe>
-
-The moving line joins plans with equal scores. Beyond a score of ten it can still cross the shaded region, but it misses every feasible integer point.
-
-A variable restricted to zero or one represents a yes-or-no decision. A network model can use one such variable for each candidate interaction. The objective can now minimize disagreement with the data, and constraints can require a connected path from the perturbation to a predicted response.
-
-### An Integer Decision About a Path
-
-PHONEMeS-ILP selects a subnetwork from the PKN. A measured site contributes evidence about whether the proposed subnetwork predicts its state correctly. A confident observation can carry more weight than an ambiguous one. To see how the search works, consider a reduced example in which an inhibited receptor can transmit change through kinase A to sites 1 and 2 or through B to site 2 alone. Let a and b be binary route indicators. The first site's predicted response is a. For the second site's indicator u, impose u ≥ a, u ≥ b and u ≤ a + b. These inequalities encode the logical OR. The indicator records whether a site responds, without assigning direction in this example (**Figure 24-15**).
-
-![Paths from the receptor to two phosphosites through A and B](../assets/figures/ch24_fig15_routes_v2.png)
-
-**Figure 24-15. Only one site distinguishes the routes.** Read each network from left to right. (a) Route A predicts responses at both sites. (b) Route B reaches only site 2. The faded branch in each panel belongs to the alternative route. Only B agrees with the observed lack of response at S1.
-
-If only site 2 responds, route B alone matches both observations. If site 1 was never measured, either route alone fits. Assigning an unmeasured site a value of zero would introduce artificial evidence against A. A **penalty** charges a model for using additional routes. Suppose every disagreement costs one unit and every selected route costs 0.25. **Table 24-2** shows how the optimum changes when we lose a measurement. A smaller score is better. The arithmetic isolates the trade-off between fit and simplicity in a reduced model.
-
-**Table 24-2. Missing evidence creates two equally good explanations for a phosphosite response.**
-
-| Selected route | Predicted sites | Cost if site 1 is unchanged | Cost if site 1 is missing |
-|---|---|---:|---:|
-| Neither | None | 1.00 | 1.00 |
-| A | 1 and 2 | 1.25 | 0.25 |
-| B | 2 | 0.25 | 0.25 |
-| Both | 1 and 2 | 1.50 | 0.50 |
-
-<iframe src="../assets/animations/ch24-model-network.html" title="Selecting a subnetwork in a reduced PHONEMeS model" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
-
-![Selecting a subnetwork in a reduced PHONEMeS model](../assets/animations/ch24-model-network.png)
-
-</iframe>
-
-The receptor and the two measurements stay fixed. Only the selected edges change. Route B alone accounts for the response at S2 and the lack of response at S1.
-
-This example gives every mismatch the same cost and charges for entire routes. The [published implementation](https://github.com/saezlab/PHONEMeS-ILP) uses site scores and network constraints. The size of the penalty is a scientific choice. If it exceeds the cost of leaving a single response unexplained, even the route to the only observed site may disappear. A sparsely connected network can reflect the criterion used to select it.
-
-### Turning a Biological Rule Into an Optimization Problem
-
-Why do the three inequalities in the example work? When a = b = 0 the upper bound forces u to zero. If either route is selected, one of the lower bounds forces u to one. When both are selected the upper bound becomes u ≤ 2, but the lower bounds require u ≥ 1 and the binary restriction leaves only u = 1. A shared site can be predicted once even when several paths reach it.
-
-When site 1 is known to be unchanged and site 2 responds, the number of errors is a + (1 − u). Adding a cost λ per route gives the objective a + 1 − u + λ(a + b). At λ = 0.25 the B-only solution has cost 0.25. At λ = 1, selecting B and selecting neither route tie. If site 1 is unmeasured, dropping its error term makes A alone and B alone equally good whenever either is preferred to selecting no route. A small mathematical change represents a substantial difference in the evidence (**Figure 24-16**).
-
-![Costs of selecting neither, one or both routes as the penalty rises](../assets/figures/ch24_fig16_route_penalty_v2.png)
-
-**Figure 24-16. The preferred route depends on the evidence and the penalty.** (a) When site 1 is unchanged, B alone wins for penalties strictly between zero and one. (b) When site 1 is missing, either single route achieves the same minimum over that range. At zero, selecting both routes also fits in panel b. At one, choosing neither route also attains the minimum.
-
-With r binary route choices, the number of possible subsets before constraints are imposed is 2 raised to the power r. An integer optimization algorithm can exclude whole families of choices when their best attainable objective is already worse than that of a feasible solution. Finding the best permitted network establishes a property of the objective and constraints. An omitted route or a mistaken interaction can still change the biological conclusion.
-
-### Tracing the Effects of mTOR Inhibition
-
-In the original study two inhibitors of mTOR produced concordant changes at known substrates. The inferred network also linked responding sites whose upstream enzymes had yet to be established experimentally. The distinction matters. Recovering a known relationship checks whether the model can explain a familiar response. A predicted link to a new substrate generates a hypothesis, especially if an intermediate kinase can explain the same change (**Figure 24-17**).
-
-![Established and hypothetical paths to sites responding to mTOR inhibition](../assets/figures/ch24_fig17_candidate_links_v2.png)
-
-**Figure 24-17. Concordant responses can have more than one explanation.** A solid link marks a known substrate. Dashed links show hypotheses for another responding site. An intermediate kinase or an additional inhibitor target could account for the response without direct phosphorylation by mTOR.
-
-An inhibitor may engage several targets. If a model requires a long chain of poorly supported interactions from the intended target but a short route from another plausible target, the data motivate a comparison of those explanations. The result depends on which interactions the prior permits and how richly each candidate has been studied.
+Practical pitfalls extend beyond the ODE equations. Intronic read capture depends heavily on internal poly(A) priming tracts inside long introns, causing gene-length and platform biases between 3′-end droplet protocols and full-length sequencing. Furthermore, projecting high-dimensional velocity vectors onto a two-dimensional UMAP or t-SNE embedding can exaggerate apparent flow along dense cluster boundaries even when single-gene phase portraits show weak signal. Inspecting individual marker phase portraits alongside kinetic goodness-of-fit diagnostics is essential before trusting arrow fields drawn on a low-dimensional plot.
 
 ---
 
-## A Route That Survives Omitted Measurements
+## Testing Gene Expression Along Branches
 
-One optimum can hide equally good routes. In repeated fits, omit a fraction of measured sites and count how often each candidate edge returns. An edge selected in 80 of 100 fits has a **selection frequency** of 80/100 = 0.8 under that resampling scheme. Its frequency may be high simply because the prior admits only one route to a well-measured site.
+Once a trajectory assigns pseudotime coordinates and lineage membership weights to every cell, the central biological question turns from geometry to genes: which transcription factors turn on transiently near the branch point, and which effector programs diverge between Lineage A and Lineage B? Fitting an ordinary straight line against pseudotime misses almost every interesting developmental pattern, because genes frequently surge mid-transition and fall again, or remain flat across the progenitor stem before rising sharply along only one branch.
 
-<iframe src="../assets/animations/ch24-hidden-site.html" title="Withholding the measurement that separates two routes" loading="lazy" style="display:block;width:100%;height:428px;margin:1.5em 0 1em;border:0">
+A **generalized additive model** (GAM) extends generalized linear count regression (such as negative binomial models with sequencing-depth offsets) by replacing a rigid straight-line slope with a flexible smooth curve built from joined local polynomial pieces called splines. Imagine tracing a winding road with a few smoothly glued bends rather than forcing a single straight ruler across the map; a smoothness penalty prevents the curve from wiggling through every noisy cell while letting it bend wherever expression genuinely rises, peaks, or forks.
 
-![Withholding the measurement that separates two routes](../assets/animations/ch24-hidden-site.png)
+In the tradeSeq framework, a separate smooth spline f_l(t) is fitted for each lineage l using negative binomial count regression weighted by each cell's lineage assignment probability, enabling targeted Wald or likelihood-ratio hypothesis tests along and between branches ([Van den Berge et al. 2020, Nature Communications](https://doi.org/10.1038/s41467-020-14766-3)). Testing whether f_l(t) is constant across pseudotime identifies dynamic genes changing within a lineage (association test), whereas testing whether f_A(t) and f_B(t) differ after the shared stem identifies candidate branch-diverging fate regulators (pattern test).
 
-</iframe>
+**Figure 24-5a** demonstrates a branch-divergence test on simulated single-cell counts along our manifold pseudotime (arc length 0 to 8). Along the shared progenitor stem up to T3 (arc length 4.67), expression stays near four transcripts per cell on both branches; after T3, counts surge above 25 along Lineage A while drifting gently downward along Lineage B. Fitting a single pooled Poisson GAM across both branches leaves a large residual deviance of 281.2 because one curve cannot simultaneously follow both fates. Allowing branch-specific smoothers drops the residual deviance to 80.1—a deviance reduction of 201.1—cleanly flagging the gene as branch-dependent and localizing divergence right past T3.
 
-If site 1 is missing, A and B make the same prediction about the only observed site. Measuring a lack of response at site 1 rules out A in this error-free example. A blank entry cannot do that.
+![Branch-specific Poisson GAM smoothers against pooled null paired with Palantir absorbing fate probabilities and Shannon entropy across all twelve cells](../assets/figures/ch24_fig05_branch_gams_limits.png)
 
-For a kinase with a strong negative substrate score, inspect which substrates support it, which other kinases share them and which paths survive omission of the site that supplies the strongest evidence. A separate perturbation that distinguishes two competing routes has more power to resolve the ambiguity than another measurement of their shared endpoint.
+**Figure 24-5. Branch-specific smoothers separate diverging fate programs as absorbing-chain entropy collapses.** (a) Simulated single-cell counts remain flat along the shared stem before surging on Lineage A (marine) and staying low on Lineage B (amber); branch-specific Poisson GAM smoothers with 95% confidence bands reduce residual deviance by 201.1 relative to the dashed pooled smoother. (b) Across the twelve cells from Table 24-2, Palantir absorbing-chain fate probabilities are divided relatively evenly between the two fates in stem and transition states (p_A = 0.382–0.503, Shannon entropy H near 1.00 bit), and entropy falls to H = 0.00 bits at A3 and B3 as cells commit to Fate A or Fate B.
+
+Two statistical cautions govern trajectory differential expression. First, because the same single-cell count matrix was already used to select variable genes, build the PCA embedding, and infer pseudotime, naive p-values testing genes along that inferred pseudotime suffer from selection bias (**double dipping**), inflating false discoveries unless validated on held-out genes, independent cohorts, or permutation controls. Second, cells drawn from the same biological donor share donor-level variation and batch effects: treating thousands of cells from two donors as independent observations overstates statistical confidence when comparing trajectories between disease and control groups.
+
+### Root Ambiguity, Method Disagreement, and Clonal Lineage
+
+Every trajectory plot invites a vivid biological story of stem cells progressing toward mature fates, yet three structural limitations separate an inferred expression path from proven developmental ancestry.
+
+The first limit is root-state ambiguity. Pairwise distances, kNN graphs, minimum spanning trees, diffusion operators, and principal curves are all symmetric with respect to time: reversing the direction of a path leaves every distance and curve fit unchanged. Designating P1 as the root places P1 at pseudotime 0 and A3 at 7.50, whereas designating A3 as the root reverses the ordering along the P–T–A path (placing A3 at 0 and P1 at 7.50 while leaving the B branch directed away from T3) without contradicting a single spliced count. Grounding direction requires external evidence—early developmental collection times, known stem-cell markers, perturbation time courses, or well-calibrated RNA velocity supported by clean single-gene phase portraits.
+
+The second limit is genuine disagreement across trajectory inference methods. In a systematic benchmark evaluating 45 trajectory inference algorithms across 110 real and 229 synthetic single-cell datasets, no single method dominated across all topologies: even the best-performing method ranked first on only 27% of benchmarked datasets ([Saelens et al. 2019, Nature Biotechnology](https://doi.org/10.1038/s41587-019-0071-9)). Furthermore, accuracy in recovering global branching topology often diverged from accuracy in fine-grained cell ordering. Tree methods such as Slingshot excelled when the true biology followed linear or cleanly bifurcating lineages, whereas graph-abstraction methods such as PAGA proved far more reliable when tissues contained disconnected components, cycles, or complex reticulate meshes. Checking robustness across at least two distinct algorithmic families—for instance pairing PAGA graph connectivity with Slingshot curves or diffusion pseudotime—guards against building biological conclusions on an artifact of one embedding or clustering parameter.
+
+The third and deepest limit is the distinction between transcriptional state similarity and true clonal lineage. Trajectory inference assumes that cells with similar gene expression are close relatives in developmental time. That assumption breaks down whenever two unrelated embryonic lineages converge onto a similar transcriptional phenotype (convergent differentiation), when cells return to a less differentiated state (**dedifferentiation**) or switch from one mature cell type to another (**transdifferentiation**), or when rapid proliferation biases the cell density along one branch. Conversely, sister cells descended from the same progenitor division can diverge rapidly in gene expression and appear far apart on a manifold. Establishing true ancestor–descendant lineage relationships requires direct genetic history—such as heritable CRISPR–Cas9 lineage barcodes, lentiviral tags, or endogenous somatic mitochondrial mutations—integrated alongside single-cell transcriptomes rather than inferred from expression snapshots alone.

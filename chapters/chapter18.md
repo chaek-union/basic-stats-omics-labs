@@ -1,213 +1,623 @@
-# Chapter 18. Regulatory Elements and Transcription Factor Motif Enrichment
+# Chapter 18. Communities and Statistical Evidence in Gene Networks
 
-An open-chromatin analysis of cortical cells returns a striking result. A six-base GC-rich binding sequence appears in 54.0% of accessible peaks, compared with only 24.9% of random genomic windows, yielding an odds ratio of 3.54 and a hypergeometric p-value of 2.4 × 10⁻¹⁵. Yet after matching the background sequences for GC content in 5% bins, the odds ratio collapses to 1.00 and the p-value rises to 0.542. What created an astronomical statistical signal where no selective enrichment existed?
+Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
 
-The answer starts with the biology of cis-regulatory DNA ([Mathelier et al. 2015, Trends in Genetics](https://doi.org/10.1016/j.tig.2014.12.003)). Genes are not switched on uniformly across tissues. Cells deploy two major classes of noncoding regulatory elements that differ sharply in genomic position, chromatin marks, and base composition (**Table 18-1**). A **promoter** sits immediately adjacent to the transcription start site (TSS) of a gene, recruits basal RNA polymerase II machinery through core elements such as TATA boxes and Initiator (Inr) motifs, and is marked on flanking nucleosomes by histone H3 lysine 4 trimethylation (H3K4me3). Roughly two-thirds of human promoters overlap high-GC CpG islands whose guanine-plus-cytosine fraction frequently reaches 55% to 68%, far above the 41% human genome average. Many CpG-island promoters remain constitutively accessible across diverse cell types.
+Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in **Figure 18-1** comes from just one of the possible combinations.
 
-An **enhancer** acts at a distance, spanning kilobases to hundreds of kilobases upstream, downstream, or inside introns, and contacts its target promoter through three-dimensional chromatin looping. Active enhancers carry flanking nucleosomes enriched for H3K4 monomethylation (H3K4me1) and H3K27 acetylation (H3K27ac), maintain moderate GC content closer to the genomic baseline (often 42% to 52%), and open selectively in specific cell types or developmental states. Assays for chromatin accessibility such as ATAC-seq, which uses hyperactive Tn5 transposase to cut nucleosome-free DNA, and DNase-seq detect both classes as accessibility peaks ([Yan et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-1929-3)). Because promoters and enhancers coexist in one peak set, open-chromatin peaks are systematically more GC-rich than the bulk genome.
+![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch18_fig01_deletion_choices.png)
 
-**Table 18-1. Biological, chromatin, and sequence contrasts between promoters and enhancers.**
+**Figure 18-1. One choice from each deletion.** (a) Each dashed outline marks the genes lost in one family. The geneticist nominates the amber genes. (b) Three recorded interactions connect their products. Choosing one gene from each interval would allow 12 different triples.
 
-| Property | TSS-proximal promoter | Distal enhancer |
+<iframe src="../assets/animations/ch18-bio-candidate-search.html" title="Choosing candidates before and after looking at a network" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Choosing candidates before and after looking at a network](../assets/animations/ch18-bio-candidate-search.png)
+
+</iframe>
+
+The three deletions contain two, three and two genes, giving 2 × 3 × 2 = 12 possible triples. Fixing one gene per interval gives a single test. Trying different genes lets a search discard incomplete triangles, so a fair comparison gives the control sets the same freedom.
+
+Both stories are hypothetical. Real deletions can span many genes, and a database offers uneven coverage of their products. Even before the search begins, some genes have many more ways to complete a triangle than others.
+
+---
+
+## What Connects Two Genes?
+
+A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in **Figure 18-2** first as a protein measurement and then as an RNA measurement.
+
+![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch18_fig02_molecular_evidence.png)
+
+**Figure 18-2. Two observations can give the same drawing.** (a) Proteins A and B occur in the same purified complex. (b) Both transcripts occur in one tissue sample. A single sample gives no information about whether their abundances rise and fall together across donors.
+
+<iframe src="../assets/animations/ch18-bio-two-assays.html" title="Tracing a protein pair and a transcript pair back to their assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Tracing a protein pair and a transcript pair back to their assays](../assets/animations/ch18-bio-two-assays.png)
+
+</iframe>
+
+A protein identification comes from peptide evidence in a preparation. A transcript detection comes from sequence reads in a sample. Evidence for both transcripts in one tissue still leaves open whether the proteins occur in one complex.
+
+### From an Assay to an Edge
+
+A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
+
+Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. **Figure 18-3** shows how a prey protein and a background protein can enter the same preparation by different routes.
+
+![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch18_fig03_bait_partners.png)
+
+**Figure 18-3. A prey protein can reach the bait through a linker.** (a) In this possible arrangement, L separates bait A from prey B. Protein X sticks to the purification matrix. (b) Mass spectrometry detects A, L, B and X in the bait preparation. The bead control also yields X. The two protein lists alone cannot establish the order of the subunits.
+
+<iframe src="../assets/animations/ch18-bio-bait-capture.html" title="Recovering an indirect partner with a tagged bait" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Recovering an indirect partner with a tagged bait](../assets/animations/ch18-bio-bait-capture.png)
+
+</iframe>
+
+A protein that contacts an intermediate subunit can travel with the tagged bait throughout purification. Recovery of that protein supports an association even when the two proteins never touch.
+
+The experiment has a direction, from bait to recovered protein. A graph of complex membership can treat the pair as unordered. In contrast, a graph of transcriptional regulation needs to preserve which gene encodes the regulator and which gene is the target.
+
+### Correlation Across Donors
+
+For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
+
+A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. **Figure 18-4** pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
+
+![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch18_fig04_donor_expression.png)
+
+**Figure 18-4. Cell composition can change both RNA measurements.** (a) Each point pairs the two measurements from one donor. (b) In a separate example, each neuron contributes one copy of each RNA and the other cells contribute none. The sample with three neurons contains three times as much of each RNA as the sample with one neuron.
+
+<iframe src="../assets/animations/ch18-bio-expression-cutoff.html" title="Converting a correlation into an edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Converting a correlation into an edge](../assets/animations/ch18-bio-expression-cutoff.png)
+
+</iframe>
+
+The two centered expression values for a donor can have opposite signs. Such a donor reduces the sum of products. Moving the threshold across the final correlation changes the graph while every donor measurement stays fixed.
+
+Four donors give a fragile estimate. In bulk cortex, both transcripts might rise with the proportion of neurons in the sample. A strong correlation across donors can coexist with little association within neurons. Measurements within a cell type address a different question.
+
+### Counting Joint Occurrences
+
+With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in **Figure 18-5** contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
+
+![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch18_fig05_joint_detections.png)
+
+**Figure 18-5. Seven specimens enter the Jaccard denominator.** (a) Each column represents one specimen. A plus sign marks a detection. (b) The dark overlap contains four specimens. Adding the two outer regions gives seven specimens with at least one detection.
+
+<iframe src="../assets/animations/ch18-bio-joint-detections.html" title="Counting each specimen once in a Jaccard similarity" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting each specimen once in a Jaccard similarity](../assets/animations/ch18-bio-joint-detections.png)
+
+</iframe>
+
+Specimen 1 contains both genes and enters the numerator and denominator once each. Specimen 5 contains A alone and enters only the denominator. Specimen 8 contains neither gene and contributes to neither count.
+
+Independence at those marginal frequencies predicts 10 × 0.6 × 0.5 = 3 joint detections on average. Observing four leaves a separate question about sampling variation. Even strong excess overlap could reflect variation in sequencing depth.
+
+In comparative genomics the units may be species. Two gene families that tend to be retained or lost together may participate in the same process. Related species inherit much of their gene content from a common ancestor. Counting each genome as an independent evolutionary experiment would overstate the evidence.
+
+### Reading an Interaction Record
+
+A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. **Table 18-1** distinguishes resources by the records that an investigator can retrieve.
+
+**Table 18-1. Sources of evidence for a connection between two gene products.**
+
+| Resource | Evidence to inspect | Question before counting an edge |
 |---|---|---|
-| Typical position | Within 2 kb of a transcription start site | Distal intergenic or intronic (2 kb to >100 kb) |
-| Characteristic histone marks | H3K4me3 flanking nucleosomes | H3K4me1 and H3K27ac (active state) |
-| Core DNA sequence features | CpG islands, GC-boxes, TATA box, Initiator | Clusters of lineage-specific TF binding sites |
-| Typical GC fraction | High (often 55–68% at CpG islands) | Moderate (often 42–52%, near genome mean) |
-| Chromatin accessibility pattern | Frequently open across many cell types | Strongly cell-type and state specific |
+| [BioGRID](https://thebiogrid.org/) | Curated physical and genetic interactions | Did a combined perturbation change a phenotype, or did an assay recover the proteins together? |
+| [IntAct](https://www.ebi.ac.uk/intact/) | Molecular interactions with experimental methods and participants | Did the assay support direct contact or membership in a larger complex? |
+| [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
+| [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
 
-To see how this compositional split drives motif statistics, the worked calculations below follow a constructed ATAC-seq experiment of 200 open-chromatin peaks (110 TSS-proximal promoters and 90 distal enhancers) alongside 1,000 genomic background windows and six neural and astrocyte count libraries (**Figure 18-1**). Throughout these examples, a GC-rich six-base GC-box motif (consensus GGGCGG) represents a promoter-biased sequence pattern, while a balanced AP-1 enhancer motif represents a genuinely cell-type-specific neuronal regulator.
+The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. **Figure 18-6** illustrates one way a functional association can arise from a shared pathway.
 
-![Promoter versus distal enhancer chromatin marks and GC content across distance to TSS](../assets/figures/ch18_fig01_promoter_enhancer_chromatin.png)
+![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch18_fig06_pathway_partners.png)
 
-**Figure 18-1. Promoters and distal enhancers occupy distinct chromatin and sequence regimes.** (a) Distal enhancers lie in nucleosome-free regions flanked by H3K4me1 and H3K27ac nucleosomes and loop to target promoters, whereas TSS-proximal promoters carry H3K4me3, core TATA or Initiator signals, and high-GC CpG islands. (b) Across 200 simulated ATAC-seq peaks, TSS-proximal promoters cluster within 2 kb of the transcription start site at 50–68% GC, whereas distal enhancers span 3–160 kb at lower GC fractions closer to the 41% genomic mean.
+**Figure 18-6. Enzymes at different steps can share a function.** (a) Enzyme A produces M1. Enzyme X converts M1 to M2, the substrate for enzyme B. (b) A pathway annotation can support a functional association between A and B even when they never touch.
 
----
+<iframe src="../assets/animations/ch18-bio-evidence-channels.html" title="Distinguishing genomic co-occurrence from co-mention" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-## From Aligned Binding Sites to a Position Weight Matrix
-
-A **transcription factor** reads short stretches of double-stranded DNA, typically 6 to 20 base pairs long, through hydrogen bonds and hydrophobic contacts between amino-acid side chains and base edges in the major or minor groove. Unlike a restriction enzyme that demands one rigid nucleotide string, a transcription factor tolerates substitutions at several positions while insisting on specific bases at critical contacts. A single consensus string such as GGGCGG cannot express that Position 2 must be G whereas Position 6 accepts any base with only a mild preference for G.
-
-To summarize a degenerate **binding motif** quantitatively, collect experimentally mapped binding sites from ChIP-seq, HT-SELEX, or protein-binding microarrays, align them to a common length L, and count how often A, C, G, and T appear in each column j = 1, ..., L. The resulting 4 × L count array is a **position frequency matrix** (PFM). Consider ten aligned six-base binding sites for our GC-box factor: four copies of GGGCGG together with AGGCGA, CGGCGC, TGGCGT, GGGCGA, GGGGGC, and GGGCGT. Tallying each column produces the PFM in **Table 18-2**. Positions 2, 3, and 5 contain ten G bases and zero A, C, or T bases, Position 4 holds nine C bases and one G, Position 1 holds seven G bases and one each of A, C, and T, and Position 6 holds four G bases alongside two each of A, C, and T.
-
-Dividing each column count c(b, j) by the column total N = 10 turns frequencies into empirical probabilities, yet raw zero counts create an immediate statistical hazard. Ten sites are only a finite sample; seeing zero A bases at Position 2 does not prove that an A makes binding strictly impossible with probability zero, and taking the logarithm of zero diverges to minus infinity. Adding a small positive **pseudocount** k_b before normalizing smooths the counts into a **position probability matrix** (PPM) whose entries p(b, j) = (c(b, j) + k_b) / (N + Σ k_b′) are strictly positive and sum to one in every column.
-
-Standard motif software suites scale pseudocounts in proportion to background nucleotide probabilities q_b, differing mainly in total smoothing weight. The Bioconductor package TFBSTools uses a fixed total pseudocount of 0.8 (so k_b = 0.8 × q_b = 0.2 under uniform background q_b = 0.25), yielding denominator N + 0.8 = 10.8. The MEME Suite applies a configurable total pseudocount ψ (for example ψ = 1.0, k_b = 0.25, denominator 11.0). JASPAR and Biopython set the total pseudocount to √N, so k_b = √N × q_b. This rule shrinks the estimated probabilities toward the background more strongly when N is small (for N = 10, √10 ≈ 3.162 and k_b ≈ 0.791) and more gently when hundreds of sites are available. **Table 18-2** uses the TFBSTools 0.8 rule so every entry is straightforward to check by hand. At invariant Position 2 (c_G = 10, c_A = 0), p(G, 2) = 10.2 / 10.8 = 0.9444 and p(A, 2) = 0.2 / 10.8 = 0.0185. Under MEME (ψ = 1.0), those values are 0.9318 and 0.0227; under JASPAR (√10), heavier smoothing pulls them to 0.8198 and 0.0601.
-
-Next, we need a score telling us whether seeing base b at position j supports the binding motif more strongly than random background DNA. Think of comparing two competing hypotheses for a single nucleotide: the motif hypothesis predicts base b with probability p(b, j), while the background hypothesis predicts base b with probability q_b. Their ratio p(b, j) / q_b exceeds one when the motif favors base b and falls below one when the motif avoids it. Taking the base-two logarithm converts products across independent columns into a simple sum of additive weights measured in bits, with zero meaning no preference over background. That log₂-odds table is the **position weight matrix** (PWM), defined at every base b and column j as W(b, j) = log₂(p(b, j) / q_b). Each entry is strictly a log-likelihood ratio between the motif and background hypotheses, which motif analysis conventionally calls a log-odds score. It differs from the odds ratio computed later from a 2 × 2 table of motif hits.
-
-**Table 18-2. Worked six-position PFM, smoothed PPM (TFBSTools 0.8), uniform-background PWM, entropy, and information content for ten aligned GC-box sites.**
-
-| Quantity | Pos 1 | Pos 2 | Pos 3 | Pos 4 | Pos 5 | Pos 6 |
-|---|---|---|---|---|---|---|
-| PFM counts (A, C, G, T) | 1, 1, 7, 1 | 0, 0, 10, 0 | 0, 0, 10, 0 | 0, 9, 1, 0 | 0, 0, 10, 0 | 2, 2, 4, 2 |
-| PPM p(A, C, G, T) | 0.111, 0.111, 0.667, 0.111 | 0.019, 0.019, 0.944, 0.019 | 0.019, 0.019, 0.944, 0.019 | 0.019, 0.852, 0.111, 0.019 | 0.019, 0.019, 0.944, 0.019 | 0.204, 0.204, 0.389, 0.204 |
-| PWM log₂-odds for G | +1.415 | +1.918 | +1.918 | −1.170 | +1.918 | +0.637 |
-| PWM log₂-odds for C | −1.170 | −3.755 | −3.755 | +1.769 | −3.755 | −0.295 |
-| PWM log₂-odds for A or T | −1.170 | −3.755 | −3.755 | −3.755 | −3.755 | −0.295 |
-| Smoothed entropy H_j (bits) | 1.447 | 0.398 | 0.398 | 0.762 | 0.398 | 1.933 |
-| Smoothed IC_j = 2 − H_j (bits) | 0.553 | 1.602 | 1.602 | 1.238 | 1.602 | 0.067 |
-
-At Position 2 under TFBSTools smoothing and uniform q = 0.25, a conserved G scores log₂(0.9444 / 0.25) = +1.918 bits, while any absent base scores log₂(0.0185 / 0.25) = −3.755 bits. Under MEME (ψ = 1.0) those weights are +1.898 and −3.459 bits, and under JASPAR (√10) they soften to +1.713 and −2.057 bits. Pseudocount choice therefore acts directly as a penalty dial on rare mismatches when the training site count N is modest.
-
-<iframe src="../assets/animations/ch18-pfm-to-pwm.html" title="From aligned binding sites to a position weight matrix" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Stepwise conversion of ten aligned six-base binding sites from a position frequency matrix through pseudocount smoothing into log-two-odds position weight matrix scores](../assets/animations/ch18-pfm-to-pwm.png)
+![Distinguishing genomic co-occurrence from co-mention](../assets/animations/ch18-bio-evidence-channels.png)
 
 </iframe>
 
-Ten aligned six-base sites accumulate into column base counts, then pseudocount smoothing eliminates zero probabilities before dividing by the uniform background to yield additive log₂-odds weights.
+A comparative genomic analysis can find two gene families in the same species. Text mining can find both names in a paper. Each observation provides a reason to investigate a functional link. Direct binding requires different evidence.
 
-### Shannon Entropy, Information Content, and Sequence Logos
+A reproducible extraction identifies the species, database release, evidence channels, confidence threshold and identifier mapping. If pathway annotations helped build the graph, finding the same annotations concentrated among neighbors provides little independent validation.
 
-Looking across the six columns of **Table 18-2**, Positions 2, 3, and 5 dictate sequence recognition tightly, Position 4 strongly prefers C, Position 1 shows a moderate preference for G, and Position 6 barely departs from chance. How do we summarize the specificity of each column in a single number measured in bits?
+---
 
-Imagine playing a yes-or-no guessing game to identify which nucleotide sits at column j. When all four bases are equally likely (p = 0.25 each), two optimal yes-or-no questions are always needed: first asking whether the base is a purine (A or G) and second identifying the exact base. That complete uncertainty equals 2 bits. When one base occurs with probability 1, you already know the answer before asking a single question, so uncertainty equals 0 bits. **Shannon entropy** formalizes this average number of yes-or-no questions (bits of uncertainty) required to specify a base drawn from column j:
+## Which Protein Connects the Two Groups?
 
-H_j = −Σ p(b, j) log₂ p(b, j),
+Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. **Figure 18-7** shows which interactions survive when the geneticist keeps just her three candidates.
 
-where the sum runs over b ∈ {A, C, G, T} with the convention 0 log₂ 0 = 0. For a four-letter DNA alphabet, H_j ranges from 0 bits (complete conservation) to log₂(4) = 2 bits (uniform randomness).
+![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch18_fig07_candidate_map.png)
 
-Subtracting the column's remaining uncertainty from the maximum possible uncertainty of 2 bits defines its **information content**:
+**Figure 18-7. The candidate triangle in its reference map.** (a) The eight interactions include CX and XD, which connect the two triangles. (b) Keeping only edges between the three candidates removes the link from C to X.
 
-IC_j = 2 − H_j.
+<iframe src="../assets/animations/ch18-constructing.html" title="Building a network from an interaction list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-Information content measures how many bits of certainty the transcription factor imposes at position j relative to a uniform random nucleotide background. On the raw unsmoothed counts of **Table 18-2**, invariant Positions 2, 3, and 5 have H_j = 0.000 bits and IC_j = 2.000 bits, Position 4 (9 C, 1 G) has H_4 = 0.469 bits and IC_4 = 1.531 bits, Position 1 has H_1 = 1.357 bits and IC_1 = 0.643 bits, and degenerate Position 6 has H_6 = 1.922 bits and IC_6 = 0.078 bits, summing to 8.252 bits across the six columns. Applying TFBSTools 0.8 pseudocount smoothing slightly raises entropy at invariant columns (H_2 = 0.398, IC_2 = 1.602 bits) and gives a smoothed total information content of 6.666 bits (**Table 18-2**).
-
-A **sequence logo** turns these two numbers directly into geometry. At each position j, the total vertical stack height equals IC_j bits, and each base b receives a share of that height equal to p(b, j) × IC_j (**Figure 18-2**). Strongly conserved columns tower near 2 bits and are dominated by a single letter, whereas weakly constrained flanks shrink close to the baseline.
-
-![Smoothed base probabilities, PWM log2-odds heatmap, and information content logo across positions 1 to 6](../assets/figures/ch18_fig02_pfm_pwm_logo.png)
-
-**Figure 18-2. Pseudocount smoothing, PWM log₂-odds weights, and information content separate conserved core bases from weak flanks.** (a) Smoothed PPM probabilities under the TFBSTools 0.8 pseudocount rule eliminate zero entries while preserving strong G preference at Positions 2, 3, and 5 and C preference at Position 4. (b) Diverging PWM log₂-odds scores under a uniform 0.25 background assign positive blue weights to preferred bases and strong negative amber penalties to mismatches at invariant positions. (c) Information content stacks partition IC_j = 2 − H_j proportionally across bases; Position 6 carries only 0.067 bits, falling below the 0.25-bit profile trimming threshold.
-
-Low-information edges matter in practice because uninformative flanking columns dilute motif-alignment statistics and inflate false matches. Curated motif repositories such as JASPAR 2024 and JASPAR 2026 quantify per-position information content and concentration indices (including Gini-based centrality measures) to trim noisy flanking columns whose IC falls below curated cutoffs while preserving genuine core specificity ([Rauluseviciute et al. 2024, Nucleic Acids Research](https://doi.org/10.1093/nar/gkad1059); [Övek Baydar et al. 2025, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaf1209)). In **Figure 18-2c**, Position 6 sits at 0.067 bits, well below a 0.25-bit trimming boundary, flagging it as a classic low-information edge that contributes little beyond background noise.
-
-### Scanning Candidate Sequences and Score Thresholds
-
-Once a PWM is built, how does a motif scanner decide whether a candidate enhancer or promoter contains a binding site? Because each PWM entry is a base-two log-likelihood ratio between the motif and background models, under an assumption of positional independence the log-odds score S of any candidate L-base word x₁x₂...x_L is the sum of its column weights:
-
-S(x₁...x_L) = Σ W(x_j, j).
-
-To scan a longer regulatory peak of width W base pairs, the algorithm slides an L-base window across all W − L + 1 positions on the forward strand and again on the reverse-complement strand, because most transcription factors bind double-stranded DNA in either orientation.
-
-Evaluate five candidate six-base words against the uniform-background PWM in **Table 18-2**. The exact consensus GGGCGG sums +1.415 + 1.918 + 1.918 + 1.769 + 1.918 + 0.637 = +9.574 bits. Changing the weakly constrained final base to GGGCGA reduces the score slightly to +8.641 bits. Changing Position 1 to AGGCGG drops the score to +6.989 bits, whereas substituting T at strongly conserved Position 4 (GGGTGG) plunges the score to +4.050 bits. An unrelated sequence such as ATTCCA sums five mismatch penalties, offset only by the matching C at Position 4, and lands at −10.961 bits.
-
-A raw bit score alone does not tell us how rarely such a score occurs by chance, because a 15-base motif reaches far higher scores than a 6-base motif. Motif scanners therefore convert each observed score S into an exact null p-value: the probability that a random L-base word drawn from the background base frequencies q_b achieves a score at least as large as S. For our six-base motif, there are only 4⁶ = 4,096 possible words, so we can enumerate every single word exactly. Under uniform background frequencies (each word having probability 1/4,096), GGGCGG is the single highest-scoring word, giving exact p = 1 / 4,096 = 2.44 × 10⁻⁴. Four words (GGGCGG, GGGCGA, GGGCGC, and GGGCGT) score at least +8.641 bits (p = 4 / 4,096 = 9.77 × 10⁻⁴), seven words reach +6.989 bits (p = 1.71 × 10⁻³), and 25 words reach +4.050 bits (p = 6.10 × 10⁻³).
-
-For a realistic 18-base motif, brute-force enumeration over 4¹⁸ ≈ 6.9 × 10¹⁰ words is impossible. The FIMO algorithm solves this cleanly using **dynamic programming** ([Grant et al. 2011, Bioinformatics](https://doi.org/10.1093/bioinformatics/btr064)). Instead of listing all words, FIMO discretizes the PWM weights onto a fine integer lattice and builds the probability distribution of partial sums column by column: after column j, the probability mass at integer score s equals the sum over the four bases b of q_b times the probability mass at score s − W_int(b, j) from column j − 1. Summing the resulting tail at column L yields exact null p-values for motifs of arbitrary length in milliseconds, after which FIMO adjusts across all scanned windows for multiple testing.
-
-<iframe src="../assets/animations/ch18-pwm-scan.html" title="Scanning a candidate sequence with a position weight matrix" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Sliding a six-base position weight matrix across a sixteen-base enhancer window and comparing summed log-two-odds scores against the FIMO significance threshold](../assets/animations/ch18-pwm-scan.png)
+![Building a network from an interaction list](../assets/animations/ch18-constructing.png)
 
 </iframe>
 
-The six-base PWM window slides one nucleotide at a time across a sixteen-base candidate sequence, summing per-position log₂-odds weights until the consensus hit at start 7 crosses the score threshold.
+Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.
 
-Crucially, both the PWM score and the chance hit rate depend on the assumed background base composition q_b. Keeping the smoothed probabilities of **Table 18-2** fixed and re-evaluating GGGCGG against a 40% GC genome background (q_G = q_C = 0.20, q_A = q_T = 0.30) boosts its log₂-odds score to +11.505 bits because six G/C letters are rare in AT-rich DNA. Re-evaluating the exact same word inside a 65% GC CpG-island promoter (q_G = q_C = 0.325, q_A = q_T = 0.175) lowers its score to +7.303 bits because G and C are abundant there. Worse, when a scanner holds a fixed threshold (such as S ≥ +7.50 bits under uniform weights, matching the top four GGGCGN words, where N is any base), the per-window background probability of a chance hit jumps elevenfold, from 0.00032 at 40% GC to 0.00363 at 65% GC. That elevenfold rise in chance hits, driven by base composition alone, sets the stage for severe confounding in genome-wide enrichment tests.
+### Counting Neighbors
 
----
+The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
 
-## Why Naive Genome Backgrounds Produce False Motif Enrichment
+A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. **Figure 18-8** tracks row C across the matrix and bar totals to show how the two sums differ.
 
-Having scanned a set of foreground open-chromatin peaks and a set of background regions for motif hits, the analyst asks whether the motif appears more often in the foreground than expected by chance. The standard binary test constructs a 2 × 2 contingency table counting foreground peaks with or without a match alongside background regions with or without a match. Under the null hypothesis that foreground and background sequences are equally likely to carry a match, the number of foreground hits follows a **hypergeometric distribution** (finite-population sampling without replacement), evaluated with a one-sided **Fisher exact test**, a binomial approximation when the background is vast, or logistic regression predicting peak membership from motif presence while optionally adjusting for sequence covariates.
+![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch18_fig08_degree_strength.png)
 
-Apply this naive test to our constructed ATAC-seq experiment of 200 open-chromatin foreground peaks (mean 54.5% GC because 110 peaks sit at CpG-island promoters) compared against 1,000 random 500-bp whole-genome background windows (mean 43% GC). Scanning with the GC-box PWM finds hits in 108 of 200 foreground peaks (54.0%) and 249 of 1,000 naive background windows (24.9%). The unadjusted **odds ratio** is (108 × 751) / (92 × 249) = 3.54, and the one-sided hypergeometric p-value is 2.4 × 10⁻¹⁵. A pipeline that stops here reports GC-box transcription factors as the dominant regulators of the open chromatin set.
+**Figure 18-8. Two sums over the same neighbors.** (a) Filled squares represent ones and open squares represent zeros. The three amber tiles in row C give its degree. (b) Each neighbor contributes one to degree. Its contribution to strength is the weight of the corresponding edge. The final pair of bars gives the totals.
 
-Stratifying the exact same 1,200 sequences into six 5% GC-content bins exposes the illusion immediately (**Figure 18-3a**). Within every single GC bin, the GC-box hit rate is virtually identical between foreground peaks and background windows: 10.0% vs 10.0% in 35–40% GC, 13.3% vs 15.0% in 40–45% GC, 28.0% vs 28.2% in 45–50% GC, 45.0% vs 45.5% in 50–55% GC, 65.5% vs 65.0% in 55–60% GC, and 80.0% vs 80.0% in 60–65% GC. There is zero selective enrichment of the GC-box inside any GC stratum. The pooled 54.0% vs 24.9% gap is a textbook Simpson-like confounding effect created solely because 55.0% of foreground peaks reside in the two highest GC bins (55–65% GC) compared with only 9.0% of naive genome windows.
+<iframe src="../assets/animations/ch18-row.html" title="Reading the adjacency row for C" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-![GC-bin confounding across foreground versus naive genome regions and peak-width confounding curves](../assets/figures/ch18_fig03_gc_width_confounding.png)
-
-**Figure 18-3. Unequal GC composition and variable peak widths inflate chance motif hit rates without biological selection.** (a) Across six 5% GC bins, the GC-box hit rate rises identically from 10% to 80% in both ATAC-seq foreground peaks and naive genomic background windows (top), while the foreground distribution concentrates heavily in the 55–65% GC bins (bottom). (b) Even under pure random sequence, the probability of finding at least one chance GC-box match rises steeply with both peak width W and GC fraction, reaching 83.1% at 250 bp and 97.3% at 500 bp in a 65% GC promoter compared with 14.5% and 27.2% in 40% GC genomic DNA.
-
-A second structural confounder acts alongside GC content: peak width. Scanning both strands of a region of length W tests 2(W − L + 1) overlapping windows. Treating distant windows as roughly independent with per-window chance match rate p_site, the probability that a random sequence contains at least one chance motif hit grows as 1 minus (1 − p_site) raised to the power 2(W − L + 1). Using our exact 50% GC per-window hit rate of p_site = 0.000977, doubling peak width from 250 bp to 500 bp lifts the chance hit probability from 38.0% to 62.0%, and widening to 1,000 bp lifts it to 85.7% (**Figure 18-3b**). In a 65% GC CpG-island promoter (p_site = 0.00363), even a 250-bp window hits a chance match 83.1% of the time, climbing to 97.3% at 500 bp. Whenever foreground peaks are broader than background regions—a common artifact when comparing merged enhancer super-regions or wide ATAC-seq peaks against fixed 200-bp background windows—every motif looks spuriously enriched simply because wider sequences offer more opportunities for a chance match. Fixing a uniform window around every peak summit (for example ±100 bp or ±250 bp) eliminates length confounding before enrichment testing begins.
-
-### Matched Backgrounds and Oligonucleotide Autonormalization
-
-Removing GC and length confounding requires a null model whose sequences look chemically like the foreground peaks in every aspect except for selective enrichment of the specific transcription factor binding motif under test. A set of regions chosen or weighted so that confounders such as GC content and length are distributed as they are in the foreground is called a **matched background**. The HOMER motif-discovery framework (`findMotifsGenome.pl`) formalized two safeguards that became standard across regulatory genomics ([Heinz et al. 2010, Molecular Cell](https://doi.org/10.1016/j.molcel.2010.05.004)). First, it extracts foreground and background regions of identical fixed width (for example, centered on peak summits) drawn from comparable promoter-proximal or genomic neighborhoods within ±50 kb of transcription start sites, eliminating peak-width confounding outright.
-
-Second, HOMER partitions all foreground and background regions into 5% GC-content bins (or CpG-content bins when CpG islands dominate) and assigns each background bin an importance weight equal to the ratio of its foreground share to its background share:
-
-w_bin = (foreground share in bin) / (background share in bin).
-
-Background regions in overrepresented AT-rich bins receive weights below one, while scarce GC-rich background regions receive weights above one so the reweighted background matches the exact GC histogram of the foreground peaks. On our 200-peak dataset, the 35–40% GC bin makes up 5.0% of foreground peaks (10 / 200) but 26.0% of naive background windows (260 / 1,000), receiving weight 0.050 / 0.260 = 0.192 (**Figure 18-4a**). At the opposite extreme, the 60–65% GC bin makes up 27.5% of foreground peaks (55 / 200) but only 3.0% of background windows (30 / 1,000), receiving weight 0.275 / 0.030 = 9.167.
-
-Multiplying each bin's background hit rate by the foreground bin proportion yields the GC-matched expected background hit rate:
-
-0.050 × 0.100 + 0.075 × 0.150 + 0.125 × 0.282 + 0.200 × 0.455 + 0.275 × 0.650 + 0.275 × 0.800 = 0.541.
-
-Under this matched background (54.1%, or 541 effective hits per 1,000 regions), the observed 54.0% GC-box foreground rate yields an odds ratio of 1.00 and a hypergeometric p-value of 0.542 (**Figure 18-4b**). The apparent 10⁻¹⁵ discovery disappears completely.
-
-![HOMER 5-percent GC-bin reweighting and odds-ratio comparison before and after background matching](../assets/figures/ch18_fig04_homer_matching.png)
-
-**Figure 18-4. Five-percent GC-bin background weighting erases compositional false positives while preserving true enhancer enrichment.** (a) HOMER down-weights abundant low-GC background bins (0.19× to 0.57×) and up-weights scarce high-GC bins (1.82× to 9.17×) so the weighted background matches the foreground GC distribution. (b) Matching collapses the confounded GC-box motif from OR = 3.54 (p = 2.4 × 10⁻¹⁵) to OR = 1.00 (p = 0.542), whereas the genuinely active AP-1 enhancer motif maintains OR = 3.27 (p = 6.2 × 10⁻¹¹).
-
-Does aggressive background matching accidentally erase real transcription factor signals? Repeat the exact same calculation for our balanced AP-1 enhancer motif. In the 200 foreground peaks, AP-1 hits 68 peaks (34.0%), compared with 139 of 1,000 naive background windows (13.9%, flat across GC bins), yielding a naive odds ratio of 3.19 (p = 1.4 × 10⁻¹⁰). After applying the identical 5% GC-bin weights, the matched background hit rate shifts barely at all, from 13.9% to 13.6% (136 per 1,000), leaving the odds ratio at 3.27 and the p-value at 6.2 × 10⁻¹¹ (**Figure 18-4b**). Matching removes only variation attributable to GC composition; real sequence-specific enrichment within GC strata stands out even more sharply.
-
-Matching single-base GC percentage still leaves subtle higher-order compositional differences, such as CpG dinucleotide depletion outside CpG islands or repetitive trinucleotide tracts. HOMER therefore follows 5% GC-bin matching with iterative hill-climbing **autonormalization**, adjusting per-sequence background weights over short oligonucleotides of lengths 1, 2, and 3 (1–3-mers, default `-nlen 3`) until mononucleotide, dinucleotide, and trinucleotide frequencies agree between foreground and weighted background prior to final enrichment scoring. Alternatively, logistic regression can model binary foreground status directly against motif presence while adjusting explicitly for peak GC content, CpG density, and log peak width as continuous covariates.
-
----
-
-## Bias-Corrected Accessibility Deviations in Single-Cell and Bulk ATAC-seq
-
-Discrete foreground-versus-background enrichment tests work cleanly when an experiment produces one list of differentially accessible peaks. In multi-sample bulk ATAC-seq and single-cell ATAC-seq (scATAC-seq), however, chromatin accessibility varies continuously across dozens of samples or thousands of individual cells, and every library can carry its own technical PCR GC bias or sequencing depth. Thresholding every cell into binary peak lists discards quantitative fragment counts and breaks down under sparse single-cell coverage.
-
-The chromVAR framework solves this by computing a continuous, bias-corrected accessibility deviation score for every motif M in every sample or cell j ([Schep et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4401)). Two matrices enter the calculation: a peak-by-sample fragment count matrix X (with entry X_ij giving fragments in peak i and sample j) and a binary peak-by-motif indicator matrix M recording which peaks contain a match to each PWM. First, chromVAR computes each peak's global expected fraction of all fragments across the dataset, e_i = (Σ_j X_ij) / (Σ_i′ Σ_j X_i′j), and each sample's total fragment count N_j = Σ_i X_ij. Summing over all peaks carrying motif M gives the observed motif fragments O_(M,j) = Σ_(i ∈ M) X_ij and the expected fragments E_(M,j) = N_j Σ_(i ∈ M) e_i. Their relative deviation from expectation defines the raw accessibility deviation:
-
-d_obs(M, j) = (O_(M,j) − E_(M,j)) / E_(M,j).
-
-Entries with expected count E_(M,j) below 1 are masked as missing because tiny denominators inflate variance in cells with few fragments.
-
-A raw deviation d_obs(M, j) still inherits technical bias. If sample j experienced stronger PCR amplification of GC-rich fragments, every high-GC peak—including every peak carrying a GC-box motif—gains extra fragments, producing a positive d_obs even when no GC-box transcription factor changed activity. Moreover, GC content and mean chromatin accessibility are strongly correlated across peaks because CpG-island promoters are simultaneously high-GC and heavily accessible (**Figure 18-5a**). Matching peaks on GC alone would pair a moderately open high-GC enhancer with a hyper-accessible CpG promoter, leaving mean-depth bias uncorrected.
-
-To match peaks simultaneously on two correlated features—GC fraction and log₁₀ total fragments per peak—we need a distance measure that respects both their different scales and their correlation. Ordinary Euclidean distance treats a 0.1 shift in GC fraction and a 0.1 shift in log₁₀ counts equally and ignores the diagonal tilt of the cloud. **Mahalanobis distance** solves both problems intuitively by stretching and rotating the coordinate axes until the two-dimensional cloud becomes circular with unit variance along each axis; Euclidean distance in those transformed coordinates measures how many joint standard deviations apart two peaks sit. In `chromVAR::getBackgroundPeaks`, that coordinate transformation is computed via Cholesky whitening of the 2 × 2 sample covariance matrix of [log₁₀(fragments per peak), GC content]. The algorithm discretizes the whitened plane onto a 50 × 50 grid, evaluates a Gaussian sampling kernel of width w = 0.1 around each peak's grid cell, and draws B = 50 (`niterations = 50`) matched background peak sets that mirror the foreground motif peaks in both GC content and baseline accessibility (**Figure 18-5a**).
-
-![chromVAR Mahalanobis background peak matching and raw versus bias-corrected deviation z-scores](../assets/figures/ch18_fig05_chromvar_mahalanobis.png)
-
-**Figure 18-5. Cholesky-whitened Mahalanobis background matching removes correlated GC and accessibility drift in chromVAR.** (a) Across 2,000 ATAC-seq peaks, peak GC fraction rises sharply with log₁₀ fragment count (dashed covariance ellipse); background peaks drawn from the Cholesky-whitened Gaussian kernel (light blue) match the GC-box foreground peaks (amber) along both axes simultaneously. (b) Technical GC bias in libraries N2* and A2* elevates raw GC-box deviations to +0.135 and +0.130 (top), but chromVAR bias correction pulls all GC-box z-scores near zero while preserving strong AP-1 separation between neurons and astrocytes (bottom).
-
-For each background iteration b = 1, ..., 50, chromVAR computes the background deviation d_b(M, j) = (O_b − E_b) / E_b using the matched peaks. Subtracting the mean of the 50 background deviations removes technical GC and accessibility drift to yield the bias-corrected deviation:
-
-dev(M, j) = d_obs(M, j) − mean(d_1, ..., d_50).
-
-Dividing by the empirical standard deviation s_bg of those 50 background deviations converts the bias-corrected deviation into a standardized **z score**:
-
-z(M, j) = dev(M, j) / s_bg(M, j).
-
-In **Figure 18-5b**, our six-library example comprises three neuronal samples (N1, N2*, N3) and three astrocyte samples (A1, A2*, A3), where libraries N2* and A2* suffer technical GC amplification bias. For the GC-box motif (212 peaks, mean 59.3% GC), raw deviations jump to +0.135 in N2* and +0.130 in A2*. Yet the 50 Mahalanobis-matched background sets reproduce almost the exact same technical shift (+0.138 in N2*, +0.126 in A2*, standard deviation 0.007–0.008), reducing the bias-corrected z-scores to −0.35 in N2* and +0.46 in A2*. Over the same six libraries, the balanced AP-1 enhancer motif (224 peaks, mean 49.2% GC) has near-zero background drift and retains strong positive z-scores across all neurons (+20.5 to +21.4) and strong negative z-scores across all astrocytes (−17.2 to −22.0).
-
-### Separating Technical GC Drift From Cell-Type Motif Activity
-
-Inspecting both raw and bias-corrected chromVAR diagnostics side by side teaches a practical lesson for single-cell epigenomics. A large raw deviation d_obs never distinguishes technical library amplification from biological chromatin opening on its own. Only when d_obs stands well outside the spread of its 50 GC- and accessibility-matched background draws does the z-score move away from zero.
-
-<iframe src="../assets/animations/ch18-chromvar-matching.html" title="Subtracting matched background deviations in chromVAR" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
-
-![Transition from raw fragment-count deviations to bias-corrected chromVAR z-scores across six neural and astrocyte samples with technical GC drift](../assets/animations/ch18-chromvar-matching.png)
+![Reading the adjacency row for C](../assets/animations/ch18-row.png)
 
 </iframe>
 
-Raw deviations spike in the two GC-biased libraries for the GC-box motif. Subtracting the mean deviation of fifty GC- and accessibility-matched background peak sets cancels that technical spike while leaving the true neuronal AP-1 contrast intact.
+A binary matrix gives one vote to every retained neighbor. In the weighted row the same three neighbors make unequal contributions to the sum.
 
-Across a large single-cell cohort, chromVAR also computes a motif variability score—the standard deviation of z(M, j) across all cells, scaled so a random null motif sits near 1.0 ([Schep et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4401)). Ranking motifs by variability surfaces lineage-defining transcription factors even before cells are assigned to discrete clusters.
+A directed graph keeps separate counts of incoming and outgoing edges. If A regulates both B and C and receives a signal from X, A has out-degree two and in-degree one in this three-edge graph. Even for an undirected graph the reference set matters. Restricting the graph to A, B and C removes CX and reduces the degree of C to two. Using that reduced degree to match controls would let the outcome of the search determine the matching variable.
 
-Even well-matched chromVAR z-scores carry calibration caveats shared across omics count models. First, cells from one donor share that donor's genetic background and sample processing, so their z-scores are correlated observations rather than independent biological replicates. Differential motif testing between disease and control groups must therefore aggregate or model at the donor level rather than treating thousands of single cells as independent samples. Second, when two samples inside a small cohort carry strong GC bias—as N2* and A2* did here—they shift the global expected peak fractions e_i slightly upward for high-GC peaks, pulling unbiased libraries slightly negative on raw d_obs (−0.079 in N1) before matched background subtraction (−0.070) brings them back near zero (z = −1.37). Third, because background sampling draws only B = 50 iterations by default, individual z-scores carry Monte Carlo sampling noise and should be stabilized with fixed seeds or larger B when exact rankings near significance boundaries matter.
+### Short Paths Through a Protein
+
+A **centrality** measure assigns a score to a node according to its position. Degree centrality divides the degree by the number of possible neighbors. C scores 3/6 and X scores 2/6. A different ranking emerges if the question concerns travel between the two triangles.
+
+In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
+
+**Betweenness centrality** measures how often a protein lies on the shortest paths between other proteins. To calculate it, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
+
+Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 18-9**.
+
+![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch18_fig09_protein_paths.png)
+
+**Figure 18-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree centrality divides the number of neighbors by six. Normalized betweenness divides the sum of shortest-path contributions by the fifteen possible pairs. A, B, E and F have zero betweenness.
+
+<iframe src="../assets/animations/ch18-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting the paths through X](../assets/animations/ch18-paths.png)
+
+</iframe>
+
+Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.
+
+The calculation treats all edges as equally traversable. A high confidence score signals stronger evidence. Using it directly as a path length would penalize the best supported edges. Any conversion to distance requires a reason to believe that adding those distances has a biological interpretation.
+
+### A Missing Interaction
+
+Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. **Figure 18-10** traces the two routes while keeping the positions of all seven proteins fixed.
+
+![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch18_fig10_shortcut.png)
+
+**Figure 18-10. A shortcut bypasses a protein without removing either of its edges.** (a) The shortest path from A to E follows AC, CX, XD and DE. (b) Adding CD shortens that path by one step. Thick lines trace the shortest route in each map.
+
+<iframe src="../assets/animations/ch18-shortcut.html" title="Adding a shortcut between C and D" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Adding a shortcut between C and D](../assets/animations/ch18-shortcut.png)
+
+</iframe>
+
+A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.
 
 ---
 
-## Redundant Motif Families and Cooperative Binding Grammar
+## Where Does a Community End?
 
-Suppose a motif enrichment analysis survives 5% GC-bin weighting, 1–3-mer autonormalization, and chromVAR Mahalanobis background matching with an unmistakable z-score of +21. Even at that point, two fundamental sequence-biology limits constrain what the PWM score can claim.
+The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in **Figure 18-11** describe the same eight edges.
 
-The first limit is transcription factor family redundancy. Evolution expanded human transcription factors by duplicating DNA-binding domains—such as C2H2 zinc fingers, bHLH factors, ETS domains, homeodomains, and bZIP AP-1 dimers—while diverging their expression domains and protein-interaction partners. Consequently, dozens of paralogous factors recognize nearly indistinguishable core DNA sequences. A single enriched GGGCGG motif could be bound by SP1, SP2, SP3, SP4, KLF4, KLF5, or EGR1; a single enriched AP-1 site (TGACTCA) could be occupied by FOS–JUN, FOSB–JUND, ATF3, or BATF dimers. Ranking 800 JASPAR PWMs against one peak set therefore returns tightly correlated clusters of family members rather than a unique molecular identity. Modern JASPAR releases address this directly by grouping redundant matrices into familial binding clusters and archetypal motifs ([Övek Baydar et al. 2025, Nucleic Acids Research](https://doi.org/10.1093/nar/gkaf1209)). Narrowing an enriched motif cluster to a candidate factor requires orthogonal evidence—at minimum verifying that the proposed transcription factor is actually expressed in the active cell type (using matched RNA-seq or multiome expression) and ideally showing positive correlation between factor expression and motif accessibility across cell states.
+![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch18_fig11_component_partition.png)
 
-The second limit is the positional independence assumption embedded inside every standard PWM. Summing column log₂-odds weights treats each nucleotide independently and scores each motif in isolation, ignoring interactions between adjacent nucleotides and, far more importantly, cooperative interactions between neighboring transcription factors. In mammalian enhancers, two transcription factors frequently co-bind a **composite element**—a paired DNA arrangement whose affinity and regulatory activity depend critically on the exact spacing (number of base pairs between cores) and relative orientation of the two half-sites ([Fan et al. 2026, Nature](https://doi.org/10.1038/s41586-026-11356-z)). Two weak half-sites that each fall below a single-motif FIMO threshold can recruit a cooperative heterodimer avidly when separated by the exact helical-turn spacing required for protein–protein contact, whereas shifting the same two motifs by three base pairs abolishes cooperative binding even though both individual PWM scores remain unchanged. Single-motif enrichment tables are blind to this spacing grammar; detecting it requires composite-motif models, k-mer spacing enrichment, or sequence-to-accessibility neural architectures validated through motif-perturbation ablations.
+**Figure 18-11. One component can contain several communities.** (a) Every protein can reach every other protein. (b) One possible partition keeps each triangle together and assigns X to a group of its own. Both links to X cross group boundaries.
 
-### Sequence Presence Does Not Prove Active Binding
+<iframe src="../assets/animations/ch18-component.html" title="Finding one component and two dense groups" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-A high PWM score inside an accessible chromatin peak establishes chemical compatibility between a short DNA word and a transcription factor's binding pocket. It does not prove that the protein physically occupies that genomic coordinate in living cells.
+![Finding one component and two dense groups](../assets/animations/ch18-component.png)
 
-Across the human genome, a six-to-eight-base motif occurs hundreds of thousands of times by chance, yet direct chromatin immunoprecipitation sequencing (ChIP-seq) typically detects physical occupancy at only a small fraction of those matches. Even when attention is restricted to open ATAC-seq peaks, most motif instances remain unbound at any given moment because binding depends on nuclear transcription factor concentration, post-translational modifications, nucleosome positioning, DNA methylation (which blocks methylation-sensitive factors such as NRF1 or CTCF while attracting others), and competition with neighboring complexes ([Mathelier et al. 2015, Trends in Genetics](https://doi.org/10.1016/j.tig.2014.12.003)).
+</iframe>
 
-Validating physical occupancy therefore calls for assays that measure the protein–DNA interface directly rather than inferring it from sequence potential alone. Targeted profiling methods such as ChIP-seq, CUT&RUN, and CUT&Tag pull down DNA physically cross-linked or tethered to a specific antibody-recognized factor, resolving both occupancy and paralog identity simultaneously. Within deep ATAC-seq and DNase-seq libraries themselves, **digital genomic footprinting** exploits the physical shielding of bound DNA: a tightly bound transcription factor protects its 8-to-20-bp binding site from Tn5 transposase or DNase I cleavage, carving a local dip in cut density flanked by sharp cleavage shoulders ([Yan et al. 2020, Genome Biology](https://doi.org/10.1186/s13059-020-1929-3)). Because Tn5 carries its own intrinsic sequence-insertion bias, rigorous footprinting corrects raw cut counts against naked-DNA insertion profiles before calling occupancy.
+Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.
 
-Genetic variation provides a powerful complementary bridge between motif scores and physical occupancy. When a noncoding single-nucleotide variant alters a high-information position inside a motif and measurably shifts local ATAC-seq cleavage protection across heterozygous individuals—producing a **footprint quantitative trait locus** (footprint QTL)—the variant demonstrates that sequence disruption perturbs physical factor binding in native chromatin ([Dudek et al. 2025, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2025.03.019)). Conversely, many motifs inside accessible peaks show neither footprint protection nor variant sensitivity, reminding us that motif enrichment is a statistical screen for candidate regulatory mechanisms rather than proof of physical occupancy. Reading any motif result responsibly requires checking all four layers in order: whether pseudocounts and background composition shaped the PWM, whether GC and peak-width matching eliminated compositional artifacts, whether family redundancy and composite grammar confound factor identity, and whether physical binding or perturbation evidence confirms that the sequence is truly engaged in the cell type of interest.
+### Local Triangles and Global Density
+
+Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
+
+Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. **Figure 18-12** separates the edges that define the neighborhood from the edge that closes a triangle.
+
+![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch18_fig12_local_closure.png)
+
+**Figure 18-12. Closure among the neighbors of C.** (a) Solid lines from C identify its neighbors. The thick line joins A and B. Dashed lines mark the two missing neighbor pairs. (b) Repeating the calculation at each protein yields three distinct clustering coefficients.
+
+<iframe src="../assets/animations/ch18-triangles.html" title="Testing whether neighbors are linked" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Testing whether neighbors are linked](../assets/animations/ch18-triangles.png)
+
+</iframe>
+
+The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.
+
+### A Baseline That Accounts for Degree
+
+High-degree proteins have many chances to connect within any group, so a raw count of internal edges cannot by itself distinguish a true community from a cluster of hubs. **Modularity** compares the observed fraction of internal edges with an expectation based on the degrees. Let m be the total number of edges. For group g, let L(g) count its internal edges and K(g) sum the full degrees of its members. Every internal edge contributes twice to K(g), and each edge leaving the group contributes once.
+
+Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
+
+The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in **Figure 18-13**.
+
+![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch18_fig13_edge_ends.png)
+
+**Figure 18-13. From edge ends to the modularity baseline.** (a) Small circles mark the two ends of each edge. ABC owns six ends on internal edges and one on CX, all shown in amber. (b) Each triangle contributes a positive difference between the observed fraction and the baseline. X contributes a small negative difference.
+
+<iframe src="../assets/animations/ch18-ends.html" title="Comparing internal edges with a degree baseline" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing internal edges with a degree baseline](../assets/animations/ch18-ends.png)
+
+</iframe>
+
+The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
+
+### Which Group Gains From X?
+
+Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
+
+Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. **Figure 18-14** shows how much of the new internal edge the baseline accounts for.
+
+![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch18_fig14_move_gain.png)
+
+**Figure 18-14. Two equally good moves for X.** (a) Both moves add one internal edge and raise the degree baseline. (b) The difference between those two changes raises modularity by 2/128 in either direction.
+
+<iframe src="../assets/animations/ch18-moving.html" title="Moving X across a community boundary" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Moving X across a community boundary](../assets/animations/ch18-moving.png)
+
+</iframe>
+
+Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.
+
+### How a Search Finds a Partition
+
+Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. **Figure 18-15** follows the eight edges through one aggregation step.
+
+![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch18_fig15_aggregation.png)
+
+**Figure 18-15. Aggregation preserves the total edge weight.** (a) Grouping X with ABC leaves only XD between groups. (b) Each loop carries the weight of all edges inside its group. The link between the two new nodes carries the weight of XD.
+
+<iframe src="../assets/animations/ch18-merging.html" title="Following a sequence of local merges" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a sequence of local merges](../assets/animations/ch18-merging.png)
+
+</iframe>
+
+The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.
+
+A move can leave the former community disconnected. Leiden adds a refinement step inside communities before aggregation ([Traag et al. 2019, Scientific Reports](https://doi.org/10.1038/s41598-019-41695-z)). The algorithm and its objective are separate choices. Both methods can optimize modularity, and implementations may offer other objectives.
+
+Multiplying the squared term in each contribution by a resolution parameter changes the cost of large groups. Higher values generally favor smaller communities. At a fixed resolution, changing the order of visits can still change the assignment of X. Across repeated fits, the fraction of runs in which A and X occur together describes the stability of that particular grouping. A biological name for the module requires separate evidence.
+
+---
+
+## Why Do Some Proteins Have So Many Partners?
+
+If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in **Figure 18-16**, changing which pairs the assay can detect changes the ranking of C.
+
+![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch18_fig16_bait_coverage.png)
+
+**Figure 18-16. How uneven coverage can produce an apparent hub.** (a) Suppose an assay detects only the pairs involving bait C. The other eligible proteins remain on the map. (b) With all eight pairs visible, D has as many partners as C. The underlying interactions were the same throughout.
+
+<iframe src="../assets/animations/ch18-opportunities.html" title="Following a protein across repeated assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Following a protein across repeated assays](../assets/animations/ch18-opportunities.png)
+
+</iframe>
+
+The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.
+
+### Independent Edges and a Typical Degree
+
+In the Erdős–Rényi model G(n, p) on n nodes, each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
+
+A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement among the n nodes. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 18-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
+
+![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch18_fig17_random_degree.png)
+
+**Figure 18-17. Degree probabilities under random edge placement.** (a) For a given protein, independent edges give a binomial count. Sampling eight of the 21 pairs without replacement gives a hypergeometric count because six pairs involve that protein. (b) The binomial probabilities for 1,001 proteins with edge probability 0.004 concentrate near four. The plot shows degrees through 12.
+
+<iframe src="../assets/animations/ch18-draws.html" title="Sampling edges with and without a fixed total" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling edges with and without a fixed total](../assets/animations/ch18-draws.png)
+
+</iframe>
+
+Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.
+
+In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical protein has about four partners, with a standard deviation close to two. A degree of forty would be extraordinary. To see whether highly connected proteins occur systematically, count how many proteins have each degree k and divide by the total number of proteins. Include the proteins with no detected partner if the assay could have observed them.
+
+### A Tail With No Characteristic Scale
+
+Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
+
+Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. A bin with zero frequency cannot be plotted on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 18-18** cover very different distances on an ordinary degree axis.
+
+![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch18_fig18_power_tail.png)
+
+**Figure 18-18. The same power law on two scales.** (a) Each point gives the probability at an integer degree relative to the probability at degree five. (b) Taking logarithms of degree and probability makes both eightfold drops visible. Dividing by the probability at degree 100 sets the last point at zero on the vertical axis.
+
+<iframe src="../assets/animations/ch18-doubling.html" title="Comparing two kinds of tail decay" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing two kinds of tail decay](../assets/animations/ch18-doubling.png)
+
+</iframe>
+
+For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.
+
+A **scale-free network** has a degree distribution with power-law scaling over the relevant range. Its existence cannot be established from the two degree values in the seven-protein example. In larger data, estimate the cutoff and exponent for integer degrees, simulate from the fitted model and refit to assess goodness of fit. Compare alternatives such as a lognormal or a power law with an upper cutoff on the same support. A few apparent hubs give little information about which tail fits.
+
+### Growth and Preferential Attachment
+
+Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. **Figure 18-19** shows why the probability at X also changes when C gains a neighbor.
+
+![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch18_fig19_attachment.png)
+
+**Figure 18-19. One new edge changes the next draw.** (a) The thick line marks the new edge CY between C and the incoming protein Y. (b) The fractions above the bars give the probability of receiving the next edge before CY (blue) and after CY (amber). The denominator counts all edge ends, increasing from 16 to 18. C gains one end and X keeps its original two.
+
+<iframe src="../assets/animations/ch18-growth.html" title="Sampling one end of an existing edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Sampling one end of an existing edge](../assets/animations/ch18-growth.png)
+
+</iframe>
+
+Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.
+
+This reinforcement is **preferential attachment**. In the Barabási–Albert model, growth with linear preferential attachment produces a power-law degree distribution in the large-network limit ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)). The choice of partner is random in this model too. Randomness describes the generation of the graph. Scale-free describes a property of its degree distribution. An uneven publication history can also concentrate recorded links around familiar proteins.
+
+---
+
+## How Surprising Is a Triangle?
+
+Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. **Figure 18-20** gives one triple from the reference map for each possible value of T.
+
+![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch18_fig20_triple_statistic.png)
+
+**Figure 18-20. Four possible outcomes for three candidates.** (a) AXE contains no linked pair. ABE retains only AB. (b) CXD contains two linked pairs and ABC contains all three. The statistic counts only edges between selected proteins.
+
+<iframe src="../assets/animations/ch18-statistic.html" title="Scoring a candidate set" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Scoring a candidate set](../assets/animations/ch18-statistic.png)
+
+</iframe>
+
+Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.
+
+### Moving the Labels
+
+Hold the map fixed. Under an unrestricted **permutation test**, the three candidate labels can occupy any three of the seven positions with equal probability. There are 7 × 6 × 5 ordered draws. Each set occurs in six orders, leaving 35 distinct sets. Only ABC and DEF have three edges. The exact upper tail is 2/35, about 0.057.
+
+Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
+
+Suppose instead that the discovery process favored proteins with many known partners. Use **degree matching** to preserve the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 18-21** follows the 35 possible sets through the matching step.
+
+![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch18_fig21_matched_triples.png)
+
+**Figure 18-21. Degree matching changes the set of eligible triples.** (a) Count how many members of each triple have degree three in the full graph. The middle bar selects the triples matching ABC. (b) Count internal edges in these 20 triples. Two still form triangles.
+
+<iframe src="../assets/animations/ch18-permutations.html" title="Counting every placement of three labels" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Counting every placement of three labels](../assets/animations/ch18-permutations.png)
+
+</iframe>
+
+The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.
+
+### Moving the Edges
+
+Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of getting all three specified edges in G(7, 8) is (8/21) × (7/20) × (6/19), about 0.042. After one required pair is included, there are seven places left among twenty pairs. After two, six places remain among nineteen.
+
+Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
+
+**Figure 18-22** shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
+
+![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch18_fig22_triangle_nulls.png)
+
+**Figure 18-22. Four reference populations give four probabilities for the same triangle.** (a) For zero through three edges, unrestricted triples have counts 4, 24, 5 and 2 out of 35. Degree-matched triples have counts 0, 14, 4 and 2 out of 20. (b) Fixing eight edges gives counts 43,758, 95,472, 55,692 and 8,568 out of 203,490. Fixing all seven degrees gives 51, 273, 130 and 6 out of 460. Each series sums to one after division by its own denominator.
+
+<iframe src="../assets/animations/ch18-constrained.html" title="Conditioning on three required interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Conditioning on three required interactions](../assets/animations/ch18-constrained.png)
+
+</iframe>
+
+Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.
+
+### Rewiring a Larger Graph
+
+Enumeration soon becomes impractical. A **double-edge swap** can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 18-23** each touch exactly one thick edge before and after the swap.
+
+![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch18_fig23_edge_swap.png)
+
+**Figure 18-23. A double-edge swap changes partners.** (a) The thick edges AB and EF each close a triangle. (b) The new edges AE and BF give each of the four endpoints one new partner. Neither triangle survives.
+
+<iframe src="../assets/animations/ch18-swap.html" title="Preserving degrees in a double-edge swap" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Preserving degrees in a double-edge swap](../assets/animations/ch18-swap.png)
+
+</iframe>
+
+The new links use precisely the four ends freed by removing AB and EF. Each protein keeps the same degree while both triangles open.
+
+For a simple graph, choose two edges and a proposed reconnection symmetrically. Reject self-loops and duplicate edges, retaining the current graph on rejection. Successive graphs can remain similar for many swaps. Check whether chains from different starting graphs explore similar ranges of the statistic, and assess dependence before interpreting a simulation error. A fixed number of swaps alone offers no guarantee of uniform sampling.
+
+If the question concerns community structure, define T as the modularity returned by a specified search. Run the same search on each randomized graph, including the resolution choices and the number of restarts. A score maximized on the observed graph has an advantage over a score computed for one fixed partition of a random graph.
+
+On seven proteins we can check every partition. Start with A in one group. Place B either with A or in a new group. At each subsequent step, place the next protein in any existing group or start one new group. This rule lists each partition once because the first member of each group fixes its place in the list.
+
+The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the maximization on each of the 460 graphs with the same degrees. Ninety tie the observed maximum and ten exceed it. The exact upper tail for community structure is therefore 100/460, about 0.217. On these same graphs the specified triangle gave 6/460. The two results can coexist because a graph can have well-separated groups without putting A, B and C together.
+
+### How Many Draws Represent the Tail?
+
+Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. **Figure 18-24** separates the simulated outcomes from the uncertainty in their frequency.
+
+![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch18_fig24_simulation_error.png)
+
+**Figure 18-24. Counting rare outcomes and estimating simulation error.** (a) Each dot represents one of 999 simulated draws. The 56 amber dots mark triangles and the 943 blue dots mark other outcomes. The dots are sorted by outcome. (b) At an estimated probability of 0.057, the amber point gives the approximate standard error for 999 independent draws.
+
+<iframe src="../assets/animations/ch18-simulation.html" title="Watching a Monte Carlo estimate settle" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Watching a Monte Carlo estimate settle](../assets/animations/ch18-simulation.png)
+
+</iframe>
+
+The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.
+
+An approximate standard error for the simulated fraction is √[0.057 × 0.943/999], about 0.007. More draws reduce this uncertainty. They cannot repair a reference population in which all genes are equally likely candidates when only well-covered genes could have been discovered.
+
+### Resampling the Measurements
+
+A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. **Figure 18-25** shows which paired measurements change their influence in this draw.
+
+![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch18_fig25_donor_bootstrap.png)
+
+**Figure 18-25. A bootstrap draw can change an edge call.** (a) Each point carries a donor number. The four original profiles fall below the correlation threshold of 0.85. (b) Donor 2 appears twice at the same coordinates and donor 3 drops out. The larger point represents both copies. The new correlation exceeds the threshold.
+
+<iframe src="../assets/animations/ch18-donors.html" title="Resampling paired donor measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Resampling paired donor measurements](../assets/animations/ch18-donors.png)
+
+</iframe>
+
+Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.
+
+In a study with many donors, resample whole donor profiles, keeping the two genes and all other measurements from each donor together. Rebuild the graph, call communities again and count how often two genes fall in the same community. This avoids comparing arbitrary community numbers across fits. With very small samples some draws can have zero variance, making correlation undefined. Report how often that occurs and how those draws enter the denominator.
+
+Here we can count every ordered draw. Each of four positions has four choices, so there are 4 × 4 × 4 × 4 = 256 equally likely resamples. Four repeat a single donor throughout. Among the other 252, the edge appears in 142 and disappears in 110 at the 0.85 cutoff. Its bootstrap frequency conditional on a defined correlation is 142/252, about 56%.
+
+Shuffling one gene’s donor labels breaks the pairing and can test for association if the labels are exchangeable. Resampling whole profiles preserves the pairing and estimates stability. If each donor provided several tissues, keep the donor as a block and respect the tissue design. A high bootstrap frequency can reproduce a stable artifact of cell composition.
+
+---
+
+## What Did the Genetic Studies Randomize?
+
+A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
+
+The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. **Figure 18-26** illustrates how the same three genes can come from two different sampling procedures.
+
+![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch18_fig26_selection_units.png)
+
+**Figure 18-26. A list of three genes can hide a search across intervals.** (a) A geneticist supplies A, B and C as a fixed list. (b) In a hypothetical alternative, three intervals offer two, three and two genes. Taking one gene from each gives 12 combinations. The highlighted genes form just one of them.
+
+<iframe src="../assets/animations/ch18-controls.html" title="Choosing what a control can change" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Choosing what a control can change](../assets/animations/ch18-controls.png)
+
+</iframe>
+
+A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.
+
+### Expanding a List of Candidate Proteins
+
+[Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
+
+The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in **Figure 18-27** shows how much of a reference map two seeds can bring into the analysis.
+
+![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch18_fig27_seed_expansion.png)
+
+**Figure 18-27. Two seeds can recruit the same neighbor.** (a) The amber seeds A and B have five distinct first neighbors in blue. The white node G lies two steps from A. The dashed box lists X separately because it has no database record and cannot be placed on the map. (b) Keeping the seeds and their first neighbors excludes G. The shared neighbor C enters only once.
+
+<iframe src="../assets/animations/ch18-bio-seed-expansion.html" title="Merging neighbors across four candidate lists" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Merging neighbors across four candidate lists](../assets/animations/ch18-bio-seed-expansion.png)
+
+</iframe>
+
+In a second example, suppose protein J appears in none of four candidate lists but interacts with one seed from each list. It enters all four expanded networks. Merging records by protein identifier then leaves one node with four incident edges. This example illustrates the expansion used to build AXAS-PPI.
+
+Expanding a seed list favors proteins that can be reached from many seeds. The equal-count comparison and a comparison matched for seed degree ask different questions. The value 0.61 describes a partition of the expanded network. It gives neither the probability of a chance result nor the number of independent disease mechanisms.
+
+### Searching Across Copy Number Variants
+
+A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
+
+NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In **Figure 18-28** the investigator searches both sets of intervals before comparing the two winning triples.
+
+![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch18_fig28_interval_search.png)
+
+**Figure 18-28. The control intervals undergo the same search.** (a) In this simplified example of the NETBAG search, the amber genes form the best triple found under a limit of one gene per interval. Thicker edges indicate stronger phenotype associations. (b) Matching the gene counts gives the control search the same number of possible triples. Its winner supplies one comparison score.
+
+<iframe src="../assets/animations/ch18-bio-greedy-search.html" title="Repeating a constrained gene search from seven starting points" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Repeating a constrained gene search from seven starting points](../assets/animations/ch18-bio-greedy-search.png)
+
+</iframe>
+
+In this simplified search the score is the sum of pair weights. With D and E selected, F adds 3 + 4 points and C adds 1 + 1. The search keeps F. Starting elsewhere can produce a higher score. The weights and scoring rule here illustrate the search and differ from those in NETBAG.
+
+A size-specific probability compares winners at a given size. The investigators also compared the smallest such probability across sizes with the smallest values from randomized searches. This second comparison accounts for the freedom to choose cluster size. It changes the evidence available to the second geneticist at the lab meeting.
+
+### Matching the Opportunity for a Strong Link
+
+[Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
+
+These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. **Figure 18-29** makes the quantities held fixed in the two NETBAG+ comparisons explicit.
+
+![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch18_fig29_matched_controls.png)
+
+**Figure 18-29. Two controls preserve different properties.** (a) Gene A and a possible replacement R have equal mean scores in this example, although their individual scores differ. (b) Swapping physical interaction partners preserves the degree of every protein. Each still has one partner.
+
+<iframe src="../assets/animations/ch18-bio-two-controls.html" title="Matching connection strengths and swapping physical interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Matching connection strengths and swapping physical interactions](../assets/animations/ch18-bio-two-controls.png)
+
+</iframe>
+
+In the phenotype network a replacement gene can match the average weight of a candidate even when individual scores differ. In the physical network a swap keeps each protein’s degree fixed. The two procedures preserve different quantities in the NETBAG+ study.
+
+### Rebuilding a Network in Developing Cortex
+
+[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. **Figure 18-30** follows the same seed across two sets of tissue samples.
+
+![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch18_fig30_cortical_windows.png)
+
+**Figure 18-30. A seed can have different partners in different windows.** (a) Each dot represents a tissue sample in a hypothetical study. The blue window combines periods 1 and 2 in region 1. The amber window combines periods 2 and 3 in region 2. White cells lie outside both windows. (b) The seed S retains partner A in both windows. B crosses the threshold only in the first window and C only in the second.
+
+<iframe src="../assets/animations/ch18-bio-developmental-windows.html" title="Recalculating coexpression in two developmental windows" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+
+![Recalculating coexpression in two developmental windows](../assets/animations/ch18-bio-developmental-windows.png)
+
+</iframe>
+
+Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
+
+Each of the nine seed genes had *de novo* loss-of-function mutations in at least two unrelated individuals. For permutation tests they drew sets of nine replacement seeds, weighting each gene by the chance of observing multiple such mutations in it. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
+
+### The Triangle at the Lab Meeting
+
+**Table 18-2** puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
+
+**Table 18-2. Reference populations for different questions about a network.**
+
+| Question | What stays fixed | What changes |
+|---|---|---|
+| Do nominated genes cluster on this map? | Interactions and list size | Candidate labels within eligible genes |
+| Does the map have unusual structure given the degrees? | Nodes and their degrees | Partners, followed by a fresh community search |
+| Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
+| Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
+
+**Figure 18-31** compares the first geneticist’s question with the limiting case of an unrestricted search.
+
+![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch18_fig31_search_maximum.png)
+
+**Figure 18-31. The effect of reporting the best triple.** (a) A uniformly chosen triple has four possible edge counts. (b) A search over every triple on the same map always returns a maximum of three. A search restricted to particular intervals would need its own reference distribution.
+
+<iframe src="../assets/animations/ch18-search.html" title="Comparing a prespecified triple with a search" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Comparing a prespecified triple with a search](../assets/animations/ch18-search.png)
+
+</iframe>
+
+A complete search on this particular graph must find a triangle because both triangles are already present. An independently nominated triple has only two favorable placements out of thirty-five.
+
+The first geneticist chose the three genes before examining the edges. If all seven proteins were equally eligible, two of 35 triples would be at least as connected. For the second geneticist, a control must allow the same choice among genes within each deletion. Even among the 12 combinations allowed by the deletions, two form triangles. Searching all 12 guarantees that he can show one.
+
+A useful next observation would come from outside the search. For example, an independent study could ask whether the three proteins occur in one complex in the relevant neurons at the developmental stage implicated by expression. The original triangle would then have served a precise purpose. It identified a molecular relationship that another experiment could test.

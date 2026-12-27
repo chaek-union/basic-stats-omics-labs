@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dissolving donor boundaries collapses standard error 13-fold while pseudobulk summation restores donor calibration</title>
+</head>
+<body>
+<noscript><img src="ch23-pseudoreplication-explosion.png" alt="Dissolving donor boundaries collapses standard error 13-fold while pseudobulk summation restores donor calibration" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "참 질환 효과가 0인 유전자 GENE_NULL을 대조군 3명과 환자 3명(각 500개 미세아교세포)에서 측정했다고 가정해 보자.",
+      "Suppose null gene GENE_NULL (true disease effect zero) is measured across three control and three case donors with 500 microglia each."
+    ],
+    [
+      5,
+      "공여자 간 표준편차(0.40)가 우연한 집단 차이(+0.15)보다 훨씬 크고 같은 사람 안 세포들은 ICC = 0.308로 뭉쳐 있다.",
+      "Between-donor spread (SD 0.40) dwarfs the random +0.15 offset, and cells within each donor correlate strongly (ICC = 0.308)."
+    ],
+    [
+      10,
+      "이제 공여자 경계를 허물고 1,500개 대 1,500개 세포를 독립 표본으로 취급해 단순 t-검정을 돌려 보자.",
+      "Dissolving donor boundaries pools the data into 1,500 control versus 1,500 case cells treated as independent replicates."
+    ],
+    [
+      15,
+      "표준오차가 0.327에서 0.025로 13.1배 쪼그라들며 동일한 +0.15 차이가 t = 6.02, P = 2.00 × 10⁻⁹의 가짜 유의 유전자로 폭주한다.",
+      "The standard error collapses 13.1-fold from 0.327 to 0.025, inflating the exact same +0.15 shift into t = 6.02 and false P = 2.00 × 10⁻⁹."
+    ],
+    [
+      20,
+      "각 공여자의 원시 UMI를 의사벌크 토큰 6개로 합산하면 독립 표본 단위가 공여자(df = 4)로 돌아간다.",
+      "Summing raw UMI counts per donor collapses correlated cells back into six independent pseudobulk replicates (df = 4)."
+    ],
+    [
+      26,
+      "표준오차가 정직한 0.327로 복원되고 검정 결과가 t = 0.46, P = 0.670으로 돌아와 위반복 거짓 발견이 사라진다.",
+      "Honest donor-level uncertainty (SE = 0.327) returns t = 0.46 and P = 0.670, eliminating pseudoreplication false discoveries."
+    ]
+  ],
+  "alt": [
+    "참 효과가 0인 유전자 GENE_NULL에서 공여자 6명(각 500개 미세아교세포)의 경계를 풀고 세포 3,000개를 단순 합산하면 표준오차가 13.1배 줄어 가짜 P = 2.00 × 10⁻⁹가 나오지만 공여자 의사벌크 합산이 df = 4와 P = 0.670을 복원하는 과정을 보여 준다.",
+    "For null gene GENE_NULL across six donors (500 microglia each), dissolving donor boundaries into 3,000 pooled cells collapses the standard error 13.1-fold to a false P = 2.00 × 10⁻⁹, whereas donor pseudobulk aggregation restores df = 4 and P = 0.670."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Dissolving six donor boundaries shrinks SE 13.1-fold (false P = 2.00e-9)
+// before donor-level pseudobulk summation restores df = 4 and P = 0.670.
+const donorMu = [1.80, 2.20, 2.60, 1.95, 2.35, 2.75]
+const donorIds = ['C1', 'C2', 'C3', 'D1', 'D2', 'D3']
+
+// Deterministic 18 visual dots per donor representing 500 microglia
+const pts = []
+for (let d = 0; d < 6; d++) {
+  for (let j = 0; j < 18; j++) {
+    const a = ((d * 37 + j * 13) % 100) / 100 - 0.5
+    const b = ((d * 19 + j * 29) % 100) / 100 - 0.5
+    pts.push({ d, grp: d < 3 ? 0 : 1, dx: a * 0.55, y: donorMu[d] + b * 1.15 })
+  }
+}
+
+const poolF = t < 8 ? 0 : (t < 15 ? ease(8, 15) : (t < 19 ? 1 : (t < 24 ? 1 - ease(19, 24) : 0)))
+const pbF   = t < 19 ? 0 : (t < 25 ? ease(19, 25) : 1)
+const curSE = poolF > 0.01 ? mix(0.3266, 0.0249, poolF) : 0.3266
+
+panel(0, 'GENE_NULL: 6 donors × 500 cells', () => {
+  const ox = 42, oy = 216, pw = 264, ph = 152
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sy = v => oy - ((v - 0.6) / 3.4) * ph
+  for (const yv of [1, 2, 3, 4]) text(ox - 8, sy(yv), yv.toFixed(0), 11, quiet, 'right')
+
+  const donorX = i => ox + (i + 0.5) * (pw / 6)
+  const poolX  = grp => grp === 0 ? (ox + pw * 0.25) : (ox + pw * 0.75)
+
+  // Draw donor boxes when not fully pooled
+  if (poolF < 0.85) {
+    p.save(); p.globalAlpha = 1 - poolF
+    for (let i = 0; i < 6; i++) {
+      const cx = donorX(i)
+      p.strokeStyle = i < 3 ? '#a9dce3' : '#f0b64c'; p.lineWidth = 1
+      p.strokeRect(cx - 18, oy - ph + 6, 36, ph - 12)
+      text(cx, oy + 14, donorIds[i], 11, quiet)
+    }
+    p.restore()
+  } else {
+    text(poolX(0), oy + 14, '1,500 ctrl cells', 11, deep)
+    text(poolX(1), oy + 14, '1,500 case cells', 11, '#9c5a00')
+  }
+
+  // Draw cells collapsing into pooled clouds or donor tokens
+  for (const pt of pts) {
+    const xBase = mix(donorX(pt.d), poolX(pt.grp), poolF)
+    const cx = xBase + pt.dx * (1 - pbF) * (poolF > 0.5 ? 46 : 26)
+    const cy = sy(mix(pt.y, donorMu[pt.d], pbF))
+    p.save(); p.globalAlpha = 1 - 0.82 * pbF
+    p.fillStyle = pt.grp === 0 ? '#669bc3' : '#f0b64c'
+    p.beginPath(); p.arc(cx, cy, 2.7, 0, Math.PI * 2); p.fill()
+    p.restore()
+  }
+
+  // Donor pseudobulk mean tokens
+  if (poolF < 0.5) {
+    for (let i = 0; i < 6; i++) {
+      const cx = donorX(i), cy = sy(donorMu[i])
+      const rad = mix(4.2, 7.2, pbF)
+      p.fillStyle = i < 3 ? '#3669a4' : '#f0b64c'
+      p.beginPath(); p.arc(cx, cy, rad, 0, Math.PI * 2); p.fill()
+      p.strokeStyle = '#192d47'; p.lineWidth = 1.3; p.stroke()
+    }
+  }
+
+  footer(poolF > 0.5 ? 'Pooled cells ignore ICC = 0.308' : (pbF > 0.5 ? '6 donor pseudobulk units (df = 4)' : 'Donor spread (SD 0.40) > offset'), deep)
+})
+
+panel(1, 'Null sampling curve at obs +0.15', () => {
+  const ox = 36, oy = 216, pw = 272, ph = 152
+  p.strokeStyle = ink; p.lineWidth = 1.2
+  p.beginPath(); p.moveTo(ox, oy - ph); p.lineTo(ox, oy); p.lineTo(ox + pw, oy); p.stroke()
+
+  const sx = v => ox + ((v + 0.85) / 1.70) * pw
+  for (const xv of [-0.6, -0.3, 0, 0.3, 0.6]) {
+    text(sx(xv), oy + 14, xv < 0 ? ('−' + Math.abs(xv).toFixed(1)) : xv.toFixed(1), 11, quiet)
+  }
+
+  // Draw current null density curve (exact t_4 when donor-level, Gaussian when pooled)
+  p.beginPath()
+  const steps = 120
+  for (let i = 0; i <= steps; i++) {
+    const xv = -0.85 + (1.70 * i) / steps
+    const z = xv / curSE
+    const val = poolF < 0.5 ? Math.pow(1 + (z * z) / 4, -2.5) : Math.exp(-0.5 * z * z)
+    const cx = sx(xv), cy = oy - val * ph * 0.74
+    if (i === 0) p.moveTo(cx, oy); p.lineTo(cx, cy)
+  }
+  p.lineTo(sx(0.85), oy); p.closePath()
+  p.fillStyle = poolF > 0.5 ? 'rgba(240, 182, 76, 0.55)' : 'rgba(169, 220, 227, 0.65)'
+  p.fill()
+  p.strokeStyle = poolF > 0.5 ? '#b57900' : '#3669a4'; p.lineWidth = 1.8; p.stroke()
+
+  // Observed +0.15 vertical line
+  const xObs = sx(0.15)
+  p.save(); p.strokeStyle = '#192d47'; p.lineWidth = 1.8; p.setLineDash([4, 3])
+  p.beginPath(); p.moveTo(xObs, oy - ph); p.lineTo(xObs, oy); p.stroke()
+  p.restore()
+  text(xObs - 8, oy - ph + 10, 'Obs +0.15', 11, ink, 'right')
+
+  // Compact readout box cleanly clear of bell curve
+  box(ox + 178, 48, 96, 46, poolF > 0.5 ? '#fff3d6' : '#eef5f8', 5)
+  p.strokeStyle = poolF > 0.5 ? '#b57900' : '#3669a4'; p.lineWidth = 1.2
+  p.beginPath(); p.roundRect(ox + 178, 48, 96, 46, 5); p.stroke()
+  const tVal = 0.15 / curSE
+  text(ox + 226, 60, 'SE = ' + curSE.toFixed(3), 11, ink)
+  text(ox + 226, 73, 't = ' + tVal.toFixed(2), 11, ink)
+  text(ox + 226, 86, poolF > 0.5 ? 'P = 2.0×10⁻⁹' : 'P = 0.670', 11, poolF > 0.5 ? '#9c5a00' : deep)
+
+  footer(poolF > 0.5 ? 'False alarm: 13.1× inflated |t|' : 'Pseudobulk restores P = 0.670', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
