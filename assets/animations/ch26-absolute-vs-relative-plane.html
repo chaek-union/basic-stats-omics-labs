@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absolute percentage-point bands versus relative fold-change wedges on the bounded stoichiometry plane</title>
+</head>
+<body>
+<noscript><img src="ch26-absolute-vs-relative-plane.png" alt="Absolute percentage-point bands versus relative fold-change wedges on the bounded stoichiometry plane" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "0~100% 화학량론 평면에서 대각선 y = x는 대조군과 스트레스군의 m6A 비율이 동일한 불변선을 나타낸다.",
+      "On the bounded 0–100% stoichiometry plane, the diagonal y = x marks sites whose m6A fraction stays unchanged under stress."
+    ],
+    [
+      6,
+      "상대 배수 기준(2배 증가 또는 0.5배 감소)은 원점에서 퍼지는 쐐기를 만들며 기저 50%를 넘으면 2배 상승이 100% 천장에 막힌다.",
+      "Relative fold-change cutoffs (2× gain or 0.5× loss) form a widening wedge whose upper 2× ray clips against the 100% ceiling above 50%."
+    ],
+    [
+      12,
+      "반면 절대 변화 기준(|Δm6A| ≥ 15 pp)은 낮은 기저부터 높은 기저까지 동일한 분자 전환 폭을 유지하는 평행 띠를 그린다.",
+      "An absolute shift gate (|Δm6A| ≥ 15 pp) forms a constant-width parallel band representing identical transcript-fraction turnover at every baseline."
+    ],
+    [
+      18,
+      "저기저 Site X(5%에서 12%)는 2.40배로 상대 기준은 넘기지만 실제 분자 증가는 +7 pp에 그쳐 절대 기준에서 탈락한다.",
+      "Low-baseline Site X (5% to 12%) clears the 2× relative wedge at 2.40×, yet adds only +7 pp of modified molecules and fails the ±15 pp gate."
+    ],
+    [
+      24,
+      "고기저 Site Y(75%에서 50%)는 0.67배로 상대 기준은 놓치지만 전사체 4분의 1이 탈메틸화(−25 pp)되어 절대 기준에 포착된다.",
+      "High-baseline Site Y (75% to 50%) misses the 0.5× relative cutoff at 0.67×, yet loses −25 pp (one quarter of molecules) and passes the ±15 pp gate."
+    ]
+  ],
+  "alt": [
+    "0~100% 유계 화학량론 평면 위에서 0.5배~2.0배 상대 쐐기(기저 50% 초과에서 100% 천장 절단)와 일정 폭 ±15 pp 절대 띠를 대조하며 Site X(5%에서 12%, +7 pp, 2.40배)와 Site Y(75%에서 50%, −25 pp, 0.67배)의 판정이 정반대로 뒤집히는 기하학을 보여 준다.",
+    "On the bounded 0–100% stoichiometry plane, the 0.5×–2.0× relative wedge hits the 100% ceiling above a 50% baseline whereas the ±15 pp absolute band stays constant width, reversing classification verdicts for Site X (5% to 12%, +7 pp, 2.40×) and Site Y (75% to 50%, −25 pp, 0.67×)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Bounded 0-100% stoichiometry plane: 0.5x-2x wedge vs +/-15 pp band on Site X and Site Y.
+const wedgeF = ease(5, 10)
+const bandF  = ease(11, 16)
+const siteXF = ease(17, 21)
+const siteYF = ease(23, 27)
+
+panel(0, 'Bounded 0–100% stoichiometry plane', () => {
+  const ox = 48, oy = 216, sz = 158
+  const sx = v => ox + (v / 100) * sz
+  const sy = v => oy - (v / 100) * sz
+
+  // Axes and ticks
+  box(ox, oy - sz, sz, sz, '#fafcfc', 0)
+  line(ox, oy - sz, ox, oy, ink, 1.2)
+  line(ox, oy, ox + sz, oy, ink, 1.2)
+  line(ox, oy - sz, ox + sz, oy - sz, rule, 1.0)
+  line(ox + sz, oy - sz, ox + sz, oy, rule, 1.0)
+  for (const v of [0, 50, 100]) {
+    text(sx(v), oy + 12, v + '%', 10, quiet)
+    text(ox - 6, sy(v), v + '%', 10, quiet, 'right')
+  }
+
+  // Relative 0.5x-2x wedge
+  opacity(wedgeF, () => {
+    p.beginPath()
+    p.moveTo(sx(0), sy(0))
+    p.lineTo(sx(50), sy(100))
+    p.lineTo(sx(100), sy(100))
+    p.lineTo(sx(100), sy(50))
+    p.closePath()
+    p.fillStyle = 'rgba(240,182,76,0.28)'
+    p.fill()
+    line(sx(0), sy(0), sx(50), sy(100), '#d69614', 1.6, [4, 3])
+    line(sx(0), sy(0), sx(100), sy(50), '#d69614', 1.6, [4, 3])
+    line(sx(50), sy(0), sx(50), sy(100), quiet, 1.0, [2, 3])
+    text(sx(22), sy(90), '2× cap', 10, '#192d47', 'center', 700)
+    line(sx(35), sy(93), sx(46), sy(98), '#192d47', 1.0)
+  })
+
+  // Absolute +/-15 pp parallel band
+  opacity(bandF, () => {
+    p.beginPath()
+    p.moveTo(sx(0), sy(15))
+    p.lineTo(sx(85), sy(100))
+    p.lineTo(sx(100), sy(100))
+    p.lineTo(sx(100), sy(85))
+    p.lineTo(sx(15), sy(0))
+    p.lineTo(sx(0), sy(0))
+    p.closePath()
+    p.fillStyle = 'rgba(169,220,227,0.45)'
+    p.fill()
+    line(sx(0), sy(15), sx(85), sy(100), '#3669a4', 1.6)
+    line(sx(15), sy(0), sx(100), sy(85), '#3669a4', 1.6)
+  })
+
+  // Identity diagonal y = x
+  line(sx(0), sy(0), sx(100), sy(100), ink, 1.1, [2, 3])
+
+  // Site X (5% -> 12%): live vertical shift trail from y = x tracking dot, zero crossing leaders
+  opacity(siteXF, () => {
+    const yy = mix(5, 12, siteXF)
+    line(sx(5), sy(5), sx(5), sy(yy), '#192d47', 1.4, [2, 2])
+    circle(sx(5), sy(yy), 5.2, '#f0b64c', '#192d47', 1.3)
+  })
+
+  // Site Y (75% -> 50%): live vertical shift trail from y = x tracking dot, zero crossing leaders
+  opacity(siteYF, () => {
+    const yy = mix(75, 50, siteYF)
+    line(sx(75), sy(75), sx(75), sy(yy), '#192d47', 1.4, [2, 2])
+    circle(sx(75), sy(yy), 5.2, '#3669a4', '#192d47', 1.3)
+  })
+
+  // Compact right-margin legend inside panel (bands + color-matched site keys)
+  const lx = 216
+  box(lx, 70, 12, 10, 'rgba(240,182,76,0.45)', 2)
+  text(lx + 17, 75, '0.5×–2×', 10.5, ink, 'left', 700)
+  box(lx, 90, 12, 10, 'rgba(169,220,227,0.75)', 2)
+  text(lx + 17, 95, '±15 pp', 10.5, '#3669a4', 'left', 700)
+  opacity(0.28 + 0.72 * siteXF, () => {
+    circle(lx + 6, 122, 4.6, '#f0b64c', '#192d47', 1.2)
+    text(lx + 16, 122, 'Site X (+7)', 10.5, '#192d47', 'left', 700)
+  })
+  opacity(0.28 + 0.72 * siteYF, () => {
+    circle(lx + 6, 144, 4.6, '#3669a4', '#192d47', 1.2)
+    text(lx + 16, 144, 'Site Y (−25)', 10.5, '#3669a4', 'left', 700)
+  })
+  text(lx, 174, 'x: Control', 10, quiet, 'left')
+  text(lx, 190, 'y: Stress', 10, quiet, 'left')
+
+  footer(siteYF > 0.5 ? 'Site X & Site Y flip across rules' : (bandF > 0.5 ? 'Parallel ±15 pp vs clipped 2× wedge' : 'Diagonal y = x: no change'), deep)
+})
+
+panel(1, 'Decision flip: relative vs absolute gate', () => {
+  const ox = 22
+  // Two crisp horizontal comparison blocks (data bars, not sentence cards)
+  // Block 1: Site X (5% -> 12%)
+  opacity(0.30 + 0.70 * siteXF, () => {
+    text(ox, 68, 'Site X: 5% → 12%', 12, '#192d47', 'left', 700)
+    // Relative bar (|log2 FC| = 1.26 vs threshold 1.0)
+    const bx = 112, bw = 136
+    text(ox, 94, '|log2 FC|', 10.5, quiet, 'left')
+    box(bx, 86, bw, 15, '#eef3f3', 3)
+    const wXrel = Math.min(bw, (1.263 / 1.6) * bw * Math.max(0.1, siteXF))
+    box(bx, 86, wXrel, 15, '#f0b64c', 3)
+    line(bx + (1.0 / 1.6) * bw, 82, bx + (1.0 / 1.6) * bw, 105, ink, 1.3, [3, 2])
+    text(256, 94, '2.40× PASS', 10.5, '#192d47', 'left', 700)
+
+    // Absolute bar (|Delta| = 7 pp vs threshold 15 pp)
+    text(ox, 118, '|Δm6A|', 10.5, quiet, 'left')
+    box(bx, 110, bw, 15, '#eef3f3', 3)
+    const wXabs = (7 / 30) * bw * Math.max(0.1, siteXF)
+    box(bx, 110, wXabs, 15, '#a9dce3', 3)
+    line(bx + (15 / 30) * bw, 106, bx + (15 / 30) * bw, 129, '#3669a4', 1.3, [3, 2])
+    text(256, 118, '+7 pp FAIL', 10.5, quiet, 'left', 700)
+  })
+
+  line(18, 144, 310, 144, rule, 1)
+
+  // Block 2: Site Y (75% -> 50%)
+  opacity(0.30 + 0.70 * siteYF, () => {
+    text(ox, 162, 'Site Y: 75% → 50%', 12, '#3669a4', 'left', 700)
+    const bx = 112, bw = 136
+    // Relative bar (|log2 FC| = 0.585 vs threshold 1.0)
+    text(ox, 188, '|log2 FC|', 10.5, quiet, 'left')
+    box(bx, 180, bw, 15, '#eef3f3', 3)
+    const wYrel = (0.585 / 1.6) * bw * Math.max(0.1, siteYF)
+    box(bx, 180, wYrel, 15, '#f0b64c', 3)
+    line(bx + (1.0 / 1.6) * bw, 176, bx + (1.0 / 1.6) * bw, 199, ink, 1.3, [3, 2])
+    text(256, 188, '0.67× FAIL', 10.5, quiet, 'left', 700)
+
+    // Absolute bar (|Delta| = 25 pp vs threshold 15 pp): high-contrast white dashed line inside blue bar
+    text(ox, 212, '|Δm6A|', 10.5, quiet, 'left')
+    box(bx, 204, bw, 15, '#eef3f3', 3)
+    const wYabs = (25 / 30) * bw * Math.max(0.1, siteYF)
+    box(bx, 204, wYabs, 15, '#3669a4', 3)
+    const xGateY = bx + (15 / 30) * bw
+    line(xGateY, 199, xGateY, 204, '#192d47', 1.6)
+    line(xGateY, 219, xGateY, 224, '#192d47', 1.6)
+    if (wYabs >= (15 / 30) * bw) {
+      line(xGateY, 205, xGateY, 218, '#ffffff', 1.8, [3, 2])
+    } else {
+      line(xGateY, 204, xGateY, 219, '#192d47', 1.4, [3, 2])
+    }
+    text(256, 212, '−25 pp PASS', 10.5, '#3669a4', 'left', 700)
+  })
+
+  footer(siteYF > 0.5 ? 'Absolute ±15 pp isolates −25 pp loss' : 'Dashed lines: 2× and 15 pp gates', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

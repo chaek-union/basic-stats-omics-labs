@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expression confounding and IP efficiency drift in MeRIP-seq versus invariant GLORI stoichiometry</title>
+</head>
+<body>
+<noscript><img src="ch26-merip-confounding-vs-glori.png" alt="Expression confounding and IP efficiency drift in MeRIP-seq versus invariant GLORI stoichiometry" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "대조군 GENE_A는 Input 100, MeRIP IP 400(IP/Input 4.0배)이며 GLORI 단일염기 비율은 40/100(40.0%)이다.",
+      "Under control conditions, GENE_A records Input 100 and MeRIP IP 400 (IP/Input 4.00×), while single-base GLORI reads 40/100 (40.0%)."
+    ],
+    [
+      6,
+      "스트레스에서 참 m6A 비율 40.0%는 불변이나 숙주 전사체 발현량이 3배 증가해 Input이 100에서 300으로 뛴다.",
+      "Under stress, true stoichiometry stays fixed at 40.0%, yet host transcript abundance triples from Input 100 to 300 reads per replicate."
+    ],
+    [
+      12,
+      "항체 포화 드리프트(0.85배)로 IP는 1,200이 아닌 1,020에 머물고 단순 IP 배수는 2.55배(+1.35 log2) 허위 증가를 보고한다.",
+      "Antibody saturation (0.85× drift) holds IP at 1,020 rather than 1,200, yet naive IP-only comparison reports a spurious 2.55× (+1.35 log2) rise."
+    ],
+    [
+      18,
+      "쌍 Input 보정은 3배 발현 교란을 걷어내지만 잔존 IP 효율 드리프트가 남아 log2 오즈비 −0.23(0.85배)의 허위 감소를 남긴다.",
+      "Paired Input normalization removes the threefold expression surge, yet residual IP efficiency drift leaves a spurious −0.23 log2 odds ratio (0.85×)."
+    ],
+    [
+      24,
+      "반면 GLORI는 비전환 A와 전체 (A+G) 분모가 나란히 3배 커져 120/300 = 40.0%(차이 0.0 pp)로 참 불변 상태를 정확히 보존한다.",
+      "In GLORI-seq, unconverted A and total (A + G) counts scale threefold together to 120/300 = 40.0%, holding the estimated shift at exactly 0.0 pp."
+    ]
+  ],
+  "alt": [
+    "GENE_A에서 참 m6A 화학량론이 40.0%로 불변인 상태에서 숙주 발현량이 3배(Input 100에서 300) 늘고 항체 포화 드리프트 0.85배(IP 400에서 1,020)가 겹칠 때 단순 IP 배수(+1.35 log2, 2.55배)와 쌍 음이항 모형(−0.23 log2)이 왜곡되는 반면 GLORI 단일염기 비율은 40.0%를 유지하는 과정을 보여 준다.",
+    "At GENE_A with constant 40.0% true m6A stoichiometry, tripling host expression (Input 100 to 300) plus 0.85× antibody saturation (IP 400 to 1,020) distorts naive IP-only enrichment (+1.35 log2, 2.55×) and uncalibrated paired NB GLM (−0.23 log2) while GLORI single-base stoichiometry stays fixed at 40.0%."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // GENE_A: 3x expression surge + 0.85x IP saturation drift vs invariant 40.0% GLORI stoichiometry.
+const exprF = ease(6, 12)
+const driftF = ease(12, 18)
+const gloriF = ease(18, 24)
+
+const curIn = mix(100, 300, exprF)
+const curEff = mix(4.0, 3.4, driftF)
+const curIP = curIn * curEff
+const naiveL2 = Math.log2(curIP / 400)
+const pairL2 = Math.log2(curEff / 4.0)
+const curGloriN = Math.round(curIn)
+const curGloriK = Math.round(0.40 * curGloriN)
+
+panel(0, 'GENE_A: 3× expression + 0.85× IP drift', () => {
+  const ox = 46, oy = 196, pw = 256, ph = 114
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+  for (const v of [0, 400, 800, 1200]) {
+    const yy = oy - (v / 1250) * ph
+    text(ox - 6, yy, v.toLocaleString('en-US'), 10, quiet, 'right')
+  }
+  const barH = v => (v / 1250) * ph
+
+  // Input bars (Ctrl 100 vs Live Stress 100->300)
+  const xInC = ox + 22, xInT = ox + 58
+  box(xInC, oy - barH(100), 28, barH(100), '#3669a4', 3)
+  box(xInT, oy - barH(curIn), 28, barH(curIn), '#f0b64c', 3)
+  text(xInC + 14, oy - barH(100) - 9, '100', 10, '#192d47')
+  text(xInT + 14, oy - barH(curIn) - 9, String(Math.round(curIn)), 10, '#192d47', 'center', 700)
+  text(ox + 54, oy + 14, 'Input (expr.)', 11, ink)
+
+  // IP bars (Ctrl 400 vs Live Stress 400->1200->1020)
+  const xIpC = ox + 136, xIpT = ox + 172
+  box(xIpC, oy - barH(400), 28, barH(400), '#3669a4', 3)
+  box(xIpT, oy - barH(curIP), 28, barH(curIP), '#f0b64c', 3)
+  text(xIpC + 14, oy - barH(400) - 9, '400', 10, '#192d47')
+  text(xIpT + 14, oy - barH(curIP) - 9, Math.round(curIP).toLocaleString('en-US'), 10, '#192d47', 'center', 700)
+  text(ox + 168, oy + 14, 'MeRIP IP', 11, ink)
+
+  // Compact top legend inside panel
+  dotLabel(ox + 8, 60, '#3669a4', 'Control')
+  dotLabel(ox + 88, 60, '#f0b64c', 'Stress')
+  text(ox + 250, 60, 'IP/In: ' + curEff.toFixed(2) + '×', 11, '#192d47', 'right', 700)
+
+  // Live GLORI denominator badge
+  text(164, 228, 'GLORI k/n: 40/100 vs ' + curGloriK + '/' + curGloriN + ' = 40.0%', 11, '#3669a4', 'center', 700)
+
+  footer(driftF > 0.5 ? 'True m6A = 40.0%; IP ratio drifts 0.85×' : (exprF > 0.4 ? 'Host expression rises 3.00×' : 'Baseline: Input 100, IP 400, m6A 40%'), deep)
+})
+
+panel(1, 'Estimated log2 shift (true = 0.00)', () => {
+  const ox = 104, pw = 198
+  const sx = v => ox + ((v + 0.6) / 2.2) * pw
+  const x0 = sx(0)
+  line(x0, 64, x0, 198, ink, 1.3, [4, 3])
+  line(ox, 198, ox + pw, 198, ink, 1.2)
+  for (const tv of [-0.5, 0, 0.5, 1.0, 1.5]) {
+    const lbl = tv < 0 ? ('−' + Math.abs(tv).toFixed(1)) : tv.toFixed(1)
+    text(sx(tv), 210, lbl, 10, quiet)
+  }
+
+  const rows = [
+    { name: 'Naive IP', val: naiveL2, col: '#f0b64c', y: 92, show: 1 },
+    { name: 'Paired NB', val: pairL2, col: '#669bc3', y: 134, show: 0.35 + 0.65 * driftF },
+    { name: 'GLORI-seq', val: 0.0, col: '#3669a4', y: 176, show: 0.35 + 0.65 * gloriF }
+  ]
+
+  rows.forEach(r => {
+    opacity(r.show, () => {
+      text(ox - 8, r.y, r.name, 11, ink, 'right', 700)
+      const xv = sx(r.val)
+      line(x0, r.y, xv, r.y, '#192d47', 2.4)
+      circle(xv, r.y, 5.5, r.col, '#192d47', 1.3)
+      const signStr = r.val < -0.005 ? ('−' + Math.abs(r.val).toFixed(2)) : (r.val > 0.005 ? ('+' + r.val.toFixed(2)) : '0.00')
+      const lx = r.val >= 0 ? Math.min(286, xv + 12) : xv + 14
+      const align = r.val >= 0 ? (xv > 240 ? 'right' : 'left') : 'left'
+      const ly = (r.name === 'Naive IP' && xv > 235) ? r.y - 14 : r.y
+      text(r.val < -0.005 ? x0 + 8 : (align === 'right' ? xv - 8 : lx), ly, signStr, 11, '#192d47', align, 700)
+    })
+  })
+
+  text(164, 232, 'Naive: +' + naiveL2.toFixed(2) + ' | Paired: ' + (pairL2 < -0.005 ? '−' + Math.abs(pairL2).toFixed(2) : '0.00') + ' | GLORI: 0.00', 10.5, '#192d47', 'center', 700)
+  footer(gloriF > 0.5 ? 'GLORI stays pinned at 0.00 (40.0%)' : 'MeRIP estimates drift off true zero', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

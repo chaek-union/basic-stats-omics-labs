@@ -4,15 +4,15 @@
 
 **5-methylcytosine**. The covalent addition of a methyl group to the fifth carbon of cytosine (5mC), occurring predominantly at mammalian CpG dinucleotides to regulate promoter silencing, chromatin state, X-chromosome inactivation, and genomic imprinting. (Chapter 17)
 
-**Ablation study**. A controlled computational perturbation that removes, shuffles, or replaces one component along a pipeline or model while holding the data split, training protocol, and evaluation metric fixed. (Chapter 34)
+**Ablation study**. A controlled computational perturbation that removes, shuffles, or replaces one component along a pipeline or model while holding the data split, training protocol, and evaluation metric fixed. (Chapter 36)
 
 **Absolute path**. A file or folder address that begins at the root directory (`/`) and leads to the same place from any working directory. (Chapter 1)
 
-**Absorbing Markov chain**. A Markov random walk containing terminal absorbing states that cannot be exited once reached, allowing exact calculation of fate absorption probabilities from every transient state. (Chapter 27)
+**Absorbing Markov chain**. A Markov random walk containing terminal absorbing states that cannot be exited once reached, allowing exact calculation of fate absorption probabilities from every transient state. (Chapter 28)
 
 **Adaptive multilevel splitting**. A sequential Monte Carlo tail-estimation algorithm that advances candidate samples across staged median thresholds using conditional swaps so tiny tail probabilities can be estimated accurately without brute-force sampling. (Chapter 20)
 
-**Additive log-ratio**. The logarithm of the ratio of each component count in a compositional sample to a chosen reference component (`log(x_k / x_ref)`), breaking simplex closure distortion. (Chapter 26)
+**Additive log-ratio**. The logarithm of the ratio of each component count in a compositional sample to a chosen reference component (`log(x_k / x_ref)`), breaking simplex closure distortion. (Chapter 27)
 
 **Adjacency matrix**. A square array with one row and column per node. In a binary graph, an entry of one indicates an edge. (Chapters 21, 22)
 
@@ -40,27 +40,27 @@
 
 **Allelic heterogeneity**. The presence of two or more statistically independent causal genetic variants regulating the expression of the same gene within a single locus. (Chapter 18)
 
-**Ambient RNA**. Cell-free mRNA released from lysed cells into suspension and co-encapsulated inside droplets alongside intact cells and empty beads. (Chapter 26)
+**Ambient RNA**. Cell-free mRNA released from lysed cells into suspension and co-encapsulated inside droplets alongside intact cells and empty beads. (Chapter 27)
 
-**Analytic Pearson residual**. A closed-form standardized count residual under a shared-overdispersion negative-binomial null model (`θ = 100`) that stabilizes variance across genes and sequencing depths without iterative fitting. (Chapter 26)
+**Analytic Pearson residual**. A closed-form standardized count residual under a shared-overdispersion negative-binomial null model (`θ = 100`) that stabilizes variance across genes and sequencing depths without iterative fitting. (Chapter 27)
 
-**Aneuploidy**. An imbalance in the copy numbers of chromosomes relative to complete sets. (Chapter 32)
+**Aneuploidy**. An imbalance in the copy numbers of chromosomes relative to complete sets. (Chapter 33)
 
 **APPRIS principal isoform**. A functionally prioritized transcript per gene selected from conserved protein domains, three-dimensional structural integrity, and cross-species residue conservation. (Chapter 3)
 
-**Area under the curve**. The accumulated height of a curve over an interval. AUCell uses the early area of a gene recovery curve. (Chapters 25, 34)
+**Area under the curve**. The accumulated height of a curve over an interval. AUCell uses the early area of a gene recovery curve. (Chapters 25, 36)
 
 **Attenuation bias**. Systematic shrinkage of an estimated regression coefficient toward zero, such as the slope falling to exactly (1 − r²) times its joint value when an outcome is residualized on a correlated covariate without residualizing the primary predictor. (Chapter 13)
 
 **Attenuation ratio**. In LD score regression, the fraction (intercept − 1) / (mean χ² − 1) measuring how much of a GWAS scan's excess chi-squared inflation arises from confounding rather than polygenic signal. (Chapter 11)
 
-**Automatic relevance determination**. A Bayesian approach that learns differential shrinkage for candidate components from the data. (Chapter 31)
+**Automatic relevance determination**. A Bayesian approach that learns differential shrinkage for candidate components from the data. (Chapter 32)
 
 **Autonormalization**. Iterative adjustment of background sequence weights so lower-order oligonucleotide frequencies (such as 1-mers, 2-mers, and 3-mers) match those of the foreground region set before motif enrichment testing. (Chapter 23)
 
-**Average linkage**. A rule that measures dissimilarity between two groups by averaging the distances of all pairs with one member in each group. (Chapters 22, 33)
+**Average linkage**. A rule that measures dissimilarity between two groups by averaging the distances of all pairs with one member in each group. (Chapters 22, 34)
 
-**B-allele frequency**. The fraction of observed allele signal assigned to the designated B allele at a locus. (Chapter 32)
+**B-allele frequency**. The fraction of observed allele signal assigned to the designated B allele at a locus. (Chapter 33)
 
 **Background network**. The map of eligible nodes and relationships on which a set of candidates is evaluated. (Chapter 21)
 
@@ -74,29 +74,29 @@
 
 **Baseline risk**. The probability of an outcome in a stated population and time period at a specified reference level of the predictors. (Chapter 10)
 
-**Batch effect**. Systematic variation associated with processing or measurement in different groups of samples. (Chapters 4, 34)
+**Batch effect**. Systematic variation associated with processing or measurement in different groups of samples. (Chapters 4, 36)
 
 **Bayes factor**. Ratio of marginal probabilities or densities of the observed data under two models, after averaging over each model's unknown parameters. (Chapter 12)
 
 **Bayesian colocalization**. A summary-statistic framework that integrates approximate Bayes factors across all variants in a shared genomic region to compute posterior probabilities for five mutually exclusive causal hypotheses, distinguishing one shared causal variant (`H4`) from two distinct LD-linked variants (`H3`) and underpowered single-trait signals (`H1` or `H2`). (Chapter 18)
 
-**Bayesian information criterion**. A model comparison score that combines maximized log likelihood with a penalty for the number of estimated parameters and the sample size. (Chapter 29)
+**Bayesian information criterion**. A model comparison score that combines maximized log likelihood with a penalty for the number of estimated parameters and the sample size. (Chapter 30)
 
 **Benjamini–Hochberg procedure**. A step-up multiple-testing rule that finds the largest ranked p-value satisfying p₍ₖ₎ ≤ (k/m)q* and calls ranks 1 through k significant, controlling the false discovery rate under independence and positive regression dependence. (Chapters 5, 15)
 
 **Benjamini–Yekutieli procedure**. A conservative step-up modification of Benjamini–Hochberg that divides every threshold by the harmonic number c(m) = 1 + 1/2 + … + 1/m to guarantee false discovery rate control under arbitrary dependence. (Chapter 5)
 
-**Bernoulli trial**. A single observation with two possible outcomes, often represented by zero and one. (Chapter 31)
+**Bernoulli trial**. A single observation with two possible outcomes, often represented by zero and one. (Chapter 32)
 
 **Beta distribution permutation approximation**. A parametric Stage-1 calibration method that fits a two-parameter Beta distribution (`Beta(k_1, k_2)`) to minimum cis-window p-values from roughly 1,000 permutations, capturing local LD while extrapolating smoothly past the discrete `1 / (B + 1)` empirical floor. (Chapter 18)
 
-**Beta-binomial regression**. A hierarchical count regression model in which each sample's latent methylation probability is drawn from a beta distribution before binomial read sampling, inflating variance by `1 + (n − 1)φ` to account for biological overdispersion across donors. (Chapter 17)
+**Beta-binomial regression**. A hierarchical count regression model in which each sample's latent methylation probability is drawn from a beta distribution before binomial read sampling, inflating variance by `1 + (n − 1)φ` to account for biological overdispersion across donors. (Chapters 17, 26)
 
 **Betweenness centrality**. The sum, over pairs of other nodes, of the fraction of their shortest paths that pass through the focal node. (Chapter 21)
 
 **Binding motif**. A pattern of sequence preferences associated with a DNA-binding protein or protein family. (Chapters 23, 25)
 
-**Binomial distribution**. The distribution of the number of successes in a fixed number of independent Bernoulli trials with common success probability. (Chapters 7, 12, 15, 31)
+**Binomial distribution**. The distribution of the number of successes in a fixed number of independent Bernoulli trials with common success probability. (Chapters 7, 12, 15, 32)
 
 **Biparental oligogenic assembly**. The Mendelian formation in an offspring of a two-hit or multi-hit rare-variant combination in which one qualifying allele is inherited from the mother and a second qualifying allele in another gene is inherited from the father, producing combinations absent in either unaffected parent. (Chapter 14)
 
@@ -106,13 +106,13 @@
 
 **Boosting**. A method that adds models in sequence, fitting each new model to the errors left by the current ensemble. (Chapter 25)
 
-**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 21, 28, 31, 34)
+**Bootstrap**. A resampling method that approximates the variability of a statistic by repeating the analysis on new draws from an estimated distribution. (Chapters 21, 29, 32, 36)
 
-**Bottom-up proteomics**. Identification and measurement of proteins through peptides obtained by digesting them. (Chapter 29)
+**Bottom-up proteomics**. Identification and measurement of proteins through peptides obtained by digesting them. (Chapter 30)
 
 **Brier score**. A proper quadratic scoring rule equal to the mean squared difference between predicted event probabilities and realized binary outcomes, decomposing into uncertainty minus resolution plus reliability. (Chapter 16)
 
-**Brunet algorithm**. An approach to nonnegative matrix factorization that alternates multiplicative updates of the two factors to reduce generalized Kullback–Leibler divergence. (Chapter 33)
+**Brunet algorithm**. An approach to nonnegative matrix factorization that alternates multiplicative updates of the two factors to reduce generalized Kullback–Leibler divergence. (Chapter 34)
 
 **Burden shift test**. A domain-level aggregate test comparing the observed number of nominally significant categories enriched in cases or controls against a correlation-preserving label-swapping permutation distribution. (Chapter 15)
 
@@ -128,6 +128,8 @@
 
 **Candidate cis-regulatory element**. A noncoding genomic interval marked by chromatin accessibility, histone modifications, or transcription-factor binding that is inferred to regulate gene expression in a specific tissue, cell type, or developmental stage. (Chapter 15)
 
+**Cap-adjacent m6Am**. An N6,2'-O-dimethyladenosine modification deposited by PCIF1 at the first transcribed adenosine (`TSS +1`, typically within a `BCA` context) next to the mRNA 7-methylguanosine cap, which resists deamination like internal m6A and must be separated before analyzing METTL3/METTL14 methylation. (Chapter 26)
+
 **Category-wide association study**. A whole-genome statistical framework (CWAS and CWAS-Plus) that groups rare or de novo noncoding variants into combinatorial annotation categories, estimates an effective number of tests from category correlations, and aggregates distributed signal via burden shifts, sparse risk scores, and network models. (Chapter 15)
 
 **Cauchy combination test**. A p-value aggregation method (ACAT or CCT) that transforms correlated p-values through a heavy-tailed Cauchy tangent map so their weighted sum remains calibrated in the extreme tail under arbitrary dependence. (Chapter 11)
@@ -136,15 +138,15 @@
 
 **Cell-type composition deconvolution**. Statistical estimation of the unobserved proportions of distinct constituent cell lineages in a bulk tissue sample by projecting its observed genome-wide methylation profile onto purified cell-type reference signatures. (Chapter 17)
 
-**Centered log-ratio**. The logarithm of the ratio of each component count in a compositional sample to the sample's geometric mean (`log(x_k / g(x))`), mapping simplex proportions into unconstrained space. (Chapter 26)
+**Centered log-ratio**. The logarithm of the ratio of each component count in a compositional sample to the sample's geometric mean (`log(x_k / g(x))`), mapping simplex proportions into unconstrained space. (Chapter 27)
 
 **Centrality**. A score describing a node’s position in a graph according to a specified rule. (Chapter 21)
 
-**Centroid**. A vector whose coordinates are the means of the corresponding coordinates of the points in a group. (Chapters 27, 29, 33)
+**Centroid**. A vector whose coordinates are the means of the corresponding coordinates of the points in a group. (Chapters 28, 30, 34)
 
-**Centroid imputation**. Estimating a missing coordinate using the corresponding coordinate of an assigned group center. (Chapter 29)
+**Centroid imputation**. Estimating a missing coordinate using the corresponding coordinate of an assigned group center. (Chapter 30)
 
-**Change-point**. A position separating intervals with different modeled properties, such as different average read depths. (Chapter 32)
+**Change-point**. A position separating intervals with different modeled properties, such as different average read depths. (Chapter 33)
 
 **Circular consensus sequencing**. Single-molecule sequencing of a circularized double-stranded SMRTbell template across multiple polymerase passes, combining independent subreads to suppress random single-pass errors into high-accuracy HiFi reads. (Chapter 2)
 
@@ -152,7 +154,7 @@
 
 **Closeness centrality**. The reciprocal of the average shortest distance to all other nodes in a connected graph. (Chapter 21)
 
-**Cluster core**. The specimens assigned to a cluster whose largest fractional weight exceeds a chosen cutoff. (Chapter 33)
+**Cluster core**. The specimens assigned to a cluster whose largest fractional weight exceeds a chosen cutoff. (Chapter 34)
 
 **Clustering coefficient**. For a node with at least two neighbors in a simple undirected graph, the fraction of possible pairs among those neighbors that share an edge. (Chapter 21)
 
@@ -162,13 +164,17 @@
 
 **Coexpression**. Association between the expression measurements of two genes across a defined set of samples. (Chapters 21, 22)
 
-**Coisolated precursor**. An ion from another peptide that is selected together with the intended precursor because their m/z values fall in the same isolation window. Its fragments contribute to the same spectrum. (Chapter 29)
+**Coisolated precursor**. An ion from another peptide that is selected together with the intended precursor because their m/z values fall in the same isolation window. Its fragments contribute to the same spectrum. (Chapter 30)
 
 **Collider bias**. Spurious association or distortion introduced by adjusting for a variable that is a common downstream consequence of both the exposure and the outcome. (Chapters 13, 18)
 
-**Collinear redundancy**. A setting in which two correlated modalities or feature blocks share predictive signal so that dropping either alone produces a near-zero change while dropping both causes a large collapse. (Chapter 34)
+**Collinear redundancy**. A setting in which two correlated modalities or feature blocks share predictive signal so that dropping either alone produces a near-zero change while dropping both causes a large collapse. (Chapter 36)
 
 **Community**. A group of nodes whose internal connections meet a specified criterion for grouping them together. (Chapter 21)
+
+**Compartment-stratified summed stoichiometry**. The sum of single-base m6A modification fractions computed separately within functionally distinct transcript compartments (`L_{g,c} = sum_{j ∈ (g,c)} m_{g,j}`, such as CDS versus 3' UTR), preventing opposing site shifts or distinct decay pathways from canceling in a gene-wide average. (Chapter 26)
+
+**Competing risk**. An alternative clinical event—such as death from an unrelated cause—whose occurrence permanently precludes the primary event of interest from being observed, requiring Aalen–Johansen cumulative incidence or Fine–Gray subdistribution models rather than naive `1 − KM`. (Chapter 35)
 
 **Complete confounding**. An allocation in which separate effects cannot be distinguished from the observed comparisons. (Chapter 4)
 
@@ -176,7 +182,7 @@
 
 **Composite element**. A paired cis-regulatory DNA site bound cooperatively by two transcription factors whose binding affinity depends on specific inter-motif spacing and relative orientation. (Chapter 23)
 
-**Compositional closure constraint**. The mathematical dependence requiring relative proportions across all cell types within a sample to sum to 1 (100%), causing apparent declines in unchanged lineages when one population expands. (Chapter 26)
+**Compositional closure constraint**. The mathematical dependence requiring relative proportions across all cell types within a sample to sum to 1 (100%), causing apparent declines in unchanged lineages when one population expands. (Chapter 27)
 
 **Compound heterozygosity**. The presence of two distinct deleterious alleles within the same gene located in `trans` on opposite homologous chromosomes, disrupting both parental gene copies under autosomal recessive inheritance. (Chapter 14)
 
@@ -184,47 +190,47 @@
 
 **Confounding**. Distortion of an estimated exposure–outcome association caused by an unadjusted variable—such as paternal age or sequencing batch—that correlates with both group membership and baseline mutation rate. (Chapter 15)
 
-**Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 33)
+**Connectivity matrix**. A matrix with entry one when two samples share an assigned cluster in a run and zero otherwise. (Chapter 34)
 
-**Consensus dispersion**. The mean of 4(c − 0.5)² over the entries c of a consensus matrix. It equals one when every pair always joins or always separates and zero when every pair is split evenly. (Chapter 33)
+**Consensus dispersion**. The mean of 4(c − 0.5)² over the entries c of a consensus matrix. It equals one when every pair always joins or always separates and zero when every pair is split evenly. (Chapter 34)
 
-**Consensus matrix**. A matrix whose entries give the fraction of eligible runs in which pairs of samples cluster together. (Chapter 33)
+**Consensus matrix**. A matrix whose entries give the fraction of eligible runs in which pairs of samples cluster together. (Chapter 34)
 
-**Containment**. The overlap fraction |A ∩ B| / |A| measuring how much of a baseline cell mask A is retained inside a new segmentation mask B, distinguishing cytoplasmic expansion from boundary displacement. (Chapter 28)
+**Containment**. The overlap fraction |A ∩ B| / |A| measuring how much of a baseline cell mask A is retained inside a new segmentation mask B, distinguishing cytoplasmic expansion from boundary displacement. (Chapter 29)
 
-**Cophenetic correlation coefficient**. The Pearson correlation of the original pairwise dissimilarities with the heights at which the corresponding pairs first join in a dendrogram. (Chapter 33)
+**Cophenetic correlation coefficient**. The Pearson correlation of the original pairwise dissimilarities with the heights at which the corresponding pairs first join in a dendrogram. (Chapter 34)
 
-**Cophenetic distance**. The height at which two observations first join the same group in a hierarchical clustering tree. (Chapter 33)
+**Cophenetic distance**. The height at which two observations first join the same group in a hierarchical clustering tree. (Chapter 34)
 
-**Copy number signature**. A recurring distribution of genomic segments over categories of length, allelic state and total dosage. (Chapter 32)
+**Copy number signature**. A recurring distribution of genomic segments over categories of length, allelic state and total dosage. (Chapter 33)
 
-**Copy number variant**. A DNA region whose copy number differs from the chosen reference. (Chapter 32)
+**Copy number variant**. A DNA region whose copy number differs from the chosen reference. (Chapter 33)
 
-**Correlation coefficient**. A measure of association scaled by variation. Pearson correlation measures linear association. (Chapters 22, 25, 33)
+**Correlation coefficient**. A measure of association scaled by variation. Pearson correlation measures linear association. (Chapters 22, 25, 34)
 
-**Cosine similarity**. The dot product of two nonzero vectors divided by the product of their lengths. (Chapter 31)
+**Cosine similarity**. The dot product of two nonzero vectors divided by the product of their lengths. (Chapter 32)
 
-**Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 9, 22, 24, 27, 29, 30)
+**Covariance**. The expected product of two variables’ deviations from their respective means. Positive values indicate a tendency to vary in the same direction. (Chapters 9, 22, 24, 28, 30, 31)
 
 **Covariate**. A measured or recorded characteristic used as a predictor in a statistical model. (Chapters 4, 5, 13)
 
-**Coverage**. In a feature filter, the fraction of specimens in which a feature has a measured value. Sequencing coverage is a different quantity. (Chapter 29)
+**Coverage**. In a feature filter, the fraction of specimens in which a feature has a measured value. Sequencing coverage is a different quantity. (Chapter 30)
 
 **Coverage probability**. The proportion of intervals that contain the true value when sampling and interval construction are repeated under a specified model. (Chapter 12)
 
 **Cumulant generating function**. The natural logarithm of a random variable's moment generating function, encoding its mean, variance, skewness, and higher-order tail behavior in one function. (Chapter 11)
 
-**Data leakage**. Transfer of biological identity, distributional statistics, or outcome label information from held-out evaluation observations into preprocessing, feature selection, or model training. (Chapters 15, 34)
+**Data leakage**. Transfer of biological identity, distributional statistics, or outcome label information from held-out evaluation observations into preprocessing, feature selection, or model training. (Chapters 15, 35, 36)
 
-**Data lineage**. The complete directed record of biological specimens, reference genome builds, dated annotation snapshots, transformations, splits, and parameter hashes that produce a reported result. (Chapter 34)
+**Data lineage**. The complete directed record of biological specimens, reference genome builds, dated annotation snapshots, transformations, splits, and parameter hashes that produce a reported result. (Chapter 36)
 
-**Database-snapshot leakage**. Evaluation inflation arising when pretrained model representations or input interaction graphs share curated literature provenance with the benchmark labels. (Chapter 34)
+**Database-snapshot leakage**. Evaluation inflation arising when pretrained model representations or input interaction graphs share curated literature provenance with the benchmark labels. (Chapter 36)
 
 **De novo variant**. A sequence change that arises anew in a lineage. Absence from parental blood samples by itself cannot determine the time or tissue of origin. (Chapters 12, 13, 15)
 
-**Decoy sequences**. Deliberately altered sequences, such as reversed peptides, added to a database search to estimate how often incorrect matches exceed a score threshold. (Chapter 29)
+**Decoy sequences**. Deliberately altered sequences, such as reversed peptides, added to a database search to estimate how often incorrect matches exceed a score threshold. (Chapter 30)
 
-**Dedifferentiation**. Return of a differentiated cell to a less differentiated state. (Chapter 27)
+**Dedifferentiation**. Return of a differentiated cell to a less differentiated state. (Chapter 28)
 
 **Degree**. The number of neighbors of a node in a simple undirected graph. (Chapter 21)
 
@@ -232,49 +238,51 @@
 
 **Degree of freedom**. One independently varying coordinate left after accounting for constraints. A fitted intercept and one independent slope leave n − 2 residual degrees of freedom. (Chapter 24)
 
-**Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapters 19, 22, 33)
+**Dendrogram**. A tree that represents successive merges of groups. In agglomerative clustering the merge height records the dissimilarity at which the groups join. (Chapters 19, 22, 34)
 
 **Dense matrix**. A representation with an explicit position for each row and column combination. Values at those positions can be missing. (Chapter 8)
 
 **Design matrix**. An array with one row per observation and one column for each coefficient in a linear predictor. (Chapter 4)
 
-**Developmental manifold**. The lower-dimensional curved surface inside high-dimensional expression space along which observed cells progress during differentiation. (Chapter 27)
+**Developmental manifold**. The lower-dimensional curved surface inside high-dimensional expression space along which observed cells progress during differentiation. (Chapter 28)
 
 **Deviance residual**. The signed square root of an observation’s contribution to a generalized linear model’s log-likelihood deviance, providing better low-count symmetry than Pearson residuals. (Chapter 13)
 
 **Differentially methylated region**. A contiguous genomic interval spanning multiple neighboring CpG sites that exhibits a coordinated methylation shift between biological groups, tested jointly to improve statistical power while controlling for spatial correlation and post-selection bias. (Chapter 17)
 
-**Differentiation potential**. The remaining multipotency of a cell along a branching trajectory, quantified in Palantir as the Shannon entropy of its branch fate probability distribution. (Chapter 27)
+**Differentiation potential**. The remaining multipotency of a cell along a branching trajectory, quantified in Palantir as the Shannon entropy of its branch fate probability distribution. (Chapter 28)
 
-**Diffusion pseudotime**. A trajectory ordering metric defined as the L2 distance between cells' accumulated Markov random-walk transition probability profiles summed across all walk lengths. (Chapter 27)
+**Diffusion pseudotime**. A trajectory ordering metric defined as the L2 distance between cells' accumulated Markov random-walk transition probability profiles summed across all walk lengths. (Chapter 28)
 
 **Digital genomic footprinting**. Inference of physical transcription factor occupancy from localized protection against Tn5 transposase or DNase I cleavage inside accessible chromatin peaks. (Chapter 23)
 
-**Directed acyclic graph**. A collection of nodes joined by one-way arrows with no feedback loops, used to trace upstream dependencies across an omics workflow. (Chapter 34)
+**Directed acyclic graph**. A collection of nodes joined by one-way arrows with no feedback loops, used to trace upstream dependencies across an omics workflow. (Chapter 36)
 
 **Discordant**. Differing in the measured outcome within a matched pair, such as carrier status in a proband and a sibling. (Chapter 12)
 
-**Dispersion**. A parameter governing variation beyond Poisson sampling in a negative binomial count model. (Chapters 4, 13)
+**Dispersion**. A parameter governing variation beyond Poisson sampling in a negative binomial count model. (Chapters 4, 13, 26)
 
 **Domain-level collapsing**. Restricting rare-variant aggregation to a functionally annotated protein domain, catalytic motif, or three-dimensional structural patch instead of an entire gene so localized gain-of-function or dominant-negative missense signals are not diluted by benign outer-region variation. (Chapter 14)
 
-**Donor-blocked split**. A train, validation, and test partition that assigns all cells, biopsies, or replicates from any individual donor strictly to one fold so no donor crosses the evaluation barrier. (Chapter 34)
+**Donor-blocked split**. A train, validation, and test partition that assigns all cells, biopsies, or replicates from any individual donor strictly to one fold so no donor crosses the evaluation barrier. (Chapter 36)
 
 **Dosage**. The number of copies of a specified allele carried by one person, or its expected value when the genotype is uncertain. (Chapter 10)
 
-**Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 31)
+**Dot product**. The sum of products of corresponding entries of two vectors of equal dimension. (Chapter 32)
 
-**Double dipping**. Using the same data both to define a hypothesis, grouping, or ordering and to test it, which invalidates the usual p-values and inflates false discoveries. (Chapter 27)
+**Double dipping**. Using the same data both to define a hypothesis, grouping, or ordering and to test it, which invalidates the usual p-values and inflates false discoveries. (Chapters 28, 35)
 
 **Double-edge swap**. A rewiring step that removes two edges and reconnects their four endpoints as two new edges. Every node keeps its degree. (Chapter 21)
 
-**Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 31)
+**Doublet base substitution**. A mutation replacing both bases of an adjacent pair without changing sequence length. (Chapter 32)
 
-**Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapters 7, 23, 32)
+**DRACH motif**. The canonical five-nucleotide consensus sequence (`D = A/G/U`, `R = A/G`, `A`, `C`, `H = A/C/U`; most prominently `GGACT`) recognized by the METTL3/METTL14 methyltransferase complex for internal mRNA m6A deposition. (Chapter 26)
+
+**Dynamic programming**. Solving a problem by storing solutions to smaller overlapping problems and combining them. In segmentation, a candidate last boundary determines which earlier solution to reuse. (Chapters 7, 23, 33)
 
 **Dynamic tree cut**. An adaptive hierarchical clustering algorithm that identifies modules from local dendrogram branch shape and merge gaps rather than a single global cut height. (Chapter 22)
 
-**Early integration**. Combining features across assays before fitting a joint model. (Chapter 33)
+**Early integration**. Combining features across assays before fitting a joint model. (Chapter 34)
 
 **Edge**. A relationship between two nodes defined by a measurement or an inference rule. (Chapters 21, 22)
 
@@ -284,11 +292,13 @@
 
 **Effect size**. The magnitude and, where applicable, direction of a difference on a specified outcome scale. (Chapter 8)
 
-**Effective number of independent measurements**. The number of independent measurements that would give the same precision as a set of correlated ones. (Chapter 30)
+**Effective degrees of freedom**. The trace of a penalized spline smoother matrix (`edf = tr(S_λ)`), measuring the effective number of parameters consumed by a smooth trajectory between the linear limit (`2.0`) and exact interpolation. (Chapter 35)
+
+**Effective number of independent measurements**. The number of independent measurements that would give the same precision as a set of correlated ones. (Chapter 31)
 
 **Effective number of tests**. The reduced count of statistically independent hypothesis tests remaining after accounting for correlation among overlapping genomic categories, estimated in CWAS-Plus from the normalized negative Laplacian eigenvalues explaining 99% of total variance. (Chapters 15, 18)
 
-**Effective sample size**. The reduced number of statistically independent observations remaining after accounting for positive correlation across spatially smoothed voxels or nested biological replicates. (Chapters 26, 28)
+**Effective sample size**. The reduced number of statistically independent observations remaining after accounting for positive correlation across spatially smoothed voxels or nested biological replicates. (Chapters 27, 29, 35)
 
 **eGene**. A gene harboring at least one statistically significant cis-eQTL variant after two-stage within-gene and genome-wide multiple-testing correction. (Chapter 18)
 
@@ -300,9 +310,11 @@
 
 **Empirical Bayes**. An approach that estimates the parameters of a prior distribution from the data, often by combining many related units such as genes. (Chapters 12, 20)
 
-**Empirical Bayes dispersion shrinkage**. Hierarchical estimation that borrows strength across genome-wide loci via a shared prior distribution to pull noisy per-site dispersion estimates toward the global trend, preventing accidentally underdispersed sites from producing false positives. (Chapter 17)
+**Empirical Bayes dispersion shrinkage**. Hierarchical estimation that borrows strength across genome-wide loci via a shared prior distribution to pull noisy per-site dispersion estimates toward the global trend, preventing accidentally underdispersed sites from producing false positives. (Chapters 17, 26)
 
 **Empirical discrete null inflation factor**. A rare-variant QQ-plot calibration slope (`λ_emp` or upper-95% `λ_Δ95`) computed against the exact discrete null distribution determined by each gene's marginal carrier count rather than a continuous `Uniform(0, 1)` diagonal, avoiding fake deflation caused by point masses at `P = 1`. (Chapter 14)
+
+**Endogenous time-dependent covariate**. A longitudinal biomarker or clinical measurement generated internally by the same biological system whose survival is being modeled, exhibiting assay noise, sparse visit schedules, and survival-coupled availability that bias naive time-dependent Cox regression. (Chapter 35)
 
 **Enhancer**. A distal cis-regulatory DNA element, typically marked by H3K4me1 and H3K27ac when active, that modulates target gene transcription through three-dimensional chromatin looping in a cell-type-specific manner. (Chapter 23)
 
@@ -314,11 +326,11 @@
 
 **Estimator**. A rule for calculating a value from a sample to learn about a population parameter. (Chapter 10)
 
-**Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 27, 29, 31)
+**Euclidean distance**. The square root of the sum of squared coordinate differences between two points. (Chapters 28, 30, 32)
 
 **Exact binomial test**. A test based on binomial probabilities for the possible numbers of successes under a specified null probability. (Chapters 12, 15)
 
-**Exact enumeration**. Calculation of a probability by listing every possible outcome, without a normal or other approximation. (Chapter 30)
+**Exact enumeration**. Calculation of a probability by listing every possible outcome, without a normal or other approximation. (Chapter 31)
 
 **Exchangeability**. The assumption that rearranging the labels on a set of observations leaves their joint distribution unchanged. It justifies comparing an observed statistic with its values under label reassignment. (Chapters 4, 7, 12, 21)
 
@@ -326,15 +338,19 @@
 
 **Exploratory data analysis**. The study of patterns in observations and their context using graphical and numerical summaries. (Chapter 4)
 
-**Exposure**. The estimated contribution of a mutational signature to a sample, in events or as a fraction. (Chapter 31)
+**Exposure**. The estimated contribution of a mutational signature to a sample, in events or as a fraction. (Chapter 32)
 
-**Factorization rank**. The number of latent components chosen for a matrix factorization. It equals the number of columns in the first factor and the number of rows in the second. (Chapter 33)
+**Expression confounding**. Spurious differential RNA modification signal generated when changes in host transcript abundance alter immunoprecipitated read counts independently of any change in true modification stoichiometry. (Chapter 26)
+
+**Expression-coupled coverage heterogeneity**. Wide site-to-site variation in sequencing depth across an epitranscriptome library driven by orders-of-magnitude differences in host transcript abundance, causing beta-binomial variance inflation factors to span more than tenfold across genes within the same sample. (Chapter 26)
+
+**Factorization rank**. The number of latent components chosen for a matrix factorization. It equals the number of columns in the first factor and the number of rows in the second. (Chapter 34)
 
 **FAIR principles**. Guidelines stating that scientific data should be findable, accessible, interoperable, and reusable. (Chapter 1)
 
 **False discovery proportion**. The realized fraction of false positives among all rejected hypotheses in a single experiment, V/R when R > 0 and zero when R = 0. (Chapter 5)
 
-**False discovery rate**. The expected fraction of false rejections among all rejections, with that fraction defined as zero when there are no rejections. (Chapters 5, 12, 19, 20, 30)
+**False discovery rate**. The expected fraction of false rejections among all rejections, with that fraction defined as zero when there are no rejections. (Chapters 5, 12, 19, 20, 31)
 
 **Family-wise error rate**. The probability of committing at least one false positive across an entire family of m simultaneous hypothesis tests, P(V ≥ 1). (Chapter 5)
 
@@ -344,7 +360,7 @@
 
 **Fisher exact test**. A test of association in a contingency table using the distribution of possible tables conditional on the margins. (Chapters 7, 12, 19, 23)
 
-**Fitted value**. The predicted outcome calculated from a model after its unknown parameters have been chosen (fitted) to match the observed data as closely as possible under a stated criterion. (Chapters 24, 31)
+**Fitted value**. The predicted outcome calculated from a model after its unknown parameters have been chosen (fitted) to match the observed data as closely as possible under a stated criterion. (Chapters 24, 32)
 
 **Fold enrichment**. The ratio of GeneRatio (k / K) to BgRatio (M / N), equivalent to observed pathway overlap divided by the overlap expected under random draws without replacement. (Chapter 19)
 
@@ -352,11 +368,11 @@
 
 **Frisch–Waugh–Lovell theorem**. A linear-algebra theorem proving that a partial regression coefficient in a multivariable model equals the simple regression slope of the outcome residuals on the predictor residuals after projecting out shared covariates from both. (Chapter 13)
 
-**Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapters 29, 30)
+**Gaussian mixture model**. A probability model in which each observation comes from one of several normal distributions with specified mixing probabilities. (Chapters 30, 31)
 
 **GENCODE annotation**. The consortium-curated reference catalog of human and mouse genes, transcripts, exons, coding sequences, and untranslated regions integrating manual curation with automated transcript models. (Chapter 3)
 
-**Gene expression vector field**. A continuous spatial representation that assigns every physical grid coordinate inside a tissue a locally smoothed vector of gene abundances paired with its total local molecular density. (Chapter 28)
+**Gene expression vector field**. A continuous spatial representation that assigns every physical grid coordinate inside a tissue a locally smoothed vector of gene abundances paired with its total local molecular density. (Chapter 29)
 
 **Gene ratio**. In over-representation analysis, the proportion k / K of query candidate genes that belong to a tested gene set. (Chapter 19)
 
@@ -368,7 +384,9 @@
 
 **Gene-label permutation**. A preranked null-generation scheme that shuffles gene positions along a fixed ranked list, preserving the distribution of test statistics while treating genes within a pathway as independent. (Chapter 20)
 
-**Generalized additive model**. A regression model that relates a response variable to predictors through smooth nonlinear spline functions rather than fixed straight-line slopes. (Chapter 27)
+**Generalized additive mixed model**. A mixed-effects regression framework (`GAMM`) that replaces rigid linear time slopes with penalized smoothing splines while retaining patient-level random effects to capture nonlinear clinical trajectories without overfitting. (Chapter 35)
+
+**Generalized additive model**. A regression model that relates a response variable to predictors through smooth nonlinear spline functions rather than fixed straight-line slopes. (Chapter 28)
 
 **Generalized linear model**. A regression framework linking a linear predictor to the expected value of a non-normal outcome (such as Poisson or negative binomial counts) through a specified link function and variance law. (Chapter 13)
 
@@ -390,17 +408,19 @@
 
 **Germline mosaicism**. Presence of a genetic change in some germ cells of a person, potentially undetectable in blood. (Chapters 12, 13)
 
-**Global minimum**. A point where the objective reaches its lowest value over the entire allowed parameter region. (Chapter 31)
+**Global minimum**. A point where the objective reaches its lowest value over the entire allowed parameter region. (Chapter 32)
 
-**Global proteomics**. A broad survey of proteins in a specimen. Detection depends on the assay and the abundance of each protein. (Chapters 29, 30)
+**Global proteomics**. A broad survey of proteins in a specimen. Detection depends on the assay and the abundance of each protein. (Chapters 30, 31)
+
+**GLORI-seq**. Glyoxal and nitrite-mediated deamination of unmethylated adenosines to inosines (read as `G` in cDNA) while protecting m6A as `A`, enabling direct single-base quantification of absolute m6A stoichiometry as `A / (A + G)`. (Chapter 26)
 
 **GMT format**. Gene Matrix Transposed, a tab-delimited text format in which each row defines one gene set by name, description, and a ragged list of member gene identifiers. (Chapter 19)
 
-**Goodness of fit**. The agreement of model predictions with observations, often assessed relative to the variation expected under the model. (Chapter 31)
+**Goodness of fit**. The agreement of model predictions with observations, often assessed relative to the variation expected under the model. (Chapter 32)
 
-**Gradient descent**. An iterative method that moves parameters in the direction opposite to the gradient of a loss function. (Chapter 31)
+**Gradient descent**. An iterative method that moves parameters in the direction opposite to the gradient of a loss function. (Chapter 32)
 
-**Half-sample mode**. A robust nonparametric estimator of the peak of a skewed distribution computed by recursively selecting the shortest interval containing half of the remaining sorted values. (Chapter 28)
+**Half-sample mode**. A robust nonparametric estimator of the peak of a skewed distribution computed by recursively selecting the shortest interval containing half of the remaining sorted values. (Chapter 29)
 
 **Hallmark gene set**. One of fifty compact, non-redundant MSigDB gene sets (15 to 200 genes each) distilled from thousands of overlapping founder signatures via Jaccard consensus clustering and GEO expression validation. (Chapter 19)
 
@@ -412,7 +432,7 @@
 
 **Hardy–Weinberg proportions**. Genotype proportions expected from random pairing of alleles at specified frequencies. (Chapters 6, 9)
 
-**Heterotypic doublet**. A multiplet droplet containing two cells from transcriptionally distinct cell types, generating a hybrid profile detectable by artificial-doublet classifiers. (Chapter 26)
+**Heterotypic doublet**. A multiplet droplet containing two cells from transcriptionally distinct cell types, generating a hybrid profile detectable by artificial-doublet classifiers. (Chapter 27)
 
 **Heterozygosity**. The proportion or probability of genotypes with different alleles, defined for a specified set of individuals or sites. (Chapter 9)
 
@@ -430,7 +450,7 @@
 
 **Homopolymer**. A consecutive run of identical nucleotides in DNA whose exact length is difficult to count accurately during single-molecule sequencing. (Chapter 2)
 
-**Homotypic doublet**. A multiplet droplet containing two cells of the same cell type, largely undetectable by transcriptome-mixing doublet classifiers. (Chapter 26)
+**Homotypic doublet**. A multiplet droplet containing two cells of the same cell type, largely undetectable by transcriptome-mixing doublet classifiers. (Chapter 27)
 
 **Hypergeometric distribution**. The distribution of the number of marked items in a fixed number of random draws without replacement from a finite population. (Chapters 12, 19, 23, 25)
 
@@ -440,59 +460,69 @@
 
 **Identical by state**. Matching in observed allele identity regardless of the route of inheritance. (Chapter 9)
 
-**Identifiability**. The property that distinct parameter values imply distinguishable distributions of the observations. (Chapter 31)
+**Identifiability**. The property that distinct parameter values imply distinguishable distributions of the observations. (Chapter 32)
 
-**Identifier-only floor**. Baseline benchmark performance achieved using only non-learned identifier properties such as gene symbols or naming families without experimental measurements. (Chapter 34)
+**Identifier-only floor**. Baseline benchmark performance achieved using only non-learned identifier properties such as gene symbols or naming families without experimental measurements. (Chapter 36)
 
-**Imputation**. Estimating an unobserved value from available information. The estimate inherits the assumptions of the method. (Chapters 29, 33, 34)
+**Immunoprecipitation efficiency drift**. Condition- or sample-specific variation in antibody capture efficiency or bead saturation during MeRIP-seq pulldown that shifts IP-to-Input ratios across transcripts even when true m6A stoichiometry is unchanged. (Chapter 26)
+
+**Imputation**. Estimating an unobserved value from available information. The estimate inherits the assumptions of the method. (Chapters 30, 34, 36)
+
+**In vitro transcribed negative control**. Modification-free RNA synthesized enzymatically in vitro and processed through the same antibody or chemical conversion assay to expose sequence- or structure-driven false-positive enrichment and conversion resistance. (Chapter 26)
 
 **In-repeat read**. A sequencing read whose entire nucleotide sequence consists of a tandem repeat motif, providing evidence for expansions exceeding read or fragment length when anchored by a uniquely mapped mate pair. (Chapter 16)
 
 **Incidence matrix**. A binary rows-by-columns table recording membership, such as whether each candidate gene belongs to each enriched pathway. (Chapter 19)
 
-**Indel**. An insertion or deletion of a sequence of nucleotides. (Chapters 2, 31)
+**Indel**. An insertion or deletion of a sequence of nucleotides. (Chapters 2, 32)
 
 **Independent Hypothesis Weighting**. A cross-fitted weighted Benjamini–Hochberg method that learns covariate-dependent hypothesis weights under a unit mean-weight budget to increase power while preserving false discovery rate control. (Chapter 5)
 
-**Indicator-primary threshold**. An empirical tuning parameter without a universal biological constant whose setting must be chosen and audited against tissue-specific diagnostic metrics and sensitivity sweeps. (Chapter 28)
+**Indicator-primary threshold**. An empirical tuning parameter without a universal biological constant whose setting must be chosen and audited against tissue-specific diagnostic metrics and sensitivity sweeps. (Chapter 29)
 
 **Information content**. The reduction in Shannon entropy at a motif position relative to a uniform background (IC = 2 − H bits for four DNA bases), quantifying positional sequence specificity. (Chapter 23)
 
+**Informative dropout**. Longitudinal study attrition in which a participant's probability of missing future visits depends on worsening clinical severity, rising biomarker burden, or impending death, causing complete-case averages to underestimate true deterioration. (Chapter 35)
+
 **Inner join**. A combination of records retaining only keys present in both inputs. (Chapter 8)
 
-**Intermediate integration**. Learning separate representations for individual assays while coupling them through a shared latent structure or penalty. (Chapter 33)
+**Intermediate integration**. Learning separate representations for individual assays while coupling them through a shared latent structure or penalty. (Chapter 34)
 
-**Intraclass correlation coefficient**. The proportion of total variance attributable to differences among biological replicates (such as donors) rather than variation among nested sub-observations (such as cells within a donor). (Chapter 26)
+**Intraclass correlation coefficient**. The proportion of total variance attributable to differences among biological replicates (such as donors) rather than variation among nested sub-observations (such as cells within a donor). (Chapters 27, 35)
+
+**Inverse probability weighting**. A reweighting estimator (`IPW`) that weights each retained participant by the inverse of their modeled probability of remaining observed given prior history, reconstructing missing strata under missing-at-random attrition provided positivity holds. (Chapter 35)
 
 **Isotonic regression**. A non-parametric monotonic step-function fit solved by the Pool Adjacent Violators Algorithm that maps raw classifier scores to calibrated probabilities without altering candidate rank order. (Chapter 16)
 
-**Jaccard index**. The similarity of two finite sets computed as the size of their intersection divided by the size of their union, |A ∩ B| / |A ∪ B|. (Chapters 19, 28)
+**Jaccard index**. The similarity of two finite sets computed as the size of their intersection divided by the size of their union, |A ∩ B| / |A ∪ B|. (Chapters 19, 29)
 
 **Joint allele frequency**. The combined minor allele frequency computed across pooled cases and controls (`(AC_case + AC_ctrl) / (AN_case + AN_ctrl)`) before variant filtering so frequency thresholds never leak disease status labels into rare-variant masks. (Chapter 14)
 
-**k-means clustering**. A partition of observations into k groups chosen to reduce the sum of squared distances to their group means. (Chapter 29)
+**Joint longitudinal-survival model**. A likelihood-based framework that couples a mixed-effects trajectory submodel for a noisy endogenous biomarker with a relative-risk survival submodel through shared patient random effects, simultaneously removing measurement-error attenuation, handling death-driven dropout, and enabling dynamic survival prediction. (Chapter 35)
 
-**k-nearest neighbors**. A method that uses the k closest observations under a specified distance to predict an unknown value or label. (Chapters 27, 28, 29)
+**k-means clustering**. A partition of observations into k groups chosen to reduce the sum of squared distances to their group means. (Chapter 30)
 
-**Kataegis**. A localized cluster of somatic mutations, often with characteristic strand and sequence preferences. (Chapter 31)
+**k-nearest neighbors**. A method that uses the k closest observations under a specified distance to predict an unknown value or label. (Chapters 28, 29, 30)
 
-**Kernel density estimation**. A nonparametric smoothing method that estimates a continuous spatial density or expression vector at every coordinate by summing nearby observations weighted by a distance-decaying kernel. (Chapter 28)
+**Kataegis**. A localized cluster of somatic mutations, often with characteristic strand and sequence preferences. (Chapter 32)
 
-**Kinase-substrate enrichment analysis**. Inference of relative kinase activity from coordinated changes among its measured substrates. (Chapter 30)
+**Kernel density estimation**. A nonparametric smoothing method that estimates a continuous spatial density or expression vector at every coordinate by summing nearby observations weighted by a distance-decaying kernel. (Chapter 29)
+
+**Kinase-substrate enrichment analysis**. Inference of relative kinase activity from coordinated changes among its measured substrates. (Chapter 31)
 
 **Kinship coefficient**. The probability that two allele copies, one drawn at random from each of two people at a locus, are identical by descent. (Chapter 9)
 
 **Kruskal–Wallis test**. A comparison of pooled ranks across independent groups under the null of a common distribution. (Chapter 4)
 
-**Kullback–Leibler divergence**. An asymmetric measure of discrepancy between distributions, with a generalized form for nonnegative intensities. (Chapters 31, 33)
+**Kullback–Leibler divergence**. An asymmetric measure of discrepancy between distributions, with a generalized form for nonnegative intensities. (Chapters 32, 34)
 
 **Lasso**. Regression with a penalty proportional to the sum of absolute coefficients. Some fitted coefficients can be exactly zero. (Chapters 10, 15)
 
-**Late integration**. Combining results produced separately from individual assays. (Chapter 33)
+**Late integration**. Combining results produced separately from individual assays. (Chapter 34)
 
-**Latent component**. An unobserved pattern inferred from variation shared among measured features. (Chapters 33, 34)
+**Latent component**. An unobserved pattern inferred from variation shared among measured features. (Chapters 34, 36)
 
-**Latent time**. A cell-internal time shared across genes that scVelo's dynamical model infers from splicing kinetics. (Chapter 27)
+**Latent time**. A cell-internal time shared across genes that scVelo's dynamical model infers from splicing kinetics. (Chapter 28)
 
 **LD score**. For a genetic variant, the sum of squared allele-dosage correlations (r²) between that variant and all surrounding variants within a defined genomic window. (Chapter 11)
 
@@ -502,21 +532,25 @@
 
 **Leave-one-chromosome-out cross-validation**. A genomic validation splitting protocol that holds out an entire chromosome (paired with family holdout when relatives are present) during model training and calibration so recurrent loci cannot leak across folds. (Chapter 16)
 
-**Leiden clustering**. A community-detection algorithm for nearest-neighbor graphs that optimizes modularity with an explicit refinement step guaranteeing that every detected cluster forms a single connected subgraph. (Chapter 28)
+**Left truncation**. Delayed study entry in which individuals enter observation only after surviving event-free past the time origin (`t_entry > 0`), requiring counting-process risk-set adjustment so unobserved pre-entry person-time does not inflate early survival estimates. (Chapter 35)
 
-**Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 6, 7, 28, 29, 31, 32)
+**Leiden clustering**. A community-detection algorithm for nearest-neighbor graphs that optimizes modularity with an explicit refinement step guaranteeing that every detected cluster forms a single connected subgraph. (Chapter 29)
 
-**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 2, 7, 12, 30, 32)
+**Likelihood**. The probability or density of fixed observations viewed as a function of a proposed parameter or model. (Chapters 6, 7, 29, 30, 32, 33)
 
-**Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 31)
+**Likelihood ratio**. The likelihood of the same observations under one hypothesis divided by that under another. (Chapters 2, 7, 12, 31, 33)
+
+**Linear combination**. A sum of vectors after multiplication of each vector by a scalar. (Chapter 32)
+
+**Linear mixed-effects model**. A hierarchical regression model (`LMM`) combining population-level fixed effects with individual-level random intercepts and random slopes to account for within-patient correlation across unbalanced repeated visits. (Chapter 35)
 
 **Linear regression**. A model describing the expected response as an intercept plus weighted predictor values. (Chapters 4, 10, 24)
 
 **Linkage disequilibrium**. An association between alleles at different loci within a population. (Chapters 5, 9, 10, 11)
 
-**Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 29)
+**Liquid chromatography**. Separation of molecules as a liquid carries them through a column in which they interact differently with a stationary material. (Chapter 30)
 
-**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. In nonnegative matrix factorization for molecular subtyping, a loading is the weight of a component in one specimen. (Chapters 4, 9, 33)
+**Loading**. A weight assigned to an input variable in a component. In PCA the loadings here specify a unit direction. In nonnegative matrix factorization for molecular subtyping, a loading is the weight of a component in one specimen. (Chapters 4, 9, 34)
 
 **Local allele map**. An array translating each allele index used by one sample into the corresponding index in a shared list. (Chapter 8)
 
@@ -524,25 +558,29 @@
 
 **Local false sign rate**. The posterior probability in an empirical-Bayes shrinkage model that a feature's estimated effect has the opposite sign from its true effect. (Chapter 5)
 
-**Local inverse Simpson index**. The effective number of distinct batch labels (`iLISI`) or biological cell-type labels (`cLISI`) represented within a cell's local k-nearest-neighbor neighborhood. (Chapter 26)
+**Local inverse Simpson index**. The effective number of distinct batch labels (`iLISI`) or biological cell-type labels (`cLISI`) represented within a cell's local k-nearest-neighbor neighborhood. (Chapter 27)
 
-**Local minimum**. A solution at the bottom of a surrounding valley where no small move reduces the objective, even though a deeper global minimum may exist farther away across a higher-error ridge. (Chapters 29, 31, 33)
+**Local minimum**. A solution at the bottom of a surrounding valley where no small move reduces the objective, even though a deeper global minimum may exist farther away across a higher-error ridge. (Chapters 30, 32, 34)
 
 **Locus**. A genomic position or region, defined relative to a reference assembly. (Chapter 6)
 
-**Log-likelihood ratio**. The logarithm of a likelihood ratio. Its sign shows which of the two models the observation favors, given the order of numerator and denominator. (Chapter 30)
+**Log-likelihood ratio**. The logarithm of a likelihood ratio. Its sign shows which of the two models the observation favors, given the order of numerator and denominator. (Chapter 31)
 
 **Logistic regression**. A regression in which the linear predictor describes the natural logarithm of the odds of an event. (Chapter 10)
 
-**Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 32)
+**Lord's paradox**. The divergence between unadjusted change scores and baseline-adjusted analysis of covariance (`ANCOVA`) when observational groups differ in baseline mean under imperfect test–retest correlation (`r < 1`), causing regression to distinct group means to manufacture a spurious ANCOVA shift despite zero true change. (Chapter 35)
+
+**Loss of heterozygosity**. Loss of one distinguishable inherited allele in a cell lineage at previously heterozygous positions. (Chapter 33)
 
 **Loss-of-function observed/expected upper bound**. The upper confidence limit for the ratio of observed to expected loss-of-function variants in a gene, abbreviated LOEUF. Lower values indicate stronger constraint. (Chapters 12, 14)
 
 **Loss-of-function transcript effect estimator**. A transcript-aware filtering algorithm (`LOFTEE`) that classifies putative protein-truncating variants into high-confidence (`HC`) versus low-confidence (`LC`) alleles by flagging end-truncations escaping nonsense-mediated decay, ancestral states, and splice-rescue artifacts. (Chapter 14)
 
-**Mahalanobis distance**. A covariance-scaled distance between two points or cluster centers that accounts for differing feature variances and correlations between axes, reducing to Euclidean distance after whitening. (Chapters 23, 27)
+**m6A stoichiometry**. The absolute fraction (`0%` to `100%`) of copies of a transcript carrying N6-methyladenosine at a specific single-nucleotide adenosine position. (Chapter 26)
 
-**Major copy number**. The greater of the two homolog-specific copy counts in a segment. (Chapter 32)
+**Mahalanobis distance**. A covariance-scaled distance between two points or cluster centers that accounts for differing feature variances and correlations between axes, reducing to Euclidean distance after whitening. (Chapters 23, 28)
+
+**Major copy number**. The greater of the two homolog-specific copy counts in a segment. (Chapter 33)
 
 **MANE Select**. The single representative transcript per human protein-coding gene jointly standardized by NCBI RefSeq and EMBL-EBI Ensembl/GENCODE to share identical exon, coding sequence, and UTR boundaries on GRCh38. (Chapter 3)
 
@@ -552,47 +590,49 @@
 
 **Marginal likelihood**. Probability or density of the observations under a model averaged over its prior distribution of unknown parameters. (Chapter 12)
 
-**Mass-to-charge ratio**. The mass of an ion divided by the magnitude of its charge number, conventionally written m/z. (Chapters 29, 30)
+**Mass-to-charge ratio**. The mass of an ion divided by the magnitude of its charge number, conventionally written m/z. (Chapters 30, 31)
 
 **Matched background**. A set of comparison regions chosen or weighted so that confounders such as GC content, length, and accessibility follow the same distribution as in the foreground set. (Chapter 23)
 
-**Maximum likelihood estimate**. A parameter value that maximizes the likelihood of the observations. (Chapter 31)
+**Maximum likelihood estimate**. A parameter value that maximizes the likelihood of the observations. (Chapter 32)
 
 **Mean squared error**. The expected squared difference between an estimate or prediction and its target. For an estimator it equals the variance plus the squared bias. (Chapter 10)
 
-**Median absolute deviation**. The median of the absolute differences between observations and their median. (Chapters 9, 22, 26)
+**Median absolute deviation**. The median of the absolute differences between observations and their median. (Chapters 9, 22, 27)
 
-**Membership score**. A measure of how strongly a specimen is associated with a component under a specified normalization. (Chapter 33)
+**Membership score**. A measure of how strongly a specimen is associated with a component under a specified normalization. (Chapter 34)
+
+**MeRIP-seq**. Methylated RNA immunoprecipitation sequencing, an antibody-enrichment assay that pulls down ~100–200 nt RNA fragments carrying m6A and infers regional modification relative to paired unenriched Input libraries. (Chapter 26)
 
 **Metacell**. A denoised expression profile formed by aggregating a local k-nearest-neighbor group of transcriptionally similar single cells within the same cell type and sample. (Chapter 22)
 
-**Metagene**. A recurring expression pattern across genes that a matrix factorization learns as one component. (Chapter 33)
+**Metagene**. A recurring expression pattern across genes that a matrix factorization learns as one component. (Chapter 34)
 
-**Microhomology**. A short matching sequence at two DNA ends that can facilitate their joining. (Chapter 31)
+**Microhomology**. A short matching sequence at two DNA ends that can facilitate their joining. (Chapter 32)
 
-**Minimum spanning tree**. A loop-free set of edges connecting all nodes of a weighted graph with the smallest possible total edge weight. (Chapter 27)
+**Minimum spanning tree**. A loop-free set of edges connecting all nodes of a weighted graph with the smallest possible total edge weight. (Chapter 28)
 
 **Minor allele frequency**. The frequency of the less frequent allele at a biallelic site in a named population or set of calls. (Chapters 8, 11)
 
-**Minor copy number**. The smaller of the two homolog-specific copy counts in a segment. (Chapter 32)
+**Minor copy number**. The smaller of the two homolog-specific copy counts in a segment. (Chapter 33)
 
 **Missed cleavage**. A site at which a protease could have cleaved a substrate but the peptide bond remains intact. (Chapter 4)
 
-**Missing at random**. A missingness mechanism in which, given the observed information, the probability of a missing value does not depend on the unobserved value itself. Often abbreviated MAR. (Chapter 29)
+**Missing at random**. A missingness mechanism in which, given the observed information, the probability of a missing value does not depend on the unobserved value itself. Often abbreviated MAR. (Chapter 30)
 
-**Missing completely at random**. A missingness mechanism in which the probability of a missing value is the same for every observed and unobserved value. Often abbreviated MCAR. (Chapter 29)
+**Missing completely at random**. A missingness mechanism in which the probability of a missing value is the same for every observed and unobserved value. Often abbreviated MCAR. (Chapter 30)
 
-**Missing not at random**. A missingness mechanism in which the probability of a missing value still depends on the unobserved value after accounting for the observed information. Often abbreviated MNAR. (Chapter 29)
+**Missing not at random**. A missingness mechanism in which the probability of a missing value still depends on the unobserved value after accounting for the observed information. Often abbreviated MNAR. (Chapter 30)
 
-**Mixture distribution**. A distribution formed by weighting component distributions by their probabilities of origin. (Chapter 31)
+**Mixture distribution**. A distribution formed by weighting component distributions by their probabilities of origin. (Chapter 32)
 
-**Modality ablation**. A view-drop perturbation that excludes one or more omics assays before retraining a multi-omics model on the same donor split to measure unique and shared assay contributions. (Chapter 34)
+**Modality ablation**. A view-drop perturbation that excludes one or more omics assays before retraining a multi-omics model on the same donor split to measure unique and shared assay contributions. (Chapter 36)
 
-**Model fitting**. Adjusting a model's unknown parameters so that its predicted values agree as closely as possible with observed data according to a stated mismatch criterion. (Chapters 24, 29, 31, 33)
+**Model fitting**. Adjusting a model's unknown parameters so that its predicted values agree as closely as possible with observed data according to a stated mismatch criterion. (Chapters 24, 30, 32, 34)
 
 **Moderated t-statistic**. A gene-wise t-statistic whose variance estimate borrows strength across all measured genes through empirical Bayes shrinkage to stabilize inference at modest sample sizes. (Chapter 20)
 
-**Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapters 21, 28)
+**Modularity**. A score for a partition that compares the fraction of internal edges with a baseline derived from the degrees. (Chapters 21, 29)
 
 **Module eigengene**. The first principal component (first right singular vector) of a module's standardized expression matrix, sign-aligned to correlate positively with average standardized module expression. (Chapter 22)
 
@@ -600,51 +640,53 @@
 
 **Module preservation**. Statistical evaluation of whether a reference co-expression module retains its internal density and hub connectivity structure in an independent test dataset. (Chapter 22)
 
-**Molecular subtype**. A group of specimens defined by recurring patterns in molecular measurements. (Chapter 33)
+**Molecular subtype**. A group of specimens defined by recurring patterns in molecular measurements. (Chapter 34)
 
-**Molecular time**. Relative timing of an event inferred from accumulated molecular changes. (Chapter 32)
+**Molecular time**. Relative timing of an event inferred from accumulated molecular changes. (Chapter 33)
 
-**Moran's I**. A spatial autocorrelation statistic comparing the covariance of neighboring observations to overall variance, approaching zero under spatial independence and +1 under strong local smoothing. (Chapter 28)
+**Moran's I**. A spatial autocorrelation statistic comparing the covariance of neighboring observations to overall variance, approaching zero under spatial independence and +1 under strong local smoothing. (Chapter 29)
 
-**Multicollinearity**. Dependence among predictors that limits the precision of their separate regression coefficients. (Chapters 24, 34)
+**Multicollinearity**. Dependence among predictors that limits the precision of their separate regression coefficients. (Chapters 24, 36)
 
-**Multinomial distribution**. The distribution of category counts from a fixed number of independent draws with common category probabilities. (Chapters 28, 31)
+**Multinomial distribution**. The distribution of category counts from a fixed number of independent draws with common category probabilities. (Chapters 29, 32)
 
-**Multiplicative update**. An iterative change that multiplies the current estimate by a factor computed from the fit. (Chapter 31)
+**Multiplicative update**. An iterative change that multiplies the current estimate by a factor computed from the fit. (Chapter 32)
 
 **Multivariable regression**. A regression with multiple predictors for an outcome. (Chapters 10, 13)
 
 **Multivariate regression**. A regression that models several outcomes jointly. (Chapter 10)
 
-**Mutation channel**. A category defined by a mutation's type and selected sequence features. (Chapter 31)
+**Mutation channel**. A category defined by a mutation's type and selected sequence features. (Chapter 32)
 
-**Mutation multiplicity**. The number of copies carrying a particular somatic mutation in a cancer cell that harbors it. (Chapter 32)
+**Mutation multiplicity**. The number of copies carrying a particular somatic mutation in a cancer cell that harbors it. (Chapter 33)
 
-**Mutational catalog**. Observed counts of mutations by category for a sample. (Chapter 31)
+**Mutational catalog**. Observed counts of mutations by category for a sample. (Chapter 32)
 
-**Mutational signature**. A characteristic distribution of mutation types associated with a mutational process. (Chapter 31)
+**Mutational signature**. A characteristic distribution of mutation types associated with a mutational process. (Chapter 32)
 
 **Mutual information**. The expected log ratio of the joint probability to the product of the marginal probabilities. (Chapter 25)
 
-**Negative marker purity**. A cell-segmentation quality metric measuring how consistently segmented cells exclude transcripts belonging to mutually exclusive non-target lineages. (Chapter 28)
+**Negative marker purity**. A cell-segmentation quality metric measuring how consistently segmented cells exclude transcripts belonging to mutually exclusive non-target lineages. (Chapter 29)
 
-**Nested cross-validation**. A two-level resampling design in which an outer donor-blocked loop reserves untouched evaluation folds while an inner loop performs feature selection, preprocessing tuning, and design ablations. (Chapter 34)
+**Nested cross-validation**. A two-level resampling design in which an outer donor-blocked loop reserves untouched evaluation folds while an inner loop performs feature selection, preprocessing tuning, and design ablations. (Chapter 36)
 
 **Node**. An entity represented in a graph. A node can represent a gene, a protein or a protein isoform. (Chapter 21)
 
-**Nonnegative least squares**. Minimization of squared residuals with all fitted coefficients constrained to zero or above. (Chapter 31)
+**Non-conversion background rate**. The residual fraction (`p_bg`) of unmodified adenosines that escape chemical or enzymatic deamination in a conversion assay, forming the gene- or library-specific null baseline for testing single-base m6A presence. (Chapter 26)
 
-**Nonnegative matrix factorization**. Approximation of a nonnegative matrix by a product of two nonnegative matrices. (Chapters 29, 31, 32, 33)
+**Nonnegative least squares**. Minimization of squared residuals with all fitted coefficients constrained to zero or above. (Chapter 32)
+
+**Nonnegative matrix factorization**. Approximation of a nonnegative matrix by a product of two nonnegative matrices. (Chapters 30, 32, 33, 34)
 
 **Normalized enrichment score**. An enrichment score divided by the mean magnitude of same-sign null permutation scores so pathways of different sizes can be compared on one shared scale. In RcisTarget the same name denotes the recovery area of one motif minus the mean area across all motifs, divided by their standard deviation. (Chapters 20, 25)
 
 **Normalized negative Laplacian**. The symmetric degree-normalized matrix D⁻¹/²|R|D⁻¹/² formed from the absolute category correlation matrix |R| and its row-sum degree matrix D, whose spectral decomposition defines effective test counts and supernode embeddings in CWAS-Plus. (Chapter 15)
 
-**Null hypothesis**. A specified claim used to derive a reference distribution for a test statistic. (Chapters 5, 7, 11, 19, 24, 30)
+**Null hypothesis**. A specified claim used to derive a reference distribution for a test statistic. (Chapters 5, 7, 11, 19, 24, 31)
 
-**Null model**. A probability model specifying what can vary by chance and what remains fixed when testing a hypothesis. (Chapters 21, 30)
+**Null model**. A probability model specifying what can vary by chance and what remains fixed when testing a hypothesis. (Chapters 21, 31)
 
-**Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 29, 30, 31, 32, 33)
+**Objective function**. A number calculated for each candidate solution that an algorithm seeks to minimize or maximize. (Chapters 30, 31, 32, 33, 34)
 
 **Odds ratio**. The odds of an outcome in one group divided by the odds in another group. At probability p the odds are p/(1 − p). (Chapters 12, 19, 23)
 
@@ -660,31 +702,31 @@
 
 **Order statistic**. The ith smallest value obtained after sorting a random sample of fixed size in ascending order. (Chapter 11)
 
-**Otsu thresholding**. An automated intensity cutoff method that separates background from foreground tissue by choosing the threshold that maximizes between-class variance across the pixel histogram. (Chapter 28)
+**Otsu thresholding**. An automated intensity cutoff method that separates background from foreground tissue by choosing the threshold that maximizes between-class variance across the pixel histogram. (Chapter 29)
 
-**Out-of-reference state**. A biological cell state absent from or unrepresented in a reference atlas that closed-set classifiers silently force into the nearest known label. (Chapter 26)
+**Out-of-reference state**. A biological cell state absent from or unrepresented in a reference atlas that closed-set classifiers silently force into the nearest known label. (Chapter 27)
 
 **Outer join**. A combination retaining keys from both inputs. An unmatched key leaves missing fields on the other side in a full outer join. (Chapter 8)
 
 **Outlier masking**. Failure of classical mean-and-standard-deviation outlier rules when a small number of extreme values inflate sample dispersion enough to push moderate true outliers back below the detection threshold. (Chapter 16)
 
-**Over-integration**. Excessive batch correction that collapses genuine biological condition, disease, or activation-state variation alongside technical batch effects. (Chapter 26)
+**Over-integration**. Excessive batch correction that collapses genuine biological condition, disease, or activation-state variation alongside technical batch effects. (Chapter 27)
 
 **Over-representation analysis**. A statistical test (ORA) evaluating whether a predefined gene set appears more often in a thresholded candidate gene list than expected by random draws from a specified background universe. (Chapter 19)
 
-**Overdispersion**. Observed count variance that exceeds the mean variance assumed by a Poisson distribution, often arising from unmeasured biological or technical heterogeneity. (Chapters 13, 15, 17)
+**Overdispersion**. Observed count variance that exceeds the mean variance assumed by a Poisson distribution, often arising from unmeasured biological or technical heterogeneity. (Chapters 13, 15, 17, 26)
 
-**Overfitting**. Learning sample-specific variation that fails to generalize to new observations. (Chapters 31, 34)
+**Overfitting**. Learning sample-specific variation that fails to generalize to new observations. (Chapters 32, 36)
 
 **Overlap dissection**. A sensitivity analysis that subtracts variants shared between two enriched categories or clusters to determine whether a broader category retains independent disease enrichment or merely echoes a narrower nested signal. (Chapter 15)
 
-**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 5, 7, 8, 11, 12, 19, 30)
+**p-value**. The probability under the null model of a test statistic at least as extreme as the observed one, using the chosen definition of extremeness. (Chapters 5, 7, 8, 11, 12, 19, 31)
 
 **Paralog-specific variant**. A sequence difference separating duplicated paralogous copies of a genomic region that allows sufficiently long reads to anchor uniquely to one copy. (Chapter 2)
 
 **Parameter**. A quantity that describes a population or a statistical model. Its value is usually unknown and is estimated from a sample. (Chapter 10)
 
-**Parent protein**. The protein from which a measured peptide was derived. (Chapter 30)
+**Parent protein**. The protein from which a measured peptide was derived. (Chapter 31)
 
 **Paternal age effect**. The steady linear rise in offspring germline de novo mutation counts with father’s age at conception, driven by continuous spermatogonial stem-cell divisions after puberty. (Chapter 13)
 
@@ -696,9 +738,9 @@
 
 **Penalized regression**. Regression that adds a penalty on the size of the coefficients to the loss being minimized. Ridge regression and the lasso are examples. (Chapter 10)
 
-**Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 30, 32, 33)
+**Penalty**. A cost added to an objective to discourage particular model properties, such as excessive complexity. (Chapters 31, 33, 34)
 
-**Peptide-spectrum match**. An assignment of a candidate peptide sequence, including any proposed modifications, to a measured fragmentation spectrum. (Chapter 29)
+**Peptide-spectrum match**. An assignment of a candidate peptide sequence, including any proposed modifications, to a measured fragmentation spectrum. (Chapter 30)
 
 **Per-comparison error rate**. The expected fraction of all m tested hypotheses that are falsely rejected, E[V/m]. (Chapter 5)
 
@@ -706,7 +748,7 @@
 
 **Phase**. The assignment of alleles at different positions to particular chromosome copies. (Chapter 6)
 
-**Phase portrait**. A plot of one gene across cells with spliced mRNA abundance on the horizontal axis and unspliced pre-mRNA abundance on the vertical axis, separating induction above the steady-state line from repression below it. (Chapter 27)
+**Phase portrait**. A plot of one gene across cells with spliced mRNA abundance on the horizontal axis and unspliced pre-mRNA abundance on the vertical axis, separating induction above the steady-state line from repression below it. (Chapter 28)
 
 **Phase-block orientation flip**. An arbitrary swap of read-backed haplotype labels (`HP=1` and `HP=2`) across an unbridged homozygous breakpoint between adjacent phase blocks (`PS`), which cancels true parent-of-origin methylation signals if blocks are pooled without parental or anchor reorientation. (Chapter 17)
 
@@ -714,17 +756,17 @@
 
 **Phenotype permutation**. A null-generation scheme that shuffles sample group labels across biological replicates and recomputes gene statistics, preserving inter-gene co-expression correlations within pathways. (Chapter 20)
 
-**Phosphopeptide enrichment**. Selective recovery of phosphorylated peptides from a mixture to increase their representation in a measurement. (Chapter 30)
+**Phosphopeptide enrichment**. Selective recovery of phosphorylated peptides from a mixture to increase their representation in a measurement. (Chapter 31)
 
-**Phosphoproteome**. The phosphorylated protein forms present in a biological sample at a given time. (Chapter 30)
+**Phosphoproteome**. The phosphorylated protein forms present in a biological sample at a given time. (Chapter 31)
 
-**Phosphoproteomics**. Large-scale measurement of phosphorylated proteins, usually through their phosphopeptides. (Chapter 30)
+**Phosphoproteomics**. Large-scale measurement of phosphorylated proteins, usually through their phosphopeptides. (Chapter 31)
 
-**Phosphorylation**. Covalent addition of a phosphate group to a molecule, such as a residue in a protein. (Chapter 30)
+**Phosphorylation**. Covalent addition of a phosphate group to a molecule, such as a residue in a protein. (Chapter 31)
 
-**Phosphorylation turnover**. The common rate of phosphate addition and removal at a site in steady state. Two steady states can share an occupancy and differ in turnover. (Chapter 30)
+**Phosphorylation turnover**. The common rate of phosphate addition and removal at a site in steady state. Two steady states can share an occupancy and differ in turnover. (Chapter 31)
 
-**Phosphosite**. An amino acid residue on a protein that can carry a phosphate group. (Chapter 30)
+**Phosphosite**. An amino acid residue on a protein that can carry a phosphate group. (Chapter 31)
 
 **Phred score**. A logarithmic score equal to minus ten times the base-ten logarithm of an error probability. (Chapters 2, 7)
 
@@ -732,9 +774,9 @@
 
 **PL field**. An array of rounded, Phred-scaled genotype likelihoods normalized to the best-supported genotype. (Chapter 7)
 
-**Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 6, 8, 32)
+**Ploidy**. The number of chromosome sets in a cell, or the number of copies represented at a particular locus. (Chapters 6, 8, 33)
 
-**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapters 12, 31, 32)
+**Poisson distribution**. A distribution for nonnegative integer counts with mean and variance equal to the same rate parameter for a specified interval. (Chapters 12, 32, 33)
 
 **Polygenic risk score**. A polygenic score used to assess genetic susceptibility to a disease. (Chapter 10)
 
@@ -742,7 +784,7 @@
 
 **Polygenic transmission disequilibrium test**. A within-family test (`pTDT`) measuring whether affected offspring inherit a higher common-variant polygenic score than the average of their two parents, eliminating population-stratification bias without requiring external controls. (Chapter 14)
 
-**Pooled analysis**. An analysis that merges data of the same kind from two or more cohorts and fits one model. (Chapter 33)
+**Pooled analysis**. An analysis that merges data of the same kind from two or more cohorts and fits one model. (Chapter 34)
 
 **Population stratification**. Systematic differences in allele frequencies among population groups that can confound comparisons of phenotypes across those groups. (Chapters 9, 10, 11)
 
@@ -754,23 +796,23 @@
 
 **Posterior error probability**. The probability that a particular decision is wrong, given the observed data, the model and the prior. (Chapters 2, 7)
 
-**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 2, 5, 7, 12, 28, 30)
+**Posterior probability**. Probability assigned to a hypothesis after combining prior information with observed evidence. (Chapters 2, 5, 7, 12, 29, 31)
 
 **Power law**. A relation in which one quantity varies in proportion to another raised to a fixed exponent. (Chapters 21, 22)
 
-**Precursor ions**. Intact ions selected for fragmentation in tandem mass spectrometry. (Chapter 29)
+**Precursor ions**. Intact ions selected for fragmentation in tandem mass spectrometry. (Chapter 30)
 
 **Preferential attachment**. A growth process in which new links favor nodes that already have many connections. (Chapter 21)
 
-**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 4, 9, 27, 28)
+**Principal component analysis**. A transformation that finds perpendicular directions of successively greatest variance in a dataset. (Chapters 4, 9, 28, 29)
 
 **Principal component score**. The signed coordinate of an observation along a fitted principal axis. (Chapters 4, 9)
 
-**Principal curve**. A smooth one-dimensional curve passing through the middle of a multidimensional point cloud, in which each point on the curve is the average of the observations that project orthogonally to it. (Chapter 27)
+**Principal curve**. A smooth one-dimensional curve passing through the middle of a multidimensional point cloud, in which each point on the curve is the average of the observations that project orthogonally to it. (Chapter 28)
 
-**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 7, 12, 28, 31)
+**Prior distribution**. A probability distribution describing uncertainty about a quantity before incorporating the current data. (Chapters 7, 12, 29, 32)
 
-**Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapters 30, 34)
+**Prior knowledge network**. The set of candidate molecular interactions available to a network model before fitting. (Chapters 31, 36)
 
 **Private allele**. An allele observed only in a particular person, family or population in a defined comparison. (Chapter 8)
 
@@ -784,21 +826,21 @@
 
 **Proportion expressed across transcripts**. The fraction of a gene's total tissue expression, abbreviated pext, carried by transcripts bearing a specified variant consequence. (Chapter 3)
 
-**Protein group**. A set of proteins reported together because the observed peptides cannot distinguish among them. (Chapter 29)
+**Protein group**. A set of proteins reported together because the observed peptides cannot distinguish among them. (Chapter 30)
 
 **Protein-truncating variant**. A sequence change predicted to shorten a protein or prevent its production, such as a premature stop or a frameshift. (Chapters 12, 15)
 
-**Proteome**. The proteins present in a specified cell, tissue or specimen under particular conditions. (Chapter 29)
+**Proteome**. The proteins present in a specified cell, tissue or specimen under particular conditions. (Chapter 30)
 
-**Provenance split**. A train and test partition organized by evidence source, gene family, or historical freeze date to prevent shared curation or literature provenance between inputs and benchmark labels. (Chapter 34)
+**Provenance split**. A train and test partition organized by evidence source, gene family, or historical freeze date to prevent shared curation or literature provenance between inputs and benchmark labels. (Chapter 36)
 
-**Pseudobulk aggregation**. Summing raw integer UMI counts across all cells of a given cell type within each independent biological replicate before count-based differential expression modeling. (Chapters 18, 26)
+**Pseudobulk aggregation**. Summing raw integer UMI counts across all cells of a given cell type within each independent biological replicate before count-based differential expression modeling. (Chapters 18, 27)
 
 **Pseudocount**. A small positive constant added to observed nucleotide counts before probability normalization to prevent zero probabilities and undefined logarithms. (Chapter 23)
 
-**Pseudoreplication**. Treating correlated sub-observations harvested from the same biological replicate as statistically independent samples, severely inflating Type I error and false discovery rates. (Chapter 26)
+**Pseudoreplication**. Treating correlated sub-observations harvested from the same biological replicate as statistically independent samples, severely inflating Type I error and false discovery rates. (Chapters 27, 35)
 
-**Pseudotime**. A continuous quantitative coordinate ordering single cells by inferred transcriptional progression along a trajectory rather than chronological clock time. (Chapter 27)
+**Pseudotime**. A continuous quantitative coordinate ordering single cells by inferred transcriptional progression along a trajectory rather than chronological clock time. (Chapter 28)
 
 **Purifying selection**. A process that tends to reduce the frequency of alleles that impair reproductive success. (Chapters 8, 11)
 
@@ -820,7 +862,7 @@
 
 **Rate ratio**. The expected number of events per unit of exposure in one group divided by that in a reference group. (Chapters 12, 13)
 
-**Ratio compression**. The shift of an observed reporter ratio toward one when another precursor adds a similar signal to every channel. (Chapter 29)
+**Ratio compression**. The shift of an observed reporter ratio toward one when another precursor adds a similar signal to every channel. (Chapter 30)
 
 **Read-backed haplotagging**. Assignment of individual long sequencing reads to local parental chromosomes (`HP` and `PS` alignment tags) by physically linking heterozygous SNVs, indels, structural variants, and DNA methylation marks along the same DNA molecule. (Chapter 17)
 
@@ -830,7 +872,7 @@
 
 **Reference block**. An interval over which a genome VCF summarizes reference confidence for a sample. (Chapter 8)
 
-**Reference fitting**. Estimation of sample contributions while the component profiles are held fixed. (Chapter 31)
+**Reference fitting**. Estimation of sample contributions while the component profiles are held fixed. (Chapter 32)
 
 **Regression tree**. A model that partitions observations by predictor values and assigns a numerical prediction to each terminal group. (Chapter 25)
 
@@ -842,25 +884,27 @@
 
 **Reliability diagram**. A diagnostic plot of empirical observed event frequency against mean predicted probability across score bins relative to the identity diagonal, visualizing under- or over-confidence directly. (Chapter 16)
 
-**Replicate unit**. The lowest level of an experimental hierarchy—such as the biological donor in multi-sample tissue comparisons—at which group conditions are independently assigned. (Chapter 28)
+**Replicate unit**. The lowest level of an experimental hierarchy—such as the biological donor in multi-sample tissue comparisons—at which group conditions are independently assigned. (Chapter 29)
 
-**Replication slippage**. Misalignment of the two DNA strands during replication that can add or remove a repeat unit. (Chapter 31)
+**Replication slippage**. Misalignment of the two DNA strands during replication that can add or remove a repeat unit. (Chapter 32)
 
-**Reporter ions**. Fragments released from tags of equal total mass. The mass of each reporter identifies the sample that contributed a labeled peptide. (Chapter 29)
+**Reporter ions**. Fragments released from tags of equal total mass. The mass of each reporter identifies the sample that contributed a labeled peptide. (Chapter 30)
 
-**Residual**. An observed value minus its fitted value. (Chapters 13, 24, 29, 30, 31, 32)
+**Residual**. An observed value minus its fitted value. (Chapters 13, 24, 30, 31, 32, 33)
 
 **Residualization**. Removing the linearly predicted component of a variable explained by one or more covariates so only the orthogonal unexplained variation remains. (Chapter 13)
 
-**Response factor**. The factor relating the amount of an analyte to the signal an instrument records for it. (Chapter 30)
+**Response factor**. The factor relating the amount of an analyte to the signal an instrument records for it. (Chapter 31)
 
 **Response residual**. The raw difference between an observed outcome and its fitted expected value in the original measurement units. (Chapter 13)
 
 **Ridge regression**. Regression with a penalty proportional to the sum of squared coefficients. (Chapter 10)
 
-**RNA velocity**. The estimated instantaneous rate of change of spliced mRNA abundance inferred from the kinetic balance between unspliced intronic pre-mRNA and mature spliced transcripts. (Chapter 27)
+**Right censoring**. Incomplete survival observation in which an individual leaves follow-up or reaches the end of the study event-free so their true event time is known only to exceed the last observed contact time (`δ_i = 0`). (Chapter 35)
 
-**Root mean squared error**. The square root of the mean squared difference between predictions and observed values. It has the units of the original measurement. Often abbreviated RMSE. (Chapter 29)
+**RNA velocity**. The estimated instantaneous rate of change of spliced mRNA abundance inferred from the kinetic balance between unspliced intronic pre-mRNA and mature spliced transcripts. (Chapter 28)
+
+**Root mean squared error**. The square root of the mean squared difference between predictions and observed values. It has the units of the original measurement. Often abbreviated RMSE. (Chapter 30)
 
 **Root user**. The administrator account of a Unix system, which owns the system folders and is not held back by ordinary file permissions. (Chapter 1)
 
@@ -868,17 +912,19 @@
 
 **Saddlepoint approximation**. An analytical tail approximation using the cumulant generating function and its first two derivatives to compute accurate small p-values for skewed discrete statistics such as rare-variant binary scores. (Chapter 11)
 
-**Scale ambiguity**. The freedom to multiply a component profile by a constant and divide its exposures by the same constant without changing any prediction. (Chapter 31)
+**Scale ambiguity**. The freedom to multiply a component profile by a constant and divide its exposures by the same constant without changing any prediction. (Chapter 32)
 
 **Scale-free network**. A graph whose degree distribution follows a power law over a specified range. (Chapters 21, 22)
 
-**Segment**. A contiguous genomic interval modeled as sharing a copy number state. (Chapter 32)
+**Schoenfeld residual**. The difference at each observed event time between the failing individual's covariate value and the risk-set weighted expectation under a fitted Cox model, whose time trend diagnoses proportional-hazards violations. (Chapter 35)
+
+**Segment**. A contiguous genomic interval modeled as sharing a copy number state. (Chapter 33)
 
 **Segmental duplication**. A genomic block at least one kilobase long that appears in two or more copies across a genome with high sequence identity, often above 90%. (Chapter 2)
 
 **Selection coefficient**. A parameter describing the relative fitness difference between specified types in a population model. (Chapter 8)
 
-**Selection frequency**. The fraction of repeated fits to resampled data in which a feature, such as a network edge, is selected. (Chapter 30)
+**Selection frequency**. The fraction of repeated fits to resampled data in which a feature, such as a network edge, is selected. (Chapter 31)
 
 **Sequence kernel association test**. A variance-component rare-variant set test (SKAT) that sums squared weighted variant scores, preserving power when risk-increasing and protective alleles coexist in the same gene. (Chapter 11)
 
@@ -888,29 +934,29 @@
 
 **Sequence Ontology consequence rank**. The standardized severity hierarchy used by variant annotation tools such as Ensembl VEP to order functional impacts from truncating and canonical splice mutations down to intronic and intergenic changes. (Chapter 3)
 
-**Sequence opportunity**. The number of sites at which a specified change could have occurred and been detected. (Chapter 31)
+**Sequence opportunity**. The number of sites at which a specified change could have occurred and been detected. (Chapter 32)
 
 **Sequencing by synthesis**. An optical short-read sequencing method that reads clonal DNA clusters cycle by cycle using fluorescently labeled reversible 3′ terminator nucleotides. (Chapter 2)
 
 **Shannon entropy**. The expected uncertainty of a discrete probability distribution in bits, equal to minus the sum of p log₂ p across categories. (Chapter 23)
 
-**Sharp null hypothesis**. A null hypothesis stating that treatment has no effect on any experimental unit. (Chapter 30)
+**Sharp null hypothesis**. A null hypothesis stating that treatment has no effect on any experimental unit. (Chapter 31)
 
-**Shrinkage**. Estimation that pulls coefficients toward a reference, often zero, to reduce sampling variability. (Chapters 10, 27)
+**Shrinkage**. Estimation that pulls coefficients toward a reference, often zero, to reduce sampling variability. (Chapters 10, 28)
 
 **Signed network**. A weighted co-expression network constructed from signed or signed-hybrid similarity so that positively correlated genes receive strong edges while negatively correlated genes receive near-zero weight. (Chapter 22)
 
-**Silhouette coefficient**. The difference between the mean distance to the nearest alternative group and the mean distance to other members of the assigned group, divided by the larger distance. Singletons receive zero. (Chapter 29)
+**Silhouette coefficient**. The difference between the mean distance to the nearest alternative group and the mean distance to other members of the assigned group, divided by the larger distance. Singletons receive zero. (Chapter 30)
 
-**Single-base substitution**. Replacement of one nucleotide by another at a genomic position. (Chapter 31)
+**Single-base substitution**. Replacement of one nucleotide by another at a genomic position. (Chapter 32)
 
 **Singleton**. An allele observed on one called chromosome in a specified sample set. (Chapters 8, 9)
 
 **Singular value decomposition**. A matrix factorization into two sets of orthonormal directions and a diagonal array of nonnegative singular values. (Chapters 9, 22)
 
-**Site localization**. Assignment of a modification to a particular residue using evidence that distinguishes candidate positions. (Chapter 30)
+**Site localization**. Assignment of a modification to a particular residue using evidence that distinguishes candidate positions. (Chapter 31)
 
-**Site occupancy**. The fraction of protein molecules carrying a specified modification among molecules that contain the site. (Chapter 30)
+**Site occupancy**. The fraction of protein molecules carrying a specified modification among molecules that contain the site. (Chapter 31)
 
 **Size factor**. A sample-specific multiplier that scales a model’s reference expression level to an expected count. (Chapter 4)
 
@@ -918,23 +964,23 @@
 
 **Soft thresholding**. Transforming continuous co-expression similarities into weighted adjacencies by raising them to a positive exponent β, smoothly suppressing weak correlations while retaining strong links. (Chapter 22)
 
-**Somatic copy number alteration**. An acquired gain or loss of copies of a genomic region in a cell lineage. (Chapter 32)
+**Somatic copy number alteration**. An acquired gain or loss of copies of a genomic region in a cell lineage. (Chapter 33)
 
 **Sparse matrix**. A representation that stores selected entries and specifies how omitted positions are to be interpreted. (Chapters 8, 15)
 
-**Spatial autocorrelation**. Correlation between measurements at nearby physical coordinates induced by tissue architecture or kernel smoothing, reducing independent degrees of freedom relative to nominal pixel counts. (Chapter 28)
+**Spatial autocorrelation**. Correlation between measurements at nearby physical coordinates induced by tissue architecture or kernel smoothing, reducing independent degrees of freedom relative to nominal pixel counts. (Chapter 29)
 
-**Spatial false discovery rate**. A neighborhood-density-weighted Benjamini-Hochberg false discovery rate adjustment used across overlapping k-nearest-neighbor neighborhoods in differential abundance testing. (Chapter 26)
+**Spatial false discovery rate**. A neighborhood-density-weighted Benjamini-Hochberg false discovery rate adjustment used across overlapping k-nearest-neighbor neighborhoods in differential abundance testing. (Chapter 27)
 
-**Spatial translation null**. An empirical null distribution constructed by rigidly shifting a mapped tissue across large physical offsets so local spatial autocorrelation is preserved when testing anatomical alignment. (Chapter 28)
+**Spatial translation null**. An empirical null distribution constructed by rigidly shifting a mapped tissue across large physical offsets so local spatial autocorrelation is preserved when testing anatomical alignment. (Chapter 29)
 
 **STAAR-O**. Variant-Set Test for Association using Annotation Information Omnibus, an analytical framework that weights rare variants by multi-dimensional functional annotation rank probabilities across burden, SKAT, and ACAT-V kernels and combines all resulting p-values via the Cauchy combination test. (Chapter 14)
 
-**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 6, 10, 24, 30)
+**Standard error**. The standard deviation of an estimator over repeated samples under a specified model. (Chapters 6, 10, 24, 31)
 
 **Statistical power**. The probability that a hypothesis test rejects a false null hypothesis at a specified significance threshold given sample size, baseline event rate, and true effect size. (Chapter 15)
 
-**Step size**. The positive multiplier of the slope that controls how far gradient descent moves a parameter in one update. (Chapter 31)
+**Step size**. The positive multiplier of the slope that controls how far gradient descent moves a parameter in one update. (Chapter 32)
 
 **Strand bias**. A difference between alleles in the proportions of supporting reads that align in the forward and reverse directions. It can indicate a technical error. (Chapter 7)
 
@@ -958,17 +1004,17 @@
 
 **TADA**. Transmission And De novo Association. A hierarchical Bayesian framework for comparing gene models using de novo events, transmitted and untransmitted alleles and unrelated samples. (Chapters 12, 14)
 
-**Tandem mass spectrometry**. Measurement of precursor ions followed by fragmentation and measurement of the resulting product ions. (Chapters 29, 30)
+**Tandem mass spectrometry**. Measurement of precursor ions followed by fragmentation and measurement of the resulting product ions. (Chapters 30, 31)
 
-**Tandem mass tags**. Chemical labels that allow peptides from several samples to share a precursor mass while yielding distinct reporter ions upon fragmentation. (Chapter 29)
+**Tandem mass tags**. Chemical labels that allow peptides from several samples to share a precursor mass while yielding distinct reporter ions upon fragmentation. (Chapter 30)
 
 **Target-decoy competition**. An empirical false discovery control method that pairs each candidate target against a synthetic negative-control decoy so winning decoys above a score threshold estimate false target discoveries. (Chapter 5)
 
-**Technical dropout**. Failure to detect the transcripts of an expressed gene in a cell because they were lost during capture or detection. (Chapter 27)
+**Technical dropout**. Failure to detect the transcripts of an expressed gene in a cell because they were lost during capture or detection. (Chapter 28)
 
 **Topological overlap measure**. A pairwise network similarity combining direct edge weight with shared-neighbor path weights, normalized by the smaller endpoint connectivity. (Chapter 22)
 
-**Trajectory inference**. Computational reconstruction of continuous developmental progressions and branching paths from single-cell molecular snapshots. (Chapter 27)
+**Trajectory inference**. Computational reconstruction of continuous developmental progressions and branching paths from single-cell molecular snapshots. (Chapter 28)
 
 **Transcript**. An RNA molecule produced by transcription. The transcriptome is the full collection of transcripts in a cell or tissue. (Chapters 4, 5, 25)
 
@@ -976,17 +1022,17 @@
 
 **Transcription factor**. A protein that regulates transcription through interactions with DNA and other proteins. (Chapters 23, 24, 25)
 
-**Transdifferentiation**. Conversion of one differentiated cell type into another differentiated cell type. (Chapter 27)
+**Transdifferentiation**. Conversion of one differentiated cell type into another differentiated cell type. (Chapter 28)
 
-**Transition probability**. The probability of moving from one state to the next in a Markov model, including the probability of remaining in the same state. (Chapters 7, 27)
+**Transition probability**. The probability of moving from one state to the next in a Markov model, including the probability of remaining in the same state. (Chapters 7, 28)
 
 **Triplosensitivity**. Intolerance of a gene to an extra copy, such that heterozygous duplication or dosage gain disrupts normal biological regulation and increases disease risk. (Chapter 16)
 
 **True-null proportion**. The fraction π₀ = m₀/m of all tested hypotheses for which the null hypothesis holds, estimated from the flat right tail of the p-value distribution. (Chapter 5)
 
-**Tumor purity**. The proportion of cells in the sampled mixture that belong to the tumor under a cellular mixture model. (Chapter 32)
+**Tumor purity**. The proportion of cells in the sampled mixture that belong to the tumor under a cellular mixture model. (Chapter 33)
 
-**Turnover**. The continual replacement of protein molecules through synthesis and loss. (Chapter 29)
+**Turnover**. The continual replacement of protein molecules through synthesis and loss. (Chapter 30)
 
 **Unique molecular identifier**. A sequence tag attached to a captured molecule before amplification to help distinguish molecules from copies. (Chapter 25)
 
@@ -994,13 +1040,13 @@
 
 **Unix shell**. The program that takes typed commands and passes them to the operating system. (Chapter 1)
 
-**Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 27, 28, 29)
+**Unsupervised clustering**. Grouping observations by their measured features without using known group labels to train the partition. (Chapters 28, 29, 30)
 
 **Variable importance**. A score that credits each predictor with its contribution to prediction, such as the total reduction in error from its splits in a forest. (Chapter 25)
 
-**Variance inflation factor**. The multiplicative factor 1 + (m − 1)r by which positive pairwise correlation r among m genes expands the variance of a pathway average relative to independent genes. (Chapter 20)
+**Variance inflation factor**. The multiplicative factor 1 + (m − 1)r by which positive pairwise correlation r among m genes expands the variance of a pathway average relative to independent genes. (Chapters 20, 26)
 
-**Variance stabilization**. A transformation or residualization that removes the systematic dependence of count variance on mean expression and sequencing depth. (Chapter 26)
+**Variance stabilization**. A transformation or residualization that removes the systematic dependence of count variance on mean expression and sequencing depth. (Chapter 27)
 
 **Variant burden**. A measure of the qualifying variants carried by an individual or group, defined with a counting rule and a denominator. (Chapters 12, 13, 14, 15)
 
@@ -1008,19 +1054,21 @@
 
 **Wakefield approximate Bayes factor**. A closed-form summary-statistic Bayes factor comparing a Gaussian prior variance `W` on a variant's true effect size against the point null using only the estimated effect `β̂`, its standard error `SE`, and shrinkage ratio `W / (W + SE²)`. (Chapter 18)
 
-**Watershed segmentation**. A region-growing algorithm that expands labeled masks outward from seed locations until fronts meet either a prescribed transcriptional domain boundary or a neighboring seed's territory. (Chapter 28)
+**Watershed segmentation**. A region-growing algorithm that expands labeled masks outward from seed locations until fronts meet either a prescribed transcriptional domain boundary or a neighboring seed's territory. (Chapter 29)
 
 **Weighted gene co-expression network analysis**. A network framework that converts pairwise gene correlations across samples into soft-thresholded weighted adjacencies, topological overlap modules, and module eigengenes. (Chapter 22)
 
-**Whole-genome doubling**. Duplication of the chromosome complement retained by a cell lineage. (Chapter 32)
+**Whole-genome doubling**. Duplication of the chromosome complement retained by a cell lineage. (Chapter 33)
 
 **Winner's curse**. Upward bias in estimated effect sizes among hypotheses selected for passing a stringent statistical significance threshold in an underpowered discovery cohort, causing effect estimates to shrink toward the true value upon independent replication. (Chapter 15)
 
-**Within-cluster sum of squares**. The sum of squared distances from each observation to the center of its assigned cluster. Often abbreviated WCSS. (Chapter 29)
+**Within-cluster sum of squares**. The sum of squared distances from each observation to the center of its assigned cluster. Often abbreviated WCSS. (Chapter 30)
+
+**Within-peak cancellation**. Masking of genuine single-base RNA modification dynamics when two or more neighboring adenosines inside the same ~150–200 nt MeRIP-seq fragment peak shift in opposite directions and average out to near zero at the peak level. (Chapter 26)
 
 **Working directory**. The folder in which a shell or a program currently stands, printed by `pwd`. Relative paths start from it. (Chapter 1)
 
-**z score**. A value expressed as a signed number of standard deviations from a reference mean. (Chapters 23, 30, 33)
+**z score**. A value expressed as a signed number of standard deviations from a reference mean. (Chapters 23, 31, 34)
 
 **Zero-based half-open interval**. A genomic coordinate convention used by BED and internal BAM records that numbers inter-base boundaries from 0, includes the start boundary, and excludes the end boundary so length equals end minus start. (Chapter 3)
 

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lord&#x27;s paradox under baseline imbalance versus unbiased variance reduction under randomization</title>
+</head>
+<body>
+<noscript><img src="ch35-lords-paradox-baseline-shift.png" alt="Lord&#x27;s paradox under baseline imbalance versus unbiased variance reduction under randomization" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "관찰 코호트에서 보인자(H, 평균 34.0)와 비보인자(L, 평균 42.0)는 기저 시점에 이미 8.0점 차이를 보이며 두 군 모두 12개월 변화량은 0.00점이다.",
+      "In the observational cohort, carriers (H, mean 34.0) and non-carriers (L, mean 42.0) differ by 8.0 points at baseline while both groups show 0.00 mean change over 12 months."
+    ],
+    [
+      6,
+      "기저와 12개월 점수의 군내 상관이 r = 0.60이므로 두 군의 회귀선은 각각 기울기 0.60을 가지며 대각선 Y12 = Y0보다 완만하게 자기 군의 평균으로 회귀한다.",
+      "With within-group test-retest correlation r = 0.60, both group regression lines have slope 0.60, pulling observations back toward their own group means."
+    ],
+    [
+      12,
+      "변화량 검정(Y12 − Y0)은 군 차이를 정확히 0.00점(P = 1.000)으로 추정하지만, 공통 기저치 Y0 = 38.0에 조건을 거는 ANCOVA는 두 평행선 간격인 −3.20점의 허위 감소를 만든다.",
+      "The change-score test (Y12 − Y0) estimates exactly 0.00 (P = 1.000), whereas conditioning on a common baseline Y0 = 38.0 via ANCOVA creates a −3.20-point vertical gap."
+    ],
+    [
+      18,
+      "무작위 배정으로 두 군의 기저 평균이 38.0으로 일치하면 기저 격차 (μ_0,L − μ_0,H)가 0으로 사라지면서 두 평행 회귀선이 하나의 직선으로 겹친다.",
+      "Under randomized assignment with equal baseline means (38.0), the baseline gap vanishes and the two parallel regression lines merge into one."
+    ],
+    [
+      24,
+      "무작위 임상시험에서는 ANCOVA 추정치가 0.00으로 편향이 전혀 없으며 사후 점수만 비교할 때보다 잔차 분산을 36%(1 − r² = 0.64) 줄여 검정력을 높인다.",
+      "In a randomized trial, ANCOVA stays completely unbiased at 0.00 while reducing residual variance by 36% (1 − r² = 0.64) relative to follow-up alone."
+    ]
+  ],
+  "alt": [
+    "관찰 코호트에서 보인자(기저 평균 34.0)와 비보인자(기저 평균 42.0)의 12개월 변화량이 모두 0.00인데도 기저치 보정 ANCOVA가 평균 회귀(r = 0.60)로 −3.20점의 허위 감소를 산출하는 반면 무작위 배정으로 기저 평균이 38.0으로 같아지면 ANCOVA가 0.00으로 비편향을 유지하고 분산을 36% 절감하는 과정을 보여 준다.",
+    "In an observational cohort where carriers (baseline mean 34.0) and non-carriers (baseline mean 42.0) both experience zero 12-month change, baseline-adjusted ANCOVA produces a spurious −3.20-point carrier decline via regression to the mean (r = 0.60), whereas under randomized baseline balance (mean 38.0) ANCOVA is unbiased at 0.00 and cuts variance by 36%."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Lord's paradox: observational baseline gap (34 vs 42, zero change, r = 0.60 -> ANCOVA −3.20)
+// contrasted against randomized baseline balance (38 vs 38 -> unbiased ANCOVA 0.00, 36% variance cut).
+const lineF = ease(5, 11)
+const gapF  = ease(11, 16)
+const rctF  = ease(17, 23)
+
+// Exact 6-point within-group standardized coordinates (mean 0, SD 1, cor 0.60 for BOTH groups)
+// Group L flips u2 sign so H and L share exact mean 38, SD 5, r = 0.60 under RCT with ZERO overlapping dots.
+const u1 = [-1.336, -0.802, -0.267, 0.267, 0.802, 1.336]
+const u2 = [ 0.713, -1.351,  0.356, -0.356, 1.351, -0.713]
+const z0H  = u1
+const z12H = u1.map((v, i) => 0.60 * v + 0.80 * u2[i])
+const z0L  = u1
+const z12L = u1.map((v, i) => 0.60 * v - 0.80 * u2[i])
+
+function tri(cx, cy, r, fill, stroke, lw = 1.0) {
+  p.beginPath()
+  p.moveTo(cx, cy - r)
+  p.lineTo(cx + r * 0.92, cy + r * 0.78)
+  p.lineTo(cx - r * 0.92, cy + r * 0.78)
+  p.closePath()
+  p.fillStyle = fill; p.fill()
+  p.strokeStyle = stroke; p.lineWidth = lw; p.stroke()
+}
+
+panel(0, 'Baseline Y0 vs 12-month Y12', () => {
+  const ox = 46, oy = 208, pw = 256, ph = 136
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = v => ox + ((v - 24) / 28) * pw
+  const sy = v => oy - ((v - 24) / 28) * ph
+
+  for (const v of [25, 35, 45]) {
+    text(sx(v), oy + 13, String(v), 10.5, quiet)
+    text(ox - 8, sy(v), String(v), 10.5, quiet, 'right')
+  }
+  text(ox + pw / 2, oy + 27, 'Baseline score Y0', 10.5, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Month 12 Y12', 10.5, quiet); p.restore()
+
+  const muH = mix(34, 38, rctF)
+  const muL = mix(42, 38, rctF)
+
+  // Legend placed cleanly ABOVE the plot area (y = 58), completely clear of Y0 = 38 line
+  circle(ox + 10, 58, 4.0, '#f0b64c', '#192d47', 1.0)
+  text(ox + 20, 58, 'H (mean ' + round(muH, 1) + ')', 10.5, ink, 'left')
+  tri(ox + 132, 58, 4.6, '#3669a4', '#192d47', 1.0)
+  text(ox + 142, 58, 'L (mean ' + round(muL, 1) + ')', 10.5, ink, 'left')
+
+  p.save()
+  p.beginPath(); p.rect(ox + 1, oy - ph, pw - 1, ph - 1); p.clip()
+
+  // Diagonal Y12 = Y0
+  line(sx(25), sy(25), sx(51), sy(51), '#192d47', 1.2, [4, 4])
+
+  // Group regression lines (slope 0.60)
+  if (lineF > 0.02) {
+    opacity(lineF, () => {
+      const yL1 = muL + 0.60 * (27 - muL), yL2 = muL + 0.60 * (50 - muL)
+      const yH1 = muH + 0.60 * (26 - muH), yH2 = muH + 0.60 * (49 - muH)
+      line(sx(27), sy(yL1), sx(50), sy(yL2), '#3669a4', 2.4)
+      line(sx(26), sy(yH1), sx(49), sy(yH2), '#f0b64c', 2.0, rctF > 0.85 ? [6, 4] : [])
+    })
+  }
+
+  // Conditioning vertical slice at Y0 = 38 showing the −3.20 gap collapsing to 0
+  if (gapF > 0.05) {
+    const yL38 = muL + 0.60 * (38 - muL)
+    const yH38 = muH + 0.60 * (38 - muH)
+    opacity(gapF * (1 - 0.55 * rctF), () => {
+      line(sx(38), sy(24), sx(38), sy(51), '#192d47', 1.1, [3, 3])
+      if (Math.abs(yL38 - yH38) > 0.25) {
+        line(sx(38), sy(yL38), sx(38), sy(yH38), '#192d47', 2.4)
+      }
+    })
+  }
+
+  // Individual patients (L marine triangles, H amber circles — 100% distinct even at RCT mu = 38)
+  for (let i = 0; i < 6; i++) {
+    tri(sx(muL + 5 * z0L[i]), sy(muL + 5 * z12L[i]), 4.6, '#3669a4', '#192d47', 1.0)
+    circle(sx(muH + 5 * z0H[i]), sy(muH + 5 * z12H[i]), 3.9, '#f0b64c', '#192d47', 1.0)
+  }
+
+  // Group centroids (diamonds; when converging at RCT 38, offset slightly horizontally so both stay visible)
+  const sep = mix(0, 4.2, rctF)
+  for (const [cx, cy, col] of [[sx(muL) + sep, sy(muL), '#3669a4'], [sx(muH) - sep, sy(muH), '#f0b64c']]) {
+    p.beginPath(); p.moveTo(cx, cy - 5.5); p.lineTo(cx + 5.5, cy); p.lineTo(cx, cy + 5.5); p.lineTo(cx - 5.5, cy); p.closePath()
+    p.fillStyle = col; p.fill(); p.strokeStyle = '#192d47'; p.lineWidth = 1.3; p.stroke()
+  }
+  p.restore()
+
+  footer(rctF > 0.5 ? 'Randomized: shared baseline 38.0' : 'Observational gap: 34.0 vs 42.0', rctF > 0.5 ? '#3669a4' : '#192d47')
+})
+
+panel(1, 'Estimated group effect & variance', () => {
+  const ox = 20
+  const obsAnc = gapF > 0.05 ? mix(0, -3.20, gapF) : 0
+
+  // Top section: Estimated Carrier (H vs L) effect — keeps Obs. ANCOVA (−3.20) visible alongside RCT ANCOVA (0.00)
+  text(ox, 56, 'Estimated Carrier (H vs L) effect (pts)', 10.8, quiet, 'left')
+  const zx = 184, barScale = 22
+  line(zx, 68, zx, 152, '#192d47', 1.2)
+  text(zx, 162, '0.0', 10.2, quiet)
+  text(zx - 3.2 * barScale, 162, '−3.2', 10.2, quiet)
+
+  // Row 1: Change score (always 0.00)
+  text(ox, 82, 'Change score', 11, ink, 'left')
+  circle(zx, 82, 4.8, '#669bc3', '#192d47', 1.2)
+  text(zx + 12, 82, '0.00 (P = 1.000)', 10.5, '#3669a4', 'left')
+
+  // Row 2: Obs. ANCOVA (shifts to −3.20 and STAYS visible as contrast reference at t = 30)
+  text(ox, 111, 'Obs. ANCOVA', 11, ink, 'left')
+  const bw = Math.abs(obsAnc) * barScale
+  if (bw > 1) {
+    box(zx - bw, 102, bw, 18, '#f0b64c', 3)
+  }
+  circle(zx + obsAnc * barScale, 111, 4.8, Math.abs(obsAnc) > 0.3 ? '#f0b64c' : '#669bc3', '#192d47', 1.2)
+  const obsTxt = Math.abs(obsAnc) < 0.05 ? '0.00' : ('−' + Math.abs(obsAnc).toFixed(2) + ' pts (bias)')
+  text(zx + 12, 111, obsTxt, 10.5, '#192d47', 'left')
+
+  // Row 3: RCT ANCOVA (appears under randomization at exact 0.00)
+  text(ox, 140, 'RCT ANCOVA', 11, rctF > 0.05 ? ink : quiet, 'left')
+  if (rctF > 0.05) {
+    opacity(rctF, () => {
+      circle(zx, 140, 5.2, '#3669a4', '#192d47', 1.2)
+      text(zx + 12, 140, '0.00 (unbiased)', 10.5, '#3669a4', 'left')
+    })
+  } else {
+    text(zx + 12, 140, 'pending RCT', 10.2, quiet, 'left')
+  }
+
+  // Bottom section: Residual variance comparison (relative to Follow-up only = 100%)
+  line(20, 174, 308, 174, rule, 1)
+  text(ox, 187, 'Residual variance (r = 0.60)', 10.8, quiet, 'left')
+
+  const bx = 118, maxW = 148
+  text(ox, 207, 'Follow-up only', 10.8, ink, 'left')
+  box(bx, 199, maxW, 15, '#a9dce3', 3)
+  text(bx + maxW - 6, 206.5, '100%', 10.2, '#192d47', 'right')
+
+  const ancVarPct = mix(100, 64, Math.max(gapF, rctF))
+  const varW = maxW * (ancVarPct / 100)
+  text(ox, 229, 'RCT ANCOVA', 10.8, ink, 'left')
+  box(bx, 221, varW, 15, rctF > 0.5 ? '#3669a4' : '#669bc3', 3)
+  if (ancVarPct > 82) {
+    text(bx + varW - 6, 228.5, Math.round(ancVarPct) + '%', 10.2, '#ffffff', 'right')
+  } else {
+    text(bx + varW + 6, 228.5, Math.round(ancVarPct) + '%' + (ancVarPct < 66 ? ' (−36%)' : ''), 10.2, '#192d47', 'left')
+  }
+
+  footer(rctF > 0.5 ? 'Obs −3.20 bias vs RCT 0.00 (−36% var)' : (gapF > 0.5 ? 'Spurious ANCOVA drop: −3.20 pts' : 'True change = 0.00 in both groups'),
+         rctF > 0.5 ? '#3669a4' : '#192d47')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

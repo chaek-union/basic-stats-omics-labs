@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Within-peak discordant cancellation and compartment-stratified stoichiometry aggregation</title>
+</head>
+<body>
+<noscript><img src="ch26-peak-cancellation-aggregation.png" alt="Within-peak discordant cancellation and compartment-stratified stoichiometry aggregation" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "GENE_B는 CDS의 B4(15%)와 3' UTR의 세 부위 B1(25%), B2(60%), B3(40%)를 지니며 기저 mRNA 반감기는 6.4시간이다.",
+      "Transcript GENE_B carries four baseline m6A sites—B4 (15%, CDS) and B1 (25%), B2 (60%), B3 (40%) in the 3' UTR—with a 6.4 h half-life."
+    ],
+    [
+      6,
+      "스트레스에서 B1은 +25 pp(50%), B2는 −25 pp(35%), B3는 0 pp(40%), CDS 부위 B4는 +30 pp(45%)로 이동한다.",
+      "Under stress, B1 rises +25 pp (to 50%), B2 drops −25 pp (to 35%), B3 stays at 40%, and coding-region site B4 rises +30 pp (to 45%)."
+    ],
+    [
+      12,
+      "180 nt MeRIP 피크 1이 B1과 B2를 한 봉투에 묶으면 +25 pp와 −25 pp가 정확히 상쇄되어 피크 변화가 0.0 pp로 사라진다.",
+      "When the 180 nt MeRIP Peak 1 envelope merges B1 and B2, their +25 pp and −25 pp shifts cancel cleanly to a 0.0 pp peak-level readout."
+    ],
+    [
+      18,
+      "네 부위의 비층화 유전자 평균도 +7.5 pp로 희석되어 15 pp 임계값을 넘지 못하고 CDS와 3' UTR의 상반된 기능을 뒤섞는다.",
+      "An unstratified gene-wide mean across all four sites dilutes the signal to +7.5 pp, falling below 15 pp and mixing distinct compartments."
+    ],
+    [
+      24,
+      "구획별 합산 화학량론은 ΔL_3'UTR = 0.00과 ΔL_CDS = +0.30을 분리해 번역 의존적 CDS-m6A 붕괴(반감기 3.5시간, −45%)를 정확히 설명한다.",
+      "Compartment-stratified summed stoichiometry separates ΔL_3'UTR = 0.00 from ΔL_CDS = +0.30, matching the 3.5 h (−45%) translation-coupled mRNA decay."
+    ]
+  ],
+  "alt": [
+    "GENE_B 전사체에서 3' UTR 180 nt 피크 안의 B1(+25 pp)과 B2(−25 pp)가 피크 평균 0.0 pp로 상쇄되고 전체 유전자 평균은 +7.5 pp로 희석되는 반면, 구획별 합산 화학량론은 ΔL_CDS = +0.30과 ΔL_3'UTR = 0.00을 분리해 mRNA 반감기 감소(6.4시간에서 3.5시간)의 원인을 정확히 지목하는 과정을 보여 준다.",
+    "Along transcript GENE_B, opposing single-base shifts B1 (+25 pp) and B2 (−25 pp) inside 180 nt 3' UTR Peak 1 cancel to 0.0 pp under peak averaging and dilute the gene-wide mean to +7.5 pp, whereas compartment-stratified summed stoichiometry separates ΔL_CDS = +0.30 from ΔL_3'UTR = 0.00 to explain the 6.4 h to 3.5 h drop in mRNA half-life."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // GENE_B: within-peak discordant cancellation (B1 +25, B2 -25 -> 0) and compartment-stratified CDS vs 3'UTR load.
+const shiftF = ease(5, 11)
+const peakF  = ease(12, 17)
+const meanF  = ease(18, 22)
+const stratF = ease(24, 29)
+
+const dB4 = mix(0, 30, shiftF)
+const dB1 = mix(0, 25, shiftF)
+const dB2 = mix(0, -25, shiftF)
+const dB3 = 0
+const curHL = mix(6.4, 3.5, stratF)
+
+panel(0, 'GENE_B: single-base shifts & Peak 1', () => {
+  const ox = 36, oy = 148, pw = 272
+  // Peak 1 shaded 180 nt MeRIP envelope sliding in at peakF (bottom 218 clears B2 -25 bottom 205.8 by >12 px)
+  opacity(peakF, () => {
+    box(ox + 148, 78, 74, 140, 'rgba(169,220,227,0.45)', 4)
+    p.strokeStyle = '#3669a4'; p.lineWidth = 1.2
+    p.setLineDash([4, 3])
+    p.beginPath(); p.roundRect(ox + 148, 78, 74, 140, 4); p.stroke()
+    p.setLineDash([])
+    text(ox + 185, 66, 'Peak 1 (180 nt)', 10, '#192d47', 'center', 700)
+  })
+
+  // Transcript body: CDS (thick) + 3' UTR (thin)
+  box(ox, oy - 6, 132, 12, '#d9e6f2', 2)
+  p.strokeStyle = ink; p.lineWidth = 1.1; p.strokeRect(ox, oy - 6, 132, 12)
+  box(ox + 132, oy - 3, 140, 6, '#eef3f3', 1)
+  p.strokeRect(ox + 132, oy - 3, 140, 6)
+  text(ox + 66, oy + 18, 'CDS', 10.5, quiet, 'center', 700)
+  text(ox + 250, oy + 18, "3' UTR", 10.5, quiet, 'center', 700)
+
+  const scaleY = d => oy - d * 1.55
+
+  // Lollipops for B4, B1, B2, B3
+  const sites = [
+    { name: 'B4', x: ox + 66, d: dB4, col: '#3669a4' },
+    { name: 'B1', x: ox + 170, d: dB1, col: '#3669a4' },
+    { name: 'B2', x: ox + 202, d: dB2, col: '#f0b64c' },
+    { name: 'B3', x: ox + 250, d: dB3, col: '#a9dce3' }
+  ]
+
+  sites.forEach(s => {
+    const yy = scaleY(s.d)
+    line(s.x, oy, s.x, yy, '#192d47', 2.0)
+    circle(s.x, yy, 5.2, s.col, '#192d47', 1.2)
+    const signStr = s.d > 0.5 ? ('+' + Math.round(s.d)) : (s.d < -0.5 ? ('−' + Math.abs(Math.round(s.d))) : '0')
+    const ly = s.d >= 0 ? yy - 13 : yy + 14
+    text(s.x, ly, s.name + ' ' + signStr, 10, '#192d47', 'center', 700)
+  })
+
+  // Reveal Peak 1 cancellation equation only once Peak 1 appears (t >= 12)
+  opacity(peakF, () => {
+    text(164, 234, 'Peak 1 = (+' + Math.round(dB1) + ' − ' + Math.abs(Math.round(dB2)) + ')/2 = 0.0 pp', 11, '#192d47', 'center', 700)
+  })
+  footer(peakF > 0.5 ? 'Opposite shifts cancel inside Peak 1' : (shiftF > 0.4 ? 'Four sites shift across CDS & 3\' UTR' : 'Baseline GENE_B stoichiometry'), deep)
+})
+
+panel(1, 'Compartment load ΔL & mRNA half-life', () => {
+  const ox = 98, bw = 148
+  const gMean = (dB4 + dB1 + dB2 + dB3) / 4
+  const gLbl = gMean > 0.05 ? ('+' + gMean.toFixed(1) + ' pp') : '0.0 pp'
+  const cdsLbl = dB4 > 0.05 ? ('+' + (dB4 / 100).toFixed(2)) : '0.00'
+  const rows = [
+    { name: 'Peak 1 avg', val: 0, max: 35, lbl: '0.0 pp', col: '#f0b64c', y: 74, a: 0.25 + 0.75 * peakF },
+    { name: 'Gene mean', val: gMean, max: 35, lbl: gLbl, col: '#a9dce3', y: 106, a: 0.25 + 0.75 * meanF },
+    { name: "ΔL 3' UTR", val: 0, max: 35, lbl: '0.00', col: '#f0b64c', y: 138, a: 0.25 + 0.75 * stratF },
+    { name: 'ΔL CDS', val: dB4, max: 35, lbl: cdsLbl, col: '#3669a4', y: 170, a: 0.25 + 0.75 * stratF }
+  ]
+
+  rows.forEach(r => {
+    opacity(r.a, () => {
+      text(ox - 8, r.y, r.name, 11, ink, 'right', 700)
+      box(ox, r.y - 8, bw, 16, '#eef3f3', 3)
+      const w = (r.val / r.max) * bw
+      if (w >= 1) {
+        box(ox, r.y - 8, w, 16, r.col, 3)
+      }
+      line(ox, r.y - 8, ox, r.y + 8, ink, 1.3)
+      text(ox + bw + 8, r.y, r.lbl, 11, '#192d47', 'left', 700)
+    })
+  })
+
+  line(18, 196, 310, 196, rule, 1)
+
+  // Live mRNA half-life gauge below (synchronized with Step 24 stratF)
+  const gx = 98, gw = 148
+  text(gx - 8, 222, 'Half-life', 11, ink, 'right', 700)
+  box(gx, 214, gw, 16, '#eef3f3', 3)
+  box(gx, 214, (curHL / 8.0) * gw, 16, stratF > 0.5 ? '#3669a4' : '#f0b64c', 3)
+  text(gx + gw + 8, 222, curHL.toFixed(1) + ' h', 11, '#192d47', 'left', 700)
+
+  footer(stratF > 0.5 ? 'ΔL_CDS +0.30 → half-life 3.5 h (−45%)' : (meanF > 0.5 ? 'Gene mean (+7.5 pp) dilutes CDS signal' : 'Unstratified summaries hide CDS signal'), ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

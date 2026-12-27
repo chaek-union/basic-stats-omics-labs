@@ -32,19 +32,21 @@
 * [Chapter 23. Regulatory Elements and Transcription Factor Motif Enrichment](chapters/chapter23.md)
 * [Chapter 24. Inferring Transcription Factor Activity From Gene Expression](chapters/chapter24.md)
 * [Chapter 25. Gene Regulatory Networks and Cell States](chapters/chapter25.md)
+* [Chapter 26. Single-Base RNA Modification Statistics: Comparing MeRIP-Seq Peaks and GLORI-Seq Stoichiometry With Beta-Binomial Models](chapters/chapter26.md)
 
 ## Part 4. Single-Cell and Spatial Transcriptomics
-* [Chapter 26. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter26.md)
-* [Chapter 27. Single-Cell Lineage and Trajectory Inference](chapters/chapter27.md)
-* [Chapter 28. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter28.md)
+* [Chapter 27. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter27.md)
+* [Chapter 28. Single-Cell Lineage and Trajectory Inference](chapters/chapter28.md)
+* [Chapter 29. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter29.md)
 
-## Part 5. Proteomics, Cancer Genomics, Multi-Omics, and Pipeline Audits
-* [Chapter 29. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter29.md)
-* [Chapter 30. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter30.md)
-* [Chapter 31. Mutational Signatures in Cancer](chapters/chapter31.md)
-* [Chapter 32. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter32.md)
-* [Chapter 33. Molecular Subtypes and Multi-Omics Integration](chapters/chapter33.md)
-* [Chapter 34. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter34.md)
+## Part 5. Proteomics, Cancer Genomics, Multi-Omics, Clinical Models, and Pipeline Audits
+* [Chapter 30. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter30.md)
+* [Chapter 31. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter31.md)
+* [Chapter 32. Mutational Signatures in Cancer](chapters/chapter32.md)
+* [Chapter 33. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter33.md)
+* [Chapter 34. Molecular Subtypes and Multi-Omics Integration](chapters/chapter34.md)
+* [Chapter 35. Longitudinal, Survival, and Joint Models in Clinical Omics: Mixed-Effects Models, Nonlinear Trajectories, Attrition Bias, and Multidimensional Phenotypes](chapters/chapter35.md)
+* [Chapter 36. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter36.md)
 
 ## Back Matter
 * [Glossary](glossary.md)
