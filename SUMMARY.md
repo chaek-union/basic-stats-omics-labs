@@ -20,28 +20,31 @@
 * [Chapter 13. De Novo Variant Burden Tests, Covariate Adjustment, and Residuals](chapters/chapter13.md)
 * [Chapter 14. Case-Control Rare-Variant Collapsing, Qualifying Variant Masks, External Control Calibration, and Oligogenic Inheritance](chapters/chapter14.md)
 * [Chapter 15. Category-Wide Association Studies, Effective Multiple-Testing Thresholds, and Noncoding Risk Inference](chapters/chapter15.md)
+* [Chapter 16. Structural Variants, Copy Number Variants, and Tandem Repeats: Detection, Long-Read Calibration, and Association Analysis](chapters/chapter16.md)
+* [Chapter 17. DNA Methylation (5mC) Analysis from PacBio HiFi Whole-Genome Sequencing: Tags, Pileup Aggregation, Haplotype-Specific ASM, and DMR Inference](chapters/chapter17.md)
+* [Chapter 18. Integrating Whole-Genome Sequencing and RNA-Seq for Cis-eQTL Mapping: Normalization, Hidden Confounders, Two-Stage Multiple Testing, and Colocalization](chapters/chapter18.md)
 
 ## Part 3. Pathways, Networks, and Transcriptional Regulation
-* [Chapter 16. Gene Set Over-Representation Analysis, Background Selection, and Enrichment Heatmaps](chapters/chapter16.md)
-* [Chapter 17. Rank-Based Gene Set Enrichment Analysis, Permutations, and Fast GSEA](chapters/chapter17.md)
-* [Chapter 18. Communities and Statistical Evidence in Gene Networks](chapters/chapter18.md)
-* [Chapter 19. Weighted Gene Co-Expression Network Analysis and Module Eigengenes](chapters/chapter19.md)
-* [Chapter 20. Regulatory Elements and Transcription Factor Motif Enrichment](chapters/chapter20.md)
-* [Chapter 21. Inferring Transcription Factor Activity From Gene Expression](chapters/chapter21.md)
-* [Chapter 22. Gene Regulatory Networks and Cell States](chapters/chapter22.md)
+* [Chapter 19. Gene Set Over-Representation Analysis, Background Selection, and Enrichment Heatmaps](chapters/chapter19.md)
+* [Chapter 20. Rank-Based Gene Set Enrichment Analysis, Permutations, and Fast GSEA](chapters/chapter20.md)
+* [Chapter 21. Communities and Statistical Evidence in Gene Networks](chapters/chapter21.md)
+* [Chapter 22. Weighted Gene Co-Expression Network Analysis and Module Eigengenes](chapters/chapter22.md)
+* [Chapter 23. Regulatory Elements and Transcription Factor Motif Enrichment](chapters/chapter23.md)
+* [Chapter 24. Inferring Transcription Factor Activity From Gene Expression](chapters/chapter24.md)
+* [Chapter 25. Gene Regulatory Networks and Cell States](chapters/chapter25.md)
 
 ## Part 4. Single-Cell and Spatial Transcriptomics
-* [Chapter 23. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter23.md)
-* [Chapter 24. Single-Cell Lineage and Trajectory Inference](chapters/chapter24.md)
-* [Chapter 25. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter25.md)
+* [Chapter 26. Single-Cell RNA-Seq Statistical Foundations: Quality Control, Reference Mapping, Pseudobulk Differential Expression, Compositional Testing, and Cell-Cell Communication](chapters/chapter26.md)
+* [Chapter 27. Single-Cell Lineage and Trajectory Inference](chapters/chapter27.md)
+* [Chapter 28. Segmentation-Free Spatial Transcriptomics, Ontology-Guided Annotation, and Spatial Inference](chapters/chapter28.md)
 
 ## Part 5. Proteomics, Cancer Genomics, Multi-Omics, and Pipeline Audits
-* [Chapter 26. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter26.md)
-* [Chapter 27. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter27.md)
-* [Chapter 28. Mutational Signatures in Cancer](chapters/chapter28.md)
-* [Chapter 29. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter29.md)
-* [Chapter 30. Molecular Subtypes and Multi-Omics Integration](chapters/chapter30.md)
-* [Chapter 31. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter31.md)
+* [Chapter 29. Global Proteomics, Mass Spectrometry, and Unsupervised Clustering](chapters/chapter29.md)
+* [Chapter 30. Inferring Kinase Activity From Phosphoproteomics](chapters/chapter30.md)
+* [Chapter 31. Mutational Signatures in Cancer](chapters/chapter31.md)
+* [Chapter 32. Copy Number Signatures and Whole-Genome Doubling in Cancer](chapters/chapter32.md)
+* [Chapter 33. Molecular Subtypes and Multi-Omics Integration](chapters/chapter33.md)
+* [Chapter 34. Data Lineage and Ablation Studies in Omics Pipelines and Models](chapters/chapter34.md)
 
 ## Back Matter
 * [Glossary](glossary.md)

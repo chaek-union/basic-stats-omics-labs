@@ -1,294 +1,210 @@
-# Chapter 22. Gene Regulatory Networks and Cell States
+# Chapter 22. Weighted Gene Co-Expression Network Analysis and Module Eigengenes
 
-A dividing cell in a melanoma and a dividing cell in a brain tumor express some of the same genes. A second cell from the same melanoma may share the first cell's genetic background yet express few of those genes. Should cells be grouped by their tumor of origin, their lineage, or what they are doing at the moment of sampling?
+When bulk RNA sequencing profiles postmortem cerebral cortex from dozens of donors, thousands of transcripts shift together across samples. Testing each of 20,000 genes one at a time against a clinical diagnosis treats every gene as an isolated variable, ignoring the fact that synaptic proteins rise and fall in concert while microglial immune genes move together along a separate axis. In postmortem autism cerebral cortex, grouping genes by their correlated variation across donors separated a down-regulated neuronal and synaptic module from an up-regulated immune and glial module without relying on pre-annotated pathway lists ([Voineagu et al. 2011, Nature](https://doi.org/10.1038/nature10110)). Similarly, across 135 female mouse livers, co-expression grouping across 3,421 filtered transcripts isolated discrete modules whose summary profiles correlated strongly with body weight ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)).
 
-Each answer describes a source of variation in single-cell RNA sequencing (scRNA-seq). If a common transcriptional program operates in several tumors, the genes under its control may change together even when the absolute abundance of individual transcripts differs between patients. This observation motivates a search for the regulators that organize the shared response.
+**Weighted gene co-expression network analysis** (WGCNA) turns a normalized gene-by-sample expression matrix into a weighted network of genes, identifies tightly interconnected modules, and compresses each module into a single consensus expression profile called its module eigengene ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). Whereas fixed binary protein interaction graphs treat curated links as present or absent, WGCNA builds continuous edge weights directly from sample-to-sample **coexpression**, letting statistical evidence control which links persist.
+
+Every worked calculation below uses the same constructed eight-gene, eight-donor normalized expression dataset in **Table 22-1**. Donors S1 through S4 represent lower clinical severity (trait score y from 1.0 to 2.5), while donors S5 through S8 represent higher severity (y from 5.5 to 7.0). Genes G1 through G4 form a coordinated pathway that falls with severity, genes G5 through G7 form an opposing pathway that rises with severity, and gene G8 represents background noise except for a single technical outlier spike shared with G4 in donor S6.
+
+**Table 22-1. Eight simulated genes measured across eight donors with a clinical severity trait y.**
+
+| Gene | S1 (y = 1.0) | S2 (y = 1.5) | S3 (y = 2.0) | S4 (y = 2.5) | S5 (y = 5.5) | S6 (y = 6.0) | S7 (y = 6.5) | S8 (y = 7.0) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| G1 | 9.4 | 8.7 | 8.2 | 7.7 | 5.4 | 4.9 | 4.4 | 3.9 |
+| G2 | 8.8 | 8.0 | 8.3 | 6.9 | 5.5 | 4.6 | 4.9 | 3.8 |
+| G3 | 7.9 | 6.8 | 7.6 | 6.3 | 5.8 | 4.2 | 5.1 | 4.0 |
+| G4 | 7.3 | 6.5 | 6.2 | 6.4 | 4.8 | 7.6 | 4.6 | 4.2 |
+| G5 | 4.2 | 4.4 | 5.3 | 5.4 | 7.6 | 8.6 | 8.7 | 9.5 |
+| G6 | 4.6 | 4.0 | 5.5 | 5.8 | 7.2 | 8.8 | 8.2 | 9.1 |
+| G7 | 5.1 | 5.3 | 4.5 | 6.1 | 6.9 | 8.1 | 8.7 | 8.5 |
+| G8 | 5.1 | 4.9 | 5.2 | 4.8 | 5.0 | 9.8 | 5.1 | 4.9 |
+
+Following **Table 22-1** step by step reveals why seemingly technical choices—correlation estimator, network sign, soft-threshold power β, shared-neighbor overlap, and eigenvector sign alignment—directly determine which biological pathways separate and how their summary profiles behave.
 
 ---
 
-## How Individual Cells Become an Expression Matrix
+## From Expression Matrices to Signed Co-Expression Similarity
 
-Suppose a bulk tumor measurement contains equal amounts of RNA from two cell populations. A gene with average count 10 could have a count near 10 in both populations or counts near 20 and zero in the two populations. A second gene can have the same bulk average while appearing in either the same cells or different cells. For either gene, (20 + 0)/2 = (10 + 10)/2 = 10. Pooling erases the information about which genes occur together (**Figure 22-1**).
+Building a co-expression network starts by measuring pairwise similarity between every pair of genes across all measured samples. The most familiar measure is the Pearson **correlation coefficient** r_ij = cor(x_i, x_j), which ranges from −1 to +1 and tracks how closely two genes move linearly together across donors. In **Table 22-1**, core genes G1 and G2 move nearly in lockstep across all eight donors (r = 0.983), whereas G1 and G5 move in opposite directions (r = −0.994).
 
-![Equal bulk means can conceal opposite patterns of coexpression](../assets/figures/ch22_fig01_pooling_v3.png)
+Pearson correlation has a well-known vulnerability in clinical omics: a single extreme outlier donor can manufacture a strong linear correlation between two otherwise unrelated genes. Look at G4 and G8 across the eight donors in **Table 22-1**. Across seven donors, G8 hovers flatly between 4.8 and 5.2 and shows almost no relationship with G4 (r = 0.08). In donor S6 alone, both G4 (7.6) and G8 (9.8) jump upward. The numerator of the Pearson coefficient sums the products of the two genes' deviations from their sample means, and the denominator scales that sum by the squared deviations of each gene. A donor far from both means therefore dominates the result. Donor S6 contributes 6.93 of the 8.00 total in the numerator and pulls the Pearson correlation to r(G4, G8) = 0.528 (**Figure 22-1a**).
 
-**Figure 22-1. Equal bulk means can conceal opposite patterns of coexpression.** Grouped bars compare Gene 1 and Gene 2 across populations A and B and their equal-RNA bulk average (dashed line at 10). (a) Both genes are expressed at 20 in population A and 0 in B. (b) Gene 1 is expressed only in A and Gene 2 only in B, yet both scenarios yield the identical bulk average of 10 for each gene.
+To guard against single-sample artifacts, WGCNA supports **biweight midcorrelation** (bicor), a median-based robust correlation estimator ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). For each gene vector x, bicor scales each sample's deviation from the median by nine times the **median absolute deviation** (MAD): u_m = (x_m − median(x)) / (9 × MAD(x)). Samples with |u_m| < 1 receive weight w_m = (1 − u_m²)², while extreme outliers with |u_m| ≥ 1 receive weight zero. Computing the normalized inner product of these downweighted centered profiles leaves coherent pairs essentially unchanged—bicor(G1, G2) = 0.981—while cutting the outlier-driven pair (G4, G8) more than in half from 0.528 down to 0.217.
 
-### Cell Barcodes and Molecular Counts
+![Outlier robustness comparing Pearson r versus bicor on G4 and G8 paired with unsigned versus signed eight-gene adjacency heatmaps](../assets/figures/ch22_fig01_similarity_and_sign.png)
 
-In a common droplet-based assay, molecules from a captured cell acquire a shared sequence tag called a **cell barcode**. This tag allows pooled reads to be grouped by the compartment from which they originated. A second tag, the **unique molecular identifier** (UMI), helps distinguish captured molecules from repeated copies made during amplification. Reads assigned to the same gene and cell with the same UMI can represent one captured molecule. Errors in the tag and occasional use of the same tag by different molecules complicate this inference (**Figure 22-2**).
+**Figure 22-1. Biweight midcorrelation limits outlier leverage and signed similarity keeps opposing pathways separate.** (a) Across donors S1–S8, a single co-spike in donor S6 pulls Pearson correlation between G4 and G8 to 0.53 (dashed line), whereas Tukey biweight midcorrelation downweights S6 to bicor = 0.22 (solid line). (b) At soft power β = 6, unsigned adjacency |r|⁶ treats strong negative correlations as strong edges and fuses opposing pathways M1 (G1–G4) and M2 (G5–G7) into one dense block, while signed adjacency ((1 + r)/2)⁶ separates them cleanly.
 
-![A barcode and a UMI answer different counting questions](../assets/figures/ch22_fig02_molecule_tags_v2.png)
+After estimating pairwise correlations r_ij, we must map values in [−1, 1] onto nonnegative co-expression similarities s_ij in [0, 1]. WGCNA provides three standard mappings ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)):
 
-**Figure 22-2. A barcode and a UMI answer different counting questions.** The reads all map to gene X. Matching segments link reads to a possible molecule of origin. The same UMI can label separate molecules in different compartments.
+- Unsigned similarity: s_ij = |r_ij|. Both r = +0.95 and r = −0.95 map to s = 0.95.
+- Signed similarity: s_ij = (1 + r_ij) / 2. Positive correlation r = +1 maps to 1, zero correlation maps to 0.5, and strong negative correlation r = −1 maps to 0.
+- Signed-hybrid similarity: s_ij = max(0, r_ij). All negative correlations collapse immediately to zero while positive correlations retain their exact magnitude.
 
-<iframe src="../assets/animations/ch22-read-families.html" title="From six reads to three captured molecules" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+The choice between unsigned and signed transforms changes the biological meaning of a module fundamentally. In an unsigned network, G1 and G5 have |r| = 0.994, so raising similarity to β = 6 gives an unsigned edge weight of 0.965—virtually indistinguishable from the core link between G1 and G2 (**Figure 22-1b**). An unsigned network therefore merges down-regulated neuronal genes (G1–G4) and up-regulated glial genes (G5–G7) into a single mixed module whose genes move in opposite directions.
 
-![From six reads to three captured molecules](../assets/animations/ch22-read-families.png)
+In a **signed network**, the negative correlation r(G1, G5) = −0.994 maps to s = (1 − 0.994)/2 = 0.003, whose sixth power is 7 × 10⁻¹⁶ (effectively zero). Meanwhile positively correlated pairs such as G1 and G2 map to s = (1 + 0.983)/2 = 0.992 and retain strong weight 0.949 at β = 6. Signed and signed-hybrid networks keep positively co-expressed genes in coherent, directionally consistent modules, which is why signed networks are generally preferred when biological interpretation relies on pathway activation or repression.
+
+### Defining Network Edges With Soft Thresholding
+
+How should a continuous similarity matrix s_ij become the **adjacency matrix** a_ij of a gene co-expression network? The simplest strategy is hard thresholding: pick a fixed cutoff τ such as 0.70, set a_ij = 1 for every gene pair with s_ij ≥ τ, and set a_ij = 0 for every pair below τ. Hard thresholding turns the data into an unweighted binary graph like a fixed interaction network, but it introduces two serious statistical flaws ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128)).
+
+First, hard thresholding discards all information about edge magnitude above and below the cutoff. A strongly co-expressed pair at s = 0.99 and a borderline pair at s = 0.71 both receive identical weight 1, while a pair at s = 0.69 is erased to 0. Second, hard thresholding behaves discontinuously right at the boundary: sampling noise from a single donor that nudges a correlation from 0.69 to 0.71 flips an **edge** from absent to fully present, making downstream module boundaries brittle to minor changes in τ or sample composition.
+
+WGCNA avoids binary cutoffs through **soft thresholding**, defining continuous weighted adjacencies by raising every similarity to a fixed positive exponent β: a_ij = s_ijᵝ (with diagonal a_ii = 0). Because s_ij lies between 0 and 1, raising s_ij to a power β > 1 shrinks smaller similarities dramatically faster than large similarities while remaining completely smooth and monotonic everywhere on [0, 1].
+
+Concrete arithmetic shows the power of this nonlinear separation. At β = 6, a strong co-expressed pair with s = 0.90 retains a substantial edge weight of 0.90⁶ = 0.531. A weak background pair at s = 0.30—one-third as large before powering—drops to 0.30⁶ = 0.00073, more than 700 times smaller than the strong link. Raising s to power β therefore acts as a continuous noise-suppression filter: it silences thousands of weak chance correlations across a transcriptome without ever imposing a sharp jump discontinuity.
+
+<iframe src="../assets/animations/ch22-soft-threshold.html" title="How soft-threshold power beta suppresses noisy edges while preserving strong co-expression" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+
+![Two-panel animation showing the power curve s to the beta and the eight-gene signed co-expression network as beta rises from 1 to 6 and 12](../assets/animations/ch22-soft-threshold.png)
 
 </iframe>
 
-UMI 1 appears under both barcodes. Merging those reads across barcodes would erase a molecule from the second cell.
+Raising each pairwise similarity s to a power β greater than one bends the adjacency curve downward for weak correlations while keeping strong pairs elevated. At β = 6, a weak pair at s = 0.30 falls to 0.001 while a strong pair at s = 0.90 stays at 0.53, stripping away background noise across the eight-gene network without imposing a discontinuous hard cutoff.
 
-A count matrix usually places genes in rows and barcodes in columns. A column may contain RNA from two cells captured together. It can also include free RNA from broken cells. If two lineage markers appear in the same column, one hypothesis is a cell in transition. Another is a mixed capture. A network learned from these observations inherits the ambiguity.
+Because every pair retains a continuous weight in [0, 1], each gene's weighted degree—called **strength** or connectivity k_i = Σ_{j ≠ i} a_ij—varies smoothly as β changes. Setting β too low leaves the graph drowned in weak background edges, whereas setting β too high shrinks even genuine peripheral module members (such as G4 in **Table 22-1**) close to zero. Choosing β systematically requires an objective criterion balancing noise suppression against network connectivity.
 
-### Why Many Entries Are Zero
+### Choosing the Power Beta by Scale-Free Topology
 
-Suppose a cell contains m copies of a **transcript**, the RNA molecule made when a gene is transcribed, and each has probability p of being captured, independently in a simplified model. Each molecule escapes capture with probability 1 − p. Multiplying this probability over m independent molecules gives P(zero) = (1 − p)ᵐ. At p = 0.1, five molecules give a probability of 0.9⁵ ≈ 0.59 of observing zero. With 50 molecules the probability falls to about 0.005. Two genes expressed in the same cell can have very different chances of appearing in a count matrix (**Figure 22-3**).
+Instead of guessing the exponent β by eye, WGCNA selects β using the approximate **scale-free network** topology criterion ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). In a scale-free network ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)), most genes have modest connectivity while a small minority of highly connected hub genes bridge many partners, so the fraction of genes p(k) with connectivity k decays approximately as a **power law** p(k) ∝ k⁻ᵞ. Taking base-10 logarithms turns a power law into a straight line with negative slope: log₁₀(p(k)) ≈ c − γ log₁₀(k).
 
-![The chance of an empty count falls as copy number rises](../assets/figures/ch22_fig03_missed_rna_v2.png)
+To evaluate how closely a candidate soft-threshold power β produces a scale-free connectivity distribution, WGCNA's pickSoftThreshold and scaleFreeFitIndex routines compute each gene's weighted connectivity k_i = Σ_{j ≠ i} a_ij across a candidate power grid (by default β = 1, 2, …, 10, 12, …, 20), bin k into ten equal-width intervals, and fit ordinary least-squares linear regression log₁₀(p(k) + 10⁻⁹) ~ log₁₀(k) across bin averages. The goodness of fit is summarized by the signed scale-free fit index −sign(slope) × R². Unlike an ordinary R², which lies between 0 and 1, this index stays positive only when the fitted slope is genuinely negative (many low-connectivity genes, few hubs) and turns negative if the degree distribution rises with k.
 
-**Figure 22-3. The chance of an empty count falls as copy number rises.** Each molecule has a 10% chance of capture. (a) The marked points correspond to five and fifty copies. (b) An expanded probability scale shows the remaining chance of missing an abundant transcript.
+An eight-gene graph is too small to populate ten connectivity bins, so **Figure 22-2** evaluates the exact scaleFreeFitIndex regression on a simulated 240-gene, 32-sample signed co-expression cohort with realistic hub-and-periphery module structure. At β = 1, weak correlations give nearly every gene high connectivity (mean k = 124.3), yielding a positive slope and signed R² = −0.11. As β increases, background links vanish and the signed scale-free R² climbs steeply across 0.26 (β = 3), 0.63 (β = 4), and 0.81 (β = 5), crossing the standard threshold R² ≥ 0.85 for the first time at β = 6 (signed R² = 0.864, slope = −2.06, mean k = 8.69).
 
-Cells with more captured RNA tend to have more nonzero entries. Dividing counts by the cell total and multiplying by a common scale can reduce variation in library size. It also makes the coordinates depend on a shared denominator. If one cell expresses a single transcript very strongly, the relative shares of many other genes can fall together. Even the direction of a measured association can depend on which variation the normalization removes.
+![Soft-threshold curves against hard cutoff, pickSoftThreshold scale-free R-squared and mean connectivity curves, and log-log connectivity fit at beta equals six](../assets/figures/ch22_fig02_soft_threshold_sft.png)
 
-Regulator-activity scoring assumes a known regulatory network and scores a regulator's targets from expression changes. Here the first task is to propose the targets themselves from cell-to-cell variation. A relationship generated by capture efficiency or cell composition can enter the network before any activity score is calculated.
+**Figure 22-2. The approximate scale-free topology criterion selects the smallest power β achieving high power-law fit without collapsing connectivity.** (a) Continuous soft powers sᵝ bend downward smoothly compared with a discontinuous hard cutoff at 0.70. (b) Across a 240-gene signed cohort, signed scale-free fit −sign(slope) × R² crosses the 0.85 threshold at β = 6 while mean connectivity k drops from 124.3 to 8.69. (c) At β = 6, binned log₁₀(p(k)) declines linearly against log₁₀(k) with slope −2.06 and R² = 0.86.
+
+Always inspect both panels of **Figure 22-2b** together rather than maximizing R² blindly. Raising β from 6 to 16 barely improves scale-free fit while slashing mean connectivity from 8.69 down to 0.57, shredding genuine pathways into isolated fragments. The standard rule selects the lowest power β where the signed R² curve reaches the plateau near 0.85 while retaining adequate mean connectivity. Note also that signed networks transform r into (1 + r)/2, compressing positive correlations into [0.5, 1.0], so real transcriptomes often require a larger power for signed networks (commonly β = 12) than for unsigned networks (commonly β = 6, as in the 135-mouse liver study of [Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)). When signed R² never approaches 0.80 at any reasonable β, suspect a strong global confounder—such as batch effects, sample outliers, or an unbalanced tissue mixture—driving high correlation across most of the transcriptome.
 
 ---
 
-## What Counts as Evidence for a Regulatory Edge?
+## From Direct Adjacency to Topological Overlap and Modules
 
-If two genes are abundant in the same cells, one might regulate the other. Both could also respond to a third signal. The distinction matters when drawing an arrow between them (**Figure 22-4**).
+Even after soft thresholding, direct pairwise adjacency a_ij relies solely on the single correlation between gene i and gene j. If one noisy sample creates a moderate spurious link between two unrelated genes, direct adjacency accepts that link at face value. Imagine judging whether two researchers belong to the same scientific collaboration: a single coincidental email between them is weak evidence, whereas discovering that they share twenty close co-authors provides strong evidence that they work inside the same group.
 
-![Two regulatory histories can produce the same coexpression](../assets/figures/ch22_fig04_common_input_v3.png)
+WGCNA formalizes that shared-neighborhood principle through the **topological overlap measure** (TOM) ([Zhang & Horvath 2005, Statistical Applications in Genetics and Molecular Biology](https://doi.org/10.2202/1544-6115.1128); [Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). For any two distinct genes i and j in a weighted network with nonnegative adjacencies a_ij ∈ [0, 1] and node connectivities k_i = Σ_{u ≠ i} a_iu, let l_ij = Σ_{u ≠ i, j} a_iu a_uj sum the products of edge weights along every two-step path connecting i and j through a shared neighbor u. Then:
 
-**Figure 22-4. Two regulatory histories can produce the same coexpression.** (a) Direct regulation in which TF gene A activates target B. (b) A shared upstream signal independently drives both Gene A and Gene B. Underneath each diagram, the observed RNA profiles across two cells are identical, so measuring both transcripts together cannot distinguish the two mechanisms.
+TOM_ij = (l_ij + a_ij) / (min(k_i, k_j) + 1 − a_ij),
 
-### A Network Learned From the Cells Themselves
+with TOM_ii = 1. Every term has a clean meaning. The numerator rewards both direct co-expression (a_ij) and shared neighbors (l_ij). The denominator normalizes the score to lie strictly in [0, 1] by bounding the maximum possible shared overlap of the less-connected gene (with an optional mean-connectivity denominator (k_i + k_j)/2 in WGCNA when desired).
 
-A **gene regulatory network** represents genes or regulators as nodes and proposed regulatory relationships as edges. A directed edge from a transcription factor (TF) to a target gene expresses a hypothesis about which molecule acts upstream. An experimentally curated regulon starts with targets reported in previous studies. A new tissue may contain a combination of regulators and targets missing from those studies. Its expression matrix offers another source of candidates.
+Our eight-gene signed network at β = 6 illustrates both sides of TOM numerically (**Figure 22-3a**). Core pair (G2, G3) has direct adjacency a = 0.932 and massive shared-neighbor support through hub G1 and peripheral G4 (l = 0.801), yielding TOM = (0.801 + 0.932) / (min(2.107, 1.876) + 1 − 0.932) = 0.892. Even more strikingly, peripheral member G4 and core hub G1 have only a modest direct signed adjacency of 0.294 (weakened by G4's outlier in donor S6), yet because both connect strongly to G2 and G3 (l = 0.320), TOM lifts their overlap upward by a third from 0.294 to 0.395. By contrast, the outlier-driven bridge (G4, G8) starts at direct Pearson adjacency 0.199, shares virtually zero common neighbors (l = 0.0009), and drops to TOM = 0.150—and down to 0.063 when paired with robust bicor.
 
-Single-Cell rEgulatory Network Inference and Clustering (SCENIC) links three questions. Which TFs help predict expression of a gene across cells? Which groups of predicted targets carry DNA sequences compatible with regulation by those factors? In which cells do those targets rank near the top of the expression profile? These questions concern different objects, a gene pair, a set of genes and an individual cell ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)).
+![Direct adjacency versus signed TOM bars paired with 1 minus TOM dendrogram, fixed versus Dynamic Tree Cut module tracks, and ordered TOM heatmap](../assets/figures/ch22_fig03_tom_and_clustering.png)
 
-### Why Coexpression Can Be Misleading
+**Figure 22-3. Shared-neighbor topological overlap strengthens coherent modules and isolates them cleanly under Dynamic Tree Cut.** (a) Paired bars across five gene pairs contrast direct signed adjacency a (sky) against signed TOM (marine): shared neighbors lift peripheral link G1–G4 from 0.29 to 0.39 while pushing isolated bridge G4–G8 down from 0.20 to 0.15 (0.06 under bicor). (b) Average-linkage hierarchical clustering on dissimilarity 1 − TOM separates Module 1 (G1–G4) and Module 2 (G5–G7) cleanly from unassigned G8; a single fixed cut at height 0.50 drops peripheral G4, whereas Dynamic Tree Cut retains all four Module 1 members alongside the ordered TOM block heatmap.
 
-Suppose two genes are abundant in neurons and scarce in glia. Within neurons the genes fluctuate independently. The same holds within glia. Pooling the cells can produce a strong positive correlation because both values track cell identity. The genes may be parts of the same program without either regulating the other.
+<iframe src="../assets/animations/ch22-tom-shared-neighbors.html" title="How shared neighbors raise topological overlap and suppress spurious links" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
 
-A **correlation coefficient** measures how strongly two measurements move together along a straight line, scaling the average product of centered deviations by each gene's variability (positive when both rise together, negative when one falls as the other rises, and near zero when no linear trend exists). Pearson correlation divides covariance by the product of the two standard deviations. A positive value means that large values of one variable tend to occur with large values of the other along a linear trend. Exchanging the two genes leaves the coefficient unchanged. Direction in a TF-to-target model comes partly from the biological decision to use TFs as candidate predictors.
-
-### Separating Within-Group and Between-Group Association
-
-Take two genes X and Y with values (1, 1), (1, 3), (3, 1) and (3, 3) in four cells of one type. Each gene has mean 2. The centered products are 1, −1, −1 and 1, summing to zero. A second cell type has exactly the same four pairs with 8 added to each coordinate. Its means are 10 and its centered products also sum to zero.
-
-Pooled across eight cells, both genes have mean 6. The means of the two cell types are four units below or above 6 on both coordinates. Each group contributes a positive between-type product of 16. Using the population divisor eight, the pooled covariance is 16 and each variance is 1 + 16 = 17. The pooled correlation is 16/17 ≈ 0.94 despite a correlation of zero within each type.
-
-The association can correctly identify a lineage program while telling us little about regulation within a lineage. Examining within-type associations asks whether cells of similar identity still vary together. Removing all differences among types would also remove genuine lineage regulation. The comparison should match the biological question (**Figure 22-5**).
-
-![Cell identity can account for a pooled correlation](../assets/figures/ch22_fig05_pooled_cells_v2.png)
-
-**Figure 22-5. Cell identity can account for a pooled correlation.** (a) The dashed line fits Y to X across eight cells. The slope equals the correlation here because the two variances are equal. (b) After centering each type separately, a circle and a square coincide at each of four positions.
-
-<iframe src="../assets/animations/ch22-centering.html" title="Removing the distance between the two cell types" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![Removing the distance between the two cell types](../assets/animations/ch22-centering.png)
+![Two-panel animation contrasting shared-neighbor path accumulation l_ij and Topological Overlap Measure for intramodular pair G2–G3, peripheral link G1–G4, and isolated bridge G4–G8](../assets/animations/ch22-tom-shared-neighbors.png)
 
 </iframe>
 
-The two groups move without changing shape. When their centers coincide, every blue square shares its position with an orange circle.
+Topological overlap combines a direct edge with the sum of shared-neighbor products across the rest of the network. Inside Module 1, G2 and G3 share strong paths through G1 and G4, while G1 and G4 rise from direct adjacency 0.29 to TOM 0.39; by contrast, the outlier-driven bridge between G4 and G8 shares almost no neighbors (l = 0.001) and drops from 0.20 to 0.15.
 
-### Dependence Beyond a Straight Line
+To extract discrete gene modules from the TOM matrix, WGCNA converts similarity into dissimilarity d_ij = 1 − TOM_ij and builds an **average linkage** hierarchical clustering **dendrogram**. In our signed network (**Figure 22-3b**), core M1 genes (G1–G3) join at low heights 0.11–0.16, peripheral G4 joins M1 at 0.63, M2 genes (G5–G7) join at 0.14–0.16, and the two opposing pathways remain separated all the way to height 0.98. Notice why slicing a dendrogram with one static horizontal line fails on real biological networks: a single cutoff at height 0.50 slices off peripheral member G4, whereas raising the line high enough to capture looser pathways would inadvertently fuse distinct nested sub-modules elsewhere in a 15,000-gene tree.
 
-A target might be high only at intermediate TF levels. Equally frequent low and high extremes can cancel in a covariance, leaving a linear correlation of zero even when the TF level predicts the target perfectly. **Mutual information** captures such curved or switch-like relationships by comparing the probability of each pair of values with the product of their individual probabilities expected under independence. If two binary measurements are independent, each joint probability equals that product, every probability ratio is one and every log ratio is zero.
-
-Consider a TF with low, medium and high levels of equal frequency. The target is on only at the medium level. Its probability of being on is 1/3. Conditional on the medium level it is 1. Observing that pair contributes (1/3) log₂ 3 to mutual information. The other two pairs each contribute (1/3) log₂(3/2), giving about 0.92 bits in total despite a zero linear correlation for equally spaced TF levels. This describes dependence, with no direction attached. Tree-based network inference approaches nonlinear dependence through prediction (**Figure 22-6**).
-
-![A linear correlation of zero can hide a predictable response](../assets/figures/ch22_fig06_joint_mass_v3.png)
-
-**Figure 22-6. A linear correlation of zero can hide a predictable response.** Stacked bars show the joint probabilities across three equally frequent TF levels (each column sums to 1/3). (a) Only the middle TF level turns the target on, yielding zero linear correlation (r = 0) yet 0.92 bits of mutual information. (b) Under independence the same 1/3 total on-state probability spreads evenly as 1/9 on and 2/9 off at every level (MI = 0.00 bits).
-
-### Reading Information in Bits
-
-For independent variables, the probability of observing a particular pair equals the product of its marginal probabilities. The ratio of the joint probability to that product is then one. Measuring information in bits uses base-2 logarithms so that one bit corresponds to resolving a single equally likely yes-or-no choice: for a pair of values (x, y) (such as a TF level x and a target state y), the information is log₂[P(x, y)/(P(x)P(y))]. A ratio of one therefore gives zero bits. A pair twice as common as independence predicts contributes a log ratio of one bit before weighting. Rare observations receive little weight because mutual information averages the log ratio under the joint distribution.
-
-In the three-level example the target is completely determined by the TF level. Once we know that level, there is no uncertainty left about whether the target is on. The target itself is on one third of the time, so its initial uncertainty is −(1/3) log₂(1/3) − (2/3) log₂(2/3) ≈ 0.918 bits. All of that uncertainty is removed. A positive result establishes dependence under this distribution. Exchanging the two variables leaves the mutual information unchanged, so the calculation alone cannot establish direction.
+**Dynamic tree cut** solves this limitation by inspecting the local branch shape—evaluating branch length, gap heights between successive merges, and minimum module size—rather than applying one global height threshold ([Langfelder et al. 2008, Bioinformatics](https://doi.org/10.1093/bioinformatics/btm563)). In hybrid mode, it first detects tightly shaped core branches and then assigns remaining peripheral genes to their closest compatible module if they pass a dissimilarity threshold, leaving genuine noise genes such as G8 unassigned (conventionally labeled the grey module in WGCNA).
 
 ---
 
-## How a Forest Finds Candidate Regulators
+## Eigenvalues and Eigenvectors From First Principles
 
-Suppose we hide the expression of one target gene and try to predict it from candidate regulators. A tree divides cells into groups that make the prediction easier.
+Once Dynamic Tree Cut groups hundreds of co-expressed genes into a module, how can we summarize the entire module with a single number per donor without losing its dominant biological signal? In WGCNA, that summary profile is the module eigengene, built directly from eigenvalues, eigenvectors, and singular value decomposition. Before defining the module eigengene, we build those linear-algebra tools from the ground up.
 
-### One Split and Its Reduction in Error
+Picture a square matrix A as a geometric machine that grabs every arrow (vector) drawn from the origin and stretches, shrinks, or rotates it into a new arrow A v. Apply that machine to almost any vector and the output arrow points in a different direction from the input arrow. Yet for a symmetric matrix such as a gene correlation or **covariance** matrix, a special set of mutually perpendicular directions stays on its own lines: feeding one of those special directions into the machine produces an arrow along the exact same line, rescaled by a single number.
 
-GENIE3 builds a separate prediction model for each target gene, using candidate regulators as predictors ([Huynh-Thu et al. 2010, PLOS ONE](https://doi.org/10.1371/journal.pone.0012776)). A **regression tree** works like a sequence of yes-or-no threshold questions (such as whether TF A exceeds 2.5) that divide cells into smaller groups. Within each group it predicts the average target value. A split helps when its groups have more homogeneous target values than the parent group.
+That geometric property defines the eigen-equation A v = λ v. Any nonzero vector v that A maps onto its own line is an **eigenvector** of A, and the scalar stretch factor λ multiplying it is its corresponding **eigenvalue**. A negative λ would reverse the arrow along that line, but the eigenvalues of a correlation or covariance matrix are never negative.
 
-**Table 22-1** shows six cells ordered by the expression of TF A. The target has mean 4 across the cells. Predicting 4 for every cell gives squared errors of 9, 9, 4, 4, 9 and 9, totaling 44.
+A two-gene correlation matrix lets us check A v = λ v by hand with zero mystery. Suppose two standardized genes (each centered to mean zero and variance one across donors) have correlation r = 0.80, giving the 2 × 2 correlation matrix R with entries 1 on the diagonal and 0.80 off the diagonal. First feed in a generic axis vector e₁ = (1, 0): multiplying gives R e₁ = (1.0, 0.8), which swings upward by 38.7 degrees—so e₁ is not an eigenvector (**Figure 22-4a**). Now feed in the 45-degree diagonal unit vector v₁ = (1/√2, 1/√2), where both genes rise together equally:
 
-**Table 22-1. A split between the third and fourth cells separates two expression levels.**
+R v₁ = ((1 + 0.8)/√2, (0.8 + 1)/√2) = 1.8 × v₁.
 
-| Cell | TF A | TF B | Target |
-|---|---:|---:|---:|
-| 1 | 0 | 0 | 1 |
-| 2 | 1 | 1 | 1 |
-| 3 | 2 | 0 | 2 |
-| 4 | 3 | 1 | 6 |
-| 5 | 4 | 0 | 7 |
-| 6 | 5 | 1 | 7 |
+The direction never rotates at all, and its length stretches by exact eigenvalue λ₁ = 1.8. Next feed in the perpendicular direction v₂ = (−1/√2, 1/√2), where the two genes move in opposite directions:
 
-A split at TF A = 2.5 predicts 4/3 for the first three cells and 20/3 for the remaining cells. The residual sum of squares is 2/3 in each group, or 4/3 in total. The reduction in error is 44 − 4/3 ≈ 42.67. A split on TF B gives groups with means 10/3 and 14/3 and reduces error by only 8/3. In this small example A is the more informative predictor (**Figure 22-7**).
+R v₂ = ((−1 + 0.8)/√2, (−0.8 + 1)/√2) = 0.2 × v₂.
 
-![Two splits give different errors for the same six cells](../assets/figures/ch22_fig07_split_residuals_v2.png)
+Again the direction stays fixed, shrinking by exact eigenvalue λ₂ = 0.2. Look at the sum of the two eigenvalues: λ₁ + λ₂ = 1.8 + 0.2 = 2.0, which equals the sum of the diagonal variances of the two standardized genes. Because eigenvectors of a symmetric correlation matrix are perpendicular (orthogonal), they partition the dataset's total variation into non-overlapping pieces: λ₁ = 1.8 captures 1.8 / 2.0 = 90% of total variance along the shared co-expression axis, while λ₂ = 0.2 captures the remaining 10% of discordant gene-specific noise.
 
-**Figure 22-7. Two splits give different errors for the same six cells.** The horizontal lines give the predictions. Each vertical segment spans the residual for one cell. (a) A cut at 2.5 on TF A separates cells with low and high target expression. (b) Both values of TF B occur among cells with low and high target expression.
+![Unit circle transformed by two-gene correlation matrix showing eigenvalues 1.8 and 0.2, Module 1 eigenvalue spectrum, and standardized donor profiles with aligned versus unflipped module eigengene](../assets/figures/ch22_fig04_eigenvalues_svd.png)
 
-<iframe src="../assets/animations/ch22-split-search.html" title="Testing all five possible splits on TF A" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
+**Figure 22-4. Eigenvalues measure exact variance along orthogonal co-expression axes and connect directly to singular value decomposition.** (a) Multiplying the unit circle (dashed) by correlation matrix R with r = 0.80 stretches it into an ellipse: generic vector e₁ rotates to R e₁, whereas eigenvectors v₁ and v₂ stay on their rays scaled by λ₁ = 1.8 (90% variance) and λ₂ = 0.2 (10% variance). (b) Across the four standardized genes of Module 1, the leading eigenvalue λ₁ = 3.31 captures 82.7% of total variance (Σλ = 4.00). (c) Overlaying standardized gene tracks (thin lines) across donors S1–S8 shows how sign alignment flips raw SVD output (dashed amber) onto the consensus module eigengene ME₁ (solid marine).
 
-![Testing all five possible splits on TF A](../assets/animations/ch22-split-search.png)
+The exact same geometry scales seamlessly from two genes to a module containing p genes measured across n donors. Let Z be the p × n standardized module expression matrix, where every gene row has mean 0 and variance 1 across the n donors. Its **singular value decomposition** (SVD) factors Z into Z = U D Vᵀ, where the columns of U hold perpendicular gene weights (loadings), the diagonal matrix D holds nonnegative singular values d₁ ≥ d₂ ≥ … ≥ 0, and the columns of V hold perpendicular donor profiles. Multiplying Z by its transpose gives the gene-by-gene correlation matrix R = Z Zᵀ / (n − 1) = U (D² / (n − 1)) Uᵀ. Therefore, the columns of U are the exact eigenvectors of the gene correlation matrix, every squared singular value divided by (n − 1) gives the exact eigenvalue λ_k = d_k² / (n − 1) of axis k, and the first right singular vector v₁ in V is the sample-by-sample coordinate vector capturing the largest possible fraction λ₁ / Σ λ_j of the module's total variance.
+
+Applying SVD to the 4 × 8 standardized expression matrix of Module 1 (G1–G4 across donors S1–S8 in **Table 22-1**) yields singular values d = (4.811, 2.141, 0.499, 0.163). Squaring and dividing by n − 1 = 7 gives exact eigenvalues λ = (3.306, 0.655, 0.036, 0.004), summing to exactly 4.000—one unit of variance per standardized gene (**Figure 22-4b**). The first axis alone captures 3.306 / 4.000 = 82.65% of all variation across the four genes, while PC2 captures 16.36% (driven largely by peripheral gene G4's spike in donor S6) and the remaining two axes account for less than 1% combined.
+
+### Biological and Statistical Meaning of the Module Eigengene
+
+With SVD in hand, we can define the central summary statistic of WGCNA precisely. For a gene module q whose standardized expression matrix across n samples is Z⁽q⁾, the **module eigengene** (ME) is the first principal component—specifically, the first right singular vector v₁ of Z⁽q⁾—with its sign oriented to correlate positively with the module's average standardized expression ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)).
+
+Why is sign alignment mandatory? Notice from A v = λ v that if v is an eigenvector with eigenvalue λ, then −v satisfies A(−v) = λ(−v) with the exact same eigenvalue and variance share. Numerical SVD routines return either +v₁ or −v₁ arbitrarily depending on machine precision and solver convention. In our Module 1 calculation from **Table 22-1**, raw SVD returns a vector correlated at −0.998 with the mean standardized expression of G1–G4, peaking in the low-expression case donors S5–S8 rather than the high-expression controls S1–S4 (**Figure 22-4c**). WGCNA's moduleEigengenes routine computes the sample-wise mean of standardized module expression and checks cor(averExpr, PC1); whenever that correlation is negative, it multiplies PC1 by −1. After that flip, our aligned ME₁ runs from +0.519 in donor S1 down to −0.544 in donor S8, correlating at +0.998 with average standardized expression so that higher ME₁ unambiguously means higher representative Module 1 expression.
+
+<iframe src="../assets/animations/ch22-eigengene-consensus.html" title="How a module eigengene extracts consensus activity and aligns its sign" loading="lazy" style="display:block;width:100%;height:430px;margin:1.5em 0 1em;border:0">
+
+![Two-panel animation showing singular value decomposition extracting PC1 (82.7% variance) across four standardized Module 1 genes and flipping its sign to match average module expression](../assets/animations/ch22-eigengene-consensus.png)
 
 </iframe>
 
-The split at 2.5 gives the smallest error. Moving the cut one cell farther puts a target value of six in the same group as one, one and two.
+Singular value decomposition extracts the first principal axis across the four standardized genes of Module 1, capturing 82.7% of the module's total variance (λ₁ = 3.31 of 4.00). Because an eigenvector's sign is arbitrary, the raw PC1 starts anticorrelated with average expression (r = −0.998) until WGCNA flips its sign so high ME₁ values represent higher representative module expression across the eight donors.
 
-### Why the Size of Each Daughter Group Matters
+A module eigengene carries a dual biological and statistical meaning that explains why it is more informative than a simple unweighted average across genes:
 
-For a proposed split let n₁ and n₂ be the sizes of the daughter groups and m₁ and m₂ their target means. Replacing the parent mean by each daughter's mean saves n₁(m₁ − m)² + n₂(m₂ − m)² in squared error, where m is the parent mean. This follows by expanding squared deviations around each daughter mean. The cross terms vanish because deviations within a daughter sum to zero.
+- Biologically, the module eigengene summarizes the representative expression profile of a coordinated gene module across patients, tissues, or developmental stages, rather than directly measuring biochemical pathway activity. In autism cerebral cortex, the neuronal/synaptic module eigengene declined systematically in cases relative to controls while the microglial/immune module eigengene rose ([Voineagu et al. 2011, Nature](https://doi.org/10.1038/nature10110)). Across human brain development, co-expression module eigengenes mapped onto specific mid-fetal cortical laminae enriched for autism-associated risk genes ([Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020)). In 135 mouse livers, individual hepatic module eigengenes tracked continuous body weight across animals ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)).
+- Statistically, whenever the leading singular value is distinct, the sign-aligned module eigengene is the unique unit-norm sample profile that maximizes captured variance (λ₁ / Σ λ_j = 82.7% for Module 1 and 96.6% for Module 2 in **Table 22-1**) and minimizes rank-one squared reconstruction error across the standardized module matrix. Unlike an equal-weight mean—which gives noisy peripheral gene G4 the exact same vote as tight hub G1—SVD weights each gene in proportion to its loading in u₁. In this module G4 has the smallest loading (0.376, against 0.519 to 0.544 for the other genes), so its spike in donor S6 moves the eigengene less than the equal-weight mean (note how ME₁ stays smooth at −0.220 in S6 while raw mean Z bumps upward). This result does not make SVD robust to outliers in general: an extreme value shared by several genes can itself define PC1.
 
-Substitute m = (n₁m₁ + n₂m₂)/(n₁ + n₂). The gain simplifies to [n₁n₂/(n₁ + n₂)] × (m₁ − m₂)².
-
-For TF A the weight set by the two group sizes is 9/6 and the difference of means has magnitude 16/3. The gain is 128/3. For TF B that weight is identical but the difference is just 4/3, so the gain is 8/3. A split isolating one unusual cell can also achieve a large difference. A minimum group size limits how readily the tree spends a split on such a cell (**Figure 22-8**).
-
-![Balanced groups give more weight to a fixed difference in means](../assets/figures/ch22_fig08_size_penalty_v2.png)
-
-**Figure 22-8. Balanced groups give more weight to a fixed difference in means.** (a) The weight peaks at three cells per group. (b) Holding each of the two mean gaps from Table 22-1 fixed gives two gain curves. Only the middle points describe the two actual splits.
-
-### Random Forests and Variable Importance
-
-A single tree can change abruptly if one influential cell is removed. To stabilize those predictions, a **random forest** fits many diverse trees (each trained on a resampled set of cells and allowed to consider only a random subset of candidate predictors at every split) and averages their outputs. Averaging their predictions reduces the variation attributable to any one tree. A measure of **variable importance** accumulates reductions in prediction error credited to splits on that TF across the forest.
-
-If a second TF tracks A almost exactly, trees can substitute one for the other. Their importance may be divided even when both predict the response well. An importance score is usually nonnegative. It cannot tell whether the TF activates or represses the target. The coexpression sign, when used to form positive and negative modules, comes from a separate comparison.
-
-### Why Randomizing the Trees Can Help
-
-Suppose errors from different trees have equal variance σ² and pairwise correlation ρ. For T trees, the average prediction has error variance σ²[ρ + (1 − ρ)/T]. The T individual variance terms shrink under averaging. The T(T − 1) covariance terms leave a contribution that persists. With 100 trees and ρ = 0.4, the variance is 0.406σ². Adding another hundred trees brings it only to 0.403σ² (**Figure 22-9**).
-
-![Correlated errors limit the benefit of averaging](../assets/figures/ch22_fig09_forest_floor_v2.png)
-
-**Figure 22-9. Correlated errors limit the benefit of averaging.** (a) The fraction of single-tree error variance approaches 0.4 as the forest grows. (b) The expanded scale shows the small change from 100 to 200 trees. The dashed line marks the limiting value.
-
-Random subsets of predictors give different regulators a chance to compete at different splits. They can lower the correlation between tree errors at the cost of sometimes withholding a strong predictor. Averaging reduces variance, but it cannot erase a bias common to all trees. If a batch effect makes one TF predict a target across every tree, the forest may reproduce that association very precisely.
-
-### Why Boosting Can Give a Different Ranking
-
-Unlike a random forest that fits separate trees in parallel and averages their predictions, a boosted tree model builds trees sequentially, starting from a simple prediction and letting each new tree focus only on the errors still left behind. Under squared error, the next tree predicts the residuals left by the current ensemble. If the initial prediction is 4 and the observation is 7, the residual is 3. A learning rate of 0.1 applied to a predicted correction of 3 moves the estimate to 4.3. If each tree predicts the entire residual, the next fit is 4.3 + 0.1 × (7 − 4.3) = 4.57. The residual after t steps is 3 × 0.9ᵗ. GRNBoost uses this approach, called **boosting**, to rank regulators. A correlated TF selected early can leave little residual variation for a second TF to explain (**Figure 22-10**).
-
-![Successive corrections shrink as the fit approaches the observation](../assets/figures/ch22_fig10_boosting_path_v2.png)
-
-**Figure 22-10. Successive corrections shrink as the fit approaches the observation.** Suppose each new tree predicts the entire remaining residual and the learning rate stays at 0.1. (a) The fit approaches seven. (b) The residual shrinks by a tenth of its current value at each step.
+Inspecting the proportion of variance explained λ₁ / Σ λ_j serves as an immediate module quality check. When a module is genuinely cohesive, PC1 typically explains 50%–85% of total standardized variance; if PC1 explains only 20%–25%, the module likely merges two distinct sub-programs or retains substantial background noise and should be re-examined before interpreting its eigengene as one biological process.
 
 ---
 
-## Does the DNA Sequence Support the Proposed Targets?
+## Hub Genes, Module Membership, and Trait Correlations
 
-A regulator that predicts a target may share an upstream signal with it. The sequence near the target offers an independent kind of evidence about possible binding.
+Compressing each module into one eigengene unlocks two powerful downstream analyses: prioritizing central hub genes inside each module and linking modules to external clinical or physiological traits while avoiding thousands of redundant gene-level tests.
 
-### Motif Rankings and the Gene Universe
+Discrete cluster labels tell us only whether a gene was assigned to Module 1 or Module 2, treating core gene G1 and noisy peripheral member G4 identically. **Module membership** replaces binary membership with a continuous fuzzy score defined as the correlation between gene i's expression profile and a module's eigengene: kME_i(q) = cor(x_i, ME_q) ([Langfelder & Horvath 2008, BMC Bioinformatics](https://doi.org/10.1186/1471-2105-9-559)). A gene with kME near +1 moves in tight synchrony with the module consensus and occupies the core of the module (an intramodular hub gene); a gene with kME near 0 is unrelated to that module; and a gene with kME near −1 moves in direct opposition to that module.
 
-A **binding motif** summarizes sequence preferences of a DNA-binding protein. A high motif score identifies a sequence consistent with those preferences. Several members of one TF family can recognize similar motifs. Whether a factor binds in a particular cell also depends on accessibility, concentration and interaction partners.
+To connect individual genes to an external sample trait y—such as clinical severity, body weight, or treatment response—WGCNA defines **gene significance** as the correlation between gene i and the trait: GS_i = cor(x_i, y) (or an analogous regression z-statistic or −log₁₀ p-value). **Table 22-2** collects signed connectivity k_i, mean intramodular TOM within M1, module membership with respect to both eigengenes, and gene significance against severity y for all eight genes in **Table 22-1**.
 
-RcisTarget compares a candidate module with genome-wide gene rankings for individual motifs. A gene ranks highly when its associated regulatory regions carry strong motif evidence under the database definition. The species, genome assembly and definition of those regions determine which sequences can contribute. A promoter-focused database can miss a relationship mediated by a distant enhancer (**Figure 22-11**).
+**Table 22-2. Network connectivity, topological overlap, module membership, and trait significance for all eight simulated genes.**
 
-![A promoter search can miss a distant motif](../assets/figures/ch22_fig11_motif_window_v2.png)
+| Gene | Signed module | Connectivity k | Mean TOM in M1 | kME (M1) | kME (M2) | Gene significance GS |
+|---|---|---:|---:|---:|---:|---:|
+| G1 | M1 | 2.058 | 0.692 | 0.988 | −0.987 | −0.998 |
+| G2 | M1 | 2.107 | 0.706 | 0.986 | −0.982 | −0.979 |
+| G3 | M1 | 1.876 | 0.690 | 0.943 | −0.947 | −0.926 |
+| G4 | M1 | 0.849 | 0.372 | 0.683 | −0.537 | −0.619 |
+| G5 | M2 | 1.886 | 0.003 | −0.975 | 0.992 | 0.994 |
+| G6 | M2 | 1.878 | 0.004 | −0.937 | 0.986 | 0.967 |
+| G7 | M2 | 1.710 | 0.003 | −0.944 | 0.970 | 0.950 |
+| G8 | Unassigned | 0.528 | 0.060 | −0.217 | 0.385 | 0.318 |
 
-**Figure 22-11. A promoter search can miss a distant motif.** The two tracks show the same locus. The brackets mark regions included in each search. The distal site enters only the broader search. The arc indicates a possible enhancer contact.
+Plotting kME(M1) against absolute gene significance |GS| reveals a striking diagnostic pattern (**Figure 22-5a**). Within Module 1, intramodular hub genes G1 (kME = 0.988, |GS| = 0.998) and G2 (0.986, 0.979) sit at the upper right corner, whereas peripheral gene G4 (0.683, 0.619) drops cleanly along a tight linear trend (cor(kME, |GS|) = 0.999 across M1). When a module's central hubs are simultaneously its most trait-associated genes, the trait tracks the entire coordinated module rather than a handful of isolated peripheral transcripts.
 
-### Recovery Curves and Motif Enrichment
+![Module membership kME versus absolute gene significance identifying Module 1 hubs paired with opposing ME1 and ME2 trajectories against donor severity](../assets/figures/ch22_fig05_kme_traits_metacells.png)
 
-Imagine a module of 20 genes among 1,000 genes in a motif database. Under random ordering the expected number recovered in the first 50 positions is 20 × 50/1,000 = 1. Finding eight is unexpected under that simple background. The **recovery curve** records how many module genes have appeared as one moves down the ranking. A module concentrated near the beginning accumulates a large area early.
+**Figure 22-5. Module membership pinpoints intramodular hubs while eigengenes compress pathway–trait associations to the donor level.** (a) Across the eight genes from **Table 22-2**, absolute gene significance |GS| rises tightly with Module 1 membership kME (dashed trend across G1–G4), placing hubs G1 and G2 at the upper right and opposing M2 hubs G5–G7 at the upper left while unassigned G8 sits near the bottom. (b) Correlating module eigengenes directly with clinical severity y across the eight independent donors yields r = −0.983 for ME₁ (marine) and r = +0.987 for ME₂ (amber).
 
-RcisTarget compares the early areas obtained for different motifs. A normalized enrichment score subtracts the mean area across the motif collection and divides by its standard deviation. A score of three places the area three standard deviations above that mean. Motifs are correlated and their scores need not be normally distributed, so this number has no automatic interpretation as a tail probability.
+Testing module eigengenes directly against clinical traits also brings a major statistical advantage. Instead of running 20,000 correlated gene-by-trait hypothesis tests and paying a steep multiple-testing penalty, correlating 10 to 25 module eigengenes with each phenotype restricts the primary screen to a compact set of largely distinct biological axes (**Figure 22-5b**), here yielding cor(ME₁, y) = −0.983 (p = 1.0 × 10⁻⁵) and cor(ME₂, y) = +0.987 (p = 5.4 × 10⁻⁶) across the eight donors. Equally important, correlating ME₁ and ME₂ against recorded technical covariates (such as RNA integrity, postmortem interval, or extraction batch) and biological covariates (such as sex) immediately exposes whether a prominent co-expression module actually tracks a technical batch artifact or another covariate rather than disease biology.
 
-The original SCENIC analysis retained enriched motifs linked to the candidate TF and used early-recovered genes to refine the module. A putative regulon emerging from this step has both expression and sequence support. Independent binding measurements or perturbations can test which proposed edges operate in the cells of interest.
+### Eigengene Networks and Module Preservation
 
-In the original study, a motif had to score above 3.0 and carry an annotation linking it to the candidate factor ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Consider two motifs scoring 3.4 and 4.1. If only the first is linked to the proposed factor, the higher score cannot rescue the second for that factor. The score asks whether module genes cluster unusually near the top of that motif's sequence-based ranking. The annotation asks which protein could recognize it (**Figure 22-12**).
+Modules do not operate as isolated islands inside a cell; coordinated transcriptional programs frequently activate or repress one another across physiological states. Treating each module eigengene ME_q itself as a single meta-node lets us compute pairwise eigengene correlations cor(ME_p, ME_q) and assemble an **eigengene network** that maps higher-order relationships among modules ([Langfelder & Horvath 2007, BMC Systems Biology](https://doi.org/10.1186/1752-0509-1-54)).
 
-![The highest enrichment score can belong to an unrelated motif](../assets/figures/ch22_fig12_motif_link_v3.png)
+In our eight-donor cortex example, the eigengene network captures the antagonistic relationship between the two signed pathways immediately: cor(ME₁, ME₂) = −0.969. In a full transcriptome containing fifteen modules, clustering the eigengene dissimilarity matrix 1 − cor(ME_p, ME_q) builds a meta-dendrogram of pathway families, revealing whether two small closely related modules (say with eigengene correlation above 0.80, WGCNA's typical mergeCutHeight threshold of 0.20–0.25) actually reflect fragments of one larger pathway that should be merged, while keeping negatively correlated pathways such as neuronal M1 and glial M2 strictly apart.
 
-**Figure 22-12. The highest enrichment score can belong to an unrelated motif.** (a) Normalized enrichment scores for a linked motif (3.4) and an unlinked motif (4.1), both exceeding the threshold of 3.0 (dashed line). (b) A two-stage filter requires both NES > 3.0 and an annotation link to the candidate TF, retaining the linked motif (3.4) while excluding the unlinked motif (4.1).
+A recurring practical question is whether a module discovered in one cohort—or under one gene-filtering threshold—is genuinely reproducible in an independent dataset. Upstream preprocessing matters substantially: in the classic mouse liver dataset, changing how many variable genes were retained prior to network construction altered the exact number and boundaries of detected modules ([Ghazalpour et al. 2006, PLOS Genetics](https://doi.org/10.1371/journal.pgen.0020130)). Even more subtly, two cohorts can assign slightly different Dynamic Tree Cut boundaries to the same underlying biological pathway, making raw gene-list overlap look weaker than the true structural similarity.
 
-### What Recovery Would Look Like by Chance
+Rather than relying on cross-tabulation of discrete module labels alone, WGCNA evaluates **module preservation** directly on the continuous expression matrix of a test dataset ([Langfelder et al. 2011, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1001057)). Permutation-based preservation metrics test two complementary aspects of network structure: whether the genes belonging to reference module q remain tightly connected to one another in the test cohort (density preservation, including whether their test-cohort module eigengene still explains a high fraction of variance), and whether the internal hub-and-periphery ranking of kME values persists in the test cohort (connectivity preservation). Combining standardized density and connectivity permutation z-scores into a composite preservation statistic separates genuinely reproducible modules from weak or cohort-specific noise partitions. As rough guidelines, Z_summary > 10 gives strong evidence of preservation, values from 2 to 10 give weak to moderate evidence, and Z_summary < 2 gives no evidence ([Langfelder et al. 2011, PLOS Computational Biology](https://doi.org/10.1371/journal.pcbi.1001057)). These checks guard against over-interpreting unstable clusters as disease-specific network rewiring.
 
-For a fixed module of 20 genes among 1,000, imagine every ordering equally likely. Drawing the first 50 ranks samples genes without replacement, like drawing 50 marbles from an urn containing 20 marked and 980 unmarked marbles. To recover exactly j module genes, choose j of the 20 members and 50 − j of the other 980 genes. Divide the product of these two counts by the number of ways to choose 50 genes from 1,000. This is a **hypergeometric distribution** (**Figure 22-13**).
+### Single-Cell Co-Expression and Donor-Replication Limits
 
-![Eight hits lie far beyond the usual count in a random ranking](../assets/figures/ch22_fig13_motif_tail_v2.png)
+WGCNA was originally built for bulk tissue samples containing continuous, deeply sequenced expression measurements across dozens to hundreds of independent donors. Applying Pearson or biweight midcorrelation directly to a raw single-cell RNA sequencing count matrix runs into extreme dropout sparsity: when 80%–95% of entries for a moderately expressed gene are zero, pairwise correlations shrink toward zero and become dominated by library-size differences rather than true gene-to-gene co-expression.
 
-**Figure 22-13. Eight hits lie far beyond the usual count in a random ranking.** (a) Each dot gives the probability of an exact count among the first 50 genes. (b) Each dot includes that count and all larger counts. The logarithmic scale makes the tail at eight visible.
+High-dimensional WGCNA (hdWGCNA) adapts the co-expression framework to single-cell datasets by introducing an intermediate aggregation layer called a **metacell** ([Morabito et al. 2023, Cell Reports Methods](https://doi.org/10.1016/j.crmeth.2023.100498)). Within each annotated cell type and biological sample, hdWGCNA identifies local neighborhoods of k nearest cells (commonly k = 25 to 50) in reduced PCA or Harmony space and aggregates each gene's counts across those cells, by sum or by average, into denoised metacell expression profiles. Soft-threshold power selection, signed TOM computation, and Dynamic Tree Cut are performed on the dense metacell matrix to define cell-type-specific co-expression modules; module eigengenes are then computed for individual cells from the single-cell expression matrix of each module, optionally corrected for batch effects with Harmony, to visualize representative module expression across tissues or developmental trajectories.
 
-Writing C(n, r) for the number of unordered choices of r objects from n, the probability of eight or more hits is the sum of C(20, j) C(980, 50 − j) / C(1,000, 50) over j from 8 to 20. The sum is about 0.00000177. This probability refers to a fixed module and a single random ordering. It ignores the ordering within the first 50 ranks. The recovery area used in motif analysis keeps that information. Nor does a random list account for similarities among related DNA motifs. Several factors in one family can recognize closely related sequences.
+Two critical interpretive boundaries apply to both bulk WGCNA and single-cell hdWGCNA. The first is the unit of biological replication. In single-cell studies, profiling 20,000 neurons from four disease donors and four control donors still provides only eight independent donors, not 20,000 independent replicates. Correlating cell-level or metacell-level module eigengenes directly with a donor-level diagnosis treats hundreds of correlated cells from the same brain as independent samples, inflating test statistics dramatically (pseudoreplication). Valid donor-level trait testing aggregates module eigengenes to one summary per donor (or fits a mixed-effects model with donor random intercepts) so statistical inference reflects true donor sample size.
 
----
-
-## Measuring Regulon Activity Within a Cell
-
-Once a target set has been proposed, we can ask where its members fall in the expression ranking of a particular cell. This changes the unit of analysis from a gene pair to a whole set of genes.
-
-### Two Rankings With Different Meanings
-
-Motif enrichment ranks genes by DNA sequence evidence. AUCell ranks genes anew in each cell by measured expression. A cell receives a high score when many members of a regulon appear early in its ranking. This change of axis is essential. Inferring coexpression requires variation across cells. Scoring a fixed regulon can be done for one cell. For example, the same three targets might occupy ranks 1, 3 and 8 in cell A and ranks 3, 4 and 8 in cell B (**Figure 22-14**).
-
-![The same targets can occupy different expression ranks](../assets/figures/ch22_fig14_rank_tracks_v3.png)
-
-**Figure 22-14. The same targets can occupy different expression ranks.** Schematic descending expression bars rank eight genes separately in (a) cell A and (b) cell B, highlighting the three regulon targets (filled bars with markers). Both cells place two targets before the rank-5 cutoff (dashed line between ranks 4 and 5) and one target at rank 8, but cell A recovers its first hit earlier.
-
-### The Area Under a Recovery Curve
-
-Keep these two rankings and set the cutoff at rank 5. With the discrete convention used in [AUCell](https://github.com/aertslab/AUCell/blob/master/R/02_calcAUC.R), each hit at rank r before the cutoff contributes 5 − r. It contributes once for every interval that remains before the cutoff (**Figure 22-15**).
-
-![Earlier hits increase the area even when hit counts match](../assets/figures/ch22_fig15_recovery_v2.png)
-
-**Figure 22-15. Earlier hits increase the area even when hit counts match.** (a) The steps count the targets encountered by each rank. (b) Each interval adds the current height of the step to the running area. At rank five the areas differ by three. Both curves stop accumulating at the cutoff.
-
-Cell A has area 4 + 2 = 6. Cell B has area 2 + 1 = 3. Both cells recovered two genes before the cutoff, but the earlier hit in A matters. The largest possible area for three genes occurs at ranks 1, 2 and 3 and equals 4 + 3 + 2 = 9. Dividing by 9 gives normalized areas of 0.67 and 0.33. This **area under the curve** measures early recovery of a gene set. There is no sensitivity-versus-specificity curve in this calculation.
-
-<iframe src="../assets/animations/ch22-intervals.html" title="How long each target contributes to recovery" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![How long each target contributes to recovery](../assets/animations/ch22-intervals.png)
-
-</iframe>
-
-A target at rank one contributes through four intervals. A target at rank eight never enters the window. Both cells have two early hits, but those hits contribute for twice as many intervals in A.
-
-### Sparse Counts and Tied Ranks
-
-A shallowly sequenced cell may have fewer detected genes than the chosen cutoff. Many genes then share zero counts. Their internal order reflects tie handling rather than observed expression. A short regulon can change appreciably when one target moves across the cutoff. Comparing cells at matched detection depth and examining how scores change with the cutoff helps separate a biological pattern from a technical one.
-
-A continuous score preserves gradual changes. Turning it into a binary indicator requires a threshold. Two clear modes can support a distinction between active and inactive cells. A single broad distribution may instead reflect a continuum. A binary map will draw a boundary in either case.
-
-In the original AUCell description, genes with equal expression were ordered at random ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)). Suppose four genes tie for ranks 3 through 6, and just one belongs to the regulon. At a cutoff of 5, its possible contributions are 2, 1, 0 and 0. Half the random orders give no contribution. The mean contribution over all orders is 3/4, even if all four genes have zero observed counts. Restricting the ranking window to detected genes avoids this particular source of apparent activity (**Figure 22-16**).
-
-![Breaking a tie can give a silent target a positive score](../assets/figures/ch22_fig16_tie_orders_v3.png)
-
-**Figure 22-16. Breaking a tie can give a silent target a positive score.** (a) Four random rank assignments place one zero-count regulon target across tied ranks 3 to 6, with the dashed cutoff between ranks 4 and 5 showing which slots score. (b) Resulting AUC contributions (2, 1, 0 and 0) average to 3/4 (0.75, dashed line) even though all four genes have zero counts.
-
----
-
-## Regulatory Programs Shared Across Tumors
-
-A program observed in hundreds of cells may come from a single patient. Evidence that it recurs across patients requires keeping track of which tumor contributed each cell.
-
-### What Reappeared in Independent Lesions
-
-The original SCENIC study ([Aibar et al. 2017, Nature Methods](https://doi.org/10.1038/nmeth.4463)) examined 4,043 cells from six oligodendrogliomas and 1,252 cells from fourteen melanoma lesions. In the brain tumors, regulon profiles highlighted oligodendrocyte-like, astrocyte-like and cycling states across patients. SOX and OLIG factors characterized lineage-associated programs, whereas E2F factors and FOXM1 marked cycling cells. Melanoma cells also showed a cycling program involving E2F factors and MYBL2 (**Figure 22-17**).
-
-![The two tumor collections share a cycling program](../assets/figures/ch22_fig17_cycling_v3.png)
-
-**Figure 22-17. The two tumor collections share a cycling program.** Structured program blocks summarize the reported associations in oligodendroglioma (6 tumors, 4,043 cells) and melanoma (14 lesions, 1,252 cells). SOX and OLIG mark brain lineage programs, FOXM1 and MYBL2 appear in each cohort's cycling program, and shared E2F factors connect both cycling programs across distinct tumor lineages.
-
-The recurrence of a proliferation program in distinct tumors changes what can be inferred from a cluster. Cells can be similar because both are moving through the cell cycle while retaining very different lineage identities. A useful comparison asks whether the same state appears in several tumors after accounting for the number of cells contributed by each.
-
-### Which Evidence Is Independent?
-
-A network inferred from all the cells has already used the variation later displayed in a regulon map, so evaluating it on those same cells cannot distinguish memorization of the training data from generalization to new data. Clustering those same cells gives an informative description of the dataset. Testing portability requires a different design. One can learn candidate regulons in a group of donors, keep the gene sets fixed and examine their recovery in previously unseen donors. Holding out individual cells from the same tumor leaves much of the donor-specific information in the training data (**Figure 22-18**).
-
-![Holding out a whole donor changes the test of recurrence](../assets/figures/ch22_fig18_donors_v3.png)
-
-**Figure 22-18. Holding out a whole donor changes the test of recurrence.** Each tile represents one cell in a hypothetical study, labeled as training or test. (a) Under a cell-level split, every donor contributes three training cells and one test cell. (b) Under a donor-level split, donors 1 and 2 supply all training cells while donor 3 is held out entirely for testing.
-
-<iframe src="../assets/animations/ch22-held-out-donor.html" title="Withholding a donor before learning the regulon" loading="lazy" style="display:block;width:100%;height:442px;margin:1.5em 0 1em;border:0">
-
-![Withholding a donor before learning the regulon](../assets/animations/ch22-held-out-donor.png)
-
-</iframe>
-
-The first split tests cells from familiar donors. The second split instead tests whether the targets selected in donors 1 and 2 also rank highly in donor 3.
-
-The resulting evidence has several levels. A TF may predict a target, the target may carry a compatible motif, and a coherent group of targets may recur across patients. Whether that TF is necessary for the state remains a distinct biological question. A perturbation that alters the predicted program in the expected cells would address it directly.
+The second boundary separates co-expression from both tissue composition and causal regulation. In bulk tissue WGCNA, a strong negative correlation between a "neuronal" module eigengene and a "microglial" module eigengene across cortical biopsies may reflect genuine transcriptional reprogramming inside living neurons, a shift in the relative fraction of neurons versus microglia in the dissected tissue block, or both together. Likewise, high module membership kME and high gene significance GS identify a central hub gene whose expression tracks a phenotype, but correlation across samples cannot distinguish an upstream transcriptional regulator from a downstream responder sharing the same cellular state. Confirming whether a co-expression hub truly drives a pathway requires orthogonal causal evidence—such as genetic perturbation, regulatory motif binding paired with functional validation, or longitudinal intervention—rather than network topology alone.

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitting unphased 50% methylation by haplotype and rescuing a phase-block flip</title>
+</head>
+<body>
+<noscript><img src="ch17-haplotype-split-and-block-flip.png" alt="Splitting unphased 50% methylation by haplotype and rescuing a phase-block flip" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "IMPRINT-1 좌위의 비위상 20개 리드를 합산하면 메틸화 리드 10개와 비메틸화 10개로 정확히 50.0%가 나온다.",
+      "Pooling all 20 unphased reads at IMPRINT-1 yields 10 methylated and 10 unmethylated calls, an apparent 50.0% methylation level."
+    ],
+    [
+      6,
+      "이형접합 SNV에 연결된 HP 태그로 리드를 나누면 HP=1(모계) 9/10(90.0%)과 HP=2(부계) 1/10(10.0%, OR = 81.0, P = 0.00109)이 드러난다.",
+      "Splitting reads by SNV-backed HP tags reveals 9/10 (90.0%) on HP=1 (maternal) versus 1/10 (10.0%) on HP=2 (paternal, OR = 81.0, P = 0.00109)."
+    ],
+    [
+      13,
+      "동형접합 구간 너머의 인접 위상 블록 PS=620000에서는 HP=1과 HP=2 번호가 임의로 뒤집혀 HP=1이 부계(10%), HP=2가 모계(90%)가 된다.",
+      "Across an unbridged homozygous stretch, adjacent phase block PS=620000 assigns arbitrary flipped labels: HP=1 carries paternal 10% and HP=2 carries maternal 90%."
+    ],
+    [
+      19,
+      "블록 경계를 무시하고 HP=1끼리 단순 합산하면 모계 90%와 부계 10%가 상쇄되어 80 pp 각인이 50% 대 50%로 완전히 사라진다.",
+      "Naively pooling HP=1 across blocks mixes maternal 90% with paternal 10%, erasing the 80 pp imprint back to 50% versus 50%."
+    ],
+    [
+      24,
+      "Trio-01 부모 대립유전자로 PS=620000 블록을 재정렬하면 모계 18/20(90%) 대 부계 2/20(10%) 각인 신호가 온전히 복원된다.",
+      "Reorienting PS=620000 using Trio-01 parental alleles restores the full 18/20 (90%) maternal versus 2/20 (10%) paternal imprint."
+    ]
+  ],
+  "alt": [
+    "비위상 IMPRINT-1 20개 리드(50.0%)가 HP=1 모계(90.0%)와 HP=2 부계(10.0%, OR = 81.0, P = 0.00109)로 갈라진 뒤 인접 위상 블록 PS=620000의 임의 라벨 뒤집힘이 단순 병합을 50% 대 50%로 상쇄하고 Trio-01 부모 기원 재정렬이 80 퍼센트포인트 각인을 복원하는 과정을 보여 준다.",
+    "Twenty unphased reads at IMPRINT-1 (50.0%) separate into HP=1 maternal (90.0%) and HP=2 paternal (10.0%, OR = 81.0, P = 0.00109), followed by an inverted adjacent block (PS=620000) canceling naive pooling to 50% vs 50% until Trio-01 parent-of-origin reorientation restores the 80 pp imprinted gap."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Splitting unphased 50% IMPRINT-1 reads into HP=1/HP=2 and resolving a PS=620000 phase-block flip.
+const splitF = ease(4, 10)
+const flipFix = ease(23, 28)
+const showNaive = t >= 18 && t < 23
+
+// 20 reads: first 10 are HP=1 (9 meth, 1 unmeth); next 10 are HP=2 (1 meth, 9 unmeth)
+const reads = []
+for (let i = 0; i < 10; i++) reads.push({ hp: 1, meth: i < 9, idx: i })
+for (let i = 0; i < 10; i++) reads.push({ hp: 2, meth: i < 1, idx: i })
+
+panel(0, 'IMPRINT-1: unphased to phased', () => {
+  // Draw 20 read dots gliding from single unphased block into HP=1 (top) and HP=2 (bottom)
+  const ux0 = 36, uy0 = 108
+  reads.forEach((r, k) => {
+    const colU = k % 10, rowU = Math.floor(k / 10)
+    const sx = ux0 + colU * 27
+    const sy = uy0 + rowU * 26
+    const tx = 44 + r.idx * 25
+    const ty = r.hp === 1 ? 82 : 168
+    const x = mix(sx, tx, splitF)
+    const y = mix(sy, ty, splitF)
+    circle(x, y, 7.5, r.meth ? '#3669a4' : '#f0b64c', '#192d47', 1.1)
+  })
+
+  if (splitF < 0.25) {
+    text(164, 70, 'Unphased pileup: 10 / 20 = 50.0%', 12, '#192d47', 'center', 700)
+    text(164, 178, 'Blue = 5mC (10)  |  Amber = unmeth (10)', 11, quiet)
+  } else {
+    opacity(splitF, () => {
+      text(24, 62, 'HP=1 Maternal: 9 / 10 (90.0%)', 11, '#3669a4', 'left', 700)
+      text(24, 148, 'HP=2 Paternal: 1 / 10 (10.0%)', 11, '#192d47', 'left', 700)
+      box(24, 198, 280, 38, '#edf6f4', 5)
+      text(164, 217, 'Gap = 80.0 pp  |  OR = 81.0  |  P = 0.00109', 11, '#192d47', 'center', 700)
+    })
+  }
+  footer(splitF > 0.5 ? 'Phasing uncovers hidden 80 pp ASM' : 'Bulk 50% hides parental imprinting', deep)
+})
+
+panel(1, 'Two-block orientation flip & Trio-01 fix', () => {
+  const ox = 28, oy = 186, maxH = 104
+  const drawPair = (cx, lbl, m1, m2, c1, c2) => {
+    const h1 = (m1 / 100) * maxH, h2 = (m2 / 100) * maxH
+    box(cx - 26, oy - h1, 22, h1, c1, 2)
+    p.strokeStyle = '#192d47'; p.lineWidth = 1
+    p.beginPath(); p.roundRect(cx - 26, oy - h1, 22, h1, 2); p.stroke()
+    box(cx + 4, oy - h2, 22, h2, c2, 2)
+    p.beginPath(); p.roundRect(cx + 4, oy - h2, 22, h2, 2); p.stroke()
+    text(cx - 15, oy - h1 - 10, Math.round(m1) + '%', 10, ink)
+    text(cx + 15, oy - h2 - 10, Math.round(m2) + '%', 10, ink)
+    text(cx, oy + 14, lbl, 10, ink, 'center', 700)
+  }
+
+  line(ox, oy, 306, oy, ink, 1.2)
+  // Block 1 (PS=500000): HP=1 90%, HP=2 10%
+  drawPair(74, 'PS=500k', 90, 10, '#3669a4', '#f0b64c')
+
+  // Block 2 (PS=620000): flipped initially (HP=1 10%, HP=2 90%), reoriented by Trio-01 -> (90%, 10%)
+  const b2a = mix(10, 90, flipFix)
+  const b2b = mix(90, 10, flipFix)
+  const b2Shown = t >= 12
+  if (b2Shown) {
+    drawPair(166, flipFix > 0.5 ? 'PS=620k fixed' : 'PS=620k flip', b2a, b2b, '#3669a4', '#f0b64c')
+  }
+
+  // Pooled summary across both blocks
+  if (t >= 17) {
+    const pA = mix(50, 90, flipFix)
+    const pB = mix(50, 10, flipFix)
+    drawPair(260, flipFix > 0.5 ? 'Trio pool' : 'Naive pool', pA, pB, '#3669a4', '#f0b64c')
+  }
+
+  // Compact legend top
+  box(26, 56, 10, 10, '#3669a4', 2); text(42, 61, flipFix > 0.5 ? 'Maternal' : 'HP=1', 11, ink, 'left')
+  box(118, 56, 10, 10, '#f0b64c', 2); text(134, 61, flipFix > 0.5 ? 'Paternal' : 'HP=2', 11, ink, 'left')
+
+  text(164, 224, flipFix > 0.5 ? 'Trio-01 aligns blocks: 90% vs 10%' : (showNaive ? 'Flipped HP labels cancel to 50% vs 50%' : 'Unbridged gap resets arbitrary HP=1/2'), 11, '#192d47')
+  footer(flipFix > 0.5 ? 'Parent-of-origin restores P = 3.6×10⁻⁷' : 'HP=1/HP=2 are local within each PS block', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

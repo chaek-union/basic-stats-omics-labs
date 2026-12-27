@@ -1,623 +1,247 @@
-# Chapter 18. Communities and Statistical Evidence in Gene Networks
+# Chapter 18. Integrating Whole-Genome Sequencing and RNA-Seq for Cis-eQTL Mapping: Normalization, Hidden Confounders, Two-Stage Multiple Testing, and Colocalization
 
-Three families each carry a different rare deletion. Before opening the database, a geneticist nominates one gene from each interval. When she looks up their protein products, she finds that every pair has a recorded interaction. The proteins form a triangle. Could the deletions disturb the same molecular process?
+Swapping just two RNA extraction tubes inside a 12-donor sequencing cohort can cut a genuine regulatory slope from `8.00` transcripts per million per allele (`P = 3.98 × 10⁻⁷`) down to `3.00` (`P = 0.248`), erasing a clear genetic signal overnight. At the opposite extreme, a single rare homozygous donor spiking to `85.0 TPM` on an unregulated gene can tilt ordinary least squares into a sharp false positive (`P = 1.16 × 10⁻⁴`), while adjusting blindly for too many latent expression factors can manufacture replicating genetic associations at `P = 2.17 × 10⁻¹⁴` on completely unrelated chromosomes. Linking whole-genome sequencing (`WGS`) variants to RNA-seq transcript abundance therefore succeeds or fails less on the choice of linear regression software than on the statistical safeguards wrapped around every step of the pipeline.
 
-Another geneticist opens the interaction database first. He tries combinations of genes from the three intervals until he finds a triangle. He shows the same drawing at the lab meeting. The drawing omits the most important difference between the two results. How many chances did each investigator have to find those three edges? The triangle in **Figure 18-1** comes from just one of the possible combinations.
+When a genetic variant located near a target gene alters that gene's transcript abundance across individuals, the variant–gene pair is termed a **cis-eQTL** (cis-acting expression quantitative trait locus), and any gene harboring at least one statistically significant cis-regulatory variant after genome-wide multiple-testing correction is called an **eGene**. Across 15,201 RNA-seq libraries spanning 49 human tissues from 838 donors, the GTEx v8 atlas uncovered cis-regulatory genetic control for `94.7%` of all protein-coding genes (`18,262` protein-coding eGenes) and demonstrated extensive allelic heterogeneity within individual loci ([GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)). Yet turning raw variant call files and transcript count matrices into reliable cis-eQTL discoveries requires solving six coupled statistical problems in strict sequence: verifying sample identity, stabilizing heavy-tailed expression distributions without losing biological effect-size units, removing technical confounders without opening causal colliders, correcting for correlated local linkage disequilibrium (`LD`) across two testing stages, dissecting multiple independent signals inside one locus, and testing whether an eQTL truly shares a causal variant with a complex-trait genome-wide association study (`GWAS`).
 
-![Three dashed deletion spans contain two, three and two genes. The products of A, B and C form a triangle.](../assets/figures/ch18_fig01_deletion_choices.png)
+At the computational core of modern cis-eQTL mapping sits covariate-residualized linear regression. For a target gene `g` measured across `N` unrelated donors, the normalized expression vector `y` (`N × 1`) is regressed on an allele dosage vector `g_j` (`N × 1`, taking values in `[0, 2]`) for each cis-window variant `j` alongside an `N × C` covariate matrix `C` capturing known technical covariates, genotype ancestry principal components, and latent expression factors:
 
-**Figure 18-1. One choice from each deletion.** (a) Each dashed outline marks the genes lost in one family. The geneticist nominates the amber genes. (b) Three recorded interactions connect their products. Choosing one gene from each interval would allow 12 different triples.
+`y = β_0 + β_1 g_j + C γ + ε`
 
-<iframe src="../assets/animations/ch18-bio-candidate-search.html" title="Choosing candidates before and after looking at a network" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Fitting millions of variant–gene pairs directly by full matrix inversion for every variant would waste computation, because `C` stays identical across every variant in the cis window. Instead, fast mapping engines such as `FastQTL`, `QTLtools`, and GPU-accelerated `tensorQTL` compute an orthonormal QR basis `Q` for the covariate space `C`, project both expression and genotypes onto the orthogonal complement via `y_⊥ = (I − Q Qᵀ) y` and `g_{j,⊥} = (I − Q Qᵀ) g_j`, and evaluate the exact partial correlation `r_j = (g_{j,⊥}ᵀ y_⊥) / (||g_{j,⊥}|| ||y_⊥||)` across thousands of variants in parallel matrix multiplications ([Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722); [Delaneau et al. 2017, Nature Communications](https://doi.org/10.1038/ncomms15452); [Taylor-Weiner et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1836-7)). With `df = N − C − 2` residual degrees of freedom, the exact t-statistic follows immediately from `t_j = r_j sqrt(df / (1 − r_j²))`. By moving these orthogonal projections onto graphics processing units, `tensorQTL` executes nominal and permutation cis-eQTL scans `200`- to `300`-fold faster than CPU implementations while matching ordinary least squares to machine precision ([Taylor-Weiner et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1836-7)).
 
-![Choosing candidates before and after looking at a network](../assets/animations/ch18-bio-candidate-search.png)
-
-</iframe>
-
-The three deletions contain two, three and two genes, giving 2 × 3 × 2 = 12 possible triples. Fixing one gene per interval gives a single test. Trying different genes lets a search discard incomplete triangles, so a fair comparison gives the control sets the same freedom.
-
-Both stories are hypothetical. Real deletions can span many genes, and a database offers uneven coverage of their products. Even before the search begins, some genes have many more ways to complete a triangle than others.
+To keep every statistical failure mode transparent and verify each equation by hand without blurring synthetic examples and published consortia, every worked calculation follows one constructed benchmark: the `12-Donor Cis-Regulatory Cohort at Locus REG1` (`D01` through `D12`, balanced genotypes `0, 1, 2` at lead variant `rs1`, plus a null locus `NULL1` and an orthogonal batch arm), paired with three exact companion modules (`N = 200` for collider bias and stepwise conditioning, a `200`-SNP cis window with `10` genes for two-stage multiple testing, and a `5`-SNP locus `s1` through `s5` with LD `r = 0.75` for Bayesian colocalization). Every numerical result across these worked scenarios is generated and checked directly from first principles before entering the prose, tables, and figures.
 
 ---
 
-## What Connects Two Genes?
+## Sample Identity Auditing and Genotype Dosage Quality Control
 
-A mass spectrometer can identify two proteins in the same purified complex. A sequencing experiment can detect their transcripts in the same tissue. Both observations can lead to a line between the same two names on a page. The experiment determines what that line means. Read the line between A and B in **Figure 18-2** first as a protein measurement and then as an RNA measurement.
+Every cis-eQTL regression pairs two separate laboratory tracks that are collected, extracted, barcoded, and sequenced months apart: germline DNA genotypes from `WGS` and transcript counts from `RNA-seq`. If a single plate column shifts by one well during RNA library preparation, the resulting regression silently pairs one donor's regulatory alleles with another donor's expression profile. No downstream normalization or covariate model can repair broken sample identity. Before testing a single variant, an analyst must therefore audit **genotype-RNA concordance**—the direct agreement between genotypes called from `WGS` and the reference and alternate allele fractions observed inside aligned `RNA-seq` reads across expressed heterozygous and homozygous sites.
 
-![A and B appear as linked nodes after either co-purification of their proteins or detection of both RNAs in the same sample.](../assets/figures/ch18_fig02_molecular_evidence.png)
+Two complementary statistical diagnostics catch identity errors and cross-sample contamination before modeling begins. First, `VerifyBamID` models the likelihood of observing aligned sequence reads across population allele frequencies and donor genotypes to estimate a continuous contamination fraction `α` (free-mix and chip-mix) and flag both DNA mixtures and swaps ([Jun et al. 2012, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2012.09.004)). Second, `QTLtools MBV` (Match BAM to VCF) cross-compares every `RNA-seq` alignment file against every `WGS` donor in the study across expressed biallelic sites, recording two concordance fractions for each RNA–DNA pair: concordance at sites where the DNA donor is homozygous alternate and concordance at sites where the DNA donor is heterozygous ([Fort et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx074)). A genuine self-match sits cleanly in the upper-right corner near `(0.98, 0.97)` on heterozygous versus homozygous concordance, whereas unrelated RNA–DNA pairs cluster near `(0.50, 0.77)`. Cross-sample RNA contamination drags heterozygous concordance downward while leaving homozygous concordance relatively intact, and sample swaps appear instantly as low diagonal entries paired with a single crisp off-diagonal match near `0.98` (**Figure 18-1a**).
 
-**Figure 18-2. Two observations can give the same drawing.** (a) Proteins A and B occur in the same purified complex. (b) Both transcripts occur in one tissue sample. A single sample gives no information about whether their abundances rise and fall together across donors.
+![Two-panel figure showing a 12-by-12 MBV heterozygous concordance heatmap flagging the D01-D12 tube swap alongside hom-vs-het concordance scatter and REG1 matched versus swapped regression lines](../assets/figures/ch18_fig01_mbv_identity_and_swap.png)
 
-<iframe src="../assets/animations/ch18-bio-two-assays.html" title="Tracing a protein pair and a transcript pair back to their assays" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
+**Figure 18-1. Genotype–RNA identity auditing catches single sample swaps that collapse cis-eQTL signal.** (a) Left: `12 × 12` `QTLtools MBV` heterozygous concordance matrix across donors `D01` through `D12`, revealing high diagonal agreement (`0.96`–`0.99`) everywhere except the swapped off-diagonal pair `D01`↔`D12` (`0.98` and `0.97`, highlighted in amber). Right: `MBV` homozygous versus heterozygous concordance scatter for `RNA D01` against all `12` `WGS` donors, distinguishing the mislabeled diagonal (`0.49, 0.77`) from unrelated genomes and pinpointing the exact true donor match `D12` (`0.98, 0.99`). (b) Ordinary least squares regression of `REG1` expression (TPM) on `rs1` alternate-allele dosage comparing verified sample pairing (`b_1 = 8.00 TPM/allele`, `R² = 0.931`, `P = 3.98 × 10⁻⁷`, solid marine) against the unrepaired `D01`↔`D12` tube swap (`b_1 = 3.00`, `R² = 0.131`, `P = 0.248`, dashed amber), with vertical arrows tracing the swapped endpoints.
 
-![Tracing a protein pair and a transcript pair back to their assays](../assets/animations/ch18-bio-two-assays.png)
+The `12-Donor Cis-Regulatory Cohort at Locus REG1` illustrates how catastrophically a single mislabeled pair erodes statistical power (**Figure 18-1b**). Under verified matching, four reference homozygotes (`g = 0`, mean `10.0 TPM`), four heterozygotes (`g = 1`, mean `18.0 TPM`), and four alternate homozygotes (`g = 2`, mean `26.0 TPM`) trace a textbook additive regulatory gradient: `b_1 = 8.00 TPM/allele`, `R² = 0.931`, and `P = 3.98 × 10⁻⁷` (`df = 10`). Now swap only `D01` (`g = 0`, `8.00 TPM`) and `D12` (`g = 2`, `28.00 TPM`). Ten of the twelve donors stay untouched, yet swapping those two extreme genotype endpoints slashes the estimated slope from `8.00` to `3.00 TPM/allele`, collapses explained variance more than sevenfold from `R² = 0.931` to `0.131`, and inflates the p-value nearly six orders of magnitude to `P = 0.248`. One tube error turns a clear discovery into a complete null.
 
-</iframe>
+After confirming that every `RNA-seq` library maps unambiguously to one uncontaminated `WGS` donor—and repairing or excluding any unresolved swap—genotype inputs require three standard quality-control filters before entering the cis-eQTL matrix:
 
-A protein identification comes from peptide evidence in a preparation. A transcript detection comes from sequence reads in a sample. Evidence for both transcripts in one tissue still leaves open whether the proteins occur in one complex.
+- Minor allele frequency and carrier-count floor: filter variants to `MAF ≥ 0.01` (or `MAF ≥ 0.05` in small cohorts with `N < 100`) and require a minimum minor allele count (`MAC ≥ 10`, or at least `5`–`10` heterozygous/homozygous carriers) so asymptotic t-statistics are not governed by one or two individuals.
+- Genotype missingness, Hardy–Weinberg equilibrium, and imputation accuracy: exclude variants with missingness `> 5%`, severe Hardy–Weinberg disequilibrium (`P < 10⁻⁶`, signaling genotyping or paralog-mapping error), or low imputation quality (`INFO < 0.8` when imputed genotypes supplement `WGS`), and retain continuous imputed allele dosages in `[0, 2]` rather than hard-called integers whenever genotype uncertainty exists.
+- Sample relatedness and cryptic duplicates: audit pairwise identity-by-descent (`IBD`) across the matched `WGS` cohort so monozygotic twins or unexpected first-degree relatives do not enter an ordinary least squares eQTL scan as independent donors without a linear mixed model.
 
-### From an Assay to an Edge
-
-A **node** represents one entity. An **edge** records a specified relationship between two entities. In a protein–protein interaction (PPI) network the nodes represent proteins. Mapping each protein back to its gene makes it possible to compare experimental interactions with a list from a sequencing study. Two protein isoforms may then collapse to one node. A link between them becomes a self-loop, and links from both to a third protein can become duplicates.
-
-Consider a tagged protein used as bait. Affinity purification collects the bait and associated molecules. Mass spectrometry identifies peptides from proteins in the preparation. A protein recovered with many unrelated baits may stick to the purification matrix. BioPlex used patterns across purifications to help distinguish likely partners from background proteins ([Huttlin et al. 2015, Cell](https://doi.org/10.1016/j.cell.2015.06.043)). Even a reproducible partner may reach the bait through another subunit. **Figure 18-3** shows how a prey protein and a background protein can enter the same preparation by different routes.
-
-![The bead captures tagged A, which contacts L, which contacts B. Protein X binds to the bead with or without bait.](../assets/figures/ch18_fig03_bait_partners.png)
-
-**Figure 18-3. A prey protein can reach the bait through a linker.** (a) In this possible arrangement, L separates bait A from prey B. Protein X sticks to the purification matrix. (b) Mass spectrometry detects A, L, B and X in the bait preparation. The bead control also yields X. The two protein lists alone cannot establish the order of the subunits.
-
-<iframe src="../assets/animations/ch18-bio-bait-capture.html" title="Recovering an indirect partner with a tagged bait" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Recovering an indirect partner with a tagged bait](../assets/animations/ch18-bio-bait-capture.png)
-
-</iframe>
-
-A protein that contacts an intermediate subunit can travel with the tagged bait throughout purification. Recovery of that protein supports an association even when the two proteins never touch.
-
-The experiment has a direction, from bait to recovered protein. A graph of complex membership can treat the pair as unordered. In contrast, a graph of transcriptional regulation needs to preserve which gene encodes the regulator and which gene is the target.
-
-### Correlation Across Donors
-
-For **coexpression**, the observations are paired measurements of RNA abundance across samples. Suppose the normalized values for two genes in four donors are (1, 2, 3, 4) and (2, 4, 3, 5). Subtracting their respective means gives (−1.5, −0.5, 0.5, 1.5) and (−1.5, 0.5, −0.5, 1.5). The sum of the four products is 4. Each vector has a sum of squares of 5. Pearson’s correlation is therefore 4/√(5 × 5) = 0.8.
-
-A rule that retains correlations of at least 0.75 includes this pair. A cutoff of 0.85 excludes it. A rule based on absolute correlation would also admit a pair with r = −0.8 at the lower cutoff. The choice determines whether genes that vary in opposite directions can be neighbors. **Figure 18-4** pairs the four donor measurements with a possible explanation for correlated RNA levels in bulk tissue.
-
-![Four RNA pairs give a correlation of 0.8. In a separate example, increasing the number of neurons from one to three triples both RNA totals.](../assets/figures/ch18_fig04_donor_expression.png)
-
-**Figure 18-4. Cell composition can change both RNA measurements.** (a) Each point pairs the two measurements from one donor. (b) In a separate example, each neuron contributes one copy of each RNA and the other cells contribute none. The sample with three neurons contains three times as much of each RNA as the sample with one neuron.
-
-<iframe src="../assets/animations/ch18-bio-expression-cutoff.html" title="Converting a correlation into an edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Converting a correlation into an edge](../assets/animations/ch18-bio-expression-cutoff.png)
-
-</iframe>
-
-The two centered expression values for a donor can have opposite signs. Such a donor reduces the sum of products. Moving the threshold across the final correlation changes the graph while every donor measurement stays fixed.
-
-Four donors give a fragile estimate. In bulk cortex, both transcripts might rise with the proportion of neurons in the sample. A strong correlation across donors can coexist with little association within neurons. Measurements within a cell type address a different question.
-
-### Counting Joint Occurrences
-
-With binary observations, **co-occurrence** counts the units in which both features appear. Suppose a study detects A in six specimens and B in five out of ten. Four contain both. The intersection has size four and the union has size 6 + 5 − 4 = 7. The Jaccard similarity is 4/7. Specimens 8 through 10 in **Figure 18-5** contain neither gene. They contribute to the total of ten but drop out of the Jaccard calculation.
-
-![Four specimens contain both A and B, two contain A alone, one contains B alone and three contain neither.](../assets/figures/ch18_fig05_joint_detections.png)
-
-**Figure 18-5. Seven specimens enter the Jaccard denominator.** (a) Each column represents one specimen. A plus sign marks a detection. (b) The dark overlap contains four specimens. Adding the two outer regions gives seven specimens with at least one detection.
-
-<iframe src="../assets/animations/ch18-bio-joint-detections.html" title="Counting each specimen once in a Jaccard similarity" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting each specimen once in a Jaccard similarity](../assets/animations/ch18-bio-joint-detections.png)
-
-</iframe>
-
-Specimen 1 contains both genes and enters the numerator and denominator once each. Specimen 5 contains A alone and enters only the denominator. Specimen 8 contains neither gene and contributes to neither count.
-
-Independence at those marginal frequencies predicts 10 × 0.6 × 0.5 = 3 joint detections on average. Observing four leaves a separate question about sampling variation. Even strong excess overlap could reflect variation in sequencing depth.
-
-In comparative genomics the units may be species. Two gene families that tend to be retained or lost together may participate in the same process. Related species inherit much of their gene content from a common ancestor. Counting each genome as an independent evolutionary experiment would overstate the evidence.
-
-### Reading an Interaction Record
-
-A **background network** supplies the nodes and relationships available before a particular set of candidates is examined. Its construction can influence the answer as much as the candidate list. **Table 18-1** distinguishes resources by the records that an investigator can retrieve.
-
-**Table 18-1. Sources of evidence for a connection between two gene products.**
-
-| Resource | Evidence to inspect | Question before counting an edge |
-|---|---|---|
-| [BioGRID](https://thebiogrid.org/) | Curated physical and genetic interactions | Did a combined perturbation change a phenotype, or did an assay recover the proteins together? |
-| [IntAct](https://www.ebi.ac.uk/intact/) | Molecular interactions with experimental methods and participants | Did the assay support direct contact or membership in a larger complex? |
-| [BioPlex](https://bioplex.hms.harvard.edu/) | Bait and prey associations from affinity purification | Which cell line expressed the tagged bait? |
-| [STRING](https://string-db.org/) | Scores from several evidence channels | Did experiments, expression, genomic context or the literature support the link? |
-
-The default functional association in STRING can connect proteins acting at different steps of one pathway. Its genomic co-occurrence channel concerns gene presence across genomes. Text mining can instead find two names together in publications. STRING also provides a physical network with a different scope ([Szklarczyk et al. 2023, Nucleic Acids Research](https://doi.org/10.1093/nar/gkac1000)). A high confidence score concerns support for the specified association. It gives no binding affinity. **Figure 18-6** illustrates one way a functional association can arise from a shared pathway.
-
-![Enzymes A, X and B catalyze successive reactions through intermediates M1 and M2. A functional edge links A and B.](../assets/figures/ch18_fig06_pathway_partners.png)
-
-**Figure 18-6. Enzymes at different steps can share a function.** (a) Enzyme A produces M1. Enzyme X converts M1 to M2, the substrate for enzyme B. (b) A pathway annotation can support a functional association between A and B even when they never touch.
-
-<iframe src="../assets/animations/ch18-bio-evidence-channels.html" title="Distinguishing genomic co-occurrence from co-mention" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Distinguishing genomic co-occurrence from co-mention](../assets/animations/ch18-bio-evidence-channels.png)
-
-</iframe>
-
-A comparative genomic analysis can find two gene families in the same species. Text mining can find both names in a paper. Each observation provides a reason to investigate a functional link. Direct binding requires different evidence.
-
-A reproducible extraction identifies the species, database release, evidence channels, confidence threshold and identifier mapping. If pathway annotations helped build the graph, finding the same annotations concentrated among neighbors provides little independent validation.
+Passing these identity and genotype gates guarantees that both sides of the regression equation measure clean, properly paired biological observations. The next bottleneck sits entirely inside the distribution of the RNA-seq expression response itself.
 
 ---
 
-## Which Protein Connects the Two Groups?
+## Expression Normalization, Inverse Normal Transformation, and Allelic Fold Change
 
-Imagine a reference map with seven proteins labeled A, B, C, X, D, E and F. We will use letters throughout to distinguish this constructed example from measured networks. The eight unordered pairs are AB, AC, BC, CX, XD, DE, DF and EF. Each pair counts once. There are no self-loops. The three candidates from the first geneticist are A, B and C. **Figure 18-7** shows which interactions survive when the geneticist keeps just her three candidates.
+Raw RNA-seq gene counts cannot enter a linear cis-eQTL regression directly. Sequencing depth varies twofold to fivefold across libraries, transcript lengths differ across genes, library composition shifts whenever a few highly abundant transcripts expand, and read counts across donors exhibit strong right skew and heteroscedastic variance. Preparing an expression matrix for cis-eQTL discovery therefore proceeds through three sequential steps: cross-sample library normalization, low-expression filtering, and per-gene distributional transformation (**Table 18-1**).
 
-![Two triangles ABC and DEF meet through X in the full map. Only ABC remains in the candidate graph.](../assets/figures/ch18_fig07_candidate_map.png)
+**Table 18-1. End-to-end cis-eQTL pipeline decision gates, failure modes, and threshold classes.**
 
-**Figure 18-7. The candidate triangle in its reference map.** (a) The eight interactions include CX and XD, which connect the two triangles. (b) Keeping only edges between the three candidates removes the link from C to X.
+| Pipeline stage | Standard operational rule | Threshold class | Primary statistical failure prevented | Primary literature anchor |
+|---|---|---|---|---|
+| Identity & contamination audit | `QTLtools MBV` diagonal `het/hom ≥ 0.95`; `VerifyBamID` `α < 0.02` | Value-meaningful identity gate | Tube swaps collapsing slopes (`R² = 0.931 → 0.131`) and cross-sample RNA contamination | [Jun et al. 2012, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2012.09.004); [Fort et al. 2017, Bioinformatics](https://doi.org/10.1093/bioinformatics/btx074) |
+| Variant & expression filtering | `MAF ≥ 0.01`, `MAC ≥ 10`, `HWE P ≥ 10⁻⁶`; `≥ 0.1 TPM` and `≥ 6` reads in `≥ 20%` donors | Indicator-primary operational filter | Zero-inflated noise genes and single-carrier asymptotic breakdown | [GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776) |
+| Distribution & effect-size pairing | Per-gene Blom INT for p-values; `log2 aFC` on TMM-normalized counts for effect sizes | Value-meaningful calibration + physical unit | Rare-homozygote outlier false positives (`P = 1.16 × 10⁻⁴ → 0.0525`) and unitless slope misinterpretation | [Beasley et al. 2009, Behavior Genetics](https://doi.org/10.1007/s10519-009-9281-0); [Mohammadi et al. 2017, Genome Research](https://doi.org/10.1101/gr.216747.116) |
+| Hidden confounder selection | `PCAForQTL` elbow / Buja–Eyuboglu PCs (or `GTEx` `15/30/45/60` cap); audit PC–genotype links | Value-meaningful rank selection + causal guard | Residual batch noise (`SE` `8.3×` drop) versus collider-induced false positives (`b = −0.525`) | [Stegle et al. 2012, Nature Protocols](https://doi.org/10.1038/nprot.2011.457); [Dahl et al. 2019, Genetics](https://doi.org/10.1534/genetics.118.301768); [Zhou et al. 2022, Genome Biology](https://doi.org/10.1186/s13059-022-02761-4) |
+| Two-stage cis multiple testing | Stage 1 `Beta(k_1, k_2)` tail fit (`1,000`–`10,000` perms); Stage 2 Storey `q ≤ 0.05` | Value-meaningful FWER/FDR calibration | Over-conservative Bonferroni (`0.080`), discrete `1/1,001` floors, and `pi0 = 1` power loss | [Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100); [Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722) |
+| Stepwise & colocalization audit | Forward–backward conditioning; `coloc.abf` (`p12 = 10⁻⁶` + sensitivity) and `coloc.susie` | Value-meaningful conditional / Bayesian inference | LD-proxy double counting, `p12` prior flips (`H3 → H4`), and mistaking `PP.H1` for refutation | [Giambartolomei et al. 2014, PLoS Genetics](https://doi.org/10.1371/journal.pgen.1004383); [Wallace 2020, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1008720); [Wallace 2021, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1009440) |
 
-<iframe src="../assets/animations/ch18-constructing.html" title="Building a network from an interaction list" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+First, raw counts are scaled across samples using Trimmed Mean of M-values (`TMM`) normalization (or `DESeq2` median-of-ratios size factors) rather than naive raw `TPM` alone, because `TPM` shares a fixed sum of one million across all genes and shifts downward globally whenever a few stress or erythroid transcripts surge in one sample. Second, genes expressed only sporadically are filtered out before normalization—following the GTEx v8 convention of retaining genes with `> 0.1 TPM` and `≥ 6` unnormalized reads in at least `20%` of donors—so near-zero count genes with heavy tie structures do not bloat the Stage-2 multiple-testing burden ([GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)).
 
-![Building a network from an interaction list](../assets/animations/ch18-constructing.png)
+Third, even after TMM scaling, individual genes still exhibit extreme biological or technical outliers across donors. To make ordinary least squares t-statistics exact and guard against heavy-tailed false positives across tens of thousands of genes, eQTL pipelines map each gene's normalized expression across the `N` donors onto an exact standard normal distribution via a **rank-based inverse normal transformation** (`INT`). Using the Blom offset (`c = 3/8`), each donor `i` with expression rank `r_i ∈ {1, ..., N}` (averaging tied ranks) receives the transformed value:
 
-</iframe>
+`z_i = Φ⁻¹((r_i − 3/8) / (N + 1/4))`
 
-Eight unordered pairs account for sixteen edge ends. Each new interaction increases the total degree by two, even when both partners already occur in the map.
+where `Φ⁻¹` is the standard normal inverse cumulative distribution function. Intuitively, Blom `INT` replaces raw expression spacing with the exact expected order statistics of a bell curve of sample size `N`: the median donor sits near `0`, the middle half sits inside `[−0.67, +0.67]`, and even the single largest donor in a `12`-donor cohort is strictly bounded at `z_12 = Φ⁻¹(11.625 / 12.25) = +1.635` regardless of whether that donor sits at `28 TPM` or `850 TPM`. Systematic simulations confirm that `INT` sharply controls Type I error under non-normal, skewed, and outlier-contaminated phenotypes, although it does not automatically rescue heteroscedasticity caused by mean–variance dependence and discards the original physical expression units ([Beasley et al. 2009, Behavior Genetics](https://doi.org/10.1007/s10519-009-9281-0)).
 
-### Counting Neighbors
+Because an `INT` regression slope measures standard deviations of rank-normalized expression per allele, it cannot be compared across tissues or genes with different background variances. A modest `15%` change in a tightly regulated housekeeping gene can yield an `INT` slope of `1.0 SD/allele`, whereas a dramatic `3`-fold regulatory switch in a noisier immune gene can yield an `INT` slope of only `0.6 SD/allele`. To recover an interpretable, unit-free biological magnitude, GTEx and modern cis-eQTL workflows pair `INT`-based discovery p-values with **allelic fold change** (`aFC`), defined as the fold ratio of expression driven by the alternate allele `e_alt` relative to the reference allele `e_ref` on log2 scale ([Mohammadi et al. 2017, Genome Research](https://doi.org/10.1101/gr.216747.116)):
 
-The **degree** of a node is the number of distinct neighbors in this simple undirected graph. C has neighbors A, B and X, so its degree is three. D also has three. Every other protein has two. Summing degrees gives 16 because each edge contributes one end to each of two nodes. The mean degree is 16/7.
+`aFC = e_alt / e_ref`,   `log2 aFC = log2(e_alt / e_ref)`
 
-A symmetric **adjacency matrix** translates the network into a grid of protein pairs, placing a 1 at row i and column j for an edge and a 0 otherwise. Row C in the stated order is (1, 1, 0, 1, 0, 0, 0). Summing this row gives the degree. With weights of 0.9, 0.8 and 0.4 on AC, BC and CX, the row sum becomes 2.1. This weighted sum is the **strength** of C. The unweighted degree remains three until an edge is removed. **Figure 18-8** tracks row C across the matrix and bar totals to show how the two sums differ.
+Under an additive allelic model where total expression of a donor carrying `g ∈ {0, 1, 2}` alternate alleles equals `(2 − g) e_ref + g e_alt`, the expected mean expression at `g = 0` is `2 e_ref` and at `g = 2` is `2 e_alt`, so the ratio of homozygous genotype means recovers `aFC` directly—and matches allelic imbalance measured inside heterozygous individuals from allele-specific expression (`ASE`) reads ([Mohammadi et al. 2017, Genome Research](https://doi.org/10.1101/gr.216747.116)). Discovery and biological quantification thus split cleanly into two complementary scales: Blom `INT` protects significance calibration against extreme outliers, while `log2 aFC` preserves true regulatory fold-change biology.
 
-![The adjacency matrix has ones at A, B and X in row C. The three edges contribute 3 to degree and 2.1 to strength.](../assets/figures/ch18_fig08_degree_strength.png)
+### Rare-Carrier Outlier Leverage and Effect-Size Scale Trade-Offs
 
-**Figure 18-8. Two sums over the same neighbors.** (a) Filled squares represent ones and open squares represent zeros. The three amber tiles in row C give its degree. (b) Each neighbor contributes one to degree. Its contribution to strength is the weight of the corresponding edge. The final pair of bars gives the totals.
+Why does a single outlier donor wreck an ordinary cis-eQTL scan so much harder than a single outlier ruins a balanced two-group t-test? The answer lies in regression leverage. In simple linear regression of expression `y` on genotype dosage `g`, the leverage of donor `i` is `h_i = 1 / N + (g_i − ḡ)² / sum_{k=1..N} (g_k − ḡ)²`, measuring how strongly donor `i` pulls the fitted line toward its own vertical position. For a common variant near `MAF = 0.50`, genotypes spread evenly across `0`, `1`, and `2`, keeping every donor's leverage low. For a low-frequency variant carrying a single rare homozygote `g = 2`, however, that lone donor sits far from the sample mean `ḡ` and absorbs almost all of the genotype variance by itself.
 
-<iframe src="../assets/animations/ch18-row.html" title="Reading the adjacency row for C" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Consider null gene `NULL1` in the `12-Donor Cis-Regulatory Cohort`, where the true cis-regulatory effect is exactly zero (**Figure 18-2a**). Ten donors carry `g = 0` (expression `4.96` to `15.32 TPM`, centered cleanly near `10.0 TPM`), one heterozygote carries `g = 1` (`11.40 TPM`), and a lone rare homozygote `D12` carries `g = 2` with a technical or acute-response expression spike of `85.0 TPM`. Computing hat-matrix leverage reveals the structural trap immediately: each `g = 0` donor carries leverage `h = 0.098`, whereas rare homozygote `D12` carries `h_12 = 0.804`—over eight times more geometric pull than any noncarrier! Because `D12` controls `80%` of the slope geometry, ordinary least squares on raw `TPM` tilts violently upward like a seesaw, printing `t = 6.10` and `P = 1.16 × 10⁻⁴` on a completely null gene.
 
-![Reading the adjacency row for C](../assets/animations/ch18-row.png)
+![Two-panel figure comparing NULL1 raw TPM outlier leverage against Blom INT neutralization in panel a, paired with the Blom INT rank compression curve and REG1 dual-scale aFC versus INT bars in panel b](../assets/figures/ch18_fig02_outlier_int_and_afc.png)
 
-</iframe>
+**Figure 18-2. Blom inverse normal transformation neutralizes high-leverage rare-carrier outliers while allelic fold change preserves physical effect magnitude.** (a) Left: raw `NULL1` expression (`TPM`) across rare-variant dosage where a single high-leverage homozygote (`D12 = 85.0 TPM`, `h_12 = 0.804`) pulls raw OLS into a false positive (`t = 6.10`, `P = 1.16 × 10⁻⁴`). Right: applying Blom `INT` pins `D12` at `z_12 = +1.635 SD`, neutralizing the test to `t = 2.20` (`P = 0.0525`). (b) Left: monotonic rank-to-quantile compression mapping `NULL1` raw `TPM` onto Blom `INT` quantiles, flattening the `15` to `85 TPM` jump into a bounded half-SD step. Right: dual-scale reporting on genuine cis-eQTL `REG1` (`10 → 18 → 26 TPM`) showing physical `aFC = 2.60` (`log2 aFC = +1.379`) alongside its dimensionless `INT` slope (`1.019 SD/allele`).
 
-A binary matrix gives one vote to every retained neighbor. In the weighted row the same three neighbors make unequal contributions to the sum.
+Applying Blom `INT` across the `12` donors breaks that seesaw completely (**Figure 18-2b**, left). The `70`-`TPM` chasm separating the second-highest donor (`15.32 TPM`, rank `11`, `z_11 = +1.114`) from `D12` (`85.0 TPM`, rank `12`) collapses into a bounded half-standard-deviation step capped at `z_12 = +1.635`. Re-fitting the exact same regression on Blom `INT` quantiles pulls the t-statistic down from `6.10` to `2.20` and restores a non-significant `P = 0.0525` (**Figure 18-2a**, right).
 
-A directed graph keeps separate counts of incoming and outgoing edges. If A regulates both B and C and receives a signal from X, A has out-degree two and in-degree one in this three-edge graph. Even for an undirected graph the reference set matters. Restricting the graph to A, B and C removes CX and reduces the degree of C to two. Using that reduced degree to match controls would let the outcome of the search determine the matching variable.
+<iframe src="../assets/animations/ch18-outlier-int-seesaw.html" title="Rare-carrier outlier seesaw leverage and Blom inverse normal compression" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-### Short Paths Through a Protein
-
-A **centrality** measure assigns a score to a node according to its position. Degree centrality divides the degree by the number of possible neighbors. C scores 3/6 and X scores 2/6. A different ranking emerges if the question concerns travel between the two triangles.
-
-In an unweighted graph the length of a path is its number of edges. From X the distances to C and D are one and the distances to A, B, E and F are two. The sum is ten. On a connected graph, **closeness centrality** is the reciprocal of mean distance to the other nodes. X scores 6/10. From C the distances to A, B, X, D, E and F sum to 1 + 1 + 1 + 2 + 3 + 3 = 11. C scores 6/11.
-
-**Betweenness centrality** measures how often a protein lies on the shortest paths between other proteins. To calculate it, set the node of interest aside as a possible endpoint. For each unordered pair of other nodes, divide the number of shortest paths passing through the focal node by the total number of shortest paths for that pair. Add these fractions. If two paths tie and only one goes through X, that pair contributes one half. An unreachable pair contributes zero under the convention used here.
-
-Every path from the left triangle to the right triangle passes through X. The three choices on each side give 3 × 3 = 9 pairs. C separates A and B from X, D, E and F, which gives 2 × 4 = 8 pairs. There are 6 × 5/2 = 15 possible endpoint pairs for each focal protein. Dividing by 15 gives the normalized scores in **Figure 18-9**.
-
-![Two protein triangles joined through X and the normalized degree and betweenness of seven proteins](../assets/figures/ch18_fig09_protein_paths.png)
-
-**Figure 18-9. The most frequent intermediate has only two neighbors.** (a) Eight edges join seven proteins. The highlighted protein X connects the two triangles. (b) Degree centrality divides the number of neighbors by six. Normalized betweenness divides the sum of shortest-path contributions by the fifteen possible pairs. A, B, E and F have zero betweenness.
-
-<iframe src="../assets/animations/ch18-paths.html" title="Counting the paths through X" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting the paths through X](../assets/animations/ch18-paths.png)
+![Two-panel animation showing donor D12 rising from 12 to 85 TPM on NULL1 to pull raw OLS to t = 6.10 and P = 1.16e-4 while Blom rank-based inverse normal transformation caps D12 at z = +1.635 and restores P = 0.0525](../assets/animations/ch18-outlier-int-seesaw.png)
 
 </iframe>
 
-Each pair contributes at most one unit to betweenness. Three pairs lie entirely within each triangle, leaving nine pairs that require X.
+Watching donor `D12` lever the entire regression line upward and then snap back under Blom rank compression explains why large consortium pipelines apply **rank-based inverse normal transformation** across every expressed gene before cis-eQTL testing while pairing p-values with physical **allelic fold change** (`aFC`) estimates so effect magnitudes stay biologically interpretable ([Beasley et al. 2009, Behavior Genetics](https://doi.org/10.1007/s10519-009-9281-0); [Mohammadi et al. 2017, Genome Research](https://doi.org/10.1101/gr.216747.116)).
 
-The calculation treats all edges as equally traversable. A high confidence score signals stronger evidence. Using it directly as a path length would penalize the best supported edges. Any conversion to distance requires a reason to believe that adding those distances has a biological interpretation.
-
-### A Missing Interaction
-
-Suppose a new experiment detects CD. Now the shortest route from A to E runs through C and D in three steps. The previous route through X takes four. Every pair that used X gains the same shortcut. The degree of X stays at two while its betweenness falls to zero. **Figure 18-10** traces the two routes while keeping the positions of all seven proteins fixed.
-
-![The highlighted path from A to E takes four steps through X before the shortcut and three through CD afterward.](../assets/figures/ch18_fig10_shortcut.png)
-
-**Figure 18-10. A shortcut bypasses a protein without removing either of its edges.** (a) The shortest path from A to E follows AC, CX, XD and DE. (b) Adding CD shortens that path by one step. Thick lines trace the shortest route in each map.
-
-<iframe src="../assets/animations/ch18-shortcut.html" title="Adding a shortcut between C and D" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Adding a shortcut between C and D](../assets/animations/ch18-shortcut.png)
-
-</iframe>
-
-A new edge can alter a centrality ranking even when neither of its endpoints is the protein being scored. The effect extends to every pair whose previous shortest path used that protein.
+Returning to genuine regulatory locus `REG1` reveals the exact flip side of that scale trade-off (**Figure 18-2b**, right). Across balanced genotypes `0`, `1`, and `2`, `REG1` rises cleanly from a mean of `10.0 TPM` to `18.0 TPM` and `26.0 TPM`. Under Blom `INT`, the regression achieves a highly significant `P = 2.62 × 10⁻⁵` with a dimensionless slope of `1.019 SD/allele`, yet that number alone does not reveal whether expression doubled or shifted by `5%`. Computing `aFC` on the TMM-normalized linear scale supplies the missing biological quantity immediately: `aFC = 26.0 / 10.0 = 2.60`, or `log2 aFC = +1.379` per alternate chromosome copy. Wait—what if a genuinely huge rare-variant loss-of-function allele triggers nonsense-mediated decay and genuinely drops expression tenfold in two carriers? Blom `INT` compresses true biological outliers alongside technical ones, which is why rare-variant outlier screens and allele-specific expression analyses remain essential complements rather than casualties of `INT`-based common-variant cis-eQTL mapping.
 
 ---
 
-## Where Does a Community End?
+## Hidden Confounder Modeling, Latent Factor Selection, and Collider Bias
 
-The original eight edges suggest two groups, with X between them. The entire graph forms one connected component because every protein can reach every other. A **community** groups nodes that have unusually many links among themselves relative to a chosen reference. A path connecting two groups can exist even when they form separate communities. The two colorings in **Figure 18-11** describe the same eight edges.
+Even after sample identities are audited and gene distributions are rank-normalized, most of the variance in a human RNA-seq cohort still reflects non-genetic variation: RNA integrity (`RIN`), ischemic time, library preparation batch, sequencing center, and unmeasured shifts in bulk tissue cell-type proportions. Because these technical and physiological drivers act across hundreds or thousands of genes simultaneously, they sit inside the residual error `ε` of an unadjusted cis-eQTL regression and inflate standard errors dramatically. Including latent factors extracted from the genome-wide expression matrix removes that shared nuisance variance and routinely doubles or triples eGene discovery.
 
-![A connected seven-node graph is shown first with a single fill and then with three groups ABC, X and DEF.](../assets/figures/ch18_fig11_component_partition.png)
+Look at how strongly removing a single orthogonal batch factor rescues power in the `12-Donor` batch arm (**Figure 18-3a**). Here `rs1` exerts a clean true additive effect of `b_1 = 4.00 TPM/allele`, yet half the donors inside every genotype group were processed in Batch A (`−6.50 TPM`) and half in Batch B (`+6.50 TPM`), completely orthogonal to genotype. Without adjusting for the hidden batch factor, the estimated slope stays unbiased at `4.00`, but batch variance bloats the standard error to `SE = 2.534` (`P = 0.146`), hiding the true cis-eQTL completely. Adding the single orthogonal expression `PC1` capturing batch collapses the standard error `8.34`-fold from `2.534` down to `0.304` (`df = 9`), restoring the true signal instantly to `P = 3.50 × 10⁻⁷`.
 
-**Figure 18-11. One component can contain several communities.** (a) Every protein can reach every other protein. (b) One possible partition keeps each triangle together and assigns X to a group of its own. Both links to X cross group boundaries.
+![Three-panel figure showing orthogonal batch PC1 variance reduction in panel a, PCAForQTL variance scree and Buja-Eyuboglu cutoff in panel b, and a collider causal DAG alongside N = 200 scatter shifting from 0.00 to -0.53 in panel c](../assets/figures/ch18_fig03_confounders_and_collider_bias.png)
 
-<iframe src="../assets/animations/ch18-component.html" title="Finding one component and two dense groups" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+**Figure 18-3. Latent expression factors rescue power from orthogonal batch noise yet create collider bias when they absorb genetic effects.** (a) Orthogonal batch residualization on the `12-Donor` cohort (`b_1 = 4.00 TPM/allele`): Batch A (sky triangles) and Batch B (amber triangles) collapse onto residualized marine circles after adjusting for `PC1`, shrinking `SE` `8.34`-fold from `2.534` (`P = 0.146`) to `0.304` (`P = 3.50 × 10⁻⁷`). (b) `PCAForQTL` expression variance scree across `PC1`–`PC25` against the dashed Buja–Eyuboglu permutation cutoff, retaining `K = 8` structured latent factors cleanly above the noise floor. (c) Left: causal directed acyclic graph showing genotype `G` and unmeasured factor `U` both feeding into conditioned `PC1` (`0.6 G + 0.8 U`), opening a spurious dashed path to unrelated gene `Y_unrel`. Right: `N = 200` scatter contrasting the flat marginal slope (`0.000`, `P = 1.00`, dashed marine) against the spurious `PC1`-adjusted slope (`−0.525`, `P = 2.17 × 10⁻¹⁴`, solid amber).
 
-![Finding one component and two dense groups](../assets/animations/ch18-component.png)
+Historically, large eQTL consortia inferred these hidden confounders using Bayesian factor analysis—specifically the **PEER factor** (Probabilistic Estimation of Expression Residuals), which models the normalized expression matrix as a sparse linear combination of unobserved factors plus Gaussian noise while optionally incorporating known covariates ([Stegle et al. 2012, Nature Protocols](https://doi.org/10.1038/nprot.2011.457)). GTEx v8 scaled PEER factor counts by tissue sample size (`15` factors for `N < 150`, `30` for `150 ≤ N < 250`, `45` for `250 ≤ N < 350`, and `60` for `N ≥ 350`) alongside five genotype principal components, sequencing platform, and sex ([GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)). Yet comprehensive benchmarking across `362` synthetic and `110` real datasets later revealed that ordinary principal component analysis (`PCA`) on the scaled expression matrix matches or outperforms PEER, SVA, and HCP in eGene discovery and precision-recall while running orders of magnitude faster and avoiding stochastic initialization drift ([Zhou et al. 2022, Genome Biology](https://doi.org/10.1186/s13059-022-02761-4)). Moreover, choosing `K` automatically via the `PCAForQTL` elbow criterion or the permutation-based Buja–Eyuboglu (`BE`) algorithm selects latent factors strictly above the random-matrix noise floor (**Figure 18-3b**), replacing heuristic grid searches that tune `K` directly to maximize eGene counts—a practice that leaks discovery counts into model selection.
 
-</iframe>
+Choosing `K` too high carries a far deeper statistical danger than losing residual degrees of freedom. Suppose a genetic variant `G` exerts a broad pleiotropic effect across a gene module (or shifts a cell-type proportion) while an unmeasured biological factor `U` also drives that same module alongside an unrelated target gene `Y_unrel` that shares zero causal connection with `G`. Because both `G` and `U` cause variation in the expression matrix, a leading expression factor `PC1 = 0.6 G + 0.8 U` becomes a common effect—a collider—of `G` and `U` (**Figure 18-3c**, left). Intuitively, knowing that `PC1` equals a fixed value forces `G` and `U` into a seesaw trade-off inside every `PC1` stratum: whenever `G` is high, `U` must be correspondingly low to keep `0.6 G + 0.8 U` fixed. Adjusting `Y_unrel = 0.7 U + sqrt(0.51) E` for `PC1` therefore opens a non-causal path from `G` through `PC1` to `U` and down into `Y_unrel`, manufacturing a clean closed-form **collider bias** slope:
 
-Reachability places all seven proteins in one component. A partition can preserve both triangles as distinct groups while allowing an edge to run between them.
+`β_{Y~G | PC1} = − Cov(G, PC1) Cov(Y, PC1) / (Var(G) Var(PC1) − Cov(G, PC1)²)`
 
-### Local Triangles and Global Density
+Plugging our unit-variance companion parameters (`Cov(G, PC1) = 0.6`, `Cov(Y, PC1) = 0.7 × 0.8 = 0.56`, `Var(G) Var(PC1) − Cov(G, PC1)² = 1 − 0.36 = 0.64`) yields `β_{Y~G | PC1} = −(0.6 × 0.56) / 0.64 = −0.525` exactly (**Figure 18-3c**, right). Across `N = 200` donors, an unrelated gene whose true marginal slope on `G` is `0.000` (`P = 1.000`) snaps to `b = −0.525` (`t = −8.255`, `P = 2.17 × 10⁻¹⁴`).
 
-Seven proteins allow 7 × 6/2 = 21 unordered pairs. The **edge density** is the fraction present, here 8/21. Within the three candidates it is 3/3. A measure of local closure asks how often the neighbors of one protein are themselves connected.
+<iframe src="../assets/animations/ch18-collider-pc-trap.html" title="Expression principal-component collider bias creating spurious genetic associations" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-Of the three possible pairs among the neighbors of C, only AB is present. Its local **clustering coefficient** is 1/3. The neighbors of X lack a direct edge, so its coefficient is zero. At A, the only neighbor pair is BC and the coefficient is one. A dense neighborhood can surround a protein that lies on no shortest path between other proteins. **Figure 18-12** separates the edges that define the neighborhood from the edge that closes a triangle.
-
-![Of the three possible pairs among A, B and X, only AB is present. Clustering is one at A, B, E and F, one third at C and D, and zero at X.](../assets/figures/ch18_fig12_local_closure.png)
-
-**Figure 18-12. Closure among the neighbors of C.** (a) Solid lines from C identify its neighbors. The thick line joins A and B. Dashed lines mark the two missing neighbor pairs. (b) Repeating the calculation at each protein yields three distinct clustering coefficients.
-
-<iframe src="../assets/animations/ch18-triangles.html" title="Testing whether neighbors are linked" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Testing whether neighbors are linked](../assets/animations/ch18-triangles.png)
+![Two-panel animation showing causal graph G into PC1 from U into Y_unrel where conditioning on PC1 opens a collider path and tilts the flat marginal slope 0.000 to spurious -0.525 at P = 2.17e-14](../assets/animations/ch18-collider-pc-trap.png)
 
 </iframe>
 
-The denominator at C contains three possible pairs. At X and A there is only one possible pair each, so one link makes the difference between zero and complete closure.
-
-### A Baseline That Accounts for Degree
-
-High-degree proteins have many chances to connect within any group, so a raw count of internal edges cannot by itself distinguish a true community from a cluster of hubs. **Modularity** compares the observed fraction of internal edges with an expectation based on the degrees. Let m be the total number of edges. For group g, let L(g) count its internal edges and K(g) sum the full degrees of its members. Every internal edge contributes twice to K(g), and each edge leaving the group contributes once.
-
-Of the 2m edge ends, a fraction K(g)/(2m) belongs to the group. The usual modularity baseline treats two independently drawn ends as belonging to g with probability [K(g)/(2m)]². This is the degree-based expectation in the score. It permits combinations of ends that a simple graph would forbid. An exact enumeration of simple graphs with fixed degrees can give a different expectation.
-
-The contribution of g is L(g)/m − [K(g)/(2m)]². Sum the contributions over all groups to obtain Q. For one group containing the entire graph, Q = 1 − 1² = 0. Positive Q means the partition puts more edges inside groups than this baseline predicts. The two ends of CX fall in different groups in **Figure 18-13**.
-
-![Seven of sixteen edge ends fall in ABC. Bars compare the observed internal fraction and the squared fraction of ends in each group.](../assets/figures/ch18_fig13_edge_ends.png)
-
-**Figure 18-13. From edge ends to the modularity baseline.** (a) Small circles mark the two ends of each edge. ABC owns six ends on internal edges and one on CX, all shown in amber. (b) Each triangle contributes a positive difference between the observed fraction and the baseline. X contributes a small negative difference.
-
-<iframe src="../assets/animations/ch18-ends.html" title="Comparing internal edges with a degree baseline" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Comparing internal edges with a degree baseline](../assets/animations/ch18-ends.png)
-
-</iframe>
-
-The square of 16 × 16 ordered pairs lines up all sixteen edge ends along both axes. The diagonal blocks count ordered pairs of ends assigned to the same group under independent sampling.
-
-### Which Group Gains From X?
-
-Start with ABC, X and DEF. The two triangles each have three internal edges and seven edge ends. The single protein X has no internal edges and two ends. Thus Q = 6/8 − (7² + 2² + 7²)/16² = 45/128.
-
-Moving X into ABC makes CX internal. The new groups have nine and seven ends. The score becomes 7/8 − (9² + 7²)/16² = 47/128. Of the gain of 1/8 in the internal fraction, the change in the baseline absorbs 7/64. The net gain is 1/64. Moving X into DEF yields exactly the same gain. **Figure 18-14** shows how much of the new internal edge the baseline accounts for.
-
-![Grouping X with either triangle increases the internal fraction by 16 over 128 and the baseline by 14 over 128. The score rises by 2 over 128.](../assets/figures/ch18_fig14_move_gain.png)
-
-**Figure 18-14. Two equally good moves for X.** (a) Both moves add one internal edge and raise the degree baseline. (b) The difference between those two changes raises modularity by 2/128 in either direction.
-
-<iframe src="../assets/animations/ch18-moving.html" title="Moving X across a community boundary" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Moving X across a community boundary](../assets/animations/ch18-moving.png)
-
-</iframe>
-
-Either assignment of X converts one of the two links incident on X into an internal edge. The two assignments also have the same degree penalty, so the score cannot resolve the tie.
-
-### How a Search Finds a Partition
-
-Louvain can start with each protein in its own community. For each protein it evaluates the change in modularity from moving into a neighboring community. It accepts an improving move and repeats local passes until none improves the score. It then collapses each community into one node, retaining internal edges as loop weights and summing the edges between groups. Further passes can merge whole groups. This greedy procedure can miss the global maximum. **Figure 18-15** follows the eight edges through one aggregation step.
-
-![The four internal edges in ABCX and three in DEF become loops of weights four and three. XD remains a link of weight one.](../assets/figures/ch18_fig15_aggregation.png)
-
-**Figure 18-15. Aggregation preserves the total edge weight.** (a) Grouping X with ABC leaves only XD between groups. (b) Each loop carries the weight of all edges inside its group. The link between the two new nodes carries the weight of XD.
-
-<iframe src="../assets/animations/ch18-merging.html" title="Following a sequence of local merges" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Following a sequence of local merges](../assets/animations/ch18-merging.png)
-
-</iframe>
-
-The total edge weight survives aggregation. Each internal edge becomes part of a loop weight, and a link between two communities stays visible after the collapse.
-
-A move can leave the former community disconnected. Leiden adds a refinement step inside communities before aggregation ([Traag et al. 2019, Scientific Reports](https://doi.org/10.1038/s41598-019-41695-z)). The algorithm and its objective are separate choices. Both methods can optimize modularity, and implementations may offer other objectives.
-
-Multiplying the squared term in each contribution by a resolution parameter changes the cost of large groups. Higher values generally favor smaller communities. At a fixed resolution, changing the order of visits can still change the assignment of X. Across repeated fits, the fraction of runs in which A and X occur together describes the stability of that particular grouping. A biological name for the module requires separate evidence.
+Watching a flat zero-correlation cloud rotate to `b = −0.525` (`P = 2.17 × 10⁻¹⁴` at `N = 200`) illustrates why over-extracting PEER or expression principal components does not merely waste degrees of freedom: when a hidden factor absorbs both a pleiotropic genetic effect and an unmeasured biological confounder, conditioning on it introduces **collider bias** that generates replicating false positives across independent cohorts ([Dahl et al. 2019, Genetics](https://doi.org/10.1534/genetics.118.301768)). Worse still, because the exact same pleiotropic variant `G` and biological co-expression module `U` recur in independent replication studies of the same tissue, collider-induced false positives replicate cleanly across cohorts—particularly in trans-eQTL scans and strongly pleiotropic cis hubs. Practical defense requires two habits: cap `K` via `BE`/elbow selection rather than eGene maximization, and audit candidate expression PCs against genome-wide genotypes (`GWAS` of each PC) before including any factor driven heavily by a single strong genetic locus.
 
 ---
 
-## Why Do Some Proteins Have So Many Partners?
+## Cis-Window Geometry and Two-Stage Multiple Testing
 
-If a database reports a protein with hundreds of partners, two explanations immediately come to mind. It might participate in many complexes. It might also have served as bait in an unusual number of experiments. Assessing the shape of a degree distribution starts with a simpler question. How much variation would equal opportunities generate? In the example in **Figure 18-16**, changing which pairs the assay can detect changes the ranking of C.
+Once sample identity, normalization, and hidden confounders are locked, an analyst tests every passing variant inside a local cis window—conventionally `±1 Mb` centered on each gene's transcription start site (`TSS`)—across `15,000` to `25,000` expressed genes ([GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)). That scan generates tens of millions of variant–gene p-values, yet treating all variant–gene tests as a single flat list breaks multiple-testing calibration completely. Why? Two structural asymmetries separate cis-eQTL testing from a simple flat screen.
 
-![A map with only C as bait shows three links and three isolated proteins. Broader coverage reveals a second protein with three partners.](../assets/figures/ch18_fig16_bait_coverage.png)
+First, variants inside a single cis window are densely correlated through local linkage disequilibrium (`LD`), and the strength of that correlation varies sharply across the genome. A `±1 Mb` window around a gene inside a tight recombination coldspot may contain `200` tested SNPs that behave like only `25` independent hypotheses—its local **effective number of tests** (`M_eff ≈ 25`)—whereas a recombination hotspot with the exact same `200` SNPs may contain `120` nearly independent tests. Applying a naive per-gene Bonferroni penalty (`p_bonf = min(1, M × p_min)`) ignores LD completely and punishes genes in dense sequencing panels or coldspots severely. On our `200`-SNP worked cis window (`M_eff ≈ 25`), a genuine regulatory variant with lead nominal `p_min = 0.0004` receives a naive Bonferroni gene p-value of `200 × 0.0004 = 0.080` and fails a `5%` threshold—a classic false negative driven solely by counting correlated SNPs as if they were independent coins.
 
-**Figure 18-16. How uneven coverage can produce an apparent hub.** (a) Suppose an assay detects only the pairs involving bait C. The other eligible proteins remain on the map. (b) With all eight pairs visible, D has as many partners as C. The underlying interactions were the same throughout.
+Second, a single-stage Benjamini–Hochberg (`BH`) adjustment across all `50,000,000` variant–gene pairs simultaneously fails to control the gene-level false discovery rate (`FDR`). Genes carrying strong cis-eQTLs sit inside LD blocks of `50` to `200` correlated variants that all achieve tiny nominal p-values, packing the top of the global variant–gene list with hundreds of redundant discoveries from a handful of loci while pulling the FDR rejection threshold downward across thousands of null genes.
 
-<iframe src="../assets/animations/ch18-opportunities.html" title="Following a protein across repeated assays" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+To control the false discovery rate strictly at the level of **eGene** calls while respecting gene-specific LD architecture, cis-eQTL pipelines decouple inference into a hierarchical two-stage procedure ([Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722); [Delaneau et al. 2017, Nature Communications](https://doi.org/10.1038/ncomms15452)):
 
-![Following a protein across repeated assays](../assets/animations/ch18-opportunities.png)
+- Stage 1 (within-gene family-wise error control): for each gene `g`, compute a single gene-level p-value `p_g` calibrated against the null distribution of the smallest nominal p-value `p_{g,min}` across all `M_g` correlated variants in its cis window.
+- Stage 2 (across-gene false discovery rate control): collect the single vector of `G` gene-level p-values `{p_1, ..., p_G}` across all tested genes and apply genome-wide FDR control (`q ≤ 0.05`) to declare significant eGenes, then map that genome-wide cutoff back into a gene-specific nominal p-value threshold for identifying all significant cis-variants inside each eGene.
 
-</iframe>
+How should Stage 1 compute `p_g` across correlated variants without relying on naive Bonferroni? The conceptually cleanest way is direct permutation: shuffle the donor labels of the residualized expression vector `y_⊥` `B` times while holding the genotype LD matrix completely intact, run all `M_g` cis-SNP regressions in every permutation `b`, and record the single smallest null p-value `p_{g,min}*(b)` across the window. Because the genotype matrix is never broken, every LD block, haplotype correlation, and allele-frequency pattern inside gene `g`'s window is preserved automatically. Yet direct empirical permutation counting `p_emp = (1 + #{p_{g,min}*(b) ≤ p_{g,min}}) / (B + 1)` hits an immediate resolution ceiling: with `B = 1,000` permutations, no gene—even one with nominal `p_{g,min} = 10⁻⁸` or `10⁻²⁰`—can ever score below the discrete floor `1 / 1,001 = 9.99 × 10⁻⁴`, tying strong eGenes together and starving Stage-2 ranking.
 
-The same pair may appear in more than one experiment. Counting unique partners separates a protein’s recorded degree from the number of recoveries.
+<iframe src="../assets/animations/ch18-two-stage-beta-permutation.html" title="Two-stage cis-eQTL permutation shuffling and Beta tail extrapolation" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-### Independent Edges and a Typical Degree
-
-In the Erdős–Rényi model G(n, p) on n nodes, each of the n(n − 1)/2 possible edges occurs independently with probability p. For a given node, its degree counts successes in n − 1 trials. This binomial distribution has mean (n − 1)p and variance (n − 1)p(1 − p). Choosing p = 8/21 for seven proteins gives an expected eight edges and a mean degree of 16/7. Individual graphs can have more or fewer than eight edges.
-
-A second model, G(n, m), samples exactly m distinct pairs uniformly without replacement among the n nodes. Fixing m at eight makes the choice of one pair slightly reduce the chance of choosing another. Both models give the same expected degree here. Only the second holds the observed density fixed. **Figure 18-17** compares the degree distributions of the two small graphs with the distribution for the larger graph.
-
-![Two degree distributions for seven nodes peak near two. With 1,001 nodes and independent edge probability 0.004, the degree distribution peaks at four.](../assets/figures/ch18_fig17_random_degree.png)
-
-**Figure 18-17. Degree probabilities under random edge placement.** (a) For a given protein, independent edges give a binomial count. Sampling eight of the 21 pairs without replacement gives a hypergeometric count because six pairs involve that protein. (b) The binomial probabilities for 1,001 proteins with edge probability 0.004 concentrate near four. The plot shows degrees through 12.
-
-<iframe src="../assets/animations/ch18-draws.html" title="Sampling edges with and without a fixed total" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Sampling edges with and without a fixed total](../assets/animations/ch18-draws.png)
+![Two-panel animation showing 200 cis-SNPs grouped into 25 LD blocks being shuffled across 1,000 permutations and fit with a Beta(1.02, 24.8) distribution that resolves p = 0.0004 to 0.00893 and p = 1e-8 to 1.81e-7 beyond the 1/1,001 floor](../assets/animations/ch18-two-stage-beta-permutation.png)
 
 </iframe>
 
-Independent trials allow the total number of edges to fluctuate. Taking the first eight pairs in a random ordering fixes the total on every draw.
+Fitting a smooth Beta null across correlated cis-window blocks explains how `FastQTL`, `QTLtools`, and `tensorQTL` replace millions of brute-force permutations with roughly `1,000` shuffles while avoiding both the over-conservative Bonferroni penalty (`0.080`) and the discrete `1 / 1,001` empirical ceiling ([Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722); [Delaneau et al. 2017, Nature Communications](https://doi.org/10.1038/ncomms15452); [Taylor-Weiner et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1836-7)).
 
-In a much larger G(n, p) graph with 1,001 proteins and p = 0.004, a typical protein has about four partners, with a standard deviation close to two. A degree of forty would be extraordinary. To see whether highly connected proteins occur systematically, count how many proteins have each degree k and divide by the total number of proteins. Include the proteins with no detected partner if the assay could have observed them.
+### Beta Distribution Tail Extrapolation and Storey Q-Value Calibration
 
-### A Tail With No Characteristic Scale
+Extreme-value order statistics offer an exact parametric bridge past the `1 / 1,001` permutation floor. Under the null hypothesis, the p-value of a single well-calibrated test follows `Uniform(0, 1)`. Take the minimum of `M` completely independent uniform p-values, and that minimum follows an exact `Beta(1, M)` distribution. When `M_g` cis-window variants are correlated through LD rather than independent, the empirical minimum `p_{g,min}*` across `B = 1,000` permutations closely obeys a two-parameter Beta distribution `Beta(k_1, k_2)`, where `k_1 ≈ 1` and `k_2` estimates the gene's local **effective number of tests** `M_eff` directly from its own LD structure ([Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722)). This **Beta distribution permutation approximation** estimates `(k_1, k_2)` by maximum likelihood from `1,000` to `10,000` permutations and evaluates the smooth cumulative distribution function at the observed minimum p-value:
 
-Consider only proteins whose degree reaches a chosen lower cutoff. Let p(k) be the fraction we expect to have exactly k partners among these proteins. Under a **power law** with exponent α, multiplying p(k) by k raised to the power α gives the same constant c at every degree in this range. For α = 3 this means p(k) = c/k³. Doubling the degree divides the probability at that degree by eight. The ratio is the same from 5 to 10 as from 50 to 100, provided all four degrees lie in the fitted range. An exponential tail instead has a constant ratio for a fixed addition to k.
+`p_{g,beta} = F_{Beta}(p_{g,min}; k_1, k_2)`
 
-Taking logarithms gives log p(k) = log c − α log k. The straight line describes the model. At high degrees, a single observation can change an empirical frequency from zero to a visible point. A bin with zero frequency cannot be plotted on a logarithmic axis. A curve showing the fraction with degree at least k accumulates the tail and has a different slope from the probability at k. The two highlighted doublings in **Figure 18-18** cover very different distances on an ordinary degree axis.
+On our worked `200`-SNP cis window (`M_eff ≈ 25`), fitting `Beta(1.02, 24.8)` resolves both ends of the significance spectrum cleanly (**Figure 18-4a**). For a moderate lead SNP at `p_{g,min} = 0.0004`, naive Bonferroni over-penalized the locus to `0.080`, whereas `Beta(1.02, 24.8)` evaluates cleanly to `p_{g,beta} = 0.00893`—nearly ninefold sharper and faithful to the `~25` independent LD blocks inside the window. For a strong lead SNP at `p_{g,min} = 10⁻⁸`, raw `1,000`-permutation counting stalls flat against the `1 / 1,001 = 9.99 × 10⁻⁴` ceiling, while `Beta(1.02, 24.8)` extrapolates smoothly down to `p_{g,beta} = 1.81 × 10⁻⁷`, preserving exact gene ordering across ten orders of magnitude without running `10⁸` permutations per gene.
 
-![Relative mass falls steeply on ordinary axes. On logarithmic axes the highlighted pairs of degrees from 5 to 10 and 50 to 100 have the same slope of minus three.](../assets/figures/ch18_fig18_power_tail.png)
+![Three-panel figure showing Beta(1.02, 24.8) tail extrapolation against Bonferroni and permutation floor in panel a, Stage-2 BH versus Storey q-value bars rescuing Gene 6 in panel b, and regional two-pass forward-backward stepwise conditioning at REG1 in panel c](../assets/figures/ch18_fig04_two_stage_testing_and_stepwise.png)
 
-**Figure 18-18. The same power law on two scales.** (a) Each point gives the probability at an integer degree relative to the probability at degree five. (b) Taking logarithms of degree and probability makes both eightfold drops visible. Dividing by the probability at degree 100 sets the last point at zero on the vertical axis.
+**Figure 18-4. Two-stage Beta tail extrapolation, Storey q-values, and stepwise conditioning calibrate eGene discovery and isolate independent signals.** (a) Log–log Stage-1 gene-level calibration on a `200`-SNP cis window (`M_eff ≈ 25`): `Beta(1.02, 24.8)` (solid marine) resolves `p_min = 0.0004` to `0.00893` (avoiding conservative `M = 200` Bonferroni `0.080`, dotted ink) and extrapolates `p_min = 10⁻⁸` cleanly to `1.81 × 10⁻⁷` past the flat `1/1,001` permutation floor (dashed amber). (b) Stage-2 genome-wide adjustment across `Genes 4`–`7` (`π_0 = 0.40`): scaling Benjamini–Hochberg values (amber) by `π_0 = 0.40` yields Storey `q`-values (marine) that rescue `Gene 6` from `BH = 0.070` to `q = 0.028` below `FDR = 0.05`. (c) Forward–backward stepwise conditioning across the `REG1` cis locus (`N = 200`): conditioning on lead `rs1` (`P = 1.73 × 10⁻¹⁵`, ink diamond) collapses LD proxy `rs3` (`r² = 0.886`) from `8.53 × 10⁻¹⁴` to `0.900` (amber down-arrow) while unmasking independent secondary signal `rs2` from `0.304` to `1.18 × 10⁻⁹` (marine up-arrow).
 
-<iframe src="../assets/animations/ch18-doubling.html" title="Comparing two kinds of tail decay" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Stage 2 then feeds the `G` calibrated gene-level p-values `{p_{1,beta}, ..., p_{G,beta}}` into genome-wide false discovery rate control. Standard Benjamini–Hochberg (`BH`) implicitly assumes that `100%` of tested genes are true nulls (`π_0 = 1.00`). In a well-powered human tissue cis-eQTL study, however, `40%` to `90%` of expressed genes genuinely harbor at least one cis-regulatory variant, meaning `π_0` sits far below `1.00`. Estimating the true-null fraction `π̂_0` from the flat right tail of the gene-level p-value histogram (`p > λ`) and computing each gene's **q-value** (`q_{(i)} = min_{k ≥ i} (π̂_0 G p_{(k)} / k)`) adapts directly to that signal-rich regime without inflating the true FDR ([Storey & Tibshirani 2003, PNAS](https://doi.org/10.1073/pnas.1530509100)).
 
-![Comparing two kinds of tail decay](../assets/animations/ch18-doubling.png)
+Watch how that `π_0` factor operates in our `10`-gene Stage-2 benchmark where `π̂_0 = 0.40` (**Figure 18-4b**). Ranked sixth out of ten genes, `Gene 6` holds a calibrated Stage-1 p-value of `p_{6,beta} = 0.0420`. Under `BH` (`π_0 = 1.00`), its adjusted value is `10 × 0.0420 / 6 = 0.070`, missing the `5%` FDR threshold. Scaling by the estimated null fraction `π̂_0 = 0.40` yields a Storey `q`-value of `0.40 × 0.070 = 0.028`, cleanly rescuing `Gene 6` as a significant eGene while keeping `Gene 7` (`q = 0.103`) outside the discovery set.
 
-</iframe>
+One final step closes the two-stage loop: once `q ≤ 0.05` defines the genome-wide gene-level p-value threshold `p_t` (midway between the largest significant eGene's `p_{g,beta}` and the smallest non-significant gene's `p_{g,beta}`), inverting each eGene's own fitted Beta distribution yields a gene-specific nominal variant threshold:
 
-For a cubic power law the frequency at twice the degree is one eighth as large. With exponential decay the cost of doubling depends on where the comparison begins.
+`p_{g,nom} = F_{Beta}⁻¹(p_t; k_{1,g}, k_{2,g})`
 
-A **scale-free network** has a degree distribution with power-law scaling over the relevant range. Its existence cannot be established from the two degree values in the seven-protein example. In larger data, estimate the cutoff and exponent for integer degrees, simulate from the fitted model and refit to assess goodness of fit. Compare alternatives such as a lognormal or a power law with an upper cutoff on the same support. A few apparent hubs give little information about which tail fits.
-
-### Growth and Preferential Attachment
-
-Imagine a growing graph in which a new node adds one edge. If the chance of selecting an existing node is proportional to its degree, a node of degree k receives the edge with probability k/(2m). C has probability 3/16 and X has probability 2/16 in the original map. After C receives a new neighbor, its chance on the next draw rises to 4/18. **Figure 18-19** shows why the probability at X also changes when C gains a neighbor.
-
-![A new protein Y connects to C. The chances of receiving the next edge rise from 3/16 to 4/18 at C and fall from 2/16 to 2/18 at X.](../assets/figures/ch18_fig19_attachment.png)
-
-**Figure 18-19. One new edge changes the next draw.** (a) The thick line marks the new edge CY between C and the incoming protein Y. (b) The fractions above the bars give the probability of receiving the next edge before CY (blue) and after CY (amber). The denominator counts all edge ends, increasing from 16 to 18. C gains one end and X keeps its original two.
-
-<iframe src="../assets/animations/ch18-growth.html" title="Sampling one end of an existing edge" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Sampling one end of an existing edge](../assets/animations/ch18-growth.png)
-
-</iframe>
-
-Giving each edge end one place in the draw makes the chance of selecting a protein proportional to its current degree. A new attachment changes the next draw.
-
-This reinforcement is **preferential attachment**. In the Barabási–Albert model, growth with linear preferential attachment produces a power-law degree distribution in the large-network limit ([Barabási & Albert 1999, Science](https://doi.org/10.1126/science.286.5439.509)). The choice of partner is random in this model too. Randomness describes the generation of the graph. Scale-free describes a property of its degree distribution. An uneven publication history can also concentrate recorded links around familiar proteins.
+Every cis-window variant `j` of eGene `g` with nominal `p_{g,j} ≤ p_{g,nom}` is then retained as a significant cis-eQTL variant for that gene ([Ongen et al. 2016, Bioinformatics](https://doi.org/10.1093/bioinformatics/btv722); [GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)). Notice the elegance of that inverse mapping: a gene inside a tight LD block receives a less stringent nominal threshold than a gene inside a recombination hotspot, reflecting its smaller local effective test count automatically.
 
 ---
 
-## How Surprising Is a Triangle?
+## Forward-Backward Stepwise Conditioning for Independent Cis-eQTLs
 
-Return to the first geneticist. Before consulting the interaction map, she fixed the three candidate labels A, B and C. Her statistic T counts edges with both ends in that set. T can range from zero to three. She observes three and asks for the probability of at least that many under a specified **null model**, a description of how the data could arise without the effect under study. **Figure 18-20** gives one triple from the reference map for each possible value of T.
+Declaring `REG1` an eGene with `40` nominally significant cis-SNPs answers only the first question. Do those `40` variants all reflect a single causal regulatory element dragged along by linkage disequilibrium, or do two distinct enhancers act independently on the same promoter? The presence of two or more statistically independent causal variants regulating the same gene in cis is termed **allelic heterogeneity**. Across GTEx v8 tissues with large sample sizes, nearly half of all protein-coding eGenes harbor multiple independent cis-eQTL signals, and failing to separate them corrupts downstream colocalization because single-causal-variant models get confused whenever a secondary regulatory signal overlaps a disease locus ([GTEx Consortium 2020, Science](https://doi.org/10.1126/science.aaz1776)).
 
-![AXE has zero edges, ABE has one, CXD has two, and ABC has three.](../assets/figures/ch18_fig20_triple_statistic.png)
+The standard regression procedure for dissecting independent cis signals inside each eGene is forward–backward stepwise conditional mapping (`QTLtools --conditional` and `tensorQTL cis_independent`) ([Delaneau et al. 2017, Nature Communications](https://doi.org/10.1038/ncomms15452); [Taylor-Weiner et al. 2019, Genome Biology](https://doi.org/10.1186/s13059-019-1836-7)). Both phases reuse the exact gene-specific nominal threshold `p_{g,nom}` obtained from the Beta inversion:
 
-**Figure 18-20. Four possible outcomes for three candidates.** (a) AXE contains no linked pair. ABE retains only AB. (b) CXD contains two linked pairs and ABC contains all three. The statistic counts only edges between selected proteins.
+- Forward pass: begin with the primary lead variant `v_1` (smallest nominal p-value in the cis window) added to the covariate matrix `C`, re-scan every remaining cis-SNP conditional on `C ∪ {v_1}`, and add the top remaining variant `v_2` if its conditional p-value clears `p_{g,nom}`. Repeat—conditioning on `{v_1, ..., v_k}`—until no remaining cis-SNP clears `p_{g,nom}`, yielding `K` candidate signals.
+- Backward pass: for each signal `r ∈ {1, ..., K}`, condition on all *other* `K − 1` discovered signals `{v_1, ..., v_K} \ {v_r}`, re-scan the entire cis window, and update `v_r` to the single variant achieving the strongest conditional p-value (dropping signal `r` if none clears `p_{g,nom}`).
 
-<iframe src="../assets/animations/ch18-statistic.html" title="Scoring a candidate set" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+Why is the backward pass indispensable rather than cosmetic? During Pass 1, when two correlated causal variants act on the same gene, the single marginal lead variant `v_1` often lands on an intermediate tag SNP sitting in partial LD with both true signals rather than on either true variant itself. Once the forward pass identifies `v_2`, re-testing `v_1` conditional on `v_2` snaps the primary lead cleanly onto the true variant.
 
-![Scoring a candidate set](../assets/animations/ch18-statistic.png)
+Our `N = 200` stepwise conditioning module at `REG1` exposes both halves of conditional logic—eliminating an LD shadow and rescuing a masked secondary variant—inside the same locus (**Figure 18-4c**). In Pass 1 (marginal scan), primary lead `rs1` (`0 kb` from the `REG1` TSS) peaks at `P = 1.73 × 10⁻¹⁵`. Right beside it at `+14 kb`, proxy variant `rs3` shares high LD with `rs1` (`r² = 0.886`) and flashes a dazzling marginal `P = 8.53 × 10⁻¹⁴` even though it has zero independent regulatory effect. Meanwhile, at `−18 kb`, a genuine second regulatory enhancer variant `rs2` carries a strong positive true effect (`b_2 = +0.45`) alongside `rs1` (`b_1 = +0.80`), yet sits in negative LD (`r = −0.459`) with `rs1`: chromosomes carrying the expression-raising allele at `rs2` tend to carry the expression-lowering allele at `rs1`, canceling `rs2`'s marginal slope down to an invisible `P = 0.304`!
 
-</iframe>
-
-Membership of both endpoints determines whether an edge contributes to T. A link to a protein outside the list contributes zero even when that protein connects both groups.
-
-### Moving the Labels
-
-Hold the map fixed. Under an unrestricted **permutation test**, the three candidate labels can occupy any three of the seven positions with equal probability. There are 7 × 6 × 5 ordered draws. Each set occurs in six orders, leaving 35 distinct sets. Only ABC and DEF have three edges. The exact upper tail is 2/35, about 0.057.
-
-Under this model the expected count has a short derivation. For any of the eight edges, the probability that its first endpoint is selected is 3/7. Conditional on that event, its second endpoint has probability 2/6 of selection. Adding the eight probabilities gives an expectation of 8/7. The edge indicators share nodes. Adding their expectations does not require independence.
-
-Suppose instead that the discovery process favored proteins with many known partners. Use **degree matching** to preserve the original degrees of the three candidates. Choose one of C and D, then two of A, B, X, E and F. This gives 2 × 10 = 20 sets, including the same two triangles. The upper tail is now 2/20 = 0.10. Matching asks whether there is additional clustering among proteins with those degrees. It also removes any tendency of the candidates to have large degrees from the question. **Figure 18-21** follows the 35 possible sets through the matching step.
-
-![Of 35 triples, 20 contain exactly one degree-three protein. Fourteen of those have one edge, four have two and two have three.](../assets/figures/ch18_fig21_matched_triples.png)
-
-**Figure 18-21. Degree matching changes the set of eligible triples.** (a) Count how many members of each triple have degree three in the full graph. The middle bar selects the triples matching ABC. (b) Count internal edges in these 20 triples. Two still form triangles.
-
-<iframe src="../assets/animations/ch18-permutations.html" title="Counting every placement of three labels" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Counting every placement of three labels](../assets/animations/ch18-permutations.png)
-
-</iframe>
-
-The two triangles survive degree matching. Restricting where the three labels can go removes fifteen other sets, increasing the fraction in the tail.
-
-### Moving the Edges
-
-Keep A, B and C fixed and draw eight of the 21 possible edges. The chance of getting all three specified edges in G(7, 8) is (8/21) × (7/20) × (6/19), about 0.042. After one required pair is included, there are seven places left among twenty pairs. After two, six places remain among nineteen.
-
-Now preserve every protein’s degree. Enumerate the 203,490 ways to choose eight edges from 21. For each graph, tally the two endpoints of every edge. Retain it only if the tallies in order A, B, C, X, D, E, F are (2, 2, 3, 2, 3, 2, 2). This leaves 460 labeled simple graphs, six of which contain ABC. The upper tail is 6/460, about 0.013. This calculation includes disconnected graphs. Requiring connectivity would change the reference set.
-
-**Figure 18-22** shows the full distributions. The two degree controls give particularly different answers. One retains the wiring and moves the candidate labels. The other retains the labels and degrees while allowing completely different neighbors.
-
-![Probabilities of zero through three candidate edges under two label permutations and two random graph models](../assets/figures/ch18_fig22_triangle_nulls.png)
-
-**Figure 18-22. Four reference populations give four probabilities for the same triangle.** (a) For zero through three edges, unrestricted triples have counts 4, 24, 5 and 2 out of 35. Degree-matched triples have counts 0, 14, 4 and 2 out of 20. (b) Fixing eight edges gives counts 43,758, 95,472, 55,692 and 8,568 out of 203,490. Fixing all seven degrees gives 51, 273, 130 and 6 out of 460. Each series sums to one after division by its own denominator.
-
-<iframe src="../assets/animations/ch18-constrained.html" title="Conditioning on three required interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Conditioning on three required interactions](../assets/animations/ch18-constrained.png)
-
-</iframe>
-
-Once a specified edge occupies a place, both the available pairs and the remaining places decrease by one. Their successive ratios multiply to give the probability of a triangle.
-
-### Rewiring a Larger Graph
-
-Enumeration soon becomes impractical. A **double-edge swap** can replace AB and EF with AE and BF. Each of the four proteins loses one neighbor and gains one. No degree changes, yet ABC loses an edge. The swap also destroys DEF. A null model can preserve the entire degree sequence while changing the clustering coefficient. The four endpoints in **Figure 18-23** each touch exactly one thick edge before and after the swap.
-
-![Replacing vertical edges AB and EF with horizontal edges AE and BF keeps every degree and breaks both triangles.](../assets/figures/ch18_fig23_edge_swap.png)
-
-**Figure 18-23. A double-edge swap changes partners.** (a) The thick edges AB and EF each close a triangle. (b) The new edges AE and BF give each of the four endpoints one new partner. Neither triangle survives.
-
-<iframe src="../assets/animations/ch18-swap.html" title="Preserving degrees in a double-edge swap" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Preserving degrees in a double-edge swap](../assets/animations/ch18-swap.png)
-
-</iframe>
-
-The new links use precisely the four ends freed by removing AB and EF. Each protein keeps the same degree while both triangles open.
-
-For a simple graph, choose two edges and a proposed reconnection symmetrically. Reject self-loops and duplicate edges, retaining the current graph on rejection. Successive graphs can remain similar for many swaps. Check whether chains from different starting graphs explore similar ranges of the statistic, and assess dependence before interpreting a simulation error. A fixed number of swaps alone offers no guarantee of uniform sampling.
-
-If the question concerns community structure, define T as the modularity returned by a specified search. Run the same search on each randomized graph, including the resolution choices and the number of restarts. A score maximized on the observed graph has an advantage over a score computed for one fixed partition of a random graph.
-
-On seven proteins we can check every partition. Start with A in one group. Place B either with A or in a new group. At each subsequent step, place the next protein in any existing group or start one new group. This rule lists each partition once because the first member of each group fixes its place in the list.
-
-The 877 partitions give a maximum Q of 47/128 on the observed graph. Repeat the maximization on each of the 460 graphs with the same degrees. Ninety tie the observed maximum and ten exceed it. The exact upper tail for community structure is therefore 100/460, about 0.217. On these same graphs the specified triangle gave 6/460. The two results can coexist because a graph can have well-separated groups without putting A, B and C together.
-
-### How Many Draws Represent the Tail?
-
-Draw 999 triples independently and uniformly, allowing the same triple to appear again. In the simulation below, 56 draws reach three edges. For a Monte Carlo randomization test with exchangeable observed and simulated statistics, counting the observation as well gives (56 + 1)/(999 + 1) = 0.057. Ties count toward the upper tail. The exact 2/35 already includes the observed triple and needs no additional count. **Figure 18-24** separates the simulated outcomes from the uncertainty in their frequency.
-
-![Fifty-six of 999 draws reach the upper tail. The estimated standard error falls with the number of independent draws and is about 0.007 at 999.](../assets/figures/ch18_fig24_simulation_error.png)
-
-**Figure 18-24. Counting rare outcomes and estimating simulation error.** (a) Each dot represents one of 999 simulated draws. The 56 amber dots mark triangles and the 943 blue dots mark other outcomes. The dots are sorted by outcome. (b) At an estimated probability of 0.057, the amber point gives the approximate standard error for 999 independent draws.
-
-<iframe src="../assets/animations/ch18-simulation.html" title="Watching a Monte Carlo estimate settle" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Watching a Monte Carlo estimate settle](../assets/animations/ch18-simulation.png)
-
-</iframe>
-
-The horizontal reference marks the exact probability. A simulated fraction can cross it many times, even when the sampling scheme is correct.
-
-An approximate standard error for the simulated fraction is √[0.057 × 0.943/999], about 0.007. More draws reduce this uncertainty. They cannot repair a reference population in which all genes are equally likely candidates when only well-covered genes could have been discovered.
-
-### Resampling the Measurements
-
-A **bootstrap** asks how much the estimate might change with another sample. Return to the four donors whose expression values gave r = 0.8. Drawing donors 1, 2, 2 and 4 with replacement yields (1, 2, 2, 4) and (2, 4, 4, 5). The centered cross-product is 4.25 and the two sums of squares are both 4.75. The correlation is about 0.895, enough to cross the 0.85 threshold. **Figure 18-25** shows which paired measurements change their influence in this draw.
-
-![Four paired measurements give a correlation of 0.8. Replacing donor 3 with a second copy of donor 2 raises the correlation to about 0.895.](../assets/figures/ch18_fig25_donor_bootstrap.png)
-
-**Figure 18-25. A bootstrap draw can change an edge call.** (a) Each point carries a donor number. The four original profiles fall below the correlation threshold of 0.85. (b) Donor 2 appears twice at the same coordinates and donor 3 drops out. The larger point represents both copies. The new correlation exceeds the threshold.
-
-<iframe src="../assets/animations/ch18-donors.html" title="Resampling paired donor measurements" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Resampling paired donor measurements](../assets/animations/ch18-donors.png)
-
-</iframe>
-
-Duplicating donor 2 gives its pair of measurements twice the weight. The duplicated points coincide, so the resample contains four rows but only three distinct locations.
-
-In a study with many donors, resample whole donor profiles, keeping the two genes and all other measurements from each donor together. Rebuild the graph, call communities again and count how often two genes fall in the same community. This avoids comparing arbitrary community numbers across fits. With very small samples some draws can have zero variance, making correlation undefined. Report how often that occurs and how those draws enter the denominator.
-
-Here we can count every ordered draw. Each of four positions has four choices, so there are 4 × 4 × 4 × 4 = 256 equally likely resamples. Four repeat a single donor throughout. Among the other 252, the edge appears in 142 and disappears in 110 at the 0.85 cutoff. Its bootstrap frequency conditional on a defined correlation is 142/252, about 56%.
-
-Shuffling one gene’s donor labels breaks the pairing and can test for association if the labels are exchangeable. Resampling whole profiles preserves the pairing and estimates stability. If each donor provided several tissues, keep the donor as a block and respect the tissue design. A high bootstrap frequency can reproduce a stable artifact of cell composition.
+Now add `rs1` to the covariate matrix and run Pass 2 (**Figure 18-4c**). Instantly, LD proxy `rs3` collapses thirteen orders of magnitude from `P = 8.53 × 10⁻¹⁴` straight down to `P = 0.900`, proving it was pure LD shadow. Simultaneously, removing `rs1`'s opposing contribution unmasks `rs2`, catapulting it from marginal `P = 0.304` to conditional `P = 1.18 × 10⁻⁹`. Finally, the backward pass regresses `REG1` on `rs1` conditional on `rs2`, sharpening the primary lead itself by nearly eight orders of magnitude from `1.73 × 10⁻¹⁵` to `2.55 × 10⁻²³`! Stepwise conditioning has one structural ceiling, however: when two causal variants sit in near-perfect LD (`r² > 0.90`) or multiple variants act together inside one tight haplotype block, greedy single-SNP selection can still get trapped on a composite tag SNP, motivating Bayesian fine-mapping methods such as Sum of Single Effects (`SuSiE`) that assign posterior inclusion probabilities across credible sets directly.
 
 ---
 
-## What Did the Genetic Studies Randomize?
+## Bayesian GWAS-eQTL Colocalization, Prior Sensitivity, and Multi-Signal Extensions
 
-A genetic study can start from a list of candidate genes, a collection of chromosomal intervals or a set of expression profiles. In each case, the route from the raw observations to a graph suggests which parts of the analysis to repeat in a control.
+Finding that a genome-wide significant disease `GWAS` peak and a strong cis-eQTL for gene `REG1` sit inside the same `200 kb` genomic window is tempting—and notoriously misleading. Nearly every protein-coding gene is an eGene in at least one human tissue, so visual proximity or simple lead-SNP LD overlap (`r² > 0.5`) connects hundreds of innocent bystander genes to GWAS hits by coincidence alone. To test formally whether both traits share the *same* underlying causal variant rather than merely sitting on neighboring LD-linked variants, statistical genetics relies on **Bayesian colocalization** (`coloc.abf`), which integrates summary statistics across every SNP in a shared genomic region under five mutually exclusive causal hypotheses ([Giambartolomei et al. 2014, PLoS Genetics](https://doi.org/10.1371/journal.pgen.1004383)).
 
-The three deletions at the lab meeting contain A and D in the first family, E, B and X in the second, and F and C in the third. Even if each gene within its own interval were equally likely to be nominated, only 12 of the 35 triples would be eligible. Both ABC and DEF remain possible. The chance of a triangle under this rule is 2/12. Searching all 12 combinations would guarantee a triangle on this map. **Figure 18-26** illustrates how the same three genes can come from two different sampling procedures.
+Before inspecting the five hypotheses, examine how `coloc.abf` converts each SNP's summary effect estimate `β̂_i` and variance `V_i = SE_i²` into a Bayes factor without needing individual-level genotypes. The **Wakefield approximate Bayes factor** (`ABF`) compares the marginal likelihood of a Gaussian prior `β_i ~ N(0, W)` on the true effect size against the point null `β_i = 0` via the shrinkage ratio `r_i = W / (W + V_i)` and test statistic `Z_i = β̂_i / SE_i`:
 
-![Three highlighted proteins appear in the network. The same choices can arise from selecting one gene in each of three intervals containing two, three and two genes.](../assets/figures/ch18_fig26_selection_units.png)
+`log ABF_i = (1 / 2) [ log(1 − r_i) + r_i Z_i² ]`
 
-**Figure 18-26. A list of three genes can hide a search across intervals.** (a) A geneticist supplies A, B and C as a fixed list. (b) In a hypothetical alternative, three intervals offer two, three and two genes. Taking one gene from each gives 12 combinations. The highlighted genes form just one of them.
+where `W` is the prior effect-size variance (`W = 0.04` for standard log-odds GWAS effects and `0.15² = 0.0225` or `0.04` for standardized quantitative eQTLs). Intuitively, `r_i Z_i²` rewards large z-scores scaled by information precision `r_i`, while `log(1 − r_i)` penalizes wide priors when standard errors are small. Across a locus of `Q` SNPs assuming at most one causal variant per trait, `coloc.abf` combines the SNP-level Bayes factors `ABF_{1,i}` (GWAS) and `ABF_{2,j}` (eQTL) with three variant-level prior probabilities—`p_1` (causal for trait 1 only, default `10⁻⁴`), `p_2` (causal for trait 2 only, default `10⁻⁴`), and `p_{12}` (shared causal for both traits)—to compute posterior probabilities across five mutually exclusive hypotheses (**Table 18-2**):
 
-<iframe src="../assets/animations/ch18-controls.html" title="Choosing what a control can change" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+- `H_0`: neither trait has a causal variant in the region (unnormalized score `1`).
+- `H_1`: only trait 1 (GWAS) has a causal variant (`p_1 sum_i ABF_{1,i}`).
+- `H_2`: only trait 2 (eQTL) has a causal variant (`p_2 sum_j ABF_{2,j}`).
+- `H_3`: both traits have causal variants in the region, but they are *distinct* (`p_1 p_2 sum_{i ≠ j} ABF_{1,i} ABF_{2,j}`).
+- `H_4`: both traits share a *single common* causal variant (`p_{12} sum_i ABF_{1,i} ABF_{2,i}`).
 
-![Choosing what a control can change](../assets/animations/ch18-controls.png)
+**Table 18-2. Bayesian colocalization (`coloc.abf`) five-hypothesis posteriors across the 5-SNP locus (`s1`–`s5`, `r(s2, s4) = 0.75`, `p_1 = p_2 = 10⁻⁴`).**
 
-</iframe>
+| Scenario | True causal setup & prior | `PP.H0` | `PP.H1` | `PP.H2` | `PP.H3` | `PP.H4` | Correct statistical interpretation |
+|---|---|---|---|---|---|---|---|
+| Scenario A | Shared `s2` (`SE_1 = SE_2 = 0.05`, `p_{12} = 10⁻⁶`) | `0.0000` | `0.0000` | `0.0000` | `0.0006` | `0.9994` | Strong support for one shared causal variant (`PP.H4 > 0.80`) |
+| Scenario B (recommended prior) | Distinct `s2` vs. `s4` (`r = 0.75`, `p_{12} = 10⁻⁶`) | `0.0000` | `0.0015` | `0.0015` | `0.8790` | `0.1179` | Strong evidence for two distinct LD-linked causal variants (`PP.H3 > 0.80`) |
+| Scenario B (legacy default prior) | Identical data (`s2` vs. `s4`), raised `p_{12} = 10⁻⁵` | `0.0000` | `0.0008` | `0.0008` | `0.4266` | `0.5719` | Prior-driven flip (`H_3 → H_4`) without changing a single data point |
+| Scenario C | Shared `s2`, underpowered eQTL (`SE_2 = 0.22`, `p_{12} = 10⁻⁶`) | `0.0017` | `0.9868` | `0.0000` | `0.0004` | `0.0111` | Underpowered eQTL (`PP.H1 ≈ 0.99`), NOT evidence against sharing |
 
-A label permutation preserves all measured edges. A rewiring experiment can change which links exist among a fixed set of candidates. The controls answer different questions.
+Evaluating all four regimes on our `5`-SNP AR(1) locus (`s1` through `s5`, `r(s2, s4) = 0.75`, `b = 0.30`, `W = 0.04`) exposes the two biggest traps in published colocalization studies (**Figure 18-5a–c**). In Scenario A, GWAS and eQTL both peak identically on `s2`, driving `PP.H4 = 0.9994` across every reasonable prior. Now slide the true eQTL causal variant from `s2` to its correlated neighbor `s4` (`r = 0.75`, Scenario B). Because `s2` and `s4` share substantial LD, both GWAS and eQTL still display strong visual overlap across the locus (**Figure 18-5a**, center). Under the empirically calibrated prior `p_{12} = 10⁻⁶` (or `5 × 10⁻⁶`), `coloc.abf` separates the two distinct causal peaks cleanly, assigning `PP.H3 = 0.8790` versus `PP.H4 = 0.1179` (**Figure 18-5b**). Yet keep every single summary statistic unchanged and raise `p_{12}` tenfold to the legacy software default `10⁻⁵`: the exact same distinct-causal dataset flips to `PP.H4 = 0.5719` versus `PP.H3 = 0.4266`—crossing parity at `p_{12} = 7.46 × 10⁻⁶` (**Figure 18-5c**)! Formal prior elicitation demonstrates that `p_{12} = 10⁻⁵` implies an overly optimistic `10%` probability that a causal variant for one trait is automatically causal for the other; lowering `p_{12}` toward `10⁻⁶`–`5 × 10⁻⁶` and plotting posterior sensitivity across `p_{12}` guards directly against prior-driven false colocalizations ([Wallace 2020, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1008720)).
 
-### Expanding a List of Candidate Proteins
+![Three-panel figure showing mirrored 5-SNP GWAS and eQTL lollipop plots for Scenarios A, B, and C in panel a, stacked H0-H4 posterior bars in panel b, and continuous p12 prior sensitivity curves showing the Scenario B crossover in panel c](../assets/figures/ch18_fig05_coloc_hypotheses_and_sensitivity.png)
 
-[Cristino et al. 2014, Molecular Psychiatry](https://doi.org/10.1038/mp.2013.16) assembled 700 candidate genes across autism spectrum disorder, X-linked intellectual disability, attention deficit hyperactivity disorder and schizophrenia. Products of 534 candidates appeared in the interaction map obtained by combining BioGRID with the Human Protein Reference Database. A missing product could reflect incomplete coverage. Assigning it a measured degree of zero would change the interpretation.
+**Figure 18-5. Bayesian colocalization distinguishes shared from adjacent variants yet depends critically on prior p12 and eQTL power.** (a) Mirrored `5`-SNP locus (`s1`–`s5`, `r(s2, s4) = 0.75`) plotting GWAS `−log10(P)` upward (marine) and eQTL `−log10(P)` downward (amber) across Scenario A (shared `s2`), Scenario B (distinct `s2` vs. `s4`), and Scenario C (shared `s2` with underpowered `SE_2 = 0.22`). (b) Stacked `H_0`–`H_4` posterior probability bars highlighting Scenario B flipping from `PP.H3 = 0.879` (`p_{12} = 10⁻⁶`) to `PP.H4 = 0.572` (`p_{12} = 10⁻⁵`) and Scenario C concentrating `0.987` mass on `H_1`. (c) Continuous `p_{12}` sensitivity curves (`10⁻⁷.⁵` to `10⁻⁴`): Scenario A remains flat above `0.99` (dashed ink), whereas Scenario B crosses `PP.H4 = PP.H3` at `p_{12} = 7.46 × 10⁻⁶` directly between `10⁻⁶` (dashed) and `10⁻⁵` (dotted).
 
-The investigators retrieved direct neighbors of candidate products and combined the four networks into AXAS-PPI. They compared structural properties with networks built from equal numbers of randomly sampled proteins from the merged map. They reported greater mean degree, density and clustering and shorter average paths in the disorder networks. The combined network had 30 structural communities with modularity 0.61. The small example in **Figure 18-27** shows how much of a reference map two seeds can bring into the analysis.
+Scenario C reveals the second widespread misinterpretation (**Figure 18-5a–b**). Here `s2` is genuinely shared, yet the eQTL cohort is small enough that `SE_2` expands from `0.05` to `0.22`. Because the eQTL summary profile flattens, `PP.H4` drops to `0.0111`—yet `PP.H3` stays at `0.0004` while `PP.H1` absorbs `0.9868`! Low `PP.H4` accompanied by high `PP.H1` does *not* refute a shared causal mechanism; it diagnoses an underpowered eQTL study. Indeed, power analyses across expanding eQTL cohorts confirm that a `500`-donor eQTL study detects anywhere from `< 0.1%` to `60%` of regulatory signals depending on effect magnitude, whereas scaling to `2,000` donors uncovers weaker and distal eQTLs (`36.8%` overall detection) that produce a major surge in validated GWAS colocalizations ([Rosen et al. 2026, The American Journal of Human Genetics](https://doi.org/10.1016/j.ajhg.2026.02.009)).
 
-![A and B share C as a neighbor. The expanded graph includes C once, excludes G two steps away and omits unmapped X.](../assets/figures/ch18_fig27_seed_expansion.png)
+<iframe src="../assets/animations/ch18-coloc-five-hypotheses.html" title="Bayesian colocalization hypotheses, prior p12 sensitivity, and eQTL power collapse" loading="lazy" style="display:block;width:100%;height:440px;margin:1.5em 0 1em;border:0">
 
-**Figure 18-27. Two seeds can recruit the same neighbor.** (a) The amber seeds A and B have five distinct first neighbors in blue. The white node G lies two steps from A. The dashed box lists X separately because it has no database record and cannot be placed on the map. (b) Keeping the seeds and their first neighbors excludes G. The shared neighbor C enters only once.
-
-<iframe src="../assets/animations/ch18-bio-seed-expansion.html" title="Merging neighbors across four candidate lists" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Merging neighbors across four candidate lists](../assets/animations/ch18-bio-seed-expansion.png)
-
-</iframe>
-
-In a second example, suppose protein J appears in none of four candidate lists but interacts with one seed from each list. It enters all four expanded networks. Merging records by protein identifier then leaves one node with four incident edges. This example illustrates the expansion used to build AXAS-PPI.
-
-Expanding a seed list favors proteins that can be reached from many seeds. The equal-count comparison and a comparison matched for seed degree ask different questions. The value 0.61 describes a partition of the expanded network. It gives neither the probability of a chance result nor the number of independent disease mechanisms.
-
-### Searching Across Copy Number Variants
-
-A deletion spanning ten genes gives ten possible starting points for a search. In an autism study of rare *de novo* copy number variants (CNVs), [Gilman et al. 2011, Neuron](https://doi.org/10.1016/j.neuron.2011.05.021) analyzed 47 regions intersecting 433 genes after filtering and merging overlapping events. Their network-based analysis of genetic associations (NETBAG) assigned gene pairs scores reflecting evidence for involvement in a common genetic phenotype. Shared annotations, pathways, domains and interacting partners could all contribute. A strong edge could therefore join proteins that had never been observed together in a physical assay.
-
-NETBAG grew a cluster from each possible starting gene, adding genes that improved the score under a limit of one or two genes per interval, depending on the analysis. For each size the search retained the best cluster. The random controls used regions matched by length in one analysis and by gene count in another. Each control underwent the cluster search. In **Figure 18-28** the investigator searches both sets of intervals before comparing the two winning triples.
-
-![Three observed intervals and three matched intervals each contain two, three and two genes. Each search selects its own highest-scoring triple.](../assets/figures/ch18_fig28_interval_search.png)
-
-**Figure 18-28. The control intervals undergo the same search.** (a) In this simplified example of the NETBAG search, the amber genes form the best triple found under a limit of one gene per interval. Thicker edges indicate stronger phenotype associations. (b) Matching the gene counts gives the control search the same number of possible triples. Its winner supplies one comparison score.
-
-<iframe src="../assets/animations/ch18-bio-greedy-search.html" title="Repeating a constrained gene search from seven starting points" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Repeating a constrained gene search from seven starting points](../assets/animations/ch18-bio-greedy-search.png)
+![Two-panel animation sweeping a 5-SNP locus across shared s2 (PP.H4 = 1.00), distinct s2 vs s4 at r = 0.75 (PP.H3 = 0.88 flipping to PP.H4 = 0.57 as p12 moves from 1e-6 to 1e-5), and underpowered eQTL SE = 0.22 (PP.H1 = 0.99)](../assets/animations/ch18-coloc-five-hypotheses.png)
 
 </iframe>
 
-In this simplified search the score is the sum of pair weights. With D and E selected, F adds 3 + 4 points and C adds 1 + 1. The search keeps F. Starting elsewhere can produce a higher score. The weights and scoring rule here illustrate the search and differ from those in NETBAG.
+Watching the exact same distinct-causal locus (`r = 0.75`) flip from `PP.H3 = 0.88` to `PP.H4 = 0.57` solely by sliding `p12` from `10⁻⁶` to `10⁻⁵`—and seeing an underpowered shared locus collapse into `PP.H1 = 0.99` rather than `H3`—crystallizes why every colocalization report must include a `p12` sensitivity audit alongside `coloc.susie` multi-signal fine-mapping ([Giambartolomei et al. 2014, PLoS Genetics](https://doi.org/10.1371/journal.pgen.1004383); [Wallace 2020, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1008720); [Wallace 2021, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1009440)).
 
-A size-specific probability compares winners at a given size. The investigators also compared the smallest such probability across sizes with the smallest values from randomized searches. This second comparison accounts for the freedom to choose cluster size. It changes the evidence available to the second geneticist at the lab meeting.
+Finally, remember that classic `coloc.abf` assumes at most one causal variant per trait inside the window. Whenever **allelic heterogeneity** places two independent cis-eQTLs (like `rs1` and `rs2` in `REG1`) inside the same `±1 Mb` window, `coloc.abf` averages across both signals and can falsely reject a genuine colocalization with the secondary signal (`rs2`). Pairing `SuSiE` (Sum of Single Effects) fine-mapping with colocalization in `coloc.susie` decomposes each trait into separate credible sets using an accurate in-sample LD matrix and evaluates exact pairwise `PP.H4` across every GWAS–eQTL credible-set pair, sharply improving accuracy over both single-causal `coloc.abf` and greedy stepwise conditioning ([Wallace 2021, PLOS Genetics](https://doi.org/10.1371/journal.pgen.1009440)).
 
-### Matching the Opportunity for a Strong Link
+---
 
-[Gilman et al. 2012, Nature Neuroscience](https://doi.org/10.1038/nn.3261) extended this approach in NETBAG+ to study schizophrenia. They combined single-nucleotide variants, CNVs and regions implicated by genome-wide association studies. The randomized search used genes with similar average connection strengths in the phenotype network. A separate test of physical connectivity used swaps of protein interaction pairs that conserved degrees.
+## Cell-Type Pseudobulk eQTL Scaling, Sample-Size Trade-Offs, and Interpretive Limits
 
-These two controls within one study address different sources of bias. A gene can have modest physical degree and high average phenotype scores through shared annotations. Matching the first quantity gives no assurance that the second is balanced. **Figure 18-29** makes the quantities held fixed in the two NETBAG+ comparisons explicit.
+Bulk tissue RNA-seq averages gene expression across dozens of distinct cell types, diluting cell-type-specific cis-eQTLs whenever a regulatory enhancer operates only in microglia, memory B cells, or a rare developmental progenitor. Single-cell and single-nucleus RNA-seq cohorts resolve that mixture by mapping cis-eQTLs separately inside each annotated cell type. Across `1,267,758` peripheral blood mononuclear cells from `982` donors spanning `14` immune cell types, the OneK1K study identified `26,597` independent cis-eQTLs (`6,469` unique eGenes) and revealed pervasive cell-type specificity tied to autoimmune disease loci ([Yazar et al. 2022, Science](https://doi.org/10.1126/science.abf3041)). Similarly, single-nucleus brain profiling of `192` donors across `8` major central nervous system cell types uncovered `7,607` cis-eGenes, roughly `46%` of which acted in a cell-type-specific manner—most sharply in microglia—with larger regulatory effects on evolutionarily constrained genes than matched bulk cortex ([Bryois et al. 2022, Nature Neuroscience](https://doi.org/10.1038/s41593-022-01128-z)).
 
-![Two different sets of three phenotype scores both average 0.4. A physical edge swap changes AB and CD to AC and BD.](../assets/figures/ch18_fig29_matched_controls.png)
+Scaling cis-eQTL mapping to single-cell cohorts introduces a sharp statistical design trade-off governed by three interacting quantities: the number of independent genotyped donors `N`, minor allele frequency `MAF`, and the mean number of captured cells per donor `m` inside each cell type (**Figure 18-6a**). Treating individual cells as independent replicates inside ordinary regression would cause catastrophic pseudoreplication, so the classical single-cell eQTL workflow applies **pseudobulk aggregation**—summing raw UMI counts across all cells of a given cell type within each donor, normalizing across donors via TMM and Blom `INT`, and running `tensorQTL` across the `N` donor profiles.
 
-**Figure 18-29. Two controls preserve different properties.** (a) Gene A and a possible replacement R have equal mean scores in this example, although their individual scores differ. (b) Swapping physical interaction partners preserves the degree of every protein. Each still has one partner.
+Look closely at the noncentrality parameter controlling single-cell cis-eQTL power for an additive effect `β` at `MAF`:
 
-<iframe src="../assets/animations/ch18-bio-two-controls.html" title="Matching connection strengths and swapping physical interactions" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
+`NCP = N × 2 MAF (1 − MAF) β² / (σ_donor² + c_method σ_cell² / m)`
 
-![Matching connection strengths and swapping physical interactions](../assets/animations/ch18-bio-two-controls.png)
+where `σ_donor²` is true biological expression variance across donors, `σ_cell²` is single-cell sampling noise, and `c_method` captures how efficiently an estimator weights unequal cell counts across donors. That denominator exposes two hard quantitative laws (**Figure 18-6a–b**). First, power grows linearly with the number of independent donors `N` and genotype variance `2 MAF (1 − MAF)`, so cutting `MAF` from `0.20` to `0.05` demands roughly threefold more donors to reach `80%` power even at `m = 50` cells per donor (**Figure 18-6a**). Second, increasing cells per donor `m` reduces the sampling-noise term `σ_cell² / m` rapidly at first—especially moving from `5` to `50` cells—yet soon saturates against the irreducible inter-donor biological variance floor `σ_donor²` (**Figure 18-6b**, left). Sequencing `1,000` cells per donor from `50` donors can never substitute for sequencing `50` cells per donor from `500` donors.
 
-</iframe>
+![Two-panel figure showing single-cell cis-eQTL power across donors, MAF, and cell counts in panel a, paired with cells-per-donor power curves comparing count PMM against pseudobulk and published OneK1K eGene-cell pairs in panel b](../assets/figures/ch18_fig06_single_cell_eqtl_power.png)
 
-In the phenotype network a replacement gene can match the average weight of a candidate even when individual scores differ. In the physical network a swap keeps each protein’s degree fixed. The two procedures preserve different quantities in the NETBAG+ study.
+**Figure 18-6. Single-cell cis-eQTL power is governed by independent donors and allele frequency, while count-level Poisson mixed models boost sparse cell types.** (a) Analytical cis-eQTL power (`α = 5 × 10⁻⁵`) across `100` to `1,000` independent donors comparing common (`MAF = 0.20`) versus lower-frequency (`MAF = 0.05`) variants and dense (`m = 50`) versus sparse (`m = 10`) cell types under single-cell count Poisson mixed modeling (`PMM`, solid/dot-dash) versus unweighted pseudobulk OLS (dashed amber). (b) Left: power at `N = 500` (`MAF = 0.20`) across mean cells per donor (`m = 5` to `200`, `log10` scale), highlighting that count-level `PMM` (`SAIGE-QTL`, marine) achieves its largest power gain over unweighted pseudobulk (`tensorQTL`, dashed amber) in rare, low-cell-count types before both converge at high `m`. Right: published OneK1K benchmark (`982` donors, `14` immune cell types) showing `SAIGE-QTL` discovering `17,218` eGene–cell-type pairs (`+48.8%` over pseudobulk `tensorQTL` baseline; [Zhou et al. 2026, Nature Genetics](https://doi.org/10.1038/s41588-026-02798-2)).
 
-### Rebuilding a Network in Developing Cortex
+Why does modeling single-cell counts directly outperform naive donor-level pseudobulk when cell counts are sparse or uneven? In unweighted pseudobulk `tensorQTL`, a donor contributing `6` dendritic cells and a donor contributing `120` dendritic cells receive identical weight once both profiles are rank-normalized, inflating effective sampling variance by `1 + CV_m²` and discarding cell-level covariates (such as per-cell library depth and mitochondrial fraction). Single-cell Poisson mixed models such as `SAIGE-QTL` fit raw cell-level UMI counts directly with donor random effects, exact cell-count precision weighting, and saddlepoint-calibrated rare-variant set tests; benchmarked across the `1.27` million OneK1K immune cells, `SAIGE-QTL` uncovered `48.8%` more eGenes (`17,218` eGene–cell-type pairs across `5,894` unique genes) than standard pseudobulk `tensorQTL`, with the largest gains concentrated in sparser cell types and lower-expression genes (**Figure 18-6b**) ([Zhou et al. 2026, Nature Genetics](https://doi.org/10.1038/s41588-026-02798-2)).
 
-[Willsey et al. 2013, Cell](https://doi.org/10.1016/j.cell.2013.10.020) asked when and where autism risk genes showed coordinated expression in the developing human brain. Within each window of brain regions and developmental periods, they selected strongly correlated partners of seed genes and formed links using absolute Pearson correlations. Changing the window changed the observations used to calculate each edge. **Figure 18-30** follows the same seed across two sets of tissue samples.
-
-![One window covers periods 1 and 2 in region 1 and the other covers periods 2 and 3 in region 2. Seed S retains A but changes its other partner from B to C.](../assets/figures/ch18_fig30_cortical_windows.png)
-
-**Figure 18-30. A seed can have different partners in different windows.** (a) Each dot represents a tissue sample in a hypothetical study. The blue window combines periods 1 and 2 in region 1. The amber window combines periods 2 and 3 in region 2. White cells lie outside both windows. (b) The seed S retains partner A in both windows. B crosses the threshold only in the first window and C only in the second.
-
-<iframe src="../assets/animations/ch18-bio-developmental-windows.html" title="Recalculating coexpression in two developmental windows" loading="lazy" style="display:block;width:100%;height:426px;margin:1.5em 0 1em;border:0">
-
-![Recalculating coexpression in two developmental windows](../assets/animations/ch18-bio-developmental-windows.png)
-
-</iframe>
-
-Each developmental window supplies a new set of paired RNA measurements. In the first window transcript B tracks the seed S. In the second, C tends to decrease as S increases. An absolute correlation rule can select either direction. The six observations and the cutoff here serve only to illustrate the calculation.
-
-Each of the nine seed genes had *de novo* loss-of-function mutations in at least two unrelated individuals. For permutation tests they drew sets of nine replacement seeds, weighting each gene by the chance of observing multiple such mutations in it. They rebuilt coexpression networks for the replacement sets. This accounted for differences in the chance of entering the seed list by mutation alone. The study implicated deep cortical projection neurons during midfetal development. The correlation of two transcripts in a developmental window cannot establish physical binding between their products.
-
-### The Triangle at the Lab Meeting
-
-**Table 18-2** puts the choices side by side. The statistic has meaning only in relation to the sampling unit and the part of the analysis allowed to vary.
-
-**Table 18-2. Reference populations for different questions about a network.**
-
-| Question | What stays fixed | What changes |
-|---|---|---|
-| Do nominated genes cluster on this map? | Interactions and list size | Candidate labels within eligible genes |
-| Does the map have unusual structure given the degrees? | Nodes and their degrees | Partners, followed by a fresh community search |
-| Could a search across intervals find a cluster this strong? | Background scores and search procedure | Matched intervals and their winning clusters |
-| Would another cohort give the same grouping? | Assay design and analysis rule | Donors sampled with replacement and the resulting graph |
-
-**Figure 18-31** compares the first geneticist’s question with the limiting case of an unrestricted search.
-
-![One uniformly sampled triple forms a triangle with probability two over 35. The best of all 35 triples is always a triangle on this graph.](../assets/figures/ch18_fig31_search_maximum.png)
-
-**Figure 18-31. The effect of reporting the best triple.** (a) A uniformly chosen triple has four possible edge counts. (b) A search over every triple on the same map always returns a maximum of three. A search restricted to particular intervals would need its own reference distribution.
-
-<iframe src="../assets/animations/ch18-search.html" title="Comparing a prespecified triple with a search" loading="lazy" style="display:block;width:100%;height:403px;margin:1.5em 0 1em;border:0">
-
-![Comparing a prespecified triple with a search](../assets/animations/ch18-search.png)
-
-</iframe>
-
-A complete search on this particular graph must find a triangle because both triangles are already present. An independently nominated triple has only two favorable placements out of thirty-five.
-
-The first geneticist chose the three genes before examining the edges. If all seven proteins were equally eligible, two of 35 triples would be at least as connected. For the second geneticist, a control must allow the same choice among genes within each deletion. Even among the 12 combinations allowed by the deletions, two form triangles. Searching all 12 guarantees that he can show one.
-
-A useful next observation would come from outside the search. For example, an independent study could ask whether the three proteins occur in one complex in the relevant neurons at the developmental stage implicated by expression. The original triangle would then have served a precise purpose. It identified a molecular relationship that another experiment could test.
+Across both bulk and single-cell designs, four structural boundaries keep cis-eQTL interpretation honest. First, even a rock-solid `PP.H4 > 0.95` colocalization establishes a shared statistical locus rather than proving causal gene mediation: horizontal pleiotropy—where one regulatory variant independently modulates two nearby genes, only one of which drives disease—produces identical colocalization scores for both genes unless resolved by CRISPR perturbation or orthogonal genetic evidence. Second, `coloc.susie` and fine-mapping depend critically on matching the LD reference matrix to the exact ancestry and sample composition of both GWAS and eQTL summary statistics; mismatched LD matrices manufacture phantom secondary signals and false `H_3` splits. Third, high statistical power in accessible blood or bulk adult tissue cannot compensate for missing the relevant biological context: if a neurodevelopmental risk allele acts exclusively during fetal cortical neurogenesis or inside stimulated microglia, no `10,000`-donor adult blood eQTL atlas will colocalize it. Fourth, cis-eQTL mapping interrogates steady-state transcript abundance, missing genetic effects that operate through alternative splicing, post-transcriptional RNA modification, translation efficiency, or protein stability—each of which demands dedicated molecular quantitative trait layers rather than over-interpreting steady-state eQTL nulls as proof against genetic regulation.

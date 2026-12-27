@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From read-pooled binomial pseudoreplication to beta-binomial variance inflation</title>
+</head>
+<body>
+<noscript><img src="ch17-binomial-to-betabinomial-vif.png" alt="From read-pooled binomial pseudoreplication to beta-binomial variance inflation" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "CASE-DMR1에서 환자 8명과 대조군 8명의 30× 리드를 한 통에 합치면 144/240(60%) 대 120/240(50%)이 된다.",
+      "Pooling all 30x reads across 8 cases and 8 controls at CASE-DMR1 yields 144/240 (60.0%) versus 120/240 (50.0%)."
+    ],
+    [
+      6,
+      "480개 리드를 서로 독립 시행으로 취급하는 단순 이항 검정은 z = 2.202(P = 0.0277)로 유의하다고 선언한다.",
+      "Treating all 480 reads as independent Bernoulli trials produces a nominally significant pooled binomial test (z = 2.202, P = 0.0277)."
+    ],
+    [
+      12,
+      "그러나 리드를 16개 공여자 표본으로 되돌려 놓으면 같은 군 안에서도 환자 47%–77%, 대조군 37%–67%의 뚜렷한 생물학적 변동이 나타난다.",
+      "Separating reads back into 16 individual donors exposes substantial biological dispersion within both arms (47%–77% in cases, 37%–67% in controls)."
+    ],
+    [
+      18,
+      "베타-이항 모형은 군내 과산포 phi = 0.0192를 반영해 분산을 VIF = 1 + (30 − 1)phi = 1.56배로 넓힌다.",
+      "The beta-binomial model captures within-group dispersion phi = 0.0192, expanding sampling variance by VIF = 1 + (30 − 1)phi = 1.56."
+    ],
+    [
+      24,
+      "표준오차가 sqrt(1.56)배 커지면서 단일 CpG 통계량은 z = 1.774(P = 0.0760)로 내려가 리드 위반복의 허위 유의성을 차단한다.",
+      "Inflating the standard error by sqrt(1.56) pulls the single-CpG statistic to z = 1.774 (P = 0.0760), eliminating read-level pseudoreplication."
+    ]
+  ],
+  "alt": [
+    "CASE-DMR1의 480개 리드를 단순 병합한 이항 검정(z = 2.202, P = 0.0277)이 16명의 독립 생물학적 표본(환자 8명, 대조군 8명, 각 30×)으로 분리되면서 베타-이항 과산포(phi = 0.0192, VIF = 1.56)가 표준오차를 넓혀 N(0, 1) 곡선 위의 왈드 통계량을 z = 1.774(P = 0.0760)로 되돌리는 과정을 보여 준다.",
+    "Separating 480 pooled reads at CASE-DMR1 back into 16 individual 30x donors (8 cases, 8 controls) reveals within-group biological dispersion (phi = 0.0192, VIF = 1.56), inflating the standard error and pulling the Wald statistic along the N(0, 1) reference curve from pseudoreplicated z = 2.202 (P = 0.0277) to calibrated z = 1.774 (P = 0.0760)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Separating 480 pooled CASE-DMR1 reads into 16 biological donors and applying beta-binomial VIF = 1.56.
+const kCase = [14, 15, 15, 17, 18, 20, 22, 23]
+const kCtrl = [11, 12, 12, 14, 15, 17, 19, 20]
+const sepF = ease(11, 17)
+const vifF = ease(18, 25)
+
+const curPhi = mix(0, 0.0192, vifF)
+const curVIF = 1 + 29 * curPhi
+const curZ   = mix(2.202, 1.774, vifF)
+const curP   = mix(0.0277, 0.0760, vifF)
+
+panel(0, 'CASE-DMR1: pooled reads to 16 donors', () => {
+  const ox = 48, oy = 204, pw = 250, ph = 132
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+  for (const pct of [30, 50, 70]) {
+    const yy = oy - ((pct - 25) / 60) * ph
+    text(ox - 8, yy, pct + '%', 10, quiet, 'right')
+  }
+  const sy = pVal => oy - ((pVal * 100 - 25) / 60) * ph
+
+  // Group mean dashed segments
+  line(ox + 26, sy(0.60), ox + 114, sy(0.60), '#3669a4', 1.4, [4, 3])
+  line(ox + 140, sy(0.50), ox + 228, sy(0.50), '#f0b64c', 1.4, [4, 3])
+  text(ox + 70, oy + 14, 'Cases (60%)', 11, '#3669a4', 'center', 700)
+  text(ox + 184, oy + 14, 'Controls (50%)', 11, '#192d47', 'center', 700)
+
+  // 8 case dots + 8 control dots separating from pooled mean into individual donors
+  kCase.forEach((k, i) => {
+    const x = mix(ox + 70, ox + 32 + i * 11, sepF)
+    const y = mix(sy(0.60), sy(k / 30), sepF)
+    circle(x, y, mix(7.5, 4.8, sepF), '#3669a4', '#192d47', 1.0)
+  })
+  kCtrl.forEach((k, i) => {
+    const x = mix(ox + 184, ox + 146 + i * 11, sepF)
+    const y = mix(sy(0.50), sy(k / 30), sepF)
+    circle(x, y, mix(7.5, 4.8, sepF), '#f0b64c', '#192d47', 1.0)
+  })
+
+  text(164, 62, sepF < 0.4 ? 'Pooled: 144/240 vs 120/240 (480 reads)' : '16 donors (n = 30 each): donor scatter exposed', 11, '#192d47')
+  footer(sepF > 0.5 ? 'Donor scatter → φ = 0.0192' : 'Reads inside one donor are NOT independent', deep)
+})
+
+panel(1, 'Standard normal N(0, 1) & Wald |z|', () => {
+  const ox = 36, oy = 176, pw = 256, ph = 104
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+  const sx = z => ox + ((z + 2.8) / 5.6) * pw
+  const pdf = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI)
+  const sy = z => oy - (pdf(z) / 0.42) * ph
+
+  // Fixed standard normal N(0, 1) null curve (no double-counting of VIF!)
+  p.beginPath()
+  for (let i = 0; i <= 80; i++) {
+    const z = -2.8 + (5.6 * i) / 80
+    const px = sx(z), py = sy(z)
+    if (i === 0) p.moveTo(px, py); else p.lineTo(px, py)
+  }
+  p.strokeStyle = '#3669a4'
+  p.lineWidth = 2.4; p.stroke()
+
+  // Fixed two-sided alpha = 0.05 critical thresholds at +/-1.96
+  const xCritR = sx(1.96), xCritL = sx(-1.96)
+  line(xCritR, oy - ph, xCritR, oy, quiet, 1.1, [4, 3])
+  line(xCritL, oy - ph, xCritL, oy, quiet, 1.1, [4, 3])
+  text(xCritR + 4, oy - ph + 8, '+1.96', 10, quiet, 'left')
+  text(xCritL - 4, oy - ph + 8, '−1.96', 10, quiet, 'right')
+
+  // Wald statistic z = delta / (SE_bin * sqrt(VIF)) sliding cleanly along N(0, 1) curve
+  const xObs = sx(curZ)
+  const yObs = sy(curZ)
+  line(xObs, yObs, xObs, oy, '#192d47', 2.0)
+  circle(xObs, yObs, 4.5, curZ >= 1.96 ? '#f0b64c' : '#3669a4', '#192d47', 1.2)
+  if (curZ < 1.96) {
+    text(xObs - 10, oy - 13, 'z = ' + curZ.toFixed(2), 11, '#192d47', 'right', 700)
+  } else {
+    text(xObs - 4, yObs - 20, 'z = ' + curZ.toFixed(2), 11, '#192d47', 'left', 700)
+  }
+
+  for (const zv of [-2, 0, 2]) {
+    text(sx(zv), oy + 12, zv < 0 ? ('−' + Math.abs(zv)) : String(zv), 10, quiet)
+  }
+
+  // Live VIF readout strip cleanly below ticks (18 px gap)
+  box(26, 206, 276, 34, '#f5f7f7', 5)
+  p.strokeStyle = rule; p.lineWidth = 1
+  p.beginPath(); p.roundRect(26, 206, 276, 34, 5); p.stroke()
+  text(164, 223, 'φ = ' + curPhi.toFixed(4) + '  |  VIF = ' + curVIF.toFixed(2) + '  |  P = ' + curP.toFixed(4), 11, '#192d47', 'center', 700)
+
+  footer(vifF > 0.5 ? 'Beta-binomial calibrates P = 0.0760' : 'Pseudoreplication inflates z = 2.202', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

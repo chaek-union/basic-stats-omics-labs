@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walking MM delta offsets and 8-bit ML probabilities along a 24 bp HiFi read</title>
+</head>
+<body>
+<noscript><img src="ch17-mm-ml-delta-walker.png" alt="Walking MM delta offsets and 8-bit ML probabilities along a 24 bp HiFi read" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "24 bp 순방향 HiFi 리드(ACGTCCGGATACGTTCGACGTAGC)에는 시토신 7개가 들어 있으며 이 가운데 5개만 CpG 이염기다.",
+      "This 24 bp forward-strand HiFi read (ACGTCCGGATACGTTCGACGTAGC) contains seven cytosines, five of which start CpG dinucleotides."
+    ],
+    [
+      5,
+      "첫 델타 0은 위치 1의 c1(ML 240 → 0.939)을 가리키고 다음 델타 1은 비-CpG 위치 4를 건너뛰어 위치 5의 c2(ML 15 → 0.061)로 이동한다.",
+      "Delta 0 selects c1 at position 1 (ML 240 → 0.939); delta 1 skips non-CpG position 4 and lands on c2 at position 5 (ML 15 → 0.061)."
+    ],
+    [
+      11,
+      "이어지는 델타 0, 0, 0은 c3(ML 160), c4(ML 140), c5(ML 225)를 순서대로 짚으며 ? 기호는 건너뛴 위치 4와 23을 미평가(NA)로 유지한다.",
+      "Successive zeros step through c3 (ML 160), c4 (ML 140), and c5 (ML 225), while ? keeps skipped positions 4 and 23 unassessed (NA)."
+    ],
+    [
+      17,
+      "CpG c3의 10개 리드 파일업에는 0.50 기준선 바로 위에 몰린 경계 리드 4개(ML 132–145)가 섞여 있다.",
+      "A 10-read pileup at CpG c3 contains four uncertain reads (ML 132–145) clustered just above the 0.50 cutoff."
+    ],
+    [
+      23,
+      "하드 카운트는 경계 리드 4개를 모두 1.0으로 올림해 70.0%를 출력하지만 기대 카운트 합산은 연속 확률을 보존해 51.8%로 18.2 pp 편향을 제거한다.",
+      "Hard thresholding rounds all four borderline reads up to 1.0 (70.0%), whereas expected-count averaging preserves continuous probabilities at 51.8% (−18.2 pp)."
+    ]
+  ],
+  "alt": [
+    "24 bp PacBio HiFi 리드를 따라 MM 델타 건너뛰기가 비-CpG 위치 4를 건너뛰고 5개 CpG의 ML 바이트를 (ML + 0.5)/256 확률로 복원한 뒤 CpG c3에서 경계 리드 4개(ML 132–145)가 하드 카운트(70.0%)와 기대 카운트(51.8%) 사이에 18.2 퍼센트포인트 격차를 만드는 과정을 보여 준다.",
+    "A walker scans a 24 bp PacBio HiFi read using MM delta offsets, skips non-CpG position 4 under ? mode, decodes ML bytes via (ML + 0.5)/256, and shows four borderline reads (ML 132–145) creating an 18.2 percentage-point gap between hard count (70.0%) and expected-count (51.8%) pileup at CpG c3."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Walking MM delta offsets across a 24 bp HiFi read and contrasting hard count vs expected count at c3.
+const seq = 'ACGTCCGGATACGTTCGACGTAGC'
+const calledPos = [1, 5, 11, 15, 18]
+const calledML  = [240, 15, 160, 140, 225]
+const calledName = ['c1', 'c2', 'c3', 'c4', 'c5']
+const skipPos = new Set([4, 23])
+const cpgG = new Set([2, 6, 12, 16, 19])
+
+// Walker step progress (0..5 visited over t = 1..15)
+const visitIdx = t < 2 ? 0 : (t < 5 ? 1 : (t < 8 ? 2 : (t < 11 ? 3 : (t < 14 ? 4 : 5))))
+const showPileup = t >= 17
+const expMorph = ease(22, 27)
+
+// Panel 0: 24-bp read layout (two rows of 12 tiles) + MM/ML cursor
+panel(0, '24 bp read & MM:Z:C+m? walker', () => {
+  const x0 = 20, pitch = 24, tw = 21, th = 22
+  for (let i = 0; i < 24; i++) {
+    const row = i < 12 ? 0 : 1
+    const col = i % 12
+    const x = x0 + col * pitch
+    const y = 62 + row * 56
+    const cIdx = calledPos.indexOf(i)
+    const visited = cIdx >= 0 && cIdx < visitIdx
+    const isSkip = skipPos.has(i) && visitIdx >= (i === 4 ? 2 : 5)
+
+    let fill = '#f2f5f5', tcol = ink
+    if (visited) { fill = '#3669a4'; tcol = '#ffffff' }
+    else if (isSkip) { fill = '#f0b64c'; tcol = '#192d47' }
+    else if (cpgG.has(i)) { fill = '#a9dce3'; tcol = '#192d47' }
+
+    box(x, y, tw, th, fill, 3)
+    p.strokeStyle = (cIdx >= 0 && cIdx === visitIdx - 1) ? '#192d47' : rule
+    p.lineWidth = (cIdx >= 0 && cIdx === visitIdx - 1) ? 2.0 : 1.0
+    p.beginPath(); p.roundRect(x, y, tw, th, 3); p.stroke()
+    text(x + tw / 2, y + th / 2 + 0.5, seq[i], 12, tcol, 'center', 700)
+
+    if ([0, 1, 4, 5, 11, 12, 15, 18, 23].includes(i)) {
+      text(x + tw / 2, y - 9, String(i), 10, quiet)
+    }
+    if (visited) {
+      text(x + tw / 2, y + th + 10, calledName[cIdx], 10, '#3669a4', 'center', 700)
+    } else if (isSkip) {
+      text(x + tw / 2, y + th + 10, 'skip', 10, '#192d47', 'center', 700)
+    }
+  }
+
+  // Delta skip tag strip
+  box(18, 174, 292, 62, '#f5f7f7', 6)
+  p.strokeStyle = rule; p.lineWidth = 1
+  p.beginPath(); p.roundRect(18, 174, 292, 62, 6); p.stroke()
+  text(28, 190, 'MM:Z:C+m?,0,1,0,0,0;', 11, '#192d47', 'left', 700)
+  text(28, 207, 'ML:B:C,240,15,160,140,225', 11, '#3669a4', 'left', 700)
+  const modeMsg = visitIdx >= 2 ? 'Delta 1 skips pos 4 → NA (? mode)' : 'Walking canonical C cursor...'
+  text(28, 224, modeMsg, 11, quiet, 'left', 600)
+
+  footer(visitIdx < 5 ? ('Visited ' + visitIdx + ' / 5 CpG sites') : 'Pos 4 & 23 kept NA under ?', deep)
+})
+
+// Panel 1: ML decoding (t < 17) transitioning to CpG c3 10-read pileup (t >= 17)
+panel(1, showPileup ? 'CpG c3: count vs expected' : 'Decoded (ML + 0.5)/256', () => {
+  if (!showPileup) {
+    const ox = 46, oy = 204, pw = 256, ph = 136
+    line(ox, oy - ph, ox, oy, ink, 1.2)
+    line(ox, oy, ox + pw, oy, ink, 1.2)
+    line(ox, oy - ph * 0.5, ox + pw, oy - ph * 0.5, quiet, 1, [4, 3])
+    text(ox - 8, oy, '0.0', 11, quiet, 'right')
+    text(ox - 8, oy - ph * 0.5, '0.5', 11, quiet, 'right')
+    text(ox - 8, oy - ph, '1.0', 11, quiet, 'right')
+
+    for (let i = 0; i < 5; i++) {
+      const cx = ox + 28 + i * 50
+      text(cx, oy + 14, calledName[i], 11, ink)
+      if (i < visitIdx) {
+        const prob = (calledML[i] + 0.5) / 256
+        const bh = prob * ph
+        const col = prob >= 0.8 ? '#3669a4' : (prob >= 0.5 ? '#f0b64c' : '#a9dce3')
+        box(cx - 14, oy - bh, 28, bh, col, 3)
+        p.strokeStyle = '#192d47'; p.lineWidth = 1
+        p.beginPath(); p.roundRect(cx - 14, oy - bh, 28, bh, 3); p.stroke()
+        text(cx, oy - bh - 10, prob.toFixed(2), 11, ink)
+      }
+    }
+    footer(visitIdx > 0 ? ('Latest: ' + calledName[visitIdx - 1] + ' ML=' + calledML[visitIdx - 1]) : '8-bit bins [ML/256, (ML+1)/256)', ink)
+  } else {
+    const mls = [248, 242, 236, 145, 141, 136, 132, 17, 14, 10]
+    const ox = 46, pw = 160
+    line(ox + pw * 0.5, 56, ox + pw * 0.5, 224, quiet, 1, [4, 3])
+    text(ox + pw * 0.5, 234, '0.50 cutoff', 10, quiet)
+    text(ox, 234, '0.0', 10, quiet)
+    text(ox + pw, 234, '1.0', 10, quiet)
+
+    mls.forEach((ml, i) => {
+      const y = 64 + i * 16
+      const prob = (ml + 0.5) / 256
+      const hard = prob > 0.5 ? 1.0 : 0.0
+      const shown = mix(hard, prob, expMorph)
+      const isBorder = ml >= 132 && ml <= 145
+      const col = ml >= 200 ? '#3669a4' : (isBorder ? '#f0b64c' : '#a9dce3')
+      text(ox - 8, y, 'R' + (i + 1), 10, quiet, 'right')
+      line(ox, y, ox + shown * pw, y, isBorder ? '#192d47' : rule, isBorder ? 2.0 : 1.2)
+      circle(ox + shown * pw, y, 4.4, col, '#192d47', 1.0)
+    })
+
+    // Right readout card showing pileup shift 70.0% -> 51.8%
+    const curPct = mix(70.0, 51.8, expMorph)
+    box(220, 74, 94, 126, expMorph > 0.5 ? 'rgba(169,220,227,0.28)' : 'rgba(240,182,76,0.24)', 6)
+    p.strokeStyle = expMorph > 0.5 ? '#3669a4' : '#192d47'; p.lineWidth = 1.3
+    p.beginPath(); p.roundRect(220, 74, 94, 126, 6); p.stroke()
+    text(267, 94, expMorph > 0.5 ? 'Expected' : 'Hard count', 11, '#192d47', 'center', 700)
+    text(267, 122, curPct.toFixed(1) + '%', 18, expMorph > 0.5 ? '#3669a4' : '#192d47', 'center', 700)
+    text(267, 148, '4 borderline', 10, quiet)
+    text(267, 164, 'ML 132–145', 10, quiet)
+    text(267, 184, expMorph > 0.5 ? '−18.2 pp' : '+18.2 pp bias', 11, '#192d47', 'center', 700)
+
+    footer(expMorph > 0.5 ? 'Expected-count removes +18.2 pp bias' : 'Hard >0.5 rounds 4 uncertain reads to 1', deep)
+  }
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

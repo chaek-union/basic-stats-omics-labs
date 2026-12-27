@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eliminating a spurious bulk DMR by adjusting for blood cell-type composition</title>
+</head>
+<body>
+<noscript><img src="ch17-cell-mixture-confounding.png" alt="Eliminating a spurious bulk DMR by adjusting for blood cell-type composition" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "CONF-DMR2는 과립구에서 85%, 림프구에서 15% 메틸화되는 계통 특이 표지 좌위이며 환자와 대조군 모두 세포 내 메틸화는 변하지 않았다.",
+      "CONF-DMR2 is a lineage-specific marker methylated at 85% in granulocytes and 15% in lymphocytes, with zero intracellular difference between cases and controls."
+    ],
+    [
+      6,
+      "그러나 전혈 환자군의 평균 과립구 비율(65%)이 대조군(50%)보다 15 퍼센트포인트 높기 때문에 벌크 평균이 60.5% 대 50.0%(+10.5 pp)로 갈라진다.",
+      "Because case blood averages 65% granulocytes versus 50% in controls, bulk methylation splits to 60.5% versus 50.0% (+10.5 pp)."
+    ],
+    [
+      13,
+      "16개 공여자 표본이 세로 벌크 축에서 각 표본의 추정 과립구 비율 w_gran 가로축으로 수평 분리된다.",
+      "Each of the 16 donors separates horizontally from the vertical bulk summary onto its estimated granulocyte fraction w_gran."
+    ],
+    [
+      19,
+      "환자와 대조군 표본 모두가 정확히 하나의 선형 혼합 방정식 m_bulk = 15% + 0.70 × w_gran 위에 나란히 정렬된다.",
+      "Cases and controls collapse onto a single shared linear mixture line: m_bulk = 15% + 0.70 × w_gran."
+    ],
+    [
+      25,
+      "회귀 모형에 세포 조성 공변량을 포함하면 +10.5 pp 허위 DMR은 정확히 0.0 pp(P = 1.00)로 해소된다.",
+      "Including cell-type proportion as a regression covariate reduces the spurious +10.5 pp bulk DMR cleanly to 0.0 pp (P = 1.00)."
+    ]
+  ],
+  "alt": [
+    "과립구(85%)와 림프구(15%)의 세포 내 메틸화 변화가 0%인데도 환자군의 과립구 비율이 65%로 대조군 50%보다 높아 벌크 CONF-DMR2에서 +10.5 퍼센트포인트 허위 차이가 생긴 뒤 16명 표본을 조성 축 위에 정렬하면 모든 점이 단일 혼합 직선에 올라타 보정 효과가 0.0%로 사라지는 과정을 보여 준다.",
+    "Although intracellular methylation changes by 0% in granulocytes (85%) and lymphocytes (15%), a 65% versus 50% granulocyte shift produces a spurious +10.5 pp bulk difference at CONF-DMR2; aligning all 16 samples along the granulocyte-fraction axis places every donor on one shared mixture line and reduces the adjusted case effect to 0.0 pp."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Eliminating a spurious +10.5 pp bulk DMR (CONF-DMR2) by projecting 16 donors onto the granulocyte mixture line.
+const wCase = [0.55, 0.58, 0.61, 0.64, 0.66, 0.69, 0.72, 0.75]
+const wCtrl = [0.40, 0.43, 0.46, 0.49, 0.51, 0.54, 0.57, 0.60]
+const eBase = [0.008, -0.010, 0.005, -0.003, 0.003, -0.005, 0.010, -0.008]
+
+const unfold = ease(12, 19)
+const adjF   = ease(22, 27)
+
+panel(0, 'Cell composition drives bulk +10.5 pp', () => {
+  // Left: stacked blood cell proportions (Cases 65/35 vs Controls 50/50)
+  const by = 188, maxH = 104
+  const drawStack = (cx, lbl, gPct) => {
+    const gh = (gPct / 100) * maxH, lh = ((100 - gPct) / 100) * maxH
+    box(cx - 22, by - gh, 44, gh, '#3669a4', 2)
+    box(cx - 22, by - maxH, 44, lh, '#a9dce3', 2)
+    p.strokeStyle = '#192d47'; p.lineWidth = 1
+    p.beginPath(); p.roundRect(cx - 22, by - maxH, 44, maxH, 2); p.stroke()
+    text(cx, by - gh / 2, gPct + '%', 11, '#ffffff', 'center', 700)
+    text(cx, by - gh - lh / 2, (100 - gPct) + '%', 11, '#192d47', 'center', 700)
+    text(cx, by + 14, lbl, 11, ink, 'center', 700)
+  }
+  drawStack(62, 'Cases', 65)
+  drawStack(130, 'Controls', 50)
+
+  // Legend above stacks
+  box(26, 56, 10, 10, '#3669a4', 2); text(42, 61, 'Gran 85%', 11, ink, 'left')
+  box(114, 56, 10, 10, '#a9dce3', 2); text(130, 61, 'Lymph 15%', 11, ink, 'left')
+
+  // Right: live bulk vs composition-adjusted shift gauge
+  const curShift = mix(10.5, 0.0, adjF)
+  const gx = 200, gw = 106
+  box(gx, 78, gw, 118, adjF > 0.5 ? '#edf6f4' : 'rgba(240,182,76,0.22)', 6)
+  p.strokeStyle = adjF > 0.5 ? '#3669a4' : '#192d47'; p.lineWidth = 1.3
+  p.beginPath(); p.roundRect(gx, 78, gw, 118, 6); p.stroke()
+  text(gx + gw / 2, 98, adjF > 0.5 ? 'Adjusted shift' : 'Bulk shift', 11, '#192d47', 'center', 700)
+  text(gx + gw / 2, 128, (curShift > 0.05 ? '+' : '') + curShift.toFixed(1) + ' pp', 17, adjF > 0.5 ? '#3669a4' : '#192d47', 'center', 700)
+  text(gx + gw / 2, 154, 'Case 60.5%', 10, quiet)
+  text(gx + gw / 2, 170, 'Ctrl 50.0%', 10, quiet)
+
+  text(164, 224, '0% change inside both cell types', 11, quiet)
+  footer(adjF > 0.5 ? 'Covariate adjustment yields 0.0 pp' : '65% vs 50% granulocytes mimics DMR', deep)
+})
+
+panel(1, '16 donors on shared mixture line', () => {
+  const ox = 48, oy = 202, pw = 250, ph = 134
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = w => ox + ((w - 0.35) / 0.45) * pw
+  const sy = m => oy - ((m - 0.35) / 0.40) * ph
+
+  for (const mv of [40, 55, 70]) text(ox - 8, sy(mv / 100), mv + '%', 10, quiet, 'right')
+  for (const wv of [40, 55, 70]) text(sx(wv / 100), oy + 14, wv + '%', 10, quiet)
+  text(ox + pw / 2, oy + 28, 'Granulocyte fraction (w_gran)', 11, quiet)
+
+  // Shared mixture line fading in as donors unfold
+  if (unfold > 0.1) {
+    opacity(unfold, () => {
+      line(sx(0.37), sy(0.15 + 0.70 * 0.37), sx(0.77), sy(0.15 + 0.70 * 0.77), '#192d47', 1.8, [5, 4])
+      text(ox + 12, 64, 'm = 15% + 0.70 × w_gran', 11, '#192d47', 'left', 700)
+    })
+  }
+
+  // Plot 8 controls (amber) and 8 cases (marine) unfolding from x=center onto their w_gran
+  wCtrl.forEach((w, i) => {
+    const m = 0.15 + 0.70 * w - eBase[i]
+    const px = mix(ox + pw * 0.36, sx(w), unfold)
+    const py = sy(m)
+    circle(px, py, 5.0, '#f0b64c', '#192d47', 1.1)
+  })
+  wCase.forEach((w, i) => {
+    const m = 0.15 + 0.70 * w + eBase[i]
+    const px = mix(ox + pw * 0.64, sx(w), unfold)
+    const py = sy(m)
+    circle(px, py, 5.2, '#3669a4', '#192d47', 1.1)
+  })
+
+  // Legend bottom-right
+  circle(236, 174, 4.5, '#3669a4', '#192d47', 1.0); text(246, 174, 'Case', 10, ink, 'left')
+  circle(236, 190, 4.5, '#f0b64c', '#192d47', 1.0); text(246, 190, 'Ctrl', 10, ink, 'left')
+
+  footer(adjF > 0.5 ? 'Residual case effect = 0.0 pp (P = 1.00)' : 'Unfolding donors onto w_gran axis', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

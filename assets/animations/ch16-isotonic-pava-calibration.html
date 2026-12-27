@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long-read-supervised isotonic PAVA calibration preserving AUROC while removing error overconfidence</title>
+</head>
+<body>
+<noscript><img src="ch16-isotonic-pava-calibration.png" alt="Long-read-supervised isotonic PAVA calibration preserving AUROC while removing error overconfidence" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "비보정 GBDT 분류기가 검증 구조변이 100개(구간당 25개)의 롱리드 불일치 확률을 출력하며 판별력 AUROC는 0.835에 도달한다.",
+      "An uncalibrated GBDT scores 100 held-out structural variants across four equal bins of 25, reaching AUROC 0.835 against PacBio HiFi truth."
+    ],
+    [
+      5,
+      "그러나 낮은 구간은 과소예측(0.06 대 관측 0.16)하고 높은 구간은 과대예측(0.60 대 0.44, 0.95 대 0.76)하여 ECE가 0.1175까지 벌어진다.",
+      "Under-prediction in low bins (0.06 vs. 0.16) and over-prediction in high bins (0.60 vs. 0.44, 0.95 vs. 0.76) push ECE to 0.1175."
+    ],
+    [
+      11,
+      "신뢰도 항 0.0180이 Brier 점수를 0.1684(BSS 0.260)로 끌어올린 상태에서 등위 회귀(PAVA)가 단조 수평 보정을 시작한다.",
+      "With the reliability penalty of 0.0180 inflating the Brier score to 0.1684 (BSS 0.260), PAVA isotonic regression shifts each bin horizontally."
+    ],
+    [
+      17,
+      "구간 순서는 단 하나도 바뀌지 않아 AUROC는 0.835로 고정된 채 각 점의 예측 확률만 대각선 y = x 방향으로 수렴한다.",
+      "Bin ordering stays strictly monotone so AUROC remains locked at 0.835 while predicted probabilities converge toward the y = x diagonal."
+    ],
+    [
+      23,
+      "LOCO 외삽 보정 후 ECE는 0.0100으로 11.8배 줄고 Brier 점수는 0.1506(BSS 0.338)으로 내려가 신뢰도 벌점이 0.0002로 사라진다.",
+      "After LOCO isotonic calibration, ECE drops 11.8-fold to 0.0100, reliability shrinks to 0.0002, and Brier reaches 0.1506 (BSS 0.338)."
+    ]
+  ],
+  "alt": [
+    "검증 구조변이 100개의 4개 등분 구간에서 비보정 GBDT가 AUROC 0.835를 유지하면서도 ECE 0.1175와 Brier 0.1684의 과신 오차를 보인 뒤 등위 회귀(PAVA) 수평 이동으로 순위 불변 상태에서 ECE 0.0100, Brier 0.1506, BSS 0.338로 수렴하는 과정을 보여 준다.",
+    "Across four equal bins of 100 held-out structural variants, an uncalibrated GBDT holds AUROC 0.835 while exhibiting ECE 0.1175 and Brier 0.1684; monotonic horizontal PAVA isotonic calibration collapses the reliability penalty to ECE 0.0100, Brier 0.1506, and BSS 0.338 without altering rank order."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Horizontal PAVA isotonic calibration shifting overconfident GBDT bin predictions
+// onto the reliability diagonal while keeping AUROC = 0.835 invariant.
+const yObs = [0.04, 0.16, 0.44, 0.76]
+const pRaw = [0.02, 0.06, 0.60, 0.95]
+const pIso = [0.02, 0.16, 0.44, 0.78]
+
+// Phase schedule: 0-5s uncalibrated hold; 5-11s highlight overconfidence gaps;
+// 11-22s PAVA monotone calibration shift (0 -> 1); 22-30s calibrated steady hold.
+const gapPulse = t < 5 ? 0 : (t < 11 ? ease(5, 9) : 1 - ease(18, 22))
+const calF = t < 11 ? 0 : (t < 22 ? ease(11, 22) : 1)
+
+const pCur = pRaw.map((v, i) => mix(v, pIso[i], calF))
+const ece = pCur.reduce((s, v, i) => s + 0.25 * Math.abs(v - yObs[i]), 0)
+const rel = pCur.reduce((s, v, i) => s + 0.25 * (v - yObs[i]) * (v - yObs[i]), 0)
+const unc = 0.2275
+const res = 0.0771
+const irr = unc - res // 0.1504
+const brier = irr + rel
+const bss = 1 - brier / unc
+
+panel(0, 'Reliability diagram (N = 100 SVs)', () => {
+  const ox = 52, oy = 204, pw = 248, ph = 148
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = v => ox + v * pw
+  const sy = v => oy - v * ph
+
+  // Diagonal y = x (perfect calibration)
+  line(sx(0), sy(0), sx(1), sy(1), '#192d47', 1.1, [4, 3])
+  text(sx(0.84), sy(0.95), 'y = x', 10, quiet)
+
+  for (const v of [0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
+    text(sx(v), oy + 14, v.toFixed(1), 10, quiet)
+    text(ox - 8, sy(v), v.toFixed(1), 10, quiet, 'right')
+  }
+  text(ox + pw / 2, oy + 29, 'Predicted error prob.', 11, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Observed rate', 11, quiet); p.restore()
+
+  // Ghost of uncalibrated curve once PAVA starts shifting
+  if (calF > 0.02) {
+    p.save(); p.globalAlpha = 0.35 * calF
+    p.beginPath()
+    pRaw.forEach((v, i) => {
+      const cx = sx(v), cy = sy(yObs[i])
+      if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy)
+    })
+    p.strokeStyle = '#f0b64c'; p.lineWidth = 2.0; p.setLineDash([4, 3]); p.stroke(); p.setLineDash([])
+    p.restore()
+  }
+
+  // Calibration gap bars from (pCur, yObs) to diagonal (pCur, pCur)
+  pCur.forEach((v, i) => {
+    const cx = sx(v), cy = sy(yObs[i]), cd = sy(v)
+    if (Math.abs(cy - cd) > 1.2) {
+      line(cx, cy, cx, cd, '#f0b64c', 4.5 * (0.45 + 0.55 * gapPulse))
+    }
+  })
+
+  // Active reliability curve
+  const colCurve = calF > 0.5 ? '#3669a4' : '#f0b64c'
+  p.beginPath()
+  pCur.forEach((v, i) => {
+    const cx = sx(v), cy = sy(yObs[i])
+    if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy)
+  })
+  p.strokeStyle = colCurve; p.lineWidth = 2.5; p.stroke()
+
+  // Bin points (4 bins of n = 25)
+  pCur.forEach((v, i) => {
+    const cx = sx(v), cy = sy(yObs[i])
+    circle(cx, cy, 5.2, colCurve, '#192d47', 1.2)
+  })
+
+  // Fixed AUROC rank-invariance badge
+  box(ox + 10, oy - ph + 6, 134, 22, '#eef5fa', 4)
+  text(ox + 77, oy - ph + 17, 'AUROC = 0.835 (fixed)', 10.5, '#192d47')
+
+  footer(calF > 0.85 ? 'PAVA aligns bins onto y = x' : (calF > 0.05 ? 'Horizontal monotone PAVA shift' : 'Uncalibrated GBDT overconfidence'), deep)
+})
+
+panel(1, 'Brier decomposition & metrics', () => {
+  // Top: Stacked Murphy Brier decomposition bars
+  const bx = 26, bw = 276, scaleMax = 0.25
+  const px = v => (v / scaleMax) * bw
+
+  text(bx, 60, 'Climatology (base unc. = 0.2275)', 10.5, quiet, 'left')
+  box(bx, 70, px(unc), 22, '#a9dce3', 3)
+  p.strokeStyle = ink; p.lineWidth = 0.8; p.strokeRect(bx, 70, px(unc), 22)
+  text(bx + px(unc) / 2, 81, '0.2275', 10.5, ink)
+
+  text(bx, 110, 'Active model (Irr. 0.1504 + Rel.)', 10.5, ink, 'left')
+  const wIrr = px(irr)
+  const wRel = Math.max(0, px(rel))
+  box(bx, 120, wIrr, 24, '#669bc3', 3)
+  p.strokeStyle = ink; p.lineWidth = 0.8; p.strokeRect(bx, 120, wIrr, 24)
+  text(bx + wIrr / 2, 132, 'Irr. 0.1504', 10.5, '#ffffff')
+  if (wRel > 1.2) {
+    box(bx + wIrr, 120, wRel, 24, '#f0b64c', 2)
+    p.strokeStyle = ink; p.lineWidth = 0.8; p.strokeRect(bx + wIrr, 120, wRel, 24)
+  }
+  text(bx + wIrr + wRel + 6, 132, brier.toFixed(4), 10.5, ink, 'left')
+
+  // Live metric summary card
+  const cy = 162
+  box(20, cy, 288, 76, calF > 0.8 ? 'rgba(169,220,227,0.28)' : 'rgba(240,182,76,0.20)', 6)
+  p.strokeStyle = calF > 0.8 ? '#3669a4' : '#192d47'; p.lineWidth = 1.2
+  p.beginPath(); p.roundRect(20, cy, 288, 76, 6); p.stroke()
+
+  text(82, cy + 20, 'ECE', 10.5, quiet)
+  text(82, cy + 44, ece.toFixed(4), 14, calF > 0.8 ? '#3669a4' : '#192d47')
+  text(82, cy + 63, calF > 0.8 ? '11.8× lower' : 'Raw gap', 10, quiet)
+
+  text(174, cy + 20, 'Brier', 10.5, quiet)
+  text(174, cy + 44, brier.toFixed(4), 14, ink)
+  text(174, cy + 63, 'Rel +' + rel.toFixed(4), 10, quiet)
+
+  text(258, cy + 20, 'BSS', 10.5, quiet)
+  text(258, cy + 44, bss.toFixed(3), 14, calF > 0.8 ? '#3669a4' : ink)
+  text(258, cy + 63, 'vs. base', 10, quiet)
+
+  footer('Brier ' + brier.toFixed(4) + '  |  BSS = ' + bss.toFixed(3), ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tail compression under rank inverse normal transformation versus physical tandem repeat threshold burden</title>
+</head>
+<body>
+<noscript><img src="ch16-tr-encoding-tail-compression.png" alt="Tail compression under rank inverse normal transformation versus physical tandem repeat threshold burden" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "물리적 반복 단위 축에서는 정상 대립유전자(14~22 RU) 바깥으로 환자 9명과 대조군 1명의 확장 대립유전자(36~120 RU)가 길게 뻗어 나온다.",
+      "On the physical repeat-unit axis, nine expanded case alleles and one control allele (36–120 RU) extend far beyond the normal 14–22 RU background."
+    ],
+    [
+      6,
+      "블롬 순위 역정규 변환(RINT)을 적용하면 10배에 달하는 물리적 길이 차이가 순위 간격으로 바뀌며 긴 확장 꼬리가 안쪽으로 압축된다.",
+      "Applying Blom rank-based inverse normal transformation (RINT) replaces physical length differences with quantile spacings, pulling the long tail inward."
+    ],
+    [
+      14,
+      "압축된 RINT 척도에서는 36 RU와 120 RU가 모두 z = 1.4~2.6 어깨 구간에 몰려 선형 회귀(P = 0.163)와 만-휘트니 검정(P = 0.249)이 모두 유의성을 잃는다.",
+      "Compressed onto z = 1.4–2.6, both 36 RU and 120 RU sit near the normal shoulder, diluting RINT linear regression (P = 0.163) and Mann-Whitney (P = 0.249)."
+    ],
+    [
+      20,
+      "물리적 반복 단위 축으로 되돌린 뒤 35 RU 이상 임계값 부담 관문을 적용하면 비선형 침투도 경계가 그대로 드러난다.",
+      "Restoring the physical repeat-unit axis and placing an explicit expansion gate at 35 RU isolates the nonlinear pathogenic threshold."
+    ],
+    [
+      25,
+      "임계값 부담 모형은 환자 9/60명 대 대조군 1/60명(OR = 10.41, P = 0.0166)을 선명히 검출하며 원시 길이 회귀(P = 0.0120)와 상보적 삼각검증을 이룬다.",
+      "The threshold burden test recovers 9/60 cases versus 1/60 control (OR = 10.41, P = 0.0166), triangulating with raw-length regression (P = 0.0120)."
+    ]
+  ],
+  "alt": [
+    "SYN-TR7 좌위 120명(환자 60명 중 9명 확장, 대조군 60명 중 1명 확장, 36~120 반복 단위)의 대립유전자 길이가 블롬 순위 역정규 변환(RINT)으로 바뀔 때 병원성 긴 꼬리가 z = 1.4~2.6으로 압축되어 P = 0.163(만-휘트니 P = 0.249)으로 소실되고 물리적 임계값 부담 모형(35 RU 이상)이 OR = 10.41, P = 0.0166을 복원하는 과정을 보여 준다.",
+    "Across 120 SYN-TR7 genotypes (9/60 cases vs. 1/60 control expanded to 36–120 RU), morphing to Blom RINT scores compresses the pathogenic tail to z = 1.4–2.6 (RINT P = 0.163, Mann-Whitney P = 0.249), whereas restoring the physical >= 35 RU burden gate recovers OR = 10.41 (P = 0.0166)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Tail compression under rank-based inverse normal transformation (RINT) on SYN-TR7
+// (60 cases: 9 expanded 36-120 RU; 60 controls: 1 expanded 38 RU) vs threshold burden (>= 35 RU).
+const expCase = [36, 40, 44, 48, 56, 68, 82, 100, 120]
+const expCtrl = [38]
+// Precomputed representative normal alleles (14..22 RU) + exact Blom RINT coordinates
+const normPts = [
+  { ru: 14, rint: -2.07, arm: 0 }, { ru: 15, rint: -1.65, arm: 1 },
+  { ru: 16, rint: -1.16, arm: 0 }, { ru: 16, rint: -1.04, arm: 1 },
+  { ru: 17, rint: -0.68, arm: 0 }, { ru: 17, rint: -0.58, arm: 1 },
+  { ru: 18, rint: -0.10, arm: 0 }, { ru: 18, rint: 0.02, arm: 1 },
+  { ru: 19, rint: 0.48, arm: 0 },  { ru: 19, rint: 0.58, arm: 1 },
+  { ru: 20, rint: 0.90, arm: 0 },  { ru: 20, rint: 1.00, arm: 1 },
+  { ru: 21, rint: 1.18, arm: 0 },  { ru: 22, rint: 1.32, arm: 1 }
+]
+const expPts = [
+  { ru: 36, rint: 1.405, arm: 1 }, { ru: 38, rint: 1.463, arm: 0 },
+  { ru: 40, rint: 1.527, arm: 1 }, { ru: 44, rint: 1.597, arm: 1 },
+  { ru: 48, rint: 1.677, arm: 1 }, { ru: 56, rint: 1.769, arm: 1 },
+  { ru: 68, rint: 1.879, arm: 1 }, { ru: 82, rint: 2.017, arm: 1 },
+  { ru: 100, rint: 2.211, arm: 1 }, { ru: 120, rint: 2.562, arm: 1 }
+]
+
+// Schedule: 0-6s physical RU axis; 6-14s morph into Blom RINT (compresses 36-120 RU tail);
+// 14-19s hold on compressed RINT (P = 0.163); 19-24s restore physical RU + >=35 RU gate; 24-30s burden hold.
+const morphRint = t < 6 ? 0 : (t < 14 ? ease(6, 14) : (t < 19 ? 1 : 1 - ease(19, 23)))
+const gateF     = t < 22 ? 0 : ease(22, 26)
+
+panel(0, 'SYN-TR7 allele coordinate morph', () => {
+  const ox = 28, oy = 174, pw = 276
+  const xRU   = ru => ox + ((ru - 11) / 114) * pw
+  const xRINT = z  => ox + ((z + 2.4) / 5.3) * pw
+  const xCur  = pt => mix(xRU(pt.ru), xRINT(pt.rint), morphRint)
+
+  // Highlight >= 35 RU expansion gate (discrete boundary at 34.0 between normal <=22 and expanded >=36)
+  if (gateF > 0.02) {
+    p.save(); p.globalAlpha = gateF
+    const gx = xRU(33.6)
+    box(gx, 60, ox + pw - gx, oy - 60, 'rgba(54,105,164,0.14)', 3)
+    line(gx, 58, gx, oy, '#3669a4', 2.0, [5, 3])
+    text(gx + 6, 68, 'Gate ≥ 35 RU', 10.5, '#3669a4', 'left')
+    text(gx + 6, 83, '9/60 cases vs. 1/60 ctrl', 10, '#192d47', 'left')
+    p.restore()
+  }
+
+  // Axis baseline
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+  if (morphRint < 0.5) {
+    for (const v of [20, 40, 60, 80, 100, 120]) {
+      line(xRU(v), oy, xRU(v), oy + 4, ink, 1)
+      text(xRU(v), oy + 15, String(v), 10, quiet)
+    }
+    text(ox + pw / 2, oy + 31, 'Physical repeat length (RU)', 10.5, quiet)
+  } else {
+    for (const z of [-2, -1, 0, 1, 2]) {
+      line(xRINT(z), oy, xRINT(z), oy + 4, ink, 1)
+      text(xRINT(z), oy + 15, z < 0 ? ('−' + Math.abs(z)) : String(z), 10, quiet)
+    }
+    text(ox + pw / 2, oy + 31, 'Blom RINT score (z)', 10.5, quiet)
+  }
+
+  // Row guides for Cases (top) and Controls (bottom)
+  const yCase = 112, yCtrl = 148
+  text(ox - 4, yCase - 18, 'Case (60)', 10.5, '#3669a4', 'left')
+  text(ox - 4, yCtrl - 18, 'Ctrl (60)', 10.5, quiet, 'left')
+  line(ox, yCase, ox + pw, yCase, rule, 1)
+  line(ox, yCtrl, ox + pw, yCtrl, rule, 1)
+
+  // Normal range cluster dots
+  normPts.forEach(pt => {
+    circle(xCur(pt), pt.arm === 1 ? yCase : yCtrl, 3.3, pt.arm === 1 ? '#669bc3' : '#a9dce3', ink, 0.8)
+  })
+
+  // Expanded alleles (36..120 RU) — radius 3.8 sits cleanly right of gate line without straddling
+  expPts.forEach(pt => {
+    const cx = xCur(pt), cy = pt.arm === 1 ? yCase : yCtrl
+    circle(cx, cy, 3.8, pt.arm === 1 ? '#3669a4' : '#f0b64c', '#192d47', 1.1)
+  })
+
+  if (morphRint > 0.6) {
+    text(xRINT(1.9), 74, '36–120 RU tail crushed', 10.5, '#192d47')
+    text(xRINT(1.9), 88, 'into z = 1.4–2.6', 10, quiet)
+  }
+
+  footer(gateF > 0.5 ? 'Burden gate preserves tail odds' : (morphRint > 0.5 ? 'RINT compresses 10× tail' : 'Physical RU preserves long tail'), deep)
+})
+
+panel(1, 'Cohort association tests (−log10 P)', () => {
+  const ox = 82, bw = 186, maxVal = 2.02
+  const sw = v => (v / maxVal) * bw
+  const cutX = ox + sw(1.301) // -log10(0.05) = 201.8
+
+  line(cutX, 58, cutX, 194, '#192d47', 1.2, [4, 3])
+  text(cutX + 4, 64, 'P = 0.05', 10, quiet, 'left')
+
+  const rows = [
+    { name: 'Mann-Whitney', p: '0.249', val: 0.604, col: '#a9dce3', active: morphRint > 0.4 },
+    { name: 'RINT linear',  p: '0.163', val: 0.788, col: '#f0b64c', active: morphRint > 0.4 },
+    { name: 'Burden ≥35',   p: '0.0166', val: 1.780, col: '#3669a4', active: gateF > 0.3 },
+    { name: 'Raw RU lin.',  p: '0.0120', val: 1.921, col: '#669bc3', active: morphRint < 0.4 && gateF < 0.3 }
+  ]
+
+  rows.forEach((r, i) => {
+    const y = 84 + i * 31
+    text(ox - 6, y, r.name, 10.5, r.active ? '#192d47' : quiet, 'right')
+    const w = sw(r.val)
+    p.save()
+    p.globalAlpha = r.active ? 1.0 : 0.45
+    box(ox, y - 9, w, 18, r.col, 3)
+    p.strokeStyle = '#192d47'; p.lineWidth = r.active ? 1.3 : 0.7; p.strokeRect(ox, y - 9, w, 18)
+    p.restore()
+    text(ox + w + 5, y, 'P=' + r.p, 9.5, r.active ? '#192d47' : quiet, 'left')
+  })
+
+  // Bottom readout card
+  box(20, 202, 288, 38, gateF > 0.4 ? 'rgba(169,220,227,0.28)' : (morphRint > 0.4 ? 'rgba(240,182,76,0.22)' : '#f5f5f5'), 5)
+  if (gateF > 0.4) {
+    text(164, 221, 'Burden ≥ 35 RU: OR = 10.41, P = 0.0166', 10.5, '#192d47')
+  } else if (morphRint > 0.4) {
+    text(164, 221, 'Rank compression: RINT P = 0.163 (missed)', 10.5, '#192d47')
+  } else {
+    text(164, 221, 'Raw length P = 0.0120 (tail-sensitive)', 10.5, '#192d47')
+  }
+
+  footer('Continuous, rank & burden views', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

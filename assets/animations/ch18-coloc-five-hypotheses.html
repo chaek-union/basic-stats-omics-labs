@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayesian colocalization hypotheses, prior p12 sensitivity, and eQTL power collapse</title>
+</head>
+<body>
+<noscript><img src="ch18-coloc-five-hypotheses.png" alt="Bayesian colocalization hypotheses, prior p12 sensitivity, and eQTL power collapse" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "시나리오 A에서는 GWAS(위)와 eQTL(아래)이 모두 같은 변이 s2에 정점을 찍어 공유 인과 사후확률 PP.H4가 1.00에 수렴한다.",
+      "In Scenario A, GWAS (top) and eQTL (bottom) peak on the same variant s2, driving shared-causal posterior PP.H4 to 1.00."
+    ],
+    [
+      7,
+      "이제 eQTL의 진짜 원인 변이가 연관된 이웃 변이 s4(r = 0.75)로 이동해 별개 인과 시나리오 B가 된다.",
+      "Now the true eQTL causal pin slides from s2 to correlated neighbor s4 (r = 0.75), creating distinct-causal Scenario B."
+    ],
+    [
+      13,
+      "권장 사전확률 p12 = 10⁻⁶ 아래에서 coloc은 두 별개 변이를 정확히 가려내어 PP.H3 = 0.88을 부여한다.",
+      "Under the recommended prior p12 = 10⁻⁶, coloc cleanly separates the two distinct causal variants with PP.H3 = 0.88."
+    ],
+    [
+      16,
+      "그러나 데이터는 한 글자도 바꾸지 않은 채 사전확률 p12만 옛 기본값 10⁻⁵로 끌어올리면 PP.H4가 0.57로 뒤집혀 가짜 공유 판정이 나온다.",
+      "Yet raising prior p12 alone from 10⁻⁶ to legacy default 10⁻⁵ flips the verdict to PP.H4 = 0.57 without changing a single data point."
+    ],
+    [
+      23,
+      "마지막으로 시나리오 C처럼 원인 변이 s2를 공유하더라도 eQTL 표본이 작아 표준오차가 0.22로 커지면 eQTL 막대가 바닥으로 가라앉는다.",
+      "Finally, when s2 is truly shared but an underpowered eQTL cohort inflates SE to 0.22 (Scenario C), the eQTL profile flattens."
+    ],
+    [
+      26,
+      "사후확률은 H3가 아니라 PP.H1 = 0.99에 몰리므로, 낮은 PP.H4는 공유 반증이 아니라 eQTL 검정력 부족 신호로 해석해야 한다.",
+      "Posterior mass concentrates on PP.H1 = 0.99 rather than H3—signaling an underpowered eQTL rather than evidence against sharing."
+    ]
+  ],
+  "alt": [
+    "상관된 5-SNP 좌위(r = 0.75)에서 GWAS와 eQTL이 s2를 공유할 때 PP.H4 = 1.00, s2와 s4로 갈라질 때 p12 = 10⁻⁶에서 PP.H3 = 0.88이지만 p12를 10⁻⁵로 올리면 PP.H4 = 0.57로 뒤집히며, eQTL 표준오차가 0.22로 커지면 PP.H1 = 0.99로 쏠리는 과정을 보여 준다.",
+    "Across a correlated 5-SNP locus (r = 0.75), shared causal s2 gives PP.H4 = 1.00, distinct s2 vs s4 gives PP.H3 = 0.88 at p12 = 1e-6 but flips to PP.H4 = 0.57 at p12 = 1e-5, and inflating eQTL SE to 0.22 shifts posterior mass to PP.H1 = 0.99."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Bayesian colocalization (coloc.abf) across 5 correlated SNPs (r(s2, s4) = 0.75):
+// Scenario A (shared s2) -> Scenario B (distinct s2 vs s4 at p12 = 1e-6) ->
+// prior flip (p12 -> 1e-5) -> Scenario C (underpowered eQTL SE2 = 0.22 -> PP.H1 = 0.99).
+const movePin = ease(7, 13)      // slides eQTL causal index from s2 (idx 1) to s4 (idx 3)
+const p12Ramp = ease(15, 21)     // sweeps log10(p12) from -6 to -5
+const lowPow  = ease(23, 28)     // switches back to shared s2 but inflates SE2: 0.05 -> 0.22
+
+// Exact AR(1) 5-SNP LD matrix with r(s2, s4) = 0.75
+const R5 = [0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => Math.pow(0.75, Math.abs(i - j) / 2)))
+
+function abfLog(beta, se, W = 0.04) {
+  const V = se * se, r = W / (W + V), z = beta / se
+  return 0.5 * (Math.log(1 - r) + r * z * z)
+}
+function logSumExp(arr) {
+  const m = Math.max(...arr)
+  return m + Math.log(arr.reduce((s, v) => s + Math.exp(v - m), 0))
+}
+function coloc5(l1, l2, p12) {
+  const p1 = 1e-4, p2 = 1e-4
+  const pairs = []
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) pairs.push(l1[i] + l2[j])
+  const raw = [
+    0,
+    Math.log(p1) + logSumExp(l1),
+    Math.log(p2) + logSumExp(l2),
+    Math.log(p1) + Math.log(p2) + logSumExp(pairs),
+    Math.log(p12) + logSumExp(l1.map((v, i) => v + l2[i]))
+  ]
+  const denom = logSumExp(raw)
+  return raw.map(v => Math.exp(v - denom))
+}
+
+// Compute active GWAS & eQTL betas, SEs, and p12
+const b1 = R5[1].map(r => 0.30 * r)
+const se1 = 0.05
+// eQTL betas: slide from s2 (R5[1]) to s4 (R5[3]), then return to shared s2 during low-power phase
+const b2Slide = [0, 1, 2, 3, 4].map(i => 0.30 * mix(R5[1][i], R5[3][i], movePin))
+const b2Cur   = [0, 1, 2, 3, 4].map(i => mix(b2Slide[i], 0.30 * R5[1][i], lowPow))
+const se2Cur  = mix(0.05, 0.22, lowPow)
+const logP12  = lowPow > 0.05 ? mix(-5, -6, Math.min(1, lowPow * 2)) : mix(-6, -5, p12Ramp)
+const p12Cur  = Math.pow(10, logP12)
+
+const l1 = b1.map(b => abfLog(b, se1))
+const l2 = b2Cur.map(b => abfLog(b, se2Cur))
+const pp = coloc5(l1, l2, p12Cur)
+
+// Approximate -log10(P) from |z| for mirrored display (exact for standard normal tail)
+function zToNlogP(z) {
+  const az = Math.abs(z)
+  if (az < 0.01) return 0
+  // Abramowitz & Stegun erfc approx
+  const x = az / Math.SQRT2
+  const t0 = 1 / (1 + 0.3275911 * x)
+  const erfc = t0 * (0.254829592 + t0 * (-0.284496736 + t0 * (1.421413741 + t0 * (-1.453152027 + t0 * 1.061405429)))) * Math.exp(-x * x)
+  return -Math.log10(Math.max(1e-12, erfc))
+}
+
+panel(0, 'Mirrored 5-SNP locus (r = 0.75)', () => {
+  const ox = 44, midY = 144, pw = 258, halfH = 74
+  line(ox, midY - halfH, ox, midY + halfH, ink, 1.2)
+  line(ox, midY, ox + pw, midY, ink, 1.4)
+
+  const sx = idx => ox + 28 + idx * ((pw - 56) / 4)
+  const syUp = v => midY - (v / 10.2) * halfH
+  const syDn = v => midY + (v / 10.2) * halfH
+
+  for (let i = 0; i < 5; i++) {
+    const x = sx(i)
+    const gVal = zToNlogP(b1[i] / se1)
+    const eVal = zToNlogP(b2Cur[i] / se2Cur)
+    line(x, midY, x, syUp(gVal), '#192d47', 1.4)
+    circle(x, syUp(gVal), 5.2, '#3669a4', '#192d47', 1.1)
+    line(x, midY, x, syDn(eVal), '#192d47', 1.4)
+    circle(x, syDn(eVal), 5.2, '#f0b64c', '#192d47', 1.1)
+    text(x, midY + halfH + 14, 's' + (i + 1), 11, quiet)
+  }
+
+  text(ox - 8, syUp(8), '8', 10.5, quiet, 'right')
+  text(ox - 8, midY, '0', 10.5, quiet, 'right')
+  text(ox - 8, syDn(8), '8', 10.5, quiet, 'right')
+  text(ox + pw - 4, midY - halfH + 8, 'GWAS (s2)', 11, '#3669a4', 'right')
+  const eqLbl = lowPow > 0.4 ? 'eQTL SE = 0.22' : (movePin > 0.5 ? 'eQTL (s4)' : 'eQTL (s2)')
+  text(ox + pw - 4, midY + halfH - 8, eqLbl, 11, '#192d47', 'right')
+
+  const tagTxt = lowPow > 0.4 ? 'Scenario C: low-power eQTL' : (movePin > 0.5 ? 'Scenario B: distinct s2 vs s4' : 'Scenario A: shared s2')
+  footer(tagTxt, '#192d47')
+})
+
+panel(1, 'Posterior H0–H4 & p12 prior', () => {
+  const ox = 46, oy = 176, pw = 254, ph = 108
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const names = ['H0', 'H1', 'H2', 'H3', 'H4']
+  const cols  = ['#192d47', '#a9dce3', '#669bc3', '#f0b64c', '#3669a4']
+  const bw = 34, gap = 14
+
+  for (const yv of [0, 0.5, 1.0]) text(ox - 8, oy - yv * ph, round(yv, 1), 10.5, quiet, 'right')
+
+  for (let i = 0; i < 5; i++) {
+    const x = ox + 14 + i * (bw + gap)
+    const h = pp[i] * ph
+    box(x, oy - h, bw, h, cols[i], 3)
+    p.strokeStyle = '#192d47'; p.lineWidth = 0.9
+    if (h > 1) { p.beginPath(); p.roundRect(x, oy - h, bw, h, 3); p.stroke() }
+    text(x + bw / 2, oy + 14, names[i], 11, ink)
+    if (pp[i] >= 0.05) {
+      text(x + bw / 2, oy - h - 9, round(pp[i], 2), 10.5, '#192d47')
+    }
+  }
+
+  // Live p12 prior gauge bar (log10 p12 in [-6, -5])
+  const gx0 = 66, gx1 = 262, gy = 230
+  line(gx0, gy, gx1, gy, '#669bc3', 3)
+  const frac = (logP12 - (-6)) / 1.0
+  const kx = gx0 + clamp(frac) * (gx1 - gx0)
+  circle(kx, gy, 5.5, '#3669a4', '#192d47', 1.3)
+  text(gx0 - 11, gy, '10⁻⁶', 10.5, quiet, 'right')
+  text(gx1 + 11, gy, '10⁻⁵', 10.5, quiet, 'left')
+  text(164, gy - 15, 'log10(p12) = ' + round(logP12, 2).replace('-', '−'), 10.5, '#192d47')
+
+  const fTxt = lowPow > 0.5 ? 'PP.H1 = ' + round(pp[1], 2) + ' (underpowered!)'
+             : (pp[4] >= pp[3] ? 'PP.H4 = ' + round(pp[4], 2) + ' (shared)' : 'PP.H3 = ' + round(pp[3], 2) + ' (distinct)')
+  footer(fTxt, pp[4] >= pp[3] && lowPow <= 0.5 ? '#3669a4' : '#192d47')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

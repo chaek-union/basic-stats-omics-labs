@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlier masking of moderate tandem repeat expansions under classical Z-scores versus 1D DBSCAN</title>
+</head>
+<body>
+<noscript><img src="ch16-dbscan-vs-zscore-masking.png" alt="Outlier masking of moderate tandem repeat expansions under classical Z-scores versus 1D DBSCAN" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "배경 집단 114명(0.64~1.70)과 중간 확장 3명(4.2, 4.8, 5.5)만 있을 때는 표본 SD가 0.62여서 고전 기준선 mean + 3 SD(3.12)와 DBSCAN(3.70) 모두 3명을 탐지한다.",
+      "With 114 background samples (0.64–1.70) and three moderate expansions (4.2, 4.8, 5.5), SD is 0.62 so both mean + 3 SD (3.12) and DBSCAN (3.70) flag all three."
+    ],
+    [
+      5,
+      "첫 번째 대형 확장(11.0)이 합류하자 분산이 급격히 늘어나 고전 기준선이 오른쪽으로 밀리며 중간 확장의 Z 점수가 내려가기 시작한다.",
+      "Entering the first large expansion (11.0) inflates sample variance and pushes the classical cutoff rightward as moderate Z-scores drop."
+    ],
+    [
+      10,
+      "두 번째 대형 확장(14.5)이 들어오면 기준선이 중간 확장 구간을 덮기 시작해 가장 작은 확장(4.2)부터 차례로 정상 범위로 삼켜진다.",
+      "A second large expansion (14.5) pushes mean + 3 SD across the moderate cluster, swallowing the smallest expansion (4.2) below Z = 3.0."
+    ],
+    [
+      16,
+      "세 번째 대형 확장(18.0)까지 더해지면 SD가 2.21로 치솟아 기준선이 8.23까지 밀리고 중간 확장 3명(Z = 1.18, 1.45, 1.77)이 전원 마스킹된다.",
+      "Adding the third large expansion (18.0) drives SD to 2.21 and the cutoff to 8.23, masking all three moderate expansions at Z = 1.18, 1.45, and 1.77."
+    ],
+    [
+      23,
+      "반면 1차원 DBSCAN(eps = 2.0, minPts = 7) 경계(3.70)와 강건 MAD-Z(14.5~20.8)는 대형 꼬리에 흔들리지 않고 6명 전체를 그대로 유지한다.",
+      "Throughout the tail inflation, the 1D DBSCAN density boundary (3.70) and robust MAD-Z (14.5–20.8) remain invariant and isolate all 6/6 expansions."
+    ]
+  ],
+  "alt": [
+    "SYN-TR7 좌위 120명에서 대형 확장 3명(11.0, 14.5, 18.0)이 차례로 더해질 때 고전 표본 표준편차가 0.62에서 2.21로 부풀어 mean + 3 SD 기준선이 3.12에서 8.23으로 밀리며 중간 확장 3명(4.2, 4.8, 5.5)이 Z = 1.18~1.77로 가려지는 반면 1차원 DBSCAN(eps = 2.0)과 MAD-Z(14.5~20.8)는 6명 모두 안정적으로 분리하는 과정을 보여 준다.",
+    "As three large SYN-TR7 expansions (11.0, 14.5, 18.0) enter a 120-individual cohort, classical SD inflates from 0.62 to 2.21 and sweeps mean + 3 SD from 3.12 to 8.23, masking three moderate expansions (4.2, 4.8, 5.5) at Z = 1.18–1.77 while 1D DBSCAN (eps = 2.0) and MAD-Z (14.5–20.8) isolate all six."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Outlier masking on SYN-TR7 (N = 120): adding 3 large expansions (11.0, 14.5, 18.0)
+// inflates classical SD from 0.62 to 2.21 and sweeps mean + 3 SD from 3.12 to 8.23,
+// masking moderate expansions (4.2, 4.8, 5.5) while 1D DBSCAN (eps = 2.0) and MAD-Z hold steady.
+const bgVals = Array.from({ length: 114 }, (_, i) => {
+  const u = (i + 0.5) / 114
+  // Smooth symmetric quantile approximation around 1.17 (range 0.64..1.70)
+  const z = Math.sign(u - 0.5) * Math.sqrt(-2 * Math.log(1 - Math.abs(2 * u - 1) * 0.992)) * 0.68
+  return Math.max(0.64, Math.min(1.70, 1.17 + 0.195 * z))
+})
+const modExp = [4.2, 4.8, 5.5]
+const lrgExp = [11.0, 14.5, 18.0]
+
+// Entry schedule for the 3 large expansions:
+// 0-5s: 0 large (all 3 moderate detected); 5-10s: 11.0 enters; 10-16s: 14.5 enters; 16-22s: 18.0 enters; 22-30s: masked hold
+const w1 = ease(5, 8.5)
+const w2 = ease(10, 13.5)
+const w3 = ease(16, 19.5)
+const activeWeights = [w1, w2, w3]
+
+// Exact weighted mean & SD interpolation as large outliers enter
+const baseN = 117
+const baseSum = 114 * 1.17 + 4.2 + 4.8 + 5.5
+const baseSq  = 114 * (1.17 * 1.17 + 0.195 * 0.195) + 4.2 * 4.2 + 4.8 * 4.8 + 5.5 * 5.5
+let curN = baseN, curSum = baseSum, curSq = baseSq
+lrgExp.forEach((v, i) => {
+  const w = activeWeights[i]
+  curN += w; curSum += w * v; curSq += w * v * v
+})
+const curMean = curSum / curN
+const curSD   = Math.sqrt(Math.max(0.01, (curSq - curN * curMean * curMean) / (curN - 1)))
+const curCut  = curMean + 3 * curSD
+const dbCut   = 3.70 // max(bg) 1.70 + eps 2.0
+
+const zMods = modExp.map(v => (v - curMean) / curSD)
+const madMods = [14.5, 17.4, 20.8]
+const nLargeIn = (w1 > 0.5 ? 1 : 0) + (w2 > 0.5 ? 1 : 0) + (w3 > 0.5 ? 1 : 0)
+const nModCaughtZ = zMods.filter(z => z >= 3.0).length
+
+panel(0, 'SYN-TR7 40× IRR axis (N = 120)', () => {
+  const ox = 24, oy = 166, pw = 282
+  const sx = v => ox + (v / 19.5) * pw
+
+  // Shaded masked zone between DBSCAN boundary (3.70) and inflated mean+3SD
+  if (curCut > dbCut + 0.15) {
+    box(sx(dbCut), 62, sx(Math.min(19.5, curCut)) - sx(dbCut), oy - 62, 'rgba(240,182,76,0.20)', 2)
+  }
+
+  // Axis line and ticks
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+  for (const v of [0, 3, 6, 9, 12, 15, 18]) {
+    line(sx(v), oy, sx(v), oy + 4, ink, 1)
+    text(sx(v), oy + 15, String(v), 10, quiet)
+  }
+  text(ox + pw / 2, oy + 31, '40×-normalized anchored IRR count', 10.5, quiet)
+
+  // Background dense cluster (114 individuals represented as compact bell block)
+  const bx1 = sx(0.64), bx2 = sx(1.70)
+  box(bx1, oy - 74, bx2 - bx1, 74, '#a9dce3', 3)
+  p.strokeStyle = ink; p.lineWidth = 0.9; p.strokeRect(bx1, oy - 74, bx2 - bx1, 74)
+  text((bx1 + bx2) / 2 + 12, oy - 86, 'n=114', 10, quiet)
+
+  // DBSCAN fixed density boundary at 3.70
+  line(sx(dbCut), 60, sx(dbCut), oy, '#3669a4', 2.2)
+  text(sx(dbCut) + 4, 68, 'DBSCAN', 10, '#3669a4', 'left')
+  text(sx(dbCut) + 4, 81, '3.70', 10, '#3669a4', 'left')
+
+  // Moving classical mean + 3 SD threshold
+  const cxCut = sx(Math.min(19.2, curCut))
+  line(cxCut, 60, cxCut, oy, '#192d47', 1.8, [5, 3])
+  const alignCut = curCut > 12 ? 'right' : 'left'
+  const dxCut = alignCut === 'left' ? 5 : -5
+  text(cxCut + dxCut, 102, 'mean+3SD', 10, '#192d47', alignCut)
+  text(cxCut + dxCut, 115, curCut.toFixed(2), 10.5, '#192d47', alignCut)
+
+  // 3 Moderate expansions (4.2, 4.8, 5.5)
+  modExp.forEach((v, i) => {
+    const masked = zMods[i] < 3.0
+    const px = sx(v), py = oy - 16 - i * 16
+    circle(px, py, 5.2, masked ? '#f0b64c' : '#3669a4', '#192d47', 1.2)
+  })
+  text(sx(6.05), oy - 68, nModCaughtZ === 0 ? '3 masked' : '3 moderate', 10, '#192d47')
+
+  // 3 Large expansions entering sequentially from above
+  lrgExp.forEach((v, i) => {
+    const w = activeWeights[i]
+    if (w > 0.02) {
+      p.save(); p.globalAlpha = w
+      const px = sx(v), py = mix(64, oy - 16, w)
+      circle(px, py, 5.8, '#192d47', '#ffffff', 1.0)
+      text(px, py - 13, v.toFixed(1), 10, '#192d47')
+      p.restore()
+    }
+  })
+
+  // Status summary strip above footer
+  text(164, 224, 'SD = ' + curSD.toFixed(2) + '   |   Large added: ' + nLargeIn + '/3', 10.5, ink)
+  footer(nModCaughtZ === 0 ? 'Large tails mask moderate calls' : 'Moderate expansions above cutoff', deep)
+})
+
+panel(1, 'Classical Z vs. robust MAD-Z', () => {
+  const ox = 66, bw = 224, maxScore = 24
+  const sw = v => (Math.min(maxScore, Math.max(0, v)) / maxScore) * bw
+  const cutX = ox + sw(3.0)
+
+  // Vertical cutoff line at Z = 3.0
+  line(cutX, 58, cutX, 174, '#192d47', 1.3, [4, 3])
+  text(cutX + 4, 64, 'Cutoff 3.0', 10, quiet, 'left')
+
+  modExp.forEach((v, i) => {
+    const yRow = 90 + i * 38
+    text(ox - 8, yRow, 'IRR ' + v.toFixed(1), 10.5, ink, 'right')
+
+    // Robust MAD-Z bar (top half of row, constant 14.5 / 17.4 / 20.8)
+    const wMad = sw(madMods[i])
+    box(ox, yRow - 12, wMad, 11, '#3669a4', 2)
+    text(ox + wMad + 5, yRow - 6, madMods[i].toFixed(1), 10, '#3669a4', 'left')
+
+    // Classical Z bar (bottom half of row, shrinking below 3.0)
+    // Place Z label cleanly right of Cutoff 3.0 dashed line so the dashed line never cuts through text
+    const zVal = zMods[i]
+    const wZ = sw(zVal)
+    box(ox, yRow + 1, wZ, 11, zVal < 3.0 ? '#f0b64c' : '#669bc3', 2)
+    const lxZ = Math.max(ox + wZ + 6, cutX + 8)
+    text(lxZ, yRow + 7, 'Z = ' + zVal.toFixed(2), 10, '#192d47', 'left')
+  })
+
+  // Compact legend
+  box(26, 184, 12, 10, '#3669a4', 2); text(44, 189, 'MAD-Z', 10.5, ink, 'left')
+  box(118, 184, 12, 10, '#f0b64c', 2); text(136, 189, 'Classical Z (masked < 3)', 10.5, ink, 'left')
+
+  // Live detection tally card
+  box(20, 204, 288, 36, nModCaughtZ === 0 ? 'rgba(240,182,76,0.22)' : 'rgba(169,220,227,0.26)', 5)
+  const totExp = 3 + nLargeIn
+  const zFound = nModCaughtZ + nLargeIn
+  text(164, 222, 'Z-score: ' + zFound + '/' + totExp + '   |   DBSCAN & MAD-Z: ' + totExp + '/' + totExp, 11, '#192d47')
+
+  footer(nModCaughtZ === 0 ? 'DBSCAN & MAD-Z detect all 6/6' : 'All expansions flagged before masking', ink)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

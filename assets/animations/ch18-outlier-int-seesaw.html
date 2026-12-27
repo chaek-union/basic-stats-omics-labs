@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rare-carrier outlier seesaw leverage and Blom inverse normal compression</title>
+</head>
+<body>
+<noscript><img src="ch18-outlier-int-seesaw.png" alt="Rare-carrier outlier seesaw leverage and Blom inverse normal compression" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "참 시스 조절 효과가 0인 NULL1 유전자에서 비보유자 10명, 이형접합 1명, 희귀 동형접합 D12 1명이 모두 10 TPM 부근에 모여 있다.",
+      "On null gene NULL1 with zero true cis effect, 10 noncarriers, 1 heterozygote, and rare homozygote D12 all start near 10 TPM."
+    ],
+    [
+      5,
+      "D12 한 명의 RNA 발현량만 기술적 이상치나 급성 염증 반응으로 위로 치솟기 시작하면 높은 지렛대(h = 0.80)가 회귀선 끝을 통째로 들어 올린다.",
+      "As donor D12 rises from a technical spike or acute response, high leverage (h = 0.80) lifts the right end of the regression line."
+    ],
+    [
+      11,
+      "D12가 85 TPM에 닿으면 원시 OLS 검정은 참 효과가 없는데도 t = 6.10, P = 1.16 × 10⁻⁴의 강한 가짜 eQTL을 보고한다.",
+      "Once D12 reaches 85 TPM, raw OLS reports a strong false eQTL at t = 6.10 and P = 1.16 × 10⁻⁴ despite zero true genetic effect."
+    ],
+    [
+      16,
+      "원시 발현값 대신 순위 백분위를 표준정규 분위수로 사상하는 Blom 역정규 변환(INT)이 적용된다.",
+      "The Blom rank-based inverse normal transformation maps each donor's rank percentile onto a standard normal quantile."
+    ],
+    [
+      21,
+      "가장 높은 순위(12등)의 분위수는 발현량이 20 TPM이든 85 TPM이든 정확히 z = +1.635에 고정되어 극단 이상치의 지렛대가 끊어진다.",
+      "Rank 12 is pinned at z = +1.635 whether the raw value is 20 TPM or 85 TPM, stripping the extreme spike of its leverage."
+    ],
+    [
+      26,
+      "변환된 기울기는 t = 2.20, P = 0.0525로 내려앉아 위양성이 사라지고, 실제 조절 유전자 효과 크기는 별도로 aFC로 보고한다.",
+      "The transformed test drops to t = 2.20 and P = 0.0525, neutralizing the false positive while reserving aFC to measure true fold change."
+    ]
+  ],
+  "alt": [
+    "참 조절 효과가 0인 유전자 NULL1에서 희귀 동형접합 공여자 D12의 발현이 12에서 85 TPM으로 치솟을 때 원시 OLS 기울기가 시소처럼 들려 t = 6.10(P = 1.16 × 10⁻⁴)의 위양성이 생기고 Blom 순위 기반 역정규 변환이 D12를 z = +1.635로 압축해 P = 0.0525로 중화하는 과정을 보여 준다.",
+    "As rare homozygote donor D12 rises from 12 to 85 TPM on null gene NULL1, raw OLS tilts into a false positive at t = 6.10 (P = 1.16 × 10⁻⁴), whereas Blom rank-based inverse normal transformation caps D12 at z = +1.635 and neutralizes the test to P = 0.0525."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Rare-carrier outlier seesaw leverage on NULL1 (D12 rising 12 -> 85 TPM, h = 0.80)
+// and neutralization via Blom rank-based inverse normal transformation (z12 = +1.635).
+const ramp = ease(2, 13)
+const intF = ease(16, 25)
+
+const gNull = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]
+const xJit  = [-0.18, -0.14, -0.10, -0.06, -0.02, 0.02, 0.06, 0.10, 0.14, 0.18, 0, 0]
+const yBase = [4.96, 5.94, 7.06, 8.18, 9.30, 10.42, 11.26, 11.40, 13.92, 15.32, 11.40]
+const y12   = mix(12.0, 85.0, ramp)
+const yAll  = [...yBase, y12]
+
+// Exact OLS on raw expression
+function ols(xs, ys) {
+  const n = xs.length
+  const mx = xs.reduce((a, b) => a + b, 0) / n
+  const my = ys.reduce((a, b) => a + b, 0) / n
+  let sxx = 0, sxy = 0
+  for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my) }
+  const b1 = sxy / sxx, b0 = my - b1 * mx
+  let sse = 0
+  for (let i = 0; i < n; i++) sse += (ys[i] - (b0 + b1 * xs[i])) ** 2
+  const se = Math.sqrt((sse / (n - 2)) / sxx)
+  return { b0, b1, t: b1 / se }
+}
+
+const rawFit = ols(gNull, yAll)
+// Precomputed exact Blom INT quantiles for NULL1 (average rank 8.5 for D08 & D11; rank 12 -> +1.635)
+const zBlom = [-1.635, -1.114, -0.792, -0.536, -0.312, -0.102, 0.102, 0.422, 0.792, 1.114, 0.422, 1.635]
+const intFit = ols(gNull, zBlom)
+
+panel(0, 'Raw TPM seesaw leverage (NULL1)', () => {
+  const ox = 48, oy = 204, pw = 252, ph = 144
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = g => ox + 28 + (g / 2) * (pw - 56)
+  const sy = y => oy - (y / 95) * ph
+
+  for (const gv of [0, 1, 2]) text(sx(gv), oy + 14, String(gv), 11, quiet)
+  for (const yv of [0, 40, 80]) text(ox - 8, sy(yv), String(yv), 11, quiet, 'right')
+  text(ox + pw / 2, oy + 28, 'Rare-variant dosage', 11, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Raw TPM', 11, quiet); p.restore()
+
+  // Fitted raw OLS line clipped inside plot box
+  p.save()
+  p.beginPath(); p.rect(ox + 1, oy - ph, pw - 1, ph - 1); p.clip()
+  line(sx(-0.22), sy(rawFit.b0 + rawFit.b1 * (-0.22)),
+       sx(2.18),  sy(rawFit.b0 + rawFit.b1 * 2.18), '#f0b64c', 2.4)
+  p.restore()
+
+  for (let i = 0; i < 12; i++) {
+    const cx = sx(gNull[i] + xJit[i]), cy = sy(yAll[i])
+    circle(cx, cy, i === 11 ? 5.8 : 3.8, i === 11 ? '#f0b64c' : '#a9dce3', '#192d47', 1.1)
+  }
+
+  // Outlier callout & readout
+  text(sx(2) + 8, sy(y12) - 16, 'D12 = ' + round(y12, 0) + ' TPM', 11, '#192d47', 'right')
+  box(ox + 10, oy - ph + 4, 148, 34, 'rgba(240,182,76,0.22)', 5)
+  text(ox + 84, oy - ph + 15, 'Raw OLS  t = ' + rawFit.t.toFixed(2), 11, '#192d47')
+  const pTxt = ramp > 0.92 ? 'P = 1.16×10⁻⁴ (FP)' : (ramp < 0.15 ? 'P = 0.56 (null)' : 'Leverage h = 0.80')
+  text(ox + 84, oy - ph + 30, pTxt, 10.5, '#192d47')
+
+  footer(ramp > 0.85 ? 'Single carrier drives false hit' : 'Raising D12: 12 → 85 TPM', '#192d47')
+})
+
+panel(1, 'Blom INT rank compression', () => {
+  const ox = 48, oy = 204, pw = 252, ph = 144
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = g => ox + 28 + (g / 2) * (pw - 56)
+  const sy = z => oy - ((z + 2.15) / 4.65) * ph
+
+  line(ox, sy(0), ox + pw, sy(0), rule, 1.1, [4, 3])
+  for (const gv of [0, 1, 2]) text(sx(gv), oy + 14, String(gv), 11, quiet)
+  for (const zv of [-2, 0, 2]) text(ox - 8, sy(zv), zv < 0 ? ('−' + Math.abs(zv)) : String(zv), 11, quiet, 'right')
+  text(ox + pw / 2, oy + 28, 'Rare-variant dosage', 11, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Blom INT (SD)', 11, quiet); p.restore()
+
+  // Interpolate from standardized raw values to Blom INT quantiles
+  const my = yAll.reduce((a, b) => a + b, 0) / 12
+  const sdy = Math.sqrt(yAll.reduce((a, b) => a + (b - my) ** 2, 0) / 11)
+  const zRaw = yAll.map(v => Math.max(-1.95, Math.min(2.15, (v - my) / sdy)))
+  const zCur = zRaw.map((v, i) => mix(v, zBlom[i], intF))
+  const curFit = ols(gNull, zCur)
+
+  p.save()
+  p.beginPath(); p.rect(ox + 1, oy - ph, pw - 1, ph - 1); p.clip()
+  line(sx(-0.22), sy(curFit.b0 + curFit.b1 * (-0.22)),
+       sx(2.18),  sy(curFit.b0 + curFit.b1 * 2.18), intF > 0.5 ? '#3669a4' : '#f0b64c', 2.4)
+  p.restore()
+
+  for (let i = 0; i < 12; i++) {
+    const cx = sx(gNull[i] + xJit[i]), cy = sy(zCur[i])
+    circle(cx, cy, i === 11 ? 5.8 : 3.8, i === 11 ? '#f0b64c' : '#a9dce3', '#192d47', 1.1)
+  }
+
+  if (intF > 0.1) {
+    opacity(intF, () => {
+      text(sx(2) + 8, sy(1.635) - 16, 'z12 = +1.635', 11, '#3669a4', 'right')
+      box(ox + 98, oy - 48, 150, 36, 'rgba(169,220,227,0.34)', 5)
+      text(ox + 173, oy - 36, 'Blom INT  t = 2.20', 11, '#192d47')
+      text(ox + 173, oy - 21, 'P = 0.0525 (neutralized)', 10.5, '#3669a4')
+    })
+  } else {
+    text(ox + 173, oy - 30, 'Awaiting Blom rank mapping...', 11, quiet)
+  }
+
+  footer(intF > 0.7 ? 'Rank ceiling caps outlier pull' : 'Linear scale exaggerates spike', intF > 0.7 ? '#3669a4' : deep)
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

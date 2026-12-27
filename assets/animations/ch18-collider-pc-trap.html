@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expression principal-component collider bias creating spurious genetic associations</title>
+</head>
+<body>
+<noscript><img src="ch18-collider-pc-trap.png" alt="Expression principal-component collider bias creating spurious genetic associations" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "유전자형 G와 무관한 표적 유전자 Y_unrel은 인과적으로 분리되어 있으며 미관측 생물학 인자 U만 Y_unrel을 구동한다.",
+      "Genotype G and unrelated target gene Y_unrel share no causal link; only unmeasured factor U drives Y_unrel."
+    ],
+    [
+      6,
+      "발현 주성분 PC1이 다면발현 유전 신호(0.6 G)와 미관측 인자(0.8 U)를 동시에 흡수하지만, PC1을 보정하기 전에는 경로가 막혀 있어 주변 기울기가 정확히 0.000이다.",
+      "Expression PC1 absorbs both a pleiotropic genetic effect (0.6 G) and factor U (0.8 U), yet unconditioned the collider path stays blocked and the marginal slope is 0.000."
+    ],
+    [
+      12,
+      "이제 숨은 교란을 제거하려고 회귀식에 PC1을 공변량으로 투입하면 충돌변수 PC1에 조건을 걸게 되어 G와 U 사이에 음의 상관이 열린다.",
+      "Adjusting for PC1 to remove hidden variation conditions on the collider, inducing a negative correlation between G and U."
+    ],
+    [
+      18,
+      "같은 PC1 층 안에서는 G가 클수록 U가 작아져야 하므로 U가 구동하는 무관한 유전자 Y_unrel에서도 가짜 음의 기울기가 회전하며 나타난다.",
+      "Within any fixed PC1 stratum, higher G forces lower U, rotating the unrelated gene Y_unrel into a spurious negative slope."
+    ],
+    [
+      24,
+      "결과적으로 N = 200에서 조건부 기울기가 −0.525, P = 2.17 × 10⁻¹⁴에 이르며 이 충돌 편향은 독립 코호트에서도 그대로 재현된다.",
+      "At N = 200, the conditional slope hits −0.525 (P = 2.17 × 10⁻¹⁴), manufacturing a false positive that replicates across cohorts."
+    ]
+  ],
+  "alt": [
+    "유전자형 G와 미관측 생물학 인자 U가 발현 주성분 PC1 = 0.6 G + 0.8 U로 합류하는 인과 그래프에서 PC1을 공변량으로 보정하면 충돌 경로가 열려 무관한 유전자 Y_unrel의 주변 기울기 0.000이 허위 음의 기울기 −0.525(N = 200, P = 2.17 × 10⁻¹⁴)로 왜곡되는 과정을 보여 준다.",
+    "In a causal graph where genotype G and unmeasured factor U both enter PC1 = 0.6 G + 0.8 U, adjusting for PC1 opens a collider path and tilts the flat marginal slope 0.000 on unrelated gene Y_unrel to a spurious slope of −0.525 (P = 2.17 × 10⁻¹⁴ at N = 200)."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Collider bias when an expression principal component (PC1 = 0.6 G + 0.8 U) absorbs
+// both a genetic variant G and an unmeasured biological factor U driving unrelated gene Y_unrel.
+const adjF = ease(12, 23)
+
+// Deterministic 60-point cloud representing N = 200 (G, U, Y_unrel = 0.7 U + 0.714 E)
+const pts = []
+for (let i = 0; i < 60; i++) {
+  const a = (i * 2.39996) % (Math.PI * 2)
+  const r = Math.sqrt((i + 0.5) / 60) * 1.80
+  const g = r * Math.cos(a)
+  const u = r * Math.sin(a)
+  const e = ((i * 7) % 11 - 5) * 0.12
+  const y = 0.7 * u + 0.714 * e
+  const pc = 0.6 * g + 0.8 * u
+  pts.push({ g, u, y, pc })
+}
+
+function drawArrow(x1, y1, x2, y2, col = ink, w = 1.7) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy)
+  const ux = dx / L, uy = dy / L
+  const sx = x2 - 7 * ux, sy = y2 - 7 * uy
+  line(x1, y1, sx, sy, col, w)
+  const px = -uy, py = ux
+  p.beginPath()
+  p.moveTo(x2, y2)
+  p.lineTo(x2 - 8 * ux + 4 * px, y2 - 8 * uy + 4 * py)
+  p.lineTo(x2 - 8 * ux - 4 * px, y2 - 8 * uy - 4 * py)
+  p.closePath()
+  p.fillStyle = col
+  p.fill()
+}
+
+panel(0, 'Causal graph & collider PC1', () => {
+  const gx = 74, gy = 86, ux = 254, uy = 86, px = 164, py = 152, yx = 254, yy = 216
+
+  // Conditioning highlight box around PC1
+  if (adjF > 0.05) {
+    opacity(adjF, () => {
+      box(px - 50, py - 24, 100, 48, 'rgba(240,182,76,0.28)', 8)
+      p.strokeStyle = '#192d47'; p.lineWidth = 1.5
+      p.beginPath(); p.roundRect(px - 50, py - 24, 100, 48, 8); p.stroke()
+    })
+  }
+
+  // Causal arrows with filled arrowheads stopping cleanly 5 px outside node/box borders
+  drawArrow(gx + 19, gy + 15, px - 36, py - 27, ink, 1.7)
+  drawArrow(ux - 19, uy + 15, px + 36, py - 27, ink, 1.7)
+  drawArrow(ux, uy + 24, yx, yy - 22, ink, 1.7)
+
+  text(94, 126, '0.6', 11, quiet)
+  text(234, 126, '0.8', 11, quiet)
+  text(272, 152, '0.7', 11, quiet)
+
+  // Induced spurious path G --- Y_unrel curved low and left, well below the label
+  if (adjF > 0.05) {
+    opacity(adjF, () => {
+      p.save()
+      p.strokeStyle = '#f0b64c'; p.lineWidth = 2.5; p.setLineDash([6, 4])
+      p.beginPath(); p.moveTo(gx - 6, gy + 24); p.quadraticCurveTo(44, 240, yx - 40, yy + 4); p.stroke()
+      p.restore()
+      text(154, 198, 'Spurious b = −0.525', 11, '#192d47')
+    })
+  } else {
+    text(158, 224, 'G ⊥ Y_unrel (blocked at PC1)', 11, '#3669a4')
+  }
+
+  // Variable nodes
+  circle(gx, gy, 21, '#3669a4', '#192d47', 1.4)
+  text(gx, gy, 'G', 13, '#ffffff')
+
+  circle(ux, uy, 21, '#a9dce3', '#192d47', 1.4)
+  text(ux, uy, 'U', 13, '#192d47')
+
+  box(px - 42, py - 17, 84, 34, adjF > 0.4 ? '#f0b64c' : '#e9eeee', 6)
+  p.strokeStyle = '#192d47'; p.lineWidth = 1.2
+  p.beginPath(); p.roundRect(px - 42, py - 17, 84, 34, 6); p.stroke()
+  text(px, py, adjF > 0.4 ? 'PC1 (adj.)' : 'PC1', 11.5, '#192d47')
+
+  box(yx - 34, yy - 17, 68, 34, '#ffffff', 6)
+  p.strokeStyle = '#192d47'; p.lineWidth = 1.2
+  p.beginPath(); p.roundRect(yx - 34, yy - 17, 68, 34, 6); p.stroke()
+  text(yx, yy, 'Y_unrel', 11.5, '#192d47')
+
+  footer(adjF > 0.5 ? 'Conditioning on PC1 opens collider' : 'Marginal path blocked at PC1', adjF > 0.5 ? '#192d47' : '#3669a4')
+})
+
+panel(1, 'Spurious slope in Y_unrel vs G', () => {
+  const ox = 48, oy = 204, pw = 252, ph = 144
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  const sx = v => ox + ((v + 2.5) / 5.0) * pw
+  const sy = v => oy - ((v + 2.4) / 5.3) * ph
+
+  for (const xv of [-2, 0, 2]) text(sx(xv), oy + 14, xv < 0 ? ('−' + Math.abs(xv)) : String(xv), 11, quiet)
+  for (const yv of [-2, 0, 2]) text(ox - 8, sy(yv), yv < 0 ? ('−' + Math.abs(yv)) : String(yv), 11, quiet, 'right')
+  text(ox + pw / 2, oy + 28, 'Genotype G (SD)', 11, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Y_unrel (SD)', 11, quiet); p.restore()
+
+  p.save()
+  p.beginPath(); p.rect(ox + 1, oy - ph, pw - 1, ph - 1); p.clip()
+  for (const pt of pts) {
+    const gx = mix(pt.g, pt.g - 0.6 * pt.pc, adjF * 0.65)
+    const gy = mix(pt.y, pt.y - 0.56 * pt.pc, adjF * 0.65)
+    const col = pt.pc > 0.40 ? '#3669a4' : (pt.pc < -0.40 ? '#f0b64c' : '#a9dce3')
+    circle(sx(gx), sy(gy), 3.1, adjF > 0.25 ? col : '#a9dce3', '#192d47', 0.8)
+  }
+
+  // Marginal flat line (0.000) and rotating conditional slope (0 -> -0.525)
+  line(sx(-2.2), sy(0), sx(2.2), sy(0), '#3669a4', 1.8, [5, 4])
+  const curSlope = mix(0, -0.525, adjF)
+  line(sx(-2.2), sy(curSlope * (-2.2)), sx(2.2), sy(curSlope * 2.2), '#f0b64c', 2.5)
+  p.restore()
+
+  // Readout box parked cleanly in upper-right empty quadrant (y in [1.75, 2.85], x > 0)
+  box(ox + 96, oy - ph + 2, 154, 34, adjF > 0.5 ? 'rgba(240,182,76,0.22)' : 'rgba(169,220,227,0.30)', 5)
+  text(ox + 173, oy - ph + 13, 'Slope b = ' + (curSlope < -0.005 ? '−' + Math.abs(curSlope).toFixed(3) : '0.000'), 11, '#192d47')
+  text(ox + 173, oy - ph + 28, adjF > 0.8 ? 'N = 200: P = 2.17×10⁻¹⁴' : 'Marginal: P = 1.000', 10.5, adjF > 0.8 ? '#192d47' : '#3669a4')
+
+  footer(adjF > 0.6 ? 'Replicating false trans/cis hits' : 'Zero marginal correlation', adjF > 0.6 ? '#192d47' : '#3669a4')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>

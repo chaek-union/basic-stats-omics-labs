@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-stage cis-eQTL permutation shuffling and Beta tail extrapolation</title>
+</head>
+<body>
+<noscript><img src="ch18-two-stage-beta-permutation.png" alt="Two-stage cis-eQTL permutation shuffling and Beta tail extrapolation" style="width:100%"></noscript>
+<script src="player.js"></script>
+<script>
+(() => {
+  'use strict'
+  const {phase, mix, clamp} = motion
+  const ink='#26383a', deep='#2d6a6a', jade='#3a8e80', coral='#d66a54', blue='#5c7eb2', violet='#9670a8'
+  const mark='#ffcd48', soft='#e9eeee', rule='#d3e1e1', white='#ffffff', quiet='#506669'
+  const words={
+  "steps": [
+    [
+      0,
+      "유전자 전사개시부위 주변 200개 cis-SNP는 강한 연관불균형으로 묶여 약 25개의 유효 독립 블록처럼 움직인다.",
+      "Across a cis window, 200 correlated SNPs collapse through linkage disequilibrium into roughly 25 effective independent blocks."
+    ],
+    [
+      5,
+      "발현 라벨을 1,000번 무작위로 섞어 매 순열마다 창 전체에서 가장 작은 귀무 p값(p*)을 하나씩 기록한다.",
+      "Shuffling expression labels 1,000 times records the single smallest null p-value across the entire cis window in each draw."
+    ],
+    [
+      12,
+      "순열 카운트만 직접 세면 표본 수가 1,000회로 제한되어 아무리 강한 eQTL도 1/1,001 바닥 아래로 내려가지 못한다.",
+      "Direct empirical counting hits a discrete floor at 1/1,001, preventing strong eQTLs from ranking below 0.001."
+    ],
+    [
+      16,
+      "이제 1,000개 귀무 최솟값에 2-모수 베타 분포 Beta(1.02, 24.8)를 적합해 유효 검정 수와 국소 LD 구조를 매끄럽게 포착한다.",
+      "Fitting a two-parameter Beta(1.02, 24.8) distribution to the 1,000 null minima captures local LD smoothly."
+    ],
+    [
+      21,
+      "중간 강도 리드 SNP(p = 0.0004)는 단순 본페로니 0.080에서 놓쳤던 신호를 베타 보정 p = 0.00893으로 정확히 회복한다.",
+      "A moderate lead SNP (p = 0.0004) missed by naive Bonferroni (0.080) is recovered cleanly at Beta-adjusted p = 0.00893."
+    ],
+    [
+      25,
+      "강한 리드 SNP(10⁻⁸) 역시 1/1,001 바닥에 막히지 않고 1.81 × 10⁻⁷까지 매끄럽게 외삽되어 2단계 q-value 순위를 지킨다.",
+      "A strong lead SNP (10⁻⁸) extrapolates smoothly past the 1/1,001 ceiling to 1.81 × 10⁻⁷, preserving Stage-2 q-value ranking."
+    ]
+  ],
+  "alt": [
+    "상관된 200개 cis-SNP가 약 25개 유효 LD 블록을 이루는 창에서 1,000회 순열 최솟값을 수집하고 Beta(1.02, 24.8) 분포를 적합해 단순 본페로니 위음성(0.080)과 1/1,001 순열 바닥을 넘어 p = 0.0004를 0.00893으로, 10⁻⁸을 1.81 × 10⁻⁷으로 해상하는 과정을 보여 준다.",
+    "Across 200 correlated cis-SNPs forming roughly 25 LD blocks, 1,000 expression shuffles fit a Beta(1.02, 24.8) distribution that avoids the conservative Bonferroni penalty (0.080) and the 1/1,001 floor, resolving 0.0004 to 0.00893 and 1e-8 to 1.81e-7."
+  ]
+}
+  function paint(p,t,{L,narrow,font}){
+    const W=narrow?350:722, H=narrow?624:330
+    const round=(x,d=1)=>Number(x.toFixed(d)).toString()
+    const ease=(a,b)=>phase(t,a,b)
+    function box(x,y,w,h,color,r=0){
+      p.beginPath();p.roundRect(x,y,w,h,r);p.fillStyle=color;p.fill()
+    }
+    function line(x,y,X,Y,c=ink,w=1.5,dash=[]){
+      p.beginPath();p.moveTo(x,y);p.lineTo(X,Y);p.strokeStyle=c;p.lineWidth=w
+      p.setLineDash(dash);p.stroke();p.setLineDash([])
+    }
+    function circle(x,y,r,color,border=null,w=1.5){
+      p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=color;p.fill()
+      if(border){p.lineWidth=w;p.strokeStyle=border;p.stroke()}
+    }
+    function text(x,y,s,size=14,c=ink,align='center',weight=600){
+      p.fillStyle=c;p.textBaseline='middle';p.textAlign=align;p.font=weight+' '+size+'px '+font
+      p.fillText(String(s),x,y)
+    }
+    function dotLabel(x,y,col,name){
+      circle(x,y,4.3,col);text(x+10,y,name,12,quiet,'left')
+    }
+    function opacity(a,f){p.save();p.globalAlpha*=clamp(a);f();p.restore()}
+    function panel(i,title,fn){
+      p.save()
+      if(narrow)p.translate(11,10+304*i)
+      else p.translate(23+348*i,17)
+      p.shadowColor='#345c601e';p.shadowBlur=10;p.shadowOffsetY=3;box(0,0,328,296,white,9)
+      p.shadowColor='transparent';p.shadowOffsetY=0
+      text(18,23,title,16,deep,'left')
+      line(17,43,311,43,rule,1)
+      fn();p.restore()
+    }
+    function footer(label,color=deep){
+      box(14,249,300,34,'#edf6f4',6);text(164,266,label,15,color)
+    }
+    p.save()
+    box(0,0,W,H,soft)
+    p.lineCap='round';p.lineJoin='round'
+    // Two-stage cis-eQTL multiple testing: shuffling expression across 200 correlated cis-SNPs
+// (M_eff ~ 25) and fitting Beta(1.02, 24.8) to resolve extreme tails beyond 1/1,001.
+const shufF = ease(1, 13)
+const betaF = ease(14, 21)
+const tailF = ease(22, 28)
+
+// 25 LD blocks (representing 200 SNPs grouped into correlated blocks of ~8 SNPs each)
+const nPermShown = Math.floor(1 + shufF * 999)
+
+panel(0, '200-SNP LD blocks & permutations', () => {
+  const ox = 20, oy = 62
+  // Draw 25 correlated LD blocks (each block = 8 correlated SNPs -> 200 SNPs total)
+  text(164, 56, '200 cis-SNPs grouped in ~25 LD blocks', 11, quiet)
+  const cols = 5, rows = 5, bw = 52, bh = 20, gapX = 6, gapY = 6
+  const leadIdx = Math.floor((t * 3.7) % 25)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c
+      const x = ox + c * (bw + gapX)
+      const y = oy + 14 + r * (bh + gapY)
+      const isMin = (shufF > 0.02 && shufF < 0.98 && idx === leadIdx) || (shufF >= 0.98 && idx === 7)
+      box(x, y, bw, bh, isMin ? '#f0b64c' : (idx % 2 === 0 ? '#a9dce3' : '#e9eeee'), 4)
+      p.strokeStyle = isMin ? '#192d47' : '#669bc3'; p.lineWidth = isMin ? 1.4 : 0.7
+      p.beginPath(); p.roundRect(x, y, bw, bh, 4); p.stroke()
+      text(x + bw / 2, y + bh / 2, 'B' + (idx + 1), 10, '#192d47')
+    }
+  }
+
+  // Permutation counter badge
+  box(20, 208, 288, 32, 'rgba(169,220,227,0.28)', 6)
+  text(164, 224, 'Permutations: ' + nPermShown.toLocaleString('en-US') + ' / 1,000  |  M_eff ≈ 25', 11.5, '#192d47')
+  footer(shufF < 0.95 ? 'Minimum p* recorded per shuffle' : 'Empirical null p* collected', '#3669a4')
+})
+
+panel(1, 'Beta(1.02, 24.8) tail mapping', () => {
+  const ox = 48, oy = 204, pw = 252, ph = 144
+  line(ox, oy - ph, ox, oy, ink, 1.2)
+  line(ox, oy, ox + pw, oy, ink, 1.2)
+
+  // Log-log mapping: x = -log10(p_min) in [1.5, 8.5], y = -log10(p_gene) in [0, 7.5]
+  const sx = x => ox + ((x - 1.5) / 7.0) * pw
+  const sy = y => oy - (y / 7.5) * ph
+
+  for (const xv of [2, 4, 6, 8]) text(sx(xv), oy + 14, String(xv), 11, quiet)
+  for (const yv of [0, 2, 4, 6]) text(ox - 8, sy(yv), String(yv), 11, quiet, 'right')
+  text(ox + pw / 2, oy + 28, 'Lead nominal −log10(P)', 11, quiet)
+  p.save(); p.translate(15, oy - ph / 2); p.rotate(-Math.PI / 2); text(0, 0, 'Gene −log10(P)', 11, quiet); p.restore()
+
+  // Approximate pbeta(p, 1.02, 24.8) accurately for small p: 1 - (1 - p)^24.8 * p^0.02 ~ 1 - exp(-24.8*p^1.02)
+  // Exact regularized incomplete beta for a=1.02, b=24.8 via simple 24-pt Simpson on [0, p]
+  function pbetaFast(pval) {
+    // Log-beta(1.02, 24.8) = lgamma(1.02)+lgamma(24.8)-lgamma(25.82) = -3.27932
+    const invB = Math.exp(3.27932)
+    const steps = 20, h = pval / steps
+    let s = 0
+    for (let i = 1; i <= steps; i++) {
+      const u = (i - 0.5) * h
+      s += Math.pow(u, 0.02) * Math.pow(1 - u, 23.8)
+    }
+    return Math.min(1, invB * s * h)
+  }
+
+  p.save()
+  p.beginPath(); p.rect(ox + 1, oy - ph, pw - 1, ph - 1); p.clip()
+
+  // Naive Bonferroni (M = 200) dotted anchor
+  p.beginPath()
+  for (let i = 0; i <= 50; i++) {
+    const lx = 1.5 + i * 7.0 / 50
+    const ly = -Math.log10(Math.min(1, 200 * Math.pow(10, -lx)))
+    if (i === 0) p.moveTo(sx(lx), sy(ly)); else p.lineTo(sx(lx), sy(ly))
+  }
+  p.strokeStyle = '#192d47'; p.lineWidth = 1.6; p.setLineDash([3, 3]); p.stroke(); p.setLineDash([])
+
+  // 1,000-permutation floor (capped at 1/1,001 -> -log10 = 3.0004)
+  if (shufF > 0.2) {
+    opacity(Math.min(1, shufF * 1.4), () => {
+      p.beginPath()
+      for (let i = 0; i <= 50; i++) {
+        const lx = 1.5 + i * 7.0 / 50
+        const pb = pbetaFast(Math.pow(10, -lx))
+        const ly = -Math.log10(Math.max(1 / 1001, pb))
+        if (i === 0) p.moveTo(sx(lx), sy(ly)); else p.lineTo(sx(lx), sy(ly))
+      }
+      p.strokeStyle = '#f0b64c'; p.lineWidth = 2.3; p.setLineDash([6, 4]); p.stroke(); p.setLineDash([])
+    })
+  }
+
+  // Smooth Beta(1.02, 24.8) tail extrapolation curve
+  if (betaF > 0.02) {
+    const maxLx = mix(3.8, 8.5, betaF)
+    p.beginPath()
+    for (let i = 0; i <= 50; i++) {
+      const lx = 1.5 + i * (maxLx - 1.5) / 50
+      const pb = pbetaFast(Math.pow(10, -lx))
+      const ly = -Math.log10(pb)
+      if (i === 0) p.moveTo(sx(lx), sy(ly)); else p.lineTo(sx(lx), sy(ly))
+    }
+    p.strokeStyle = '#3669a4'; p.lineWidth = 2.6; p.stroke()
+  }
+  p.restore()
+
+  // Direct curve labels cleanly placed in open space for all three curves
+  text(sx(6.6), sy(1.05), 'Bonferroni (M = 200)', 10, '#192d47')
+  if (betaF > 0.4) {
+    opacity(betaF, () => {
+      const mx = sx(-Math.log10(0.0004)), my = sy(-Math.log10(0.00893))
+      circle(mx, my, 4.8, '#3669a4', '#192d47', 1.1)
+      text(mx - 6, my - 12, '0.0089', 10.5, '#192d47', 'right')
+      text(sx(4.5), sy(5.85), 'Beta(1.02, 24.8)', 10.5, '#3669a4')
+    })
+  }
+  if (tailF > 0.1) {
+    opacity(tailF, () => {
+      const tx = sx(8.0), ty = sy(-Math.log10(1.815e-7))
+      circle(tx, ty, 5.2, '#3669a4', '#192d47', 1.2)
+      text(tx - 8, ty - 4, '1.8×10⁻⁷', 11, '#3669a4', 'right')
+      text(sx(7.35), sy(2.35), '1/1,001 floor', 10.5, '#192d47')
+    })
+  }
+
+  footer(tailF > 0.5 ? 'Beta resolves 10⁻⁸ past 1/1,001' : (betaF > 0.3 ? 'Fitting Beta(1.02, 24.8)' : 'Bonferroni M=200 vs permutations'), '#3669a4')
+})
+
+    p.restore()
+  }
+  conceptAnimation({
+    seconds:30, size:({narrow})=>narrow?[350,624]:[722,330],
+    setup(){},paint,
+    caption(time,{L}){
+      const step=words.steps.filter(s=>s[0]<=time).pop()
+      return L(step[1],step[2])
+    },
+    alt:({L})=>L(...words.alt)
+  })
+})()
+</script>
+</body>
+</html>
