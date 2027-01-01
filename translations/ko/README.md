@@ -1,8 +1,8 @@
 # 오믹스 생물정보학과 생물통계학의 원리와 응용
 
-지은이 [안준용, 고려대학교](https://joonanlab.github.io/team/)
+지은이 [안준용, 고려대학교](https://joonanlab.github.io/team/joonan)
 
-*마지막 수정: 2026년 12월 28일*
+*마지막 수정: 2027년 1월 1일*
 
 ![오믹스 생물정보학과 생물통계학의 원리와 응용 표지](assets/basic-stats-omics-labs-cover-ko.png)
 

@@ -778,6 +778,8 @@
 
 **Phenotype permutation**. A null-generation scheme that shuffles sample group labels across biological replicates and recomputes gene statistics, preserving inter-gene co-expression correlations within pathways. (Chapter 20)
 
+**Phosphodegron**. A short protein sequence motif activated by phosphorylation that recruits an E3 ubiquitin ligase to trigger ubiquitin-dependent protein degradation. (Chapter 32)
+
 **Phosphopeptide enrichment**. Selective recovery of phosphorylated peptides from a mixture to increase their representation in a measurement. (Chapter 32)
 
 **Phosphoproteome**. The phosphorylated protein forms present in a biological sample at a given time. (Chapter 32)

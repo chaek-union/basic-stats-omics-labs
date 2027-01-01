@@ -1,8 +1,8 @@
 # Principles and Applications of Bioinformatics and Biostatistics in Omics
 
-Author: [Joon-Yong An, Korea University](https://joonanlab.github.io/team/)
+Author: [Joon-Yong An, Korea University](https://joonanlab.github.io/team/joonan)
 
-*Last updated: December 28, 2026*
+*Last updated: January 1, 2027*
 
 ![Front cover of Principles and Applications of Bioinformatics and Biostatistics in Omics](assets/basic-stats-omics-labs-cover-en.png)
 
